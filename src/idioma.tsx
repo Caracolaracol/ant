@@ -142,11 +142,7 @@ const en = {
   // Ventana de Ajustes.
   ajustes: "Settings",
   areas: { general: "General", editor: "Editor", apariencia: "Appearance", atajos: "Shortcuts" },
-  editorDeLaCamara: (camara: string) => `For the chamber “${camara}”: each chamber has its own editor settings and diary.`,
-  presetsDelEditor: "Quick presets",
   presetsDelEditorAyuda: "Each one checks a set of the options below at once. Then change any of them: you can mix them.",
-  opcionesPersonalizadas: "Custom: the options below don't match any preset.",
-  vistaDelMarkdown: "Markdown view",
   vistaDelMarkdownAyuda: "Text looks the way it ends up, without its marks. On the line where the cursor is, the marks show again so you can edit them.",
   titulosSinAlmohadillas: "Headings without #",
   ejemploTitulo: "Heading",
@@ -214,6 +210,26 @@ const en = {
   abierta: "Open",
   abrir: "Open",
   diario: "Diary",
+  buscarOpcion: "Search options",
+  configurandoLaCamara: "Setting up the chamber",
+  elegirCamaraDelEditor: "Choose which chamber to set up",
+  abiertaAhora: "open",
+  ayudaCamaraAbierta: "It starts on the open chamber. Each chamber keeps its own editor and diary.",
+  ayudaOtraCamara: (camara: string) => `You are changing “${camara}” without opening it: it applies when you go back to it.`,
+  sinCamaraParaElEditor: "Open or dig a chamber to set up its editor.",
+  empezarComo: "Start as",
+  personalizado: "custom",
+  gruposDeOpciones: "Groups of options",
+  pestanasDelEditor: { diario: "Diary", escritura: "Writing", pagina: "Page", markdown: "Markdown", codigo: "Code" } as Record<string, string>,
+  si: "on",
+  no: "off",
+  opcionesEncontradas: (cantidad: number) => `${cantidad} ${cantidad === 1 ? "option" : "options"} across all tabs`,
+  ningunaOpcion: (consulta: string) => `No option matches “${consulta}”.`,
+  anchoDelTextoLocal: "On this computer: applies to every chamber.",
+  diarioPorCamaraAyuda: "Each chamber decides whether it has a diary, in its Daily folder.",
+  diarioParaTodoCorto: "Calendar always there; notes apart from the chambers.",
+  diarioEnLaCamara: (camara: string) => `Diary in “${camara}”`,
+  entradaSinDiario: "The Entrance has no diary of its own: its Daily folder would be another chamber.",
   diarioPorCamara: "One diary per chamber",
   diarioParaTodo: "One diary for the whole anthill",
   diarioParaTodoAyuda: (carpeta: ReactNode): ReactNode => (
@@ -222,7 +238,6 @@ const en = {
       {carpeta} folder of the anthill, apart from the chambers.
     </>
   ),
-  activarDiario: "Turn on diary mode in this chamber",
   diarioAyuda: (ejemplo: ReactNode, carpeta: ReactNode): ReactNode => (
     <>
       A calendar at the top of the sidebar. Each day opens its note in the {carpeta} folder of this
@@ -427,11 +442,7 @@ const es: TextosDeLaInterfaz = {
 
   ajustes: "Ajustes",
   areas: { general: "General", editor: "Editor", apariencia: "Apariencia", atajos: "Atajos" },
-  editorDeLaCamara: (camara) => `Para la cámara «${camara}»: cada cámara tiene su propia configuración del editor y su diario.`,
-  presetsDelEditor: "Presets rápidos",
   presetsDelEditorAyuda: "Cada uno marca de una vez un grupo de las opciones de abajo. Después cambia cualquiera: se pueden mezclar.",
-  opcionesPersonalizadas: "Personalizada: las opciones de abajo no coinciden con ningún preset.",
-  vistaDelMarkdown: "Vista del Markdown",
   vistaDelMarkdownAyuda: "El texto se ve como queda, sin sus marcas. En la línea donde está el cursor las marcas vuelven a verse, para editarlas.",
   titulosSinAlmohadillas: "Títulos sin #",
   ejemploTitulo: "Título",
@@ -499,6 +510,26 @@ const es: TextosDeLaInterfaz = {
   abierta: "Abierta",
   abrir: "Abrir",
   diario: "Diario",
+  buscarOpcion: "Buscar opción",
+  configurandoLaCamara: "Configurando la cámara",
+  elegirCamaraDelEditor: "Elegir qué cámara configurar",
+  abiertaAhora: "abierta",
+  ayudaCamaraAbierta: "Empieza en la cámara abierta. Cada cámara guarda su propio editor y su diario.",
+  ayudaOtraCamara: (camara) => `Cambias «${camara}» sin abrirla: se aplica cuando vuelvas a ella.`,
+  sinCamaraParaElEditor: "Abre o cava una cámara para configurar su editor.",
+  empezarComo: "Empezar como",
+  personalizado: "personalizado",
+  gruposDeOpciones: "Grupos de opciones",
+  pestanasDelEditor: { diario: "Diario", escritura: "Escritura", pagina: "Página", markdown: "Markdown", codigo: "Código" },
+  si: "sí",
+  no: "no",
+  opcionesEncontradas: (cantidad) => `${cantidad} ${cantidad === 1 ? "opción" : "opciones"} en todas las pestañas`,
+  ningunaOpcion: (consulta) => `Ninguna opción coincide con «${consulta}».`,
+  anchoDelTextoLocal: "De este computador: vale para todas las cámaras.",
+  diarioPorCamaraAyuda: "Cada cámara decide si tiene diario, en su carpeta Daily.",
+  diarioParaTodoCorto: "Calendario siempre; notas aparte de las cámaras.",
+  diarioEnLaCamara: (camara) => `Diario en «${camara}»`,
+  entradaSinDiario: "La Entrada no tiene diario propio: su carpeta Daily sería otra cámara.",
   diarioPorCamara: "Un diario por cámara",
   diarioParaTodo: "Un diario para todo el hormiguero",
   diarioParaTodoAyuda: (carpeta) => (
@@ -507,7 +538,6 @@ const es: TextosDeLaInterfaz = {
       van en la carpeta {carpeta} del hormiguero, aparte de las cámaras.
     </>
   ),
-  activarDiario: "Activar el modo diario en esta cámara",
   diarioAyuda: (ejemplo, carpeta) => (
     <>
       Un calendario arriba de la barra lateral. Cada día abre su nota en la carpeta {carpeta} de esta

@@ -184,70 +184,6 @@
   color: var(--codigo);
 }
 
-/* Casilla y su título. La antena se superpone al control nativo sin interceptar clics. */
-.ajuste-casilla {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.ajuste-marca-de-casilla {
-  display: inline-grid;
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
-
-.ajuste-marca-de-casilla > * {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-}
-
-.ajuste-marca-de-casilla input {
-  appearance: none;
-  margin: 0;
-  border: 1px solid var(--tenue);
-  border-radius: 5px;
-  background: var(--fondo-bajo);
-  cursor: pointer;
-}
-
-.ajuste-casilla:hover .ajuste-marca-de-casilla input,
-.ajuste-marca-de-casilla input:checked {
-  border-color: var(--acento);
-}
-
-.ajuste-marca-de-casilla input:checked {
-  background: var(--acento);
-}
-
-.ajuste-marca-de-casilla input:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
-}
-
-.ajuste-marca-de-casilla svg {
-  visibility: hidden;
-  pointer-events: none;
-  color: var(--fondo-bajo);
-}
-
-.ajuste-marca-de-casilla input:checked + svg {
-  visibility: visible;
-}
-
-/* Deja que el sistema dibuje la marca si el usuario fuerza los colores. */
-@media (forced-colors: active) {
-  .ajuste-marca-de-casilla input { appearance: auto; }
-  .ajuste-marca-de-casilla svg { display: none; }
-}
-
-.ajuste-aviso {
-  color: var(--acento);
-}
-
 /* Temas: botones pintados con el fondo, el texto y el acento de cada tema. */
 .ajuste-temas {
   display: flex;
@@ -304,105 +240,6 @@
 .ajuste-color code {
   margin-left: auto;
   font-size: 11px;
-  color: var(--tenue);
-}
-
-/* Presets del editor: tres botones en fila, cada uno con su nombre y una línea de lo que marca;
-   el que coincide con las opciones de abajo, con el borde de acento. */
-.ajuste-presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr));
-  gap: 8px;
-}
-
-.ajuste-preset {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--seleccion);
-  border-radius: 8px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ajuste-preset:hover {
-  border-color: var(--tenue);
-}
-
-.ajuste-preset.elegido {
-  border-color: var(--acento);
-}
-
-.ajuste-preset-titulo {
-  font-weight: 700;
-  color: var(--titulo);
-}
-
-.ajuste-preset-ayuda {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--tenue);
-}
-
-.ajuste-personalizado {
-  margin: 8px 0 0;
-  color: var(--acento);
-}
-
-/* Listas de opciones (tipografía, página, código). */
-.ajuste-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-/* Ancho de la columna: preferencia local, debajo de las opciones de página de la cámara. */
-.ajuste-ancho-del-texto {
-  margin-top: 6px;
-}
-
-.ajuste-ancho-del-texto .ajuste-select {
-  max-width: 100%;
-}
-
-/* Fila de un reemplazo: casilla, nombre y el ejemplo alineado a la derecha. */
-.ajuste-reemplazo {
-  flex: 1;
-}
-
-.ajuste-reemplazo code {
-  margin-left: auto;
-  font-size: 12px;
-}
-
-/* El selector de comillas baja a otra línea cuando la fila no alcanza a mostrarlo todo. */
-.ajuste-con-opcion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.ajuste-con-opcion .ajuste-reemplazo {
-  flex-basis: 13rem;
-}
-
-.ajuste-casilla-ayuda {
-  align-items: flex-start;
-}
-
-.ajuste-casilla-ayuda .ajuste-marca-de-casilla {
-  margin-top: 1px;
-}
-
-.ajuste-casilla-ayuda small {
-  display: block;
-  font-size: 12px;
   color: var(--tenue);
 }
 
@@ -529,16 +366,7 @@
     padding: 4px 6px;
   }
   .ajustes-panel { min-height: 0; }
-  .ajuste-presets { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Diario: el selector (uno por cámara o para todo el hormiguero) y, debajo, la casilla de la cámara. */
-.ajuste-alcance-del-diario {
-  margin: 6px 0 10px;
-}
-
-.ajuste-diario-de-la-camara {
-  margin-top: 4px;
+  .editor-alcances { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Rueda de colores del fondo propio (RuedaDeColores.tsx): a la izquierda la rueda, la barra de
@@ -724,4 +552,342 @@
 .direccion-grados {
   font-size: 12px;
   color: var(--tenue);
+}
+
+/* Área «Editor» (PanelEditor.tsx): arriba la cámara que se configura y el buscador, los presets
+   como chips y las pestañas; debajo, filas con su interruptor. */
+.editor-ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editor-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editor-cabecera h1 {
+  margin: 0;
+}
+
+.editor-buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(240px, 100%);
+  padding: 5px 10px;
+  border: 1px solid var(--seleccion);
+  border-radius: 8px;
+  background: var(--fondo-bajo);
+  color: var(--tenue);
+}
+
+.editor-buscador:focus-within {
+  border-color: var(--acento);
+}
+
+.editor-buscador input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+}
+
+/* La cámara que se configura: un botón grande con su nombre, «abierta» si lo es, y la lista. */
+.editor-camara {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.editor-camara .ajuste-ayuda {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+
+.editor-camara-boton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid var(--acento);
+  border-radius: 10px;
+  background: var(--coincidencia);
+  color: var(--acento);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-camara-nombre {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.editor-camara-nombre small {
+  font-size: 11px;
+  color: var(--tenue);
+}
+
+.editor-camara-nombre b {
+  color: var(--titulo);
+}
+
+.editor-etiqueta {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--seleccion);
+  color: var(--acento);
+  font-size: 11px;
+}
+
+/* Presets: «Empezar como» y un chip por preset; el que coincide, con el borde de acento. */
+.editor-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.editor-chip {
+  min-height: 30px;
+  padding: 3px 12px;
+  border: 1px solid var(--seleccion);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.editor-chip:hover {
+  border-color: var(--tenue);
+}
+
+.editor-chip.elegido {
+  border-color: var(--acento);
+  background: var(--coincidencia);
+  color: var(--titulo);
+}
+
+.editor-personalizado {
+  color: var(--acento);
+}
+
+/* Pestañas: la elegida, subrayada con el acento; al lado de cada una, cuántas tiene activas. */
+.editor-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  border-bottom: 1px solid var(--seleccion);
+}
+
+.editor-pestana {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 6px 0 9px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--tenue);
+  font: inherit;
+  cursor: pointer;
+}
+
+.editor-pestana:hover {
+  color: var(--texto);
+}
+
+.editor-pestana.elegida {
+  border-bottom-color: var(--acento);
+  color: var(--titulo);
+}
+
+.editor-cuenta {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--fondo-bajo);
+  font-size: 11px;
+  color: var(--tenue);
+}
+
+.editor-resumen-de-busqueda {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--seleccion);
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.editor-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor-contenido > .ajuste-ayuda {
+  margin: 0;
+}
+
+/* Lista de opciones: una tarjeta con una fila por opción, separadas por una línea fina. */
+.editor-lista {
+  padding: 0 14px;
+  border: 1px solid var(--seleccion);
+  border-radius: 10px;
+  background: var(--fondo-bajo);
+}
+
+.editor-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.editor-fila + .editor-fila {
+  border-top: 1px solid var(--seleccion);
+}
+
+.editor-fila-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-fila-texto small {
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.editor-fila-texto code {
+  color: var(--codigo);
+}
+
+.editor-fila-grupo {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--tenue);
+}
+
+.editor-ejemplo {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--fondo);
+  color: var(--codigo);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.editor-sin-resultados {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--tenue);
+}
+
+/* Lo que es de este computador y no de la cámara (el ancho del texto), con borde punteado. */
+.editor-local {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px dashed var(--seleccion);
+  border-radius: 10px;
+}
+
+/* Diario: dos tarjetas para elegir, uno por cámara o uno para todo el hormiguero. */
+.editor-alcances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.editor-alcance {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--seleccion);
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-alcance b {
+  color: var(--titulo);
+}
+
+.editor-alcance small {
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.editor-alcance.elegido {
+  border-color: var(--acento);
+  background: var(--coincidencia);
+}
+
+/* Interruptor: una pista redonda y su perilla, que pasa a la derecha y toma el acento al activarse. */
+.interruptor {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--seleccion);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.interruptor.activo {
+  background: var(--acento);
+}
+
+.interruptor:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.interruptor-perilla {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--titulo);
+  transition: transform 150ms ease;
+}
+
+.interruptor.activo .interruptor-perilla {
+  transform: translateX(16px);
+  background: var(--fondo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interruptor,
+  .interruptor-perilla {
+    transition: none;
+  }
 }

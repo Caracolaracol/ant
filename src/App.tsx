@@ -500,11 +500,11 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
           alRenombrarCamara={renombrarUnaCamara}
           alPedirCamaraNueva={() => setCavandoCamaraNueva(true)}
           camarasCifradas={cifrado.camarasCifradas}
-          nombreDeLaCamaraAbierta={ajustes.camara_abierta ? nombreVisibleDeLaCamara(ajustes.camara_abierta, textosDeLaInterfaz.entrada) : null}
           opcionesDelEditor={opcionesDelEditor}
           cambiarOpcionesDelEditor={cambiarOpcionesDelEditor}
           modoDiarioDeLaCamara={laCamaraEsLaEntrada || !carpetaDeLaCamara ? null : modoDiarioActivo}
           cambiarModoDiario={cambiarModoDiario}
+          mostrarError={mostrarError}
           alPedirCifrado={(queSeHace, nombreDeLaCamara) => setCifradoPedido({ queSeHace, nombreDeLaCamara })}
           alCerrar={() => {
             setAjustesAbiertos(false);

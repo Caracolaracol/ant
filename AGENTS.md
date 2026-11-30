@@ -221,10 +221,14 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/ajustes.ts` — tipo `Ajustes` (igual al de Rust), leer, guardar y escuchar cambios.
 - `src/ajustes/ModalAjustes.tsx` y `.css` — Ajustes como ventanita sobre la principal (no es
   otra ventana), con una cabecera a todo el ancho (título y × para cerrar) y debajo dos columnas: áreas a la izquierda (`AREAS`: General —idioma, hormiguero y
-  cámaras—, Editor —lo de la cámara abierta: su modo diario y las opciones del editor, con presets escritor, programador y simple—, Apariencia, Atajos —`PanelAtajos.tsx`: clic en un atajo y
+  cámaras—, Editor —`PanelEditor.tsx`: lo de cada cámara, ver abajo—, Apariencia, Atajos —`PanelAtajos.tsx`: clic en un atajo y
   pulsar las teclas nuevas—) y el panel del área elegida a la
-  derecha. El cuadro crece con la ventana; si es angosta, las áreas van arriba. Las casillas de
-  Ajustes son controles nativos con una antena como marca. Editor → Página → Ancho del texto es
+  derecha. El cuadro crece con la ventana; si es angosta, las áreas van arriba. El área Editor
+  (`PanelEditor.tsx`) empieza por la cámara que se configura (la abierta, o cualquier otra sin
+  abrirla: `useOpcionesDeLaCamaraElegida.ts` lee y guarda directo su archivo de `.ant/`), un
+  buscador que filtra entre todas las opciones, los presets como chips y pestañas (Diario,
+  Escritura, Página, Markdown, Código) con filas de interruptores (`role="switch"`) y su ejemplo.
+  Una opción nueva del editor es una fila más en `filas`, con su pestaña. Editor → Página → Ancho del texto es
   local al computador (`Ajustes.ancho_del_texto`, CSS `--ancho-del-texto`): automático según la
   letra, un máximo en píxeles o todo el ancho, independiente de cámara y preset. Los cambios se
   guardan al instante; Escape, Cmd+W o clic fuera la cierran. El marco de las ventanitas (`.modal-fondo`, `.modal`) está en `App.css`.

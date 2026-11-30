@@ -11,10 +11,10 @@
 // `idioma.tsx`), crear su panel y mostrarlo en `ModalAjustes`.
 
 import { useEffect, useRef, useState } from "react";
-import { Ajustes, FondoPropio, OpcionesDelEditor, PRESETS_DEL_EDITOR, PresetDelEditor, presetQueCoincide } from "../ajustes";
+import { Ajustes, FondoPropio, OpcionesDelEditor } from "../ajustes";
 import { COLORES_POR_DEFECTO, TEMAS, VARIABLES_DE_COLOR, aplicarColores, colorDeLaRuedaDe, paletaParaElFondo } from "../colores";
 import { RuedaDeColores } from "./RuedaDeColores";
-import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO } from "../diario";
+import { PanelEditor } from "./PanelEditor";
 import { elegirCarpetaConElDialogo, esLaEntrada, nombreVisibleDeLaCamara } from "../hormigueros/hormigueros";
 import { RenombrarCamara } from "../hormigueros/RenombrarCamara";
 import { IDIOMAS, Idioma, idiomaValido, useTextos } from "../idioma";
@@ -25,10 +25,8 @@ import { Icono } from "../Icono";
 import "./ModalAjustes.css";
 
 /** Presets del editor, en el orden en que se ofrecen (sus nombres y ayudas en `idioma.tsx`). */
-const PRESETS: PresetDelEditor[] = ["escritor", "programador", "simple"];
 
 /** Anchos máximos de la columna del texto que ofrece el selector, en píxeles. */
-const ANCHOS_DEL_TEXTO_EN_PIXELES = [480, 640, 800, 1000, 1200];
 
 /** Áreas de ajustes que aparecen en la columna izquierda (sus nombres están en `idioma.tsx`). */
 const AREAS_DE_AJUSTES = ["general", "editor", "apariencia", "atajos"] as const;
@@ -37,19 +35,6 @@ type AreaDeAjustes = (typeof AREAS_DE_AJUSTES)[number];
 interface PropsDeUnPanel {
   ajustes: Ajustes;
   cambiarAjustes(cambios: Partial<Ajustes>): void;
-}
-
-/** Casilla nativa para el teclado y los lectores de pantalla; la antena solo dibuja su marca. */
-function CasillaDeAjustes({ estaMarcada, alCambiar }: { estaMarcada: boolean; alCambiar(estaMarcada: boolean): void }) {
-  return (
-    <span className="ajuste-marca-de-casilla">
-      <input type="checkbox" checked={estaMarcada} onChange={(evento) => alCambiar(evento.target.checked)} />
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M6.5 16.5 9 9l5.5-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="15" cy="5.7" r="1.7" fill="currentColor" />
-      </svg>
-    </span>
-  );
 }
 
 /**
@@ -167,190 +152,6 @@ function PanelGeneral({
           alCerrar={() => setNombreDeLaCamaraARenombrar(null)}
         />
       )}
-    </>
-  );
-}
-
-/**
- * Área «Editor»: las opciones del editor de la cámara abierta (cada cámara tiene las suyas, en sus
- * datos de `.ant/`). Primero, si la cámara tiene el modo diario (no en la «Entrada»). Después, tres presets rápidos (Escritor, Programador, Simple) que marcan las
- * opciones de una vez; el que coincide con lo marcado se ve elegido. Abajo, cada opción por
- * separado, en tres grupos: tipografía al escribir, página y código. Se pueden mezclar: una cámara
- * puede tener la tipografía del escritor y las ayudas para código a la vez. El ancho de la página
- * es una preferencia local de la app y no cambia al elegir un preset ni al cambiar de cámara.
- */
-function PanelEditor({
-  ajustes,
-  cambiarAjustes,
-  nombreDeLaCamaraAbierta,
-  opcionesDelEditor,
-  cambiarOpcionesDelEditor,
-  modoDiarioDeLaCamara,
-  cambiarModoDiario,
-}: PropsDeUnPanel & Pick<Props, "nombreDeLaCamaraAbierta" | "opcionesDelEditor" | "cambiarOpcionesDelEditor" | "modoDiarioDeLaCamara" | "cambiarModoDiario">) {
-  const textosDeLaInterfaz = useTextos();
-  const presetElegido = presetQueCoincide(opcionesDelEditor);
-  /** Si se usarán comillas latinas, para mostrar el ejemplo según el estilo elegido y el idioma de la app. */
-  const seUsanComillasLatinas =
-    opcionesDelEditor.estilo_de_comillas === "latinas" ||
-    (opcionesDelEditor.estilo_de_comillas === "auto" && idiomaValido(ajustes.idioma) === "es");
-
-  /** Casilla de una opción, con su nombre y, a la derecha, un ejemplo (lo que se teclea → lo que queda). */
-  const filaDeReemplazo = (opcion: keyof OpcionesDelEditor, nombreVisible: string, loQueSeTeclea: string, loQueQueda: string) => (
-    <label className="ajuste-casilla ajuste-reemplazo">
-      <CasillaDeAjustes
-        estaMarcada={opcionesDelEditor[opcion] as boolean}
-        alCambiar={(estaMarcada) => cambiarOpcionesDelEditor({ [opcion]: estaMarcada })}
-      />
-      <span>{nombreVisible}</span>
-      <code>{loQueSeTeclea} → {loQueQueda}</code>
-    </label>
-  );
-
-  /** Casilla de una opción con su nombre y una línea de ayuda debajo. */
-  const filaConAyuda = (opcion: keyof OpcionesDelEditor, nombreVisible: string, ayuda: string) => (
-    <label className="ajuste-casilla ajuste-casilla-ayuda">
-      <CasillaDeAjustes
-        estaMarcada={opcionesDelEditor[opcion] as boolean}
-        alCambiar={(estaMarcada) => cambiarOpcionesDelEditor({ [opcion]: estaMarcada })}
-      />
-      <span>{nombreVisible}<small>{ayuda}</small></span>
-    </label>
-  );
-
-  return (
-    <>
-      <h1>{textosDeLaInterfaz.areas.editor}</h1>
-      {nombreDeLaCamaraAbierta && <p className="ajuste-ayuda">{textosDeLaInterfaz.editorDeLaCamara(nombreDeLaCamaraAbierta)}</p>}
-
-      {/* Modo diario: uno por cámara (cada una decide, con su casilla) o uno para todo el
-          hormiguero (el calendario siempre está y las notas van aparte de las cámaras). */}
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.diario}</div>
-        <select
-          className="ajuste-select ajuste-alcance-del-diario"
-          aria-label={textosDeLaInterfaz.diario}
-          value={ajustes.diario_para_todo_el_hormiguero ? "para_todo" : "por_camara"}
-          onChange={(evento) => cambiarAjustes({ diario_para_todo_el_hormiguero: evento.target.value === "para_todo" })}
-        >
-          <option value="por_camara">{textosDeLaInterfaz.diarioPorCamara}</option>
-          <option value="para_todo">{textosDeLaInterfaz.diarioParaTodo}</option>
-        </select>
-        {ajustes.diario_para_todo_el_hormiguero ? (
-          <p className="ajuste-ayuda">{textosDeLaInterfaz.diarioParaTodoAyuda(<code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>)}</p>
-        ) : (
-          modoDiarioDeLaCamara !== null && (
-            <label className="ajuste-casilla ajuste-casilla-ayuda ajuste-diario-de-la-camara">
-              <CasillaDeAjustes estaMarcada={modoDiarioDeLaCamara} alCambiar={cambiarModoDiario} />
-              <span>
-                {textosDeLaInterfaz.activarDiario}
-                <small>
-                  {textosDeLaInterfaz.diarioAyuda(
-                    <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}/2026-11-20.md</code>,
-                    <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>,
-                  )}
-                </small>
-              </span>
-            </label>
-          )
-        )}
-      </div>
-
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.presetsDelEditor}</div>
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.presetsDelEditorAyuda}</p>
-        <div className="ajuste-presets">
-          {PRESETS.map((preset) => (
-            <button
-              key={preset}
-              className={`ajuste-preset${preset === presetElegido ? " elegido" : ""}`}
-              // El estilo de comillas elegido se conserva: el preset no lo cambia.
-              onClick={() => cambiarOpcionesDelEditor({ ...PRESETS_DEL_EDITOR[preset], estilo_de_comillas: opcionesDelEditor.estilo_de_comillas })}
-            >
-              <span className="ajuste-preset-titulo">{textosDeLaInterfaz.presets[preset].titulo}</span>
-              <span className="ajuste-preset-ayuda">{textosDeLaInterfaz.presets[preset].ayuda}</span>
-            </button>
-          ))}
-        </div>
-        {!presetElegido && <p className="ajuste-ayuda ajuste-personalizado">{textosDeLaInterfaz.opcionesPersonalizadas}</p>}
-      </div>
-
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.tipografia}</div>
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.tipografiaAyuda}</p>
-        <div className="ajuste-lista">
-          <div className="ajuste-con-opcion">
-            {filaDeReemplazo("comillas_tipograficas", textosDeLaInterfaz.comillas, '"hola"', seUsanComillasLatinas ? "«hola»" : "“hola”")}
-            {opcionesDelEditor.comillas_tipograficas && (
-              <select
-                className="ajuste-select"
-                value={opcionesDelEditor.estilo_de_comillas}
-                onChange={(evento) => cambiarOpcionesDelEditor({ estilo_de_comillas: evento.target.value as OpcionesDelEditor["estilo_de_comillas"] })}
-              >
-                {(["auto", "curvas", "latinas"] as const).map((estiloDeComillas) => (
-                  <option key={estiloDeComillas} value={estiloDeComillas}>{textosDeLaInterfaz.estiloComillas[estiloDeComillas]}</option>
-                ))}
-              </select>
-            )}
-          </div>
-          {filaDeReemplazo("rayas_de_dialogo", textosDeLaInterfaz.rayas, "--", "—")}
-          {filaDeReemplazo("puntos_suspensivos", textosDeLaInterfaz.puntos, "...", "…")}
-          {filaDeReemplazo("comillas_angulares", textosDeLaInterfaz.angulares, "<< >>", "« »")}
-          {filaDeReemplazo("flechas", textosDeLaInterfaz.flechas, "-> <-", "→ ←")}
-        </div>
-      </div>
-
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.pagina}</div>
-        <div className="ajuste-lista">
-          {filaConAyuda("letra_de_libro", textosDeLaInterfaz.letraLibro, textosDeLaInterfaz.letraLibroAyuda)}
-          {filaConAyuda("corrector_ortografico", textosDeLaInterfaz.corrector, textosDeLaInterfaz.correctorAyuda)}
-          <div className="ajuste-ancho-del-texto">
-            <label htmlFor="ancho-del-texto">{textosDeLaInterfaz.anchoDelTexto}</label>
-            <p className="ajuste-ayuda" id="ayuda-del-ancho-del-texto">{textosDeLaInterfaz.anchoDelTextoAyuda}</p>
-            <select
-              id="ancho-del-texto"
-              className="ajuste-select"
-              aria-describedby="ayuda-del-ancho-del-texto"
-              value={ajustes.ancho_del_texto ?? ""}
-              onChange={(evento) => cambiarAjustes({ ancho_del_texto: evento.target.value === "" ? null : Number(evento.target.value) })}
-            >
-              <option value="">{textosDeLaInterfaz.anchoDelTextoAutomatico}</option>
-              {ANCHOS_DEL_TEXTO_EN_PIXELES.map((anchoEnPixeles) => (
-                <option key={anchoEnPixeles} value={anchoEnPixeles}>{anchoEnPixeles} px</option>
-              ))}
-              <option value={0}>{textosDeLaInterfaz.anchoDelTextoCompleto}</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Cada elemento del Markdown con su casilla y su ejemplo: lo que se escribe → cómo se ve. */}
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.vistaDelMarkdown}</div>
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.vistaDelMarkdownAyuda}</p>
-        <div className="ajuste-lista">
-          {filaDeReemplazo("titulos_sin_almohadillas", textosDeLaInterfaz.titulosSinAlmohadillas, `## ${textosDeLaInterfaz.ejemploTitulo}`, textosDeLaInterfaz.ejemploTitulo)}
-          {filaDeReemplazo("enfasis_sin_marcas", textosDeLaInterfaz.enfasisSinMarcas, `**${textosDeLaInterfaz.ejemploNegrita}**`, textosDeLaInterfaz.ejemploNegrita)}
-          {filaDeReemplazo("codigo_en_linea_sin_marcas", textosDeLaInterfaz.codigoEnLineaSinMarcas, `\`${textosDeLaInterfaz.ejemploCodigo}\``, textosDeLaInterfaz.ejemploCodigo)}
-          {filaDeReemplazo("enlaces_solo_texto", textosDeLaInterfaz.enlacesSoloTexto, "[Ant](https://…)", "Ant")}
-          {filaDeReemplazo("citas_con_linea", textosDeLaInterfaz.citasConLinea, `> ${textosDeLaInterfaz.ejemploCita}`, `▏${textosDeLaInterfaz.ejemploCita}`)}
-          {filaDeReemplazo("vinetas_en_listas", textosDeLaInterfaz.vinetasEnListas, `- ${textosDeLaInterfaz.ejemploPunto}`, `• ${textosDeLaInterfaz.ejemploPunto}`)}
-          {filaDeReemplazo("casillas_en_tareas", textosDeLaInterfaz.casillasEnTareas, `- [ ] ${textosDeLaInterfaz.ejemploTarea}`, `☐ ${textosDeLaInterfaz.ejemploTarea}`)}
-          {filaDeReemplazo("separadores_como_linea", textosDeLaInterfaz.separadoresComoLinea, "---", "────")}
-          {filaConAyuda("mostrar_imagenes", textosDeLaInterfaz.mostrarImagenes, textosDeLaInterfaz.mostrarImagenesAyuda)}
-        </div>
-      </div>
-
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.codigo}</div>
-        <div className="ajuste-lista">
-          {filaConAyuda("cerrar_bloques_de_codigo", textosDeLaInterfaz.cerrarBloques, textosDeLaInterfaz.cerrarBloquesAyuda)}
-          {filaConAyuda("cerrar_parentesis", textosDeLaInterfaz.cerrarParentesis, textosDeLaInterfaz.cerrarParentesisAyuda)}
-          {filaConAyuda("marcar_el_par", textosDeLaInterfaz.marcarElPar, textosDeLaInterfaz.marcarElParAyuda)}
-          {filaConAyuda("fondo_en_bloques_de_codigo", textosDeLaInterfaz.fondoEnBloques, textosDeLaInterfaz.fondoEnBloquesAyuda)}
-        </div>
-      </div>
     </>
   );
 }
@@ -500,8 +301,6 @@ interface Props {
   alPedirCamaraNueva(): void;
   /** Cámaras cifradas, para marcarlas y ofrecer quitarles el cifrado. */
   camarasCifradas: string[];
-  /** Nombre visible de la cámara abierta: el área Editor configura la suya. */
-  nombreDeLaCamaraAbierta: string | null;
   /** Opciones del editor de la cámara abierta, y cómo cambiarlas (se guardan en sus datos de `.ant/`). */
   opcionesDelEditor: OpcionesDelEditor;
   cambiarOpcionesDelEditor(cambios: Partial<OpcionesDelEditor>): void;
@@ -511,6 +310,8 @@ interface Props {
    */
   modoDiarioDeLaCamara: boolean | null;
   cambiarModoDiario(estaActivo: boolean): void;
+  /** Muestra un error (al leer o guardar los datos de otra cámara desde el área Editor). */
+  mostrarError(error: unknown): void;
   /** Abre la ventanita para cifrar una cámara o quitarle el cifrado. */
   alPedirCifrado(queSeHace: "cifrar" | "quitar_cifrado", nombreDeLaCamara: string): void;
   alCerrar(): void;
@@ -528,11 +329,11 @@ export function ModalAjustes({
   alPedirCamaraNueva,
   camarasCifradas,
   alPedirCifrado,
-  nombreDeLaCamaraAbierta,
   opcionesDelEditor,
   cambiarOpcionesDelEditor,
   modoDiarioDeLaCamara,
   cambiarModoDiario,
+  mostrarError,
   alCerrar,
   areaInicial,
 }: Props) {
@@ -542,10 +343,11 @@ export function ModalAjustes({
   );
 
   // Escape y Cmd+W cierran los Ajustes (Cmd+W no cierra la ventana principal). Si hay una
-  // ventanita encima (cámara nueva), Escape la cierra a ella primero.
+  // ventanita encima (cámara nueva) o una lista abierta, Escape la cierra a ella primero.
   useEffect(() => {
     const alPresionarTecla = (evento: KeyboardEvent) => {
-      const hayOtraVentanitaEncima = document.querySelector(".modal-encima");
+      // También una lista abierta (la de cámaras del área Editor): Escape la cierra a ella.
+      const hayOtraVentanitaEncima = document.querySelector(".modal-encima, .menu-contextual");
       const esEscape = evento.key === "Escape" && !hayOtraVentanitaEncima;
       const esCmdW = evento.metaKey && evento.key.toLowerCase() === "w";
       if (esEscape || esCmdW) {
@@ -592,11 +394,10 @@ export function ModalAjustes({
             <PanelEditor
               ajustes={ajustes}
               cambiarAjustes={cambiarAjustes}
-              nombreDeLaCamaraAbierta={nombreDeLaCamaraAbierta}
-              opcionesDelEditor={opcionesDelEditor}
-              cambiarOpcionesDelEditor={cambiarOpcionesDelEditor}
-              modoDiarioDeLaCamara={modoDiarioDeLaCamara}
-              cambiarModoDiario={cambiarModoDiario}
+              camarasDelHormiguero={camarasDelHormiguero}
+              camarasCifradas={camarasCifradas}
+              deLaCamaraAbierta={{ opcionesDelEditor, cambiarOpcionesDelEditor, modoDiario: modoDiarioDeLaCamara, cambiarModoDiario }}
+              mostrarError={mostrarError}
             />
           )}
           {areaElegida === "apariencia" && <PanelApariencia ajustes={ajustes} cambiarAjustes={cambiarAjustes} />}

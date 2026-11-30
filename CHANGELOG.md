@@ -11,6 +11,16 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-30
+
+### Changed
+
+- **Settings → Editor, redesigned**: it starts with the chamber you are setting up, the open one
+  by default, and you can pick any other chamber to change its editor and diary without opening
+  it. Presets are a row of chips, and the options are grouped in tabs (Diary, Writing, Page,
+  Markdown, Code) that show how many are on, with a switch and an example on each row. A search
+  box finds an option across all tabs.
+
 ## [0.4.2] - 2026-11-30
 
 ### Added
@@ -202,7 +212,8 @@ First public release.
 - Website and documentation in English and Spanish: https://caracolaracol.github.io/ant/
 - MIT license.
 
-[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/Caracolaracol/ant/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Caracolaracol/ant/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Caracolaracol/ant/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Caracolaracol/ant/compare/v0.3.0...v0.4.0
