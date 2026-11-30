@@ -1,5 +1,5 @@
-// Datos de la cámara abierta guardados en `.ant/` del hormiguero (fijados, sus iconos y las
-// opciones de «Compilar y exportar»; ver `datosDeLaCamara.ts`). Se leen al abrir la cámara y cada
+// Datos de la cámara abierta guardados en `.ant/` del hormiguero (fijados, sus iconos, las
+// opciones de «Compilar y exportar», las del editor y el modo diario; ver `datosDeLaCamara.ts`). Se leen al abrir la cámara y cada
 // vez que la ventana recupera el foco (por si llegaron cambios de otro computador por una
 // sincronización), y se guardan apenas cambian.
 //
@@ -35,6 +35,9 @@ interface Parametros {
 
 export function useDatosDeLaCamara({ carpetaDelHormiguero, nombreDeLaCamara, carpetaDeLaCamara, ajustesVigentes, cambiarAjustes, mostrarError }: Parametros) {
   const [datosDeLaCamara, setDatosDeLaCamara] = useState<DatosDeLaCamara>(DATOS_VACIOS_DE_LA_CAMARA);
+  // De qué cámara son los datos de ahora: al cambiar de cámara, hasta leer los suyos siguen los de
+  // la anterior (ver `sonDeLaCamaraAbierta` al final).
+  const [identificadorDeLosDatos, setIdentificadorDeLosDatos] = useState<string | null>(null);
   // La cámara a la que pertenecen los datos de ahora: una lectura que vuelve tarde, de otra
   // cámara, se descarta; y no se guarda nada hasta haber leído la cámara abierta.
   const camaraAbierta = carpetaDelHormiguero && nombreDeLaCamara && carpetaDeLaCamara
@@ -67,6 +70,7 @@ export function useDatosDeLaCamara({ carpetaDelHormiguero, nombreDeLaCamara, car
   const usarDatos = useCallback((identificador: string, datos: DatosDeLaCamara) => {
     datosVigentes.current = { identificador, datos };
     setDatosDeLaCamara(datos);
+    setIdentificadorDeLosDatos(identificador);
   }, []);
 
   /** Lee los datos de la cámara abierta (o los pasa desde los ajustes si todavía no tiene archivo). */
@@ -74,6 +78,7 @@ export function useDatosDeLaCamara({ carpetaDelHormiguero, nombreDeLaCamara, car
     const { camaraAbierta: camara, identificadorDeLaCamara: identificador } = camaraVigente.current;
     if (!camara || !identificador) {
       datosVigentes.current = { identificador: null, datos: DATOS_VACIOS_DE_LA_CAMARA };
+      setIdentificadorDeLosDatos(null);
       return setDatosDeLaCamara(DATOS_VACIOS_DE_LA_CAMARA);
     }
     const datosDelArchivo = await leerDatosDeLaCamara(camara.carpetaDelHormiguero, camara.nombreDeLaCamara);
@@ -114,5 +119,8 @@ export function useDatosDeLaCamara({ carpetaDelHormiguero, nombreDeLaCamara, car
     guardarDatos(camara, datosNuevos).catch(mostrarError);
   }, [guardarDatos, usarDatos, mostrarError]);
 
-  return { datosDeLaCamara, cambiarDatosDeLaCamara, esperarGuardadoDeLaCamara };
+  /** Si los datos ya son los de la cámara abierta (y no los de la anterior, mientras se leen). */
+  const sonDeLaCamaraAbierta = identificadorDeLosDatos === identificadorDeLaCamara;
+
+  return { datosDeLaCamara, sonDeLaCamaraAbierta, cambiarDatosDeLaCamara, esperarGuardadoDeLaCamara };
 }

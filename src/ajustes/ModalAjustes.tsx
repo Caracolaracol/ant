@@ -1,9 +1,9 @@
 // Ajustes (Ant → Settings… / Ajustes… o Cmd+,): una ventanita sobre la ventana principal, no una
 // ventana aparte. Está dividida en dos: a la izquierda la lista de áreas de ajustes y a la
 // derecha las opciones del área elegida:
-//   General (idioma, hormiguero y cámaras) · Editor (opciones de la cámara abierta, con presets
-//   escritor, programador y simple) · Diario (calendario y notas
-//   diarias) · Apariencia (colores) · Atajos (teclas de cada acción, en `PanelAtajos.tsx`).
+//   General (idioma, hormiguero y cámaras) · Editor (lo de la cámara abierta: su modo diario y
+//   las opciones del editor, con presets escritor, programador y simple) · Apariencia (colores) ·
+//   Atajos (teclas de cada acción, en `PanelAtajos.tsx`).
 // Los cambios se aplican y guardan al instante (`cambiarAjustes`, de App); se cierra con Escape,
 // Cmd+W, la × o un clic fuera. Los textos salen de `idioma.tsx`, así cambia de idioma apenas se
 // elige otro. Para agregar un área nueva: sumarla a `AREAS_DE_AJUSTES` (y su nombre a `areas` en
@@ -29,7 +29,7 @@ const PRESETS: PresetDelEditor[] = ["escritor", "programador", "simple"];
 const ANCHOS_DEL_TEXTO_EN_PIXELES = [480, 640, 800, 1000, 1200];
 
 /** Áreas de ajustes que aparecen en la columna izquierda (sus nombres están en `idioma.tsx`). */
-const AREAS_DE_AJUSTES = ["general", "editor", "diario", "apariencia", "atajos"] as const;
+const AREAS_DE_AJUSTES = ["general", "editor", "apariencia", "atajos"] as const;
 type AreaDeAjustes = (typeof AREAS_DE_AJUSTES)[number];
 
 interface PropsDeUnPanel {
@@ -171,7 +171,7 @@ function PanelGeneral({
 
 /**
  * Área «Editor»: las opciones del editor de la cámara abierta (cada cámara tiene las suyas, en sus
- * datos de `.ant/`). Arriba, tres presets rápidos (Escritor, Programador, Simple) que marcan las
+ * datos de `.ant/`). Primero, si la cámara tiene el modo diario (no en la «Entrada»). Después, tres presets rápidos (Escritor, Programador, Simple) que marcan las
  * opciones de una vez; el que coincide con lo marcado se ve elegido. Abajo, cada opción por
  * separado, en tres grupos: tipografía al escribir, página y código. Se pueden mezclar: una cámara
  * puede tener la tipografía del escritor y las ayudas para código a la vez. El ancho de la página
@@ -183,7 +183,9 @@ function PanelEditor({
   nombreDeLaCamaraAbierta,
   opcionesDelEditor,
   cambiarOpcionesDelEditor,
-}: PropsDeUnPanel & Pick<Props, "nombreDeLaCamaraAbierta" | "opcionesDelEditor" | "cambiarOpcionesDelEditor">) {
+  modoDiarioDeLaCamara,
+  cambiarModoDiario,
+}: PropsDeUnPanel & Pick<Props, "nombreDeLaCamaraAbierta" | "opcionesDelEditor" | "cambiarOpcionesDelEditor" | "modoDiarioDeLaCamara" | "cambiarModoDiario">) {
   const textosDeLaInterfaz = useTextos();
   const presetElegido = presetQueCoincide(opcionesDelEditor);
   /** Si se usarán comillas latinas, para mostrar el ejemplo según el estilo elegido y el idioma de la app. */
@@ -218,6 +220,25 @@ function PanelEditor({
     <>
       <h1>{textosDeLaInterfaz.areas.editor}</h1>
       {nombreDeLaCamaraAbierta && <p className="ajuste-ayuda">{textosDeLaInterfaz.editorDeLaCamara(nombreDeLaCamaraAbierta)}</p>}
+
+      {/* Modo diario: también es de la cámara, como el resto de esta área. */}
+      {modoDiarioDeLaCamara !== null && (
+        <div className="ajuste">
+          <div className="ajuste-titulo">{textosDeLaInterfaz.diario}</div>
+          <label className="ajuste-casilla ajuste-casilla-ayuda">
+            <CasillaDeAjustes estaMarcada={modoDiarioDeLaCamara} alCambiar={cambiarModoDiario} />
+            <span>
+              {textosDeLaInterfaz.activarDiario}
+              <small>
+                {textosDeLaInterfaz.diarioAyuda(
+                  <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}/2026-11-20.md</code>,
+                  <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>,
+                )}
+              </small>
+            </span>
+          </label>
+        </div>
+      )}
 
       <div className="ajuste">
         <div className="ajuste-titulo">{textosDeLaInterfaz.presetsDelEditor}</div>
@@ -318,29 +339,6 @@ function PanelEditor({
   );
 }
 
-/** Área «Diario»: activa el calendario de la barra lateral y las notas diarias en `Daily/`. */
-function PanelDiario({ ajustes, cambiarAjustes }: PropsDeUnPanel) {
-  const textosDeLaInterfaz = useTextos();
-  return (
-    <>
-      <h1>{textosDeLaInterfaz.areas.diario}</h1>
-      <div className="ajuste">
-        <label className="ajuste-casilla">
-          <CasillaDeAjustes estaMarcada={ajustes.modo_diario} alCambiar={(estaMarcada) => cambiarAjustes({ modo_diario: estaMarcada })} />
-          <span className="ajuste-titulo">{textosDeLaInterfaz.activarDiario}</span>
-        </label>
-        <p className="ajuste-ayuda">
-          {textosDeLaInterfaz.diarioAyuda(
-            <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}/2026-11-20.md</code>,
-            <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>,
-          )}
-        </p>
-        {ajustes.modo_diario && !ajustes.camara_abierta && <p className="ajuste-aviso">{textosDeLaInterfaz.diarioAviso}</p>}
-      </div>
-    </>
-  );
-}
-
 /**
  * Área «Apariencia»: temas listos y cada color por separado. Los colores se guardan en
  * `Ajustes.colores_elegidos` y `main.tsx` los aplica al instante.
@@ -417,6 +415,12 @@ interface Props {
   /** Opciones del editor de la cámara abierta, y cómo cambiarlas (se guardan en sus datos de `.ant/`). */
   opcionesDelEditor: OpcionesDelEditor;
   cambiarOpcionesDelEditor(cambios: Partial<OpcionesDelEditor>): void;
+  /**
+   * Si la cámara abierta tiene el modo diario (se guarda en sus datos de `.ant/`), o `null` si no
+   * puede tenerlo: sin cámara abierta, o en la «Entrada» (su `Daily` sería otra cámara).
+   */
+  modoDiarioDeLaCamara: boolean | null;
+  cambiarModoDiario(estaActivo: boolean): void;
   /** Abre la ventanita para cifrar una cámara o quitarle el cifrado. */
   alPedirCifrado(queSeHace: "cifrar" | "quitar_cifrado", nombreDeLaCamara: string): void;
   alCerrar(): void;
@@ -437,6 +441,8 @@ export function ModalAjustes({
   nombreDeLaCamaraAbierta,
   opcionesDelEditor,
   cambiarOpcionesDelEditor,
+  modoDiarioDeLaCamara,
+  cambiarModoDiario,
   alCerrar,
   areaInicial,
 }: Props) {
@@ -499,9 +505,10 @@ export function ModalAjustes({
               nombreDeLaCamaraAbierta={nombreDeLaCamaraAbierta}
               opcionesDelEditor={opcionesDelEditor}
               cambiarOpcionesDelEditor={cambiarOpcionesDelEditor}
+              modoDiarioDeLaCamara={modoDiarioDeLaCamara}
+              cambiarModoDiario={cambiarModoDiario}
             />
           )}
-          {areaElegida === "diario" && <PanelDiario ajustes={ajustes} cambiarAjustes={cambiarAjustes} />}
           {areaElegida === "apariencia" && <PanelApariencia ajustes={ajustes} cambiarAjustes={cambiarAjustes} />}
           {areaElegida === "atajos" && <PanelAtajos ajustes={ajustes} cambiarAjustes={cambiarAjustes} />}
         </section>

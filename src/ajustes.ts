@@ -28,7 +28,10 @@ export interface Ajustes {
   fijados: string[];
   /** De antes (ahora en `.ant/`): icono elegido para cada fijado, por su clave en `fijados`. */
   iconos_de_fijados: Record<string, string>;
-  /** Modo diario: calendario en la barra lateral; cada día abre o crea `Daily/AAAA-MM-DD.md`. */
+  /**
+   * De antes, cuando el modo diario era uno para todas las cámaras: ahora cada cámara tiene el suyo
+   * en `.ant/` (`modo_diario` de sus datos), y este solo vale para las que nunca lo eligieron.
+   */
   modo_diario: boolean;
   /** Colores que eligió el usuario, por nombre de variable CSS sin `--` (ver `colores.ts`). */
   colores_elegidos: Record<string, string>;

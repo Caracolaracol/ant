@@ -200,9 +200,39 @@ body,
 }
 
 /* Modo diario: el calendario arriba de la barra y, bajo él, la nota diaria abierta. Sin líneas
-   separadoras: las secciones se separan solo con espacio. */
+   separadoras: las secciones se separan solo con espacio (aquí, el de abajo va dentro, para que
+   se pliegue junto con el calendario). */
 .barra-diario {
   margin-right: 12px;
+  padding-bottom: 16px;
+}
+
+/* Sección que se despliega y se pliega (SeccionPlegable.tsx): una grilla de una fila que pasa de
+   alto 0 (0fr) a su alto natural (1fr), con un fundido; lo de abajo la sigue suave. La duración
+   es la de DURACION_DEL_PLEGADO. */
+.seccion-plegable {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 200ms ease;
+}
+
+.seccion-plegable.desplegada {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.seccion-plegable-interior {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seccion-plegable {
+    transition: none;
+  }
 }
 
 /* Calendario del modo diario: siete columnas de días, de lunes a domingo. */

@@ -1,20 +1,20 @@
 // Modo diario: cada día del calendario de la barra lateral tiene su nota en la carpeta `Daily`
-// dentro del hormiguero abierto, con la fecha como nombre (`Daily/2026-11-20.md`). Este módulo
+// de la cámara abierta, con la fecha como nombre (`Daily/2026-11-20.md`). Este módulo
 // crea la carpeta y la nota la primera vez que se pide un día, y si ya existen no las toca. Si el
-// hormiguero ya tiene una carpeta `Daily` (aunque esté escrita `daily` o `DAILY`), se usa esa. En
+// cámara ya tiene una carpeta `Daily` (aunque esté escrita `daily` o `DAILY`), se usa esa. En
 // una cámara cifrada la nota se crea cifrada (ver `camaras_cifradas.rs`).
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-/// Nombre de la carpeta de notas diarias, dentro del hormiguero.
+/// Nombre de la carpeta de notas diarias, dentro de la cámara.
 const NOMBRE_DE_LA_CARPETA_DEL_DIARIO: &str = "Daily";
 
-/// Busca la carpeta de notas diarias del hormiguero: la que ya exista con ese nombre, sin
-/// importar mayúsculas, o si no hay ninguna, `Daily` dentro del hormiguero (que se creará).
-fn carpeta_del_diario(carpeta_del_hormiguero: &Path) -> PathBuf {
-    fs::read_dir(carpeta_del_hormiguero)
+/// Busca la carpeta de notas diarias de la cámara: la que ya exista con ese nombre, sin
+/// importar mayúsculas, o si no hay ninguna, `Daily` dentro de la cámara (que se creará).
+fn carpeta_del_diario(carpeta_de_la_camara: &Path) -> PathBuf {
+    fs::read_dir(carpeta_de_la_camara)
         .ok()
         .and_then(|contenido_de_la_carpeta| {
             contenido_de_la_carpeta.filter_map(Result::ok).find(|entrada| {
@@ -22,7 +22,7 @@ fn carpeta_del_diario(carpeta_del_hormiguero: &Path) -> PathBuf {
             })
         })
         .map(|entrada| entrada.path())
-        .unwrap_or_else(|| carpeta_del_hormiguero.join(NOMBRE_DE_LA_CARPETA_DEL_DIARIO))
+        .unwrap_or_else(|| carpeta_de_la_camara.join(NOMBRE_DE_LA_CARPETA_DEL_DIARIO))
 }
 
 /// Acepta solo fechas con forma `AAAA-MM-DD`, para que el nombre del archivo nunca pueda
@@ -36,24 +36,24 @@ fn es_una_clave_de_dia_valida(clave_del_dia: &str) -> bool {
 }
 
 /// Devuelve la ruta de la nota del día `clave_del_dia` (`AAAA-MM-DD`) dentro de la carpeta
-/// `Daily` del hormiguero (ver `carpeta_del_diario`). Si esa carpeta no existe la crea, y si la
+/// `Daily` de la cámara (ver `carpeta_del_diario`). Si esa carpeta no existe la crea, y si la
 /// nota no existe la crea con `texto_inicial` (el título con la fecha, que arma la interfaz).
 /// Una nota que ya existe no se modifica.
 #[tauri::command]
-pub fn abrir_o_crear_nota_del_dia(app: tauri::AppHandle, carpeta_del_hormiguero: String, clave_del_dia: String, texto_inicial: String) -> Result<String, String> {
-    nota_del_dia(&crate::camaras_cifradas::llaves_de(&app), carpeta_del_hormiguero, clave_del_dia, texto_inicial)
+pub fn abrir_o_crear_nota_del_dia(app: tauri::AppHandle, carpeta_de_la_camara: String, clave_del_dia: String, texto_inicial: String) -> Result<String, String> {
+    nota_del_dia(&crate::camaras_cifradas::llaves_de(&app), carpeta_de_la_camara, clave_del_dia, texto_inicial)
 }
 
 /// Lo que hace `abrir_o_crear_nota_del_dia`, con las llaves de las cámaras cifradas a mano (para probarlo).
-fn nota_del_dia(llaves: &crate::camaras_cifradas::LlavesAbiertas, carpeta_del_hormiguero: String, clave_del_dia: String, texto_inicial: String) -> Result<String, String> {
+fn nota_del_dia(llaves: &crate::camaras_cifradas::LlavesAbiertas, carpeta_de_la_camara: String, clave_del_dia: String, texto_inicial: String) -> Result<String, String> {
     if !es_una_clave_de_dia_valida(&clave_del_dia) {
         return Err(format!("Invalid date: {clave_del_dia}"));
     }
-    let hormiguero = Path::new(&carpeta_del_hormiguero);
-    if !hormiguero.is_dir() {
-        return Err(format!("The folder {carpeta_del_hormiguero} does not exist"));
+    let camara = Path::new(&carpeta_de_la_camara);
+    if !camara.is_dir() {
+        return Err(format!("The folder {carpeta_de_la_camara} does not exist"));
     }
-    let carpeta_del_diario = carpeta_del_diario(hormiguero);
+    let carpeta_del_diario = carpeta_del_diario(camara);
     fs::create_dir_all(&carpeta_del_diario).map_err(|error| format!("Could not create {}: {error}", carpeta_del_diario.display()))?;
     let ruta_de_la_nota = carpeta_del_diario.join(format!("{clave_del_dia}.md"));
     if crate::camaras_cifradas::camara_cifrada_que_contiene(&ruta_de_la_nota).is_some() {

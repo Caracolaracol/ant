@@ -3,8 +3,9 @@
 //   0. El selector de cámaras (`SelectorDeCamara.tsx`): el nombre de la cámara abierta, que al
 //      tocarlo despliega las otras para cambiar de cámara (y «Cámara nueva…»). Si la cámara es
 //      cifrada y está bloqueada, la barra muestra solo esto.
-//   1. El calendario del modo diario si está activo en Ajustes (`Calendario.tsx`), con la nota
-//      diaria abierta debajo. En ese modo la carpeta `Daily` no aparece en el árbol: a las notas
+//   1. El calendario del modo diario si la cámara lo tiene (Ajustes → Editor; `Calendario.tsx`),
+//      con la nota diaria abierta debajo. Al cambiar a una cámara sin diario se pliega con una
+//      animación (`SeccionPlegable.tsx`). En ese modo la carpeta `Daily` no aparece en el árbol: a las notas
 //      diarias se llega desde el calendario.
 //   2. Los fijados (`Fijados.tsx`): carpetas, notas y capítulos fijados con clic derecho → Fijar
 //      arriba, como una grilla de iconos.
@@ -23,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EntradaDelArbol, carpetaQueContieneA, carpetasQueContienenA, estaDentroDe, estaEnLaCamara } from "../arbolDeCarpetas";
 import { diaDeLaNotaDiaria, diasQueTienenNota, buscarCarpetaDelDiario, rutaDeLaCarpetaDelDiario } from "../diario";
 import { useTextos } from "../idioma";
+import { SeccionPlegable } from "./SeccionPlegable";
 import type { TituloDeLaNota } from "../titulosDeLaNota";
 import { MenuContextual, OpcionDelMenu } from "../MenuContextual";
 import { mostrarArchivoEnSuCarpeta, nombreDelArchivo } from "../archivosDeNotas";
@@ -58,7 +60,7 @@ interface Props {
   clavesDeFijados: string[];
   /** Icono elegido para cada fijado, por su clave. */
   iconosElegidosPorFijado: Record<string, string>;
-  /** Si el modo diario está activo (muestra el calendario). */
+  /** Si la cámara abierta tiene el modo diario (muestra el calendario). */
   modoDiarioActivo: boolean;
   /** Nota del editor; la barra solo la resalta si pertenece a la cámara abierta. */
   notaVisible: NotaAbierta | null;
@@ -220,8 +222,10 @@ export function BarraLateral(props: Props) {
           )}
           {!props.laCamaraEstaBloqueada && (
           <>
-          {carpetaDelDiario && (
-            <section className="barra-seccion barra-diario">
+          {/* El calendario se pliega al cambiar a una cámara sin modo diario (y se despliega al
+              volver a una con diario): lo de abajo sube suave en vez de saltar. */}
+          <SeccionPlegable estaVisible={carpetaDelDiario !== null}>
+            <section className="barra-diario">
               <Calendario
                 diasQueTienenNota={diasConNotaEnLaCamara}
                 diaDeLaNotaVisible={diaDeLaNotaDiaria(rutaDeLaNotaDiariaVisible)}
@@ -236,7 +240,7 @@ export function BarraLateral(props: Props) {
                 />
               )}
             </section>
-          )}
+          </SeccionPlegable>
           {fijadosVisibles.length > 0 && (
             <Fijados
               fijadosVisibles={fijadosVisibles}

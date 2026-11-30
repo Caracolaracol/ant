@@ -32,6 +32,7 @@ import { NuevaCamara } from "./hormigueros/NuevaCamara";
 import { useArbolDeLaCamara } from "./hormigueros/useArbolDeLaCamara";
 import { useCamarasDelHormiguero } from "./hormigueros/useCamarasDelHormiguero";
 import { useDatosDeLaCamara } from "./hormigueros/useDatosDeLaCamara";
+import { modoDiarioDeLaCamara } from "./hormigueros/datosDeLaCamara";
 import { useCifradoDeLaCamara } from "./hormigueros/useCifradoDeLaCamara";
 import { esErrorDeCamaraBloqueada, textoDelError } from "./hormigueros/camarasCifradas";
 import { CifrarCamara } from "./hormigueros/CifrarCamara";
@@ -100,7 +101,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   // Mientras no se sabe si está bloqueada (un instante, al cambiar de cámara) se trata como bloqueada.
   const laCamaraSeVe = cifrado.estadoDeLaCamaraAbierta === "sin_cifrar" || cifrado.estadoDeLaCamaraAbierta === "desbloqueada";
   const { arbolDeLaCamara, releerArbolDeLaCamara } = useArbolDeLaCamara(laCamaraSeVe ? carpetaDeLaCamara : null, laCamaraEsLaEntrada, mostrarError);
-  const { datosDeLaCamara, cambiarDatosDeLaCamara, esperarGuardadoDeLaCamara } = useDatosDeLaCamara({
+  const { datosDeLaCamara, sonDeLaCamaraAbierta, cambiarDatosDeLaCamara, esperarGuardadoDeLaCamara } = useDatosDeLaCamara({
     carpetaDelHormiguero,
     nombreDeLaCamara: ajustes.camara_abierta,
     carpetaDeLaCamara,
@@ -296,6 +297,14 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
     () => ({ opciones: opcionesDelEditor, escritor: crearConfiguracionModoEscritor(opcionesDelEditor, idiomaValido(ajustes.idioma)) }),
     [JSON.stringify(opcionesDelEditor), ajustes.idioma],
   );
+  // Modo diario de la cámara abierta (cada cámara tiene el suyo). Al cambiar de cámara, mientras se
+  // leen sus datos se mantiene el de antes: así el calendario no aparece y desaparece de más.
+  const modoDiarioMostrado = useRef(false);
+  if (sonDeLaCamaraAbierta) modoDiarioMostrado.current = modoDiarioDeLaCamara(datosDeLaCamara, ajustes);
+  const modoDiarioActivo = modoDiarioMostrado.current;
+  /** Activa o apaga el modo diario de la cámara abierta (se guarda en sus datos de `.ant/`). */
+  const cambiarModoDiario = (estaActivo: boolean) => cambiarDatosDeLaCamara(() => ({ modo_diario: estaActivo }));
+
   /** Cambia opciones del editor de la cámara abierta (se guardan en sus datos de `.ant/`, ya con la forma nueva). */
   const cambiarOpcionesDelEditor = (cambios: Partial<OpcionesDelEditor>) =>
     cambiarDatosDeLaCamara((datos) => ({
@@ -384,7 +393,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
             arbolDeLaCamara={arbolDeLaCamara}
             clavesDeFijados={datosDeLaCamara.fijados}
             iconosElegidosPorFijado={datosDeLaCamara.iconos_de_fijados}
-            modoDiarioActivo={ajustes.modo_diario}
+            modoDiarioActivo={modoDiarioActivo}
             notaVisible={notaVisible}
             titulosDeLaNotaVisible={titulosDeLaNotaVisible}
             indiceDelTituloConElCursor={indiceDelTituloEnLaPosicion(titulosDeLaNotaVisible, posicionDelCursor.current)}
@@ -463,6 +472,8 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
           nombreDeLaCamaraAbierta={ajustes.camara_abierta ? nombreVisibleDeLaCamara(ajustes.camara_abierta, textosDeLaInterfaz.entrada) : null}
           opcionesDelEditor={opcionesDelEditor}
           cambiarOpcionesDelEditor={cambiarOpcionesDelEditor}
+          modoDiarioDeLaCamara={laCamaraEsLaEntrada || !carpetaDeLaCamara ? null : modoDiarioActivo}
+          cambiarModoDiario={cambiarModoDiario}
           alPedirCifrado={(queSeHace, nombreDeLaCamara) => setCifradoPedido({ queSeHace, nombreDeLaCamara })}
           alCerrar={() => {
             setAjustesAbiertos(false);

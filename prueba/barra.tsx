@@ -5,11 +5,12 @@
 // `?nueva` la ventanita «Cámara nueva», `?nota` la de «Nota nueva», `?carpeta` la de «Carpeta
 // nueva», `?menu` el clic derecho de una nota, `?iconos` el selector de iconos, `?globo` muestra el
 // globo del primer fijado, `?camaras` despliega el selector de cámaras, `?entrada` abre la
-// «Entrada», `?diario` el calendario del modo diario, `?sinnota` la invitación a crear una nota
+// «Entrada», `?diario` el calendario del modo diario (la tecla D lo activa o apaga, con su animación), `?sinnota` la invitación a crear una nota
 // (sin ninguna abierta), `?bloqueada` la cámara cifrada y bloqueada, `?cifrar` la ventanita para
 // cifrar una cámara y `?captura` (con `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a
 // todo su alto y solo con el hormiguero y las cámaras de General, para sacar la captura del sitio.
 
+import { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "../src/App.css";
 import { AJUSTES_POR_DEFECTO, opcionesDelEditorDeLaCamara, type Ajustes } from "../src/ajustes";
@@ -68,40 +69,58 @@ const notaVisible = {
 };
 const nada = () => {};
 
+/**
+ * La barra lateral de ejemplo. La tecla D activa o apaga el modo diario, como al cambiar a una
+ * cámara con o sin diario: sirve para ver cómo se pliega y despliega el calendario.
+ */
+function BarraDePrueba() {
+  const [modoDiarioActivo, setModoDiarioActivo] = useState(parametrosDeLaDireccion.has("diario"));
+  useEffect(() => {
+    const alPulsarTecla = (evento: KeyboardEvent) => {
+      if (evento.key.toLowerCase() === "d" && !(evento.target instanceof HTMLInputElement)) setModoDiarioActivo((estaActivo) => !estaActivo);
+    };
+    window.addEventListener("keydown", alPulsarTecla);
+    return () => window.removeEventListener("keydown", alPulsarTecla);
+  }, []);
+  return (
+    <BarraLateral
+      carpetaDeLaCamara={base}
+      nombreDeLaCamaraAbierta={ajustes.camara_abierta}
+      laCamaraEsLaEntrada={abrirLaEntrada}
+      laCamaraEstaBloqueada={parametrosDeLaDireccion.has("bloqueada")}
+      camarasDelHormiguero={camaras}
+      camarasCifradas={[camaraCifrada]}
+      alBloquearLaCamara={null}
+      arbolDeLaCamara={abrirLaEntrada ? arbol.filter((entrada) => !entrada.esCarpeta) : arbol}
+      clavesDeFijados={datosDeLaCamara.fijados}
+      iconosElegidosPorFijado={datosDeLaCamara.iconos_de_fijados}
+      modoDiarioActivo={modoDiarioActivo}
+      notaVisible={notaVisible}
+      titulosDeLaNotaVisible={extraerTitulosDeLaNota(texto)}
+      indiceDelTituloConElCursor={1}
+      anchoEnPixeles={240}
+      alCambiarAncho={nada}
+      alAbrirNotaDeArchivo={nada}
+      alAbrirCapitulo={nada}
+      alAbrirNotaDelDia={nada}
+      alSaltarATitulo={nada}
+      alFijar={nada}
+      alQuitarFijado={nada}
+      alCambiarIconoDeFijado={nada}
+      alAbrirCamara={nada}
+      alPedirCamaraNueva={nada}
+      alPedirCrear={nada}
+      carpetaRecienCreada={null}
+    />
+  );
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ContextoDeTextos.Provider value={textosDelIdioma(ajustes.idioma)}>
     <main className="app">
       <div className="arrastre" />
       <div className="cuerpo">
-        <BarraLateral
-          carpetaDeLaCamara={base}
-          nombreDeLaCamaraAbierta={ajustes.camara_abierta}
-          laCamaraEsLaEntrada={abrirLaEntrada}
-          laCamaraEstaBloqueada={parametrosDeLaDireccion.has("bloqueada")}
-          camarasDelHormiguero={camaras}
-          camarasCifradas={[camaraCifrada]}
-          alBloquearLaCamara={null}
-          arbolDeLaCamara={abrirLaEntrada ? arbol.filter((entrada) => !entrada.esCarpeta) : arbol}
-          clavesDeFijados={datosDeLaCamara.fijados}
-          iconosElegidosPorFijado={datosDeLaCamara.iconos_de_fijados}
-          modoDiarioActivo={parametrosDeLaDireccion.has("diario")}
-          notaVisible={notaVisible}
-          titulosDeLaNotaVisible={extraerTitulosDeLaNota(texto)}
-          indiceDelTituloConElCursor={1}
-          anchoEnPixeles={240}
-          alCambiarAncho={nada}
-          alAbrirNotaDeArchivo={nada}
-          alAbrirCapitulo={nada}
-          alAbrirNotaDelDia={nada}
-          alSaltarATitulo={nada}
-          alFijar={nada}
-          alQuitarFijado={nada}
-          alCambiarIconoDeFijado={nada}
-          alAbrirCamara={nada}
-          alPedirCamaraNueva={nada}
-          alPedirCrear={nada}
-          carpetaRecienCreada={null}
-        />
+        <BarraDePrueba />
         {parametrosDeLaDireccion.has("bloqueada") ? (
           <DesbloquearCamara nombreDeLaCamara={camaraDeLaNovela} alDesbloquear={async () => {}} />
         ) : parametrosDeLaDireccion.has("sinnota") ? (
@@ -112,7 +131,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       </div>
       <footer className="estado"><span>02 - La lluvia.md</span><span /></footer>
     </main>
-    {parametrosDeLaDireccion.has("ajustes") && <ModalAjustes ajustes={ajustes} cambiarAjustes={nada} camarasDelHormiguero={camaras} alAbrirCamara={nada} alElegirHormiguero={nada} alRenombrarCamara={async () => {}} alPedirCamaraNueva={nada} camarasCifradas={[camaraCifrada]} alPedirCifrado={nada} nombreDeLaCamaraAbierta={camaraDeLaNovela} opcionesDelEditor={opcionesDelEditorDeLaCamara({}, ajustes)} cambiarOpcionesDelEditor={nada} alCerrar={nada} areaInicial={parametrosDeLaDireccion.get("ajustes") ?? undefined} />}
+    {parametrosDeLaDireccion.has("ajustes") && <ModalAjustes ajustes={ajustes} cambiarAjustes={nada} camarasDelHormiguero={camaras} alAbrirCamara={nada} alElegirHormiguero={nada} alRenombrarCamara={async () => {}} alPedirCamaraNueva={nada} camarasCifradas={[camaraCifrada]} alPedirCifrado={nada} nombreDeLaCamaraAbierta={camaraDeLaNovela} opcionesDelEditor={opcionesDelEditorDeLaCamara({}, ajustes)} cambiarOpcionesDelEditor={nada} modoDiarioDeLaCamara={parametrosDeLaDireccion.has("diario")} cambiarModoDiario={nada} alCerrar={nada} areaInicial={parametrosDeLaDireccion.get("ajustes") ?? undefined} />}
     {parametrosDeLaDireccion.has("nueva") && <NuevaCamara carpetaDelHormiguero={hormiguero} camarasDelHormiguero={camaras} alCavarCamara={nada} alCerrar={nada} />}
     {parametrosDeLaDireccion.has("nota") && <NuevaNotaOCarpeta queSeCrea="nota" carpetaDondeCrearla={`${base}/Libro I`} lugarVisible="Novela / Libro I" alCrear={nada} alCerrar={nada} />}
     {parametrosDeLaDireccion.has("carpeta") && <NuevaNotaOCarpeta queSeCrea="carpeta" carpetaDondeCrearla={base} lugarVisible={camaraDeLaNovela} alCrear={nada} alCerrar={nada} />}

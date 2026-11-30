@@ -139,7 +139,8 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   - **Carpeta `.ant/`** en la raíz del hormiguero (como `.obsidian/`): lo que es de las notas y no
     de este computador, para que viaje con el hormiguero. Un archivo por cámara,
     `.ant/camaras/<nombre>.json` (`.entrada.json` para la Entrada), con fijados, iconos y opciones
-    de compilación, las opciones de su editor (`opciones_del_editor`), y rutas **relativas a la cámara con `/`** (`.` es la cámara). En la app se usan
+    de compilación, las opciones de su editor (`opciones_del_editor`), si tiene modo diario
+    (`modo_diario`; sin elegir, vale el de `ajustes.json`, de cuando era uno para todas), y rutas **relativas a la cámara con `/`** (`.` es la cámara). En la app se usan
     completas: `src/hormigueros/datosDeLaCamara.ts` convierte en los dos sentidos y pasa al archivo
     lo que cada cámara tenía en `ajustes.json` la primera vez que se abre (y lo quita de ahí). En
     `ajustes.json` queda solo lo de este computador. Rust: `src-tauri/src/datos_del_hormiguero.rs`
@@ -177,11 +178,15 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     en los datos de la cámara (`.ant/`; claves: ruta, o `ruta#título` para un capítulo, ver
     `clavesDeFijados.ts`), y solo se muestran los de la cámara abierta.
   - `Calendario.tsx` — calendario del modo diario: un mes, semana desde el lunes, punto en los
-    días con nota. Con el modo diario activo, `Daily/` no aparece en el árbol y la nota diaria
-    abierta va bajo el calendario.
+    días con nota. El modo diario es de cada cámara (Ajustes → Editor). Con él, `Daily/` no
+    aparece en el árbol y la nota diaria abierta va bajo el calendario. Al cambiar a una cámara
+    sin diario, el calendario se pliega con una animación (`SeccionPlegable.tsx`: grilla de
+    `0fr` a `1fr`) y lo de abajo sube suave; `App` mantiene el modo de antes mientras se leen los
+    datos de la nueva cámara (`sonDeLaCamaraAbierta` de `useDatosDeLaCamara`).
   - `useArrastreDelBorde.ts` — el ancho se cambia arrastrando el borde derecho (`.barra-tirador`,
     invisible, puntero `col-resize`); se guarda en `Ajustes.ancho_de_la_barra_lateral` al soltar.
-  `prueba/barra.html` la muestra con fijados de ejemplo (y los Ajustes, `?ajustes`; con
+  `prueba/barra.html` la muestra con fijados de ejemplo (con `?diario`, el calendario; la tecla D
+  lo pliega y despliega; y los Ajustes, `?ajustes`; con
   `&captura`, solo los Ajustes a todo su alto: de ahí sale la captura del sitio).
 - `src/iconos.ts` — iconos que se pueden elegir para los fijados: una selección de Lucide
   (ISC) copiada aquí, por grupos, más los de los menús (fuera de los grupos);
@@ -207,7 +212,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/ajustes.ts` — tipo `Ajustes` (igual al de Rust), leer, guardar y escuchar cambios.
 - `src/ajustes/ModalAjustes.tsx` y `.css` — Ajustes como ventanita sobre la principal (no es
   otra ventana), con una cabecera a todo el ancho (título y × para cerrar) y debajo dos columnas: áreas a la izquierda (`AREAS`: General —idioma, hormiguero y
-  cámaras—, Editor —opciones de la cámara abierta, con presets escritor, programador y simple—, Diario, Apariencia, Atajos —`PanelAtajos.tsx`: clic en un atajo y
+  cámaras—, Editor —lo de la cámara abierta: su modo diario y las opciones del editor, con presets escritor, programador y simple—, Apariencia, Atajos —`PanelAtajos.tsx`: clic en un atajo y
   pulsar las teclas nuevas—) y el panel del área elegida a la
   derecha. El cuadro crece con la ventana; si es angosta, las áreas van arriba. Las casillas de
   Ajustes son controles nativos con una antena como marca. Editor → Página → Ancho del texto es

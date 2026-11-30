@@ -1,5 +1,5 @@
 // Ajustes de la app: lo que es de este computador (idioma, modo escritor, el hormiguero y la cámara
-// abierta, ancho de la barra lateral y del texto, modo diario y colores), guardados como JSON en la carpeta de
+// abierta, ancho de la barra lateral y del texto y colores), guardados como JSON en la carpeta de
 // configuración de la app (en macOS, ~/Library/Application Support/cl.agus.ant/ajustes.json).
 // Cada vez que se guardan, se avisa a la interfaz con el evento `ajustes-cambiados`. Si cambió el
 // idioma, además se rehace el menú de la app en el idioma nuevo.
@@ -49,7 +49,8 @@ pub struct Ajustes {
     /// De antes (ahora en `.ant/`): icono elegido para cada fijado, por su clave en `fijados`.
     #[serde(default, alias = "iconos")]
     pub iconos_de_fijados: BTreeMap<String, String>,
-    /// Modo diario: muestra un calendario en la barra lateral y cada día abre su nota en `Daily/`.
+    /// De antes, cuando el modo diario era uno para todas las cámaras: ahora cada cámara tiene el
+    /// suyo en `.ant/` (`datos_del_hormiguero.rs`), y este solo vale para las que nunca lo eligieron.
     #[serde(default, alias = "diario")]
     pub modo_diario: bool,
     /// Colores del tema que el usuario eligió, por nombre de variable CSS sin `--` (por ejemplo

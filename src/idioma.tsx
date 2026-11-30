@@ -141,8 +141,8 @@ const en = {
 
   // Ventana de Ajustes.
   ajustes: "Settings",
-  areas: { general: "General", editor: "Editor", diario: "Diary", apariencia: "Appearance", atajos: "Shortcuts" },
-  editorDeLaCamara: (camara: string) => `For the chamber “${camara}”: each chamber has its own editor settings.`,
+  areas: { general: "General", editor: "Editor", apariencia: "Appearance", atajos: "Shortcuts" },
+  editorDeLaCamara: (camara: string) => `For the chamber “${camara}”: each chamber has its own editor settings and diary.`,
   presetsDelEditor: "Quick presets",
   presetsDelEditorAyuda: "Each one checks a set of the options below at once. Then change any of them: you can mix them.",
   opcionesPersonalizadas: "Custom: the options below don't match any preset.",
@@ -213,17 +213,14 @@ const en = {
   sinCamaras: "No chambers yet.",
   abierta: "Open",
   abrir: "Open",
-  activarDiario: "Turn on diary mode",
+  diario: "Diary",
+  activarDiario: "Turn on diary mode in this chamber",
   diarioAyuda: (ejemplo: ReactNode, carpeta: ReactNode): ReactNode => (
     <>
-      Shows a calendar at the top of the sidebar. Click a day to open its note, named after the
-      date (for example {ejemplo}). If the {carpeta} folder or the note do not exist yet, they are
-      created inside the open chamber; if the folder already exists, it is used as is. The{" "}
-      {carpeta} folder is hidden from the sidebar tree: you reach daily notes through the calendar.
-      Days that already have a note show a dot.
+      A calendar at the top of the sidebar. Each day opens its note in the {carpeta} folder of this
+      chamber (for example {ejemplo}), created the first time.
     </>
   ),
-  diarioAviso: "Open a chamber first: the Daily folder goes there.",
   tema: "Theme",
   temaAyuda: "A starting point; then you can change each color below.",
   colores: "Colors",
@@ -412,8 +409,8 @@ const es: TextosDeLaInterfaz = {
   irAHoy: "Ir a hoy",
 
   ajustes: "Ajustes",
-  areas: { general: "General", editor: "Editor", diario: "Diario", apariencia: "Apariencia", atajos: "Atajos" },
-  editorDeLaCamara: (camara) => `Para la cámara «${camara}»: cada cámara tiene su propia configuración del editor.`,
+  areas: { general: "General", editor: "Editor", apariencia: "Apariencia", atajos: "Atajos" },
+  editorDeLaCamara: (camara) => `Para la cámara «${camara}»: cada cámara tiene su propia configuración del editor y su diario.`,
   presetsDelEditor: "Presets rápidos",
   presetsDelEditorAyuda: "Cada uno marca de una vez un grupo de las opciones de abajo. Después cambia cualquiera: se pueden mezclar.",
   opcionesPersonalizadas: "Personalizada: las opciones de abajo no coinciden con ningún preset.",
@@ -484,17 +481,14 @@ const es: TextosDeLaInterfaz = {
   sinCamaras: "Todavía no hay cámaras.",
   abierta: "Abierta",
   abrir: "Abrir",
-  activarDiario: "Activar el modo diario",
+  diario: "Diario",
+  activarDiario: "Activar el modo diario en esta cámara",
   diarioAyuda: (ejemplo, carpeta) => (
     <>
-      Muestra un calendario arriba de la barra lateral. Al hacer clic en un día se abre su nota, con
-      la fecha como nombre (por ejemplo {ejemplo}). Si la carpeta {carpeta} o la nota aún no existen,
-      se crean dentro de la cámara abierta; si la carpeta ya existe, se usa esa. La carpeta{" "}
-      {carpeta} no aparece en el árbol de la barra lateral: a las notas diarias se llega desde el
-      calendario. Los días que ya tienen nota llevan un punto.
+      Un calendario arriba de la barra lateral. Cada día abre su nota en la carpeta {carpeta} de esta
+      cámara (por ejemplo {ejemplo}), que se crea la primera vez.
     </>
   ),
-  diarioAviso: "Abre primero una cámara: ahí va la carpeta Daily.",
   tema: "Tema",
   temaAyuda: "Un punto de partida; después puedes cambiar cada color abajo.",
   colores: "Colores",

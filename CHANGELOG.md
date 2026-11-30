@@ -11,6 +11,20 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-29
+
+### Changed
+
+- **Diary mode is per chamber**: turn it on for the open chamber in Settings → Editor (the
+  separate Diary area is gone). Switching to a chamber without it folds the calendar away with a
+  smooth animation, and the rest of the sidebar slides up. Chambers that never chose keep the
+  previous global setting.
+
+### Fixed
+
+- Clicking a day in the daily-notes calendar no longer fails with "missing required key
+  carpetaDelHormiguero"; the daily note opens (or is created) in the open chamber.
+
 ## [0.4.0] - 2026-11-26
 
 ### Added
@@ -175,7 +189,8 @@ First public release.
 - Website and documentation in English and Spanish: https://caracolaracol.github.io/ant/
 - MIT license.
 
-[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Caracolaracol/ant/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Caracolaracol/ant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Caracolaracol/ant/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Caracolaracol/ant/compare/v0.1.0...v0.2.0

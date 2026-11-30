@@ -1,6 +1,7 @@
 // Datos de cada cámara guardados en el hormiguero, en su carpeta oculta `.ant/` (ver
 // `src-tauri/src/datos_del_hormiguero.rs`): los fijados, sus iconos, las opciones de «Compilar y
-// exportar» y las opciones de su editor (tipografía, página y código; ver `OpcionesDelEditor`). Así viajan con las notas al mover o sincronizar el hormiguero.
+// exportar», las opciones de su editor (tipografía, página y código; ver `OpcionesDelEditor`) y si
+// tiene el modo diario. Así viajan con las notas al mover o sincronizar el hormiguero.
 //
 // En el archivo las rutas son relativas a la cámara y con `/` («Libro I/01.md#Inicio»; `.` es la
 // cámara misma), para que sirvan en otro computador o sistema. En la app se usan completas, como
@@ -24,7 +25,13 @@ export interface DatosDeLaCamara {
   opciones_del_editor?: Partial<OpcionesDelEditor> | null;
   /** Forma de antes de las opciones del editor (un modo); se lee con `opcionesDelEditorDeLaCamara`. */
   editor?: { modo?: string; opciones_del_modo_escritor?: OpcionesDelModoEscritor } | null;
+  /** Modo diario de esta cámara, o nada si todavía usa el de los ajustes generales (ver `modoDiarioDeLaCamara`). */
+  modo_diario?: boolean | null;
 }
+
+/** Si la cámara tiene el modo diario: el suyo, o el de los ajustes generales si nunca lo eligió. */
+export const modoDiarioDeLaCamara = (datos: DatosDeLaCamara, ajustes: Pick<Ajustes, "modo_diario">) =>
+  datos.modo_diario ?? ajustes.modo_diario;
 
 /** Una cámara sin datos todavía. */
 export const DATOS_VACIOS_DE_LA_CAMARA: DatosDeLaCamara = { fijados: [], iconos_de_fijados: {}, opciones_de_compilacion_por_carpeta: {} };
@@ -68,6 +75,7 @@ function convertirRutasDeLosDatos(datos: DatosDeLaCamara, convertirRuta: (ruta: 
   return {
     ...(datos.opciones_del_editor ? { opciones_del_editor: datos.opciones_del_editor } : {}),
     ...(datos.editor ? { editor: datos.editor } : {}),
+    ...(typeof datos.modo_diario === "boolean" ? { modo_diario: datos.modo_diario } : {}),
     fijados: (datos.fijados ?? []).map(convertirClave),
     iconos_de_fijados: Object.fromEntries(Object.entries(datos.iconos_de_fijados ?? {}).map(([clave, icono]) => [convertirClave(clave), icono])),
     opciones_de_compilacion_por_carpeta: Object.fromEntries(

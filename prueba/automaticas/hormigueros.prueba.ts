@@ -33,6 +33,7 @@ import {
   datosParaGuardar,
   datosParaUsar,
   datosQueQuedabanEnLosAjustes,
+  modoDiarioDeLaCamara,
   rutaCompletaEnLaCamara,
   rutaRelativaALaCamara,
   sonDatosVacios,
@@ -153,6 +154,17 @@ test("los datos de la cámara en .ant/ usan rutas relativas con /", () => {
   assert.deepEqual(datosParaUsar(datosEnElArchivo, "/h/Novela"), datosEnLaApp, "ida y vuelta");
   // En otro computador, el mismo archivo sirve con otra ruta del hormiguero.
   assert.deepEqual(datosParaUsar(datosEnElArchivo, "/otro/Novela").fijados, ["/otro/Novela/Libro", "/otro/Novela/Libro/a.md#Parte 1/2"]);
+});
+
+test("el modo diario es de cada cámara, y la que nunca lo eligió usa el de los ajustes", () => {
+  const vacios: DatosDeLaCamara = { fijados: [], iconos_de_fijados: {}, opciones_de_compilacion_por_carpeta: {} };
+  assert.equal(modoDiarioDeLaCamara(vacios, { modo_diario: true }), true);
+  assert.equal(modoDiarioDeLaCamara({ ...vacios, modo_diario: false }, { modo_diario: true }), false);
+  assert.equal(modoDiarioDeLaCamara({ ...vacios, modo_diario: true }, { modo_diario: false }), true);
+  // Se guarda en el archivo de la cámara y vuelve igual.
+  assert.equal(datosParaGuardar({ ...vacios, modo_diario: false }, "/h/Novela").modo_diario, false);
+  assert.equal(datosParaUsar({ ...vacios, modo_diario: true }, "/h/Novela").modo_diario, true);
+  assert.equal("modo_diario" in datosParaGuardar(vacios, "/h/Novela"), false, "sin elegir, no se escribe");
 });
 
 test("lo que una cámara tenía en los ajustes pasa a su archivo, y lo de las otras se queda", () => {

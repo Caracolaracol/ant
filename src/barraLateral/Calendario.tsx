@@ -1,4 +1,4 @@
-// Calendario del modo diario, arriba de la barra lateral (se activa en Ajustes → Diario).
+// Calendario del modo diario, arriba de la barra lateral (cada cámara lo activa en Ajustes → Editor).
 // Muestra un mes con la semana empezando el lunes; al hacer clic en un día se abre la nota de ese
 // día (`Daily/AAAA-MM-DD.md`) o se crea. Los días que ya tienen nota llevan un punto, hoy va con
 // el color de acento y el día de la nota visible queda marcado.
