@@ -9,7 +9,8 @@ import { tags } from "@lezer/highlight";
 /** Estilos de la vista: fondo, texto, cursor, selección y márgenes de lectura. */
 export const temaDelEditor = EditorView.theme(
   {
-    "&": { height: "100%", color: "var(--texto)", backgroundColor: "var(--fondo)" },
+    // Sin fondo propio: se ve el de la ventana (`body` en App.css), que puede ser un degradado.
+    "&": { height: "100%", color: "var(--texto)", backgroundColor: "transparent" },
     "&.cm-focused": { outline: "none" },
     ".cm-scroller": { fontFamily: "var(--fuente)", lineHeight: "1.7", overflow: "auto" },
     // Columna centrada: el ancho elegido en Ajustes prevalece sobre el de la tipografía.

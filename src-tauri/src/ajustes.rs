@@ -53,10 +53,18 @@ pub struct Ajustes {
     /// suyo en `.ant/` (`datos_del_hormiguero.rs`), y este solo vale para las que nunca lo eligieron.
     #[serde(default, alias = "diario")]
     pub modo_diario: bool,
+    /// Diario para todo el hormiguero: el calendario siempre está y las notas van en `Daily` de la
+    /// raíz del hormiguero, aparte de las cámaras. Si no, cada cámara decide si tiene diario.
+    #[serde(default)]
+    pub diario_para_todo_el_hormiguero: bool,
     /// Colores del tema que el usuario eligió, por nombre de variable CSS sin `--` (por ejemplo
     /// `"acento": "#e5ea15"`). Las variables que no están aquí usan el color por defecto.
     #[serde(default, alias = "colores")]
     pub colores_elegidos: BTreeMap<String, String>,
+    /// Fondo elegido con la rueda de colores (uno a tres colores y la dirección del degradado). Su
+    /// forma la define la interfaz (`FondoPropio` en `src/ajustes.ts`); sin él, el fondo del tema.
+    #[serde(default)]
+    pub fondo_propio: Option<serde_json::Value>,
     /// Ancho de la barra lateral en píxeles, si el usuario la ensanchó o achicó.
     #[serde(default, alias = "ancho_barra")]
     pub ancho_de_la_barra_lateral: Option<f64>,
@@ -150,7 +158,9 @@ impl Default for Ajustes {
             fijados: Vec::new(),
             iconos_de_fijados: BTreeMap::new(),
             modo_diario: false,
+            diario_para_todo_el_hormiguero: false,
             colores_elegidos: BTreeMap::new(),
+            fondo_propio: None,
             ancho_de_la_barra_lateral: None,
             ancho_del_texto: None,
             idioma: idioma_por_defecto(),

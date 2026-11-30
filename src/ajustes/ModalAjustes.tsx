@@ -3,15 +3,17 @@
 // derecha las opciones del área elegida:
 //   General (idioma, hormiguero y cámaras) · Editor (lo de la cámara abierta: su modo diario y
 //   las opciones del editor, con presets escritor, programador y simple) · Apariencia (colores) ·
-//   Atajos (teclas de cada acción, en `PanelAtajos.tsx`).
+//   Atajos (teclas de cada acción, en `PanelAtajos.tsx`). Apariencia incluye la rueda de colores
+//   del fondo propio (`RuedaDeColores.tsx`).
 // Los cambios se aplican y guardan al instante (`cambiarAjustes`, de App); se cierra con Escape,
 // Cmd+W, la × o un clic fuera. Los textos salen de `idioma.tsx`, así cambia de idioma apenas se
 // elige otro. Para agregar un área nueva: sumarla a `AREAS_DE_AJUSTES` (y su nombre a `areas` en
 // `idioma.tsx`), crear su panel y mostrarlo en `ModalAjustes`.
 
-import { useEffect, useState } from "react";
-import { Ajustes, OpcionesDelEditor, PRESETS_DEL_EDITOR, PresetDelEditor, presetQueCoincide } from "../ajustes";
-import { COLORES_POR_DEFECTO, TEMAS, VARIABLES_DE_COLOR } from "../colores";
+import { useEffect, useRef, useState } from "react";
+import { Ajustes, FondoPropio, OpcionesDelEditor, PRESETS_DEL_EDITOR, PresetDelEditor, presetQueCoincide } from "../ajustes";
+import { COLORES_POR_DEFECTO, TEMAS, VARIABLES_DE_COLOR, aplicarColores, colorDeLaRuedaDe, paletaParaElFondo } from "../colores";
+import { RuedaDeColores } from "./RuedaDeColores";
 import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO } from "../diario";
 import { elegirCarpetaConElDialogo, esLaEntrada, nombreVisibleDeLaCamara } from "../hormigueros/hormigueros";
 import { RenombrarCamara } from "../hormigueros/RenombrarCamara";
@@ -221,24 +223,38 @@ function PanelEditor({
       <h1>{textosDeLaInterfaz.areas.editor}</h1>
       {nombreDeLaCamaraAbierta && <p className="ajuste-ayuda">{textosDeLaInterfaz.editorDeLaCamara(nombreDeLaCamaraAbierta)}</p>}
 
-      {/* Modo diario: también es de la cámara, como el resto de esta área. */}
-      {modoDiarioDeLaCamara !== null && (
-        <div className="ajuste">
-          <div className="ajuste-titulo">{textosDeLaInterfaz.diario}</div>
-          <label className="ajuste-casilla ajuste-casilla-ayuda">
-            <CasillaDeAjustes estaMarcada={modoDiarioDeLaCamara} alCambiar={cambiarModoDiario} />
-            <span>
-              {textosDeLaInterfaz.activarDiario}
-              <small>
-                {textosDeLaInterfaz.diarioAyuda(
-                  <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}/2026-11-20.md</code>,
-                  <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>,
-                )}
-              </small>
-            </span>
-          </label>
-        </div>
-      )}
+      {/* Modo diario: uno por cámara (cada una decide, con su casilla) o uno para todo el
+          hormiguero (el calendario siempre está y las notas van aparte de las cámaras). */}
+      <div className="ajuste">
+        <div className="ajuste-titulo">{textosDeLaInterfaz.diario}</div>
+        <select
+          className="ajuste-select ajuste-alcance-del-diario"
+          aria-label={textosDeLaInterfaz.diario}
+          value={ajustes.diario_para_todo_el_hormiguero ? "para_todo" : "por_camara"}
+          onChange={(evento) => cambiarAjustes({ diario_para_todo_el_hormiguero: evento.target.value === "para_todo" })}
+        >
+          <option value="por_camara">{textosDeLaInterfaz.diarioPorCamara}</option>
+          <option value="para_todo">{textosDeLaInterfaz.diarioParaTodo}</option>
+        </select>
+        {ajustes.diario_para_todo_el_hormiguero ? (
+          <p className="ajuste-ayuda">{textosDeLaInterfaz.diarioParaTodoAyuda(<code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>)}</p>
+        ) : (
+          modoDiarioDeLaCamara !== null && (
+            <label className="ajuste-casilla ajuste-casilla-ayuda ajuste-diario-de-la-camara">
+              <CasillaDeAjustes estaMarcada={modoDiarioDeLaCamara} alCambiar={cambiarModoDiario} />
+              <span>
+                {textosDeLaInterfaz.activarDiario}
+                <small>
+                  {textosDeLaInterfaz.diarioAyuda(
+                    <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}/2026-11-20.md</code>,
+                    <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>,
+                  )}
+                </small>
+              </span>
+            </label>
+          )
+        )}
+      </div>
 
       <div className="ajuste">
         <div className="ajuste-titulo">{textosDeLaInterfaz.presetsDelEditor}</div>
@@ -340,8 +356,15 @@ function PanelEditor({
 }
 
 /**
- * Área «Apariencia»: temas listos y cada color por separado. Los colores se guardan en
- * `Ajustes.colores_elegidos` y `main.tsx` los aplica al instante.
+ * Área «Apariencia»: temas listos, tu fondo (la rueda de colores, con degradado de hasta tres
+ * colores) y cada color por separado. Al cambiar el fondo con la rueda, el texto, lo tenue, el
+ * título y, si no se leen, el acento y el código se recalculan para que contrasten
+ * (`paletaParaElFondo`), y sus selectores de abajo muestran los valores nuevos. Se guardan en
+ * `Ajustes.fondo_propio` y `Ajustes.colores_elegidos`; `main.tsx` los aplica.
+ *
+ * Mientras se arrastra en la rueda, los colores se aplican al instante a la ventana pero se
+ * guardan recién tras una pausa (`PAUSA_ANTES_DE_GUARDAR_EL_FONDO`), para no escribir el archivo
+ * de ajustes en cada movimiento.
  */
 function PanelApariencia({ ajustes, cambiarAjustes }: PropsDeUnPanel) {
   const textosDeLaInterfaz = useTextos();
@@ -349,9 +372,49 @@ function PanelApariencia({ ajustes, cambiarAjustes }: PropsDeUnPanel) {
   const colorQueSeVe = (nombreDeLaVariable: string) =>
     ajustes.colores_elegidos[nombreDeLaVariable] ?? COLORES_POR_DEFECTO[nombreDeLaVariable];
   /** El tema elegido es el que coincide en todos sus colores con los que se ven (o ninguno, si se retocó). */
-  const temaQueCoincide = TEMAS.find((tema) =>
-    VARIABLES_DE_COLOR.every((nombreDeLaVariable) => tema.colores[nombreDeLaVariable] === colorQueSeVe(nombreDeLaVariable)),
-  )?.id;
+  const temaQueCoincide = ajustes.fondo_propio
+    ? undefined
+    : TEMAS.find((tema) =>
+        VARIABLES_DE_COLOR.every((nombreDeLaVariable) => tema.colores[nombreDeLaVariable] === colorQueSeVe(nombreDeLaVariable)),
+      )?.id;
+
+  // El fondo de la rueda: el que se está cambiando (aún sin guardar), el guardado o, si no hay, uno
+  // de un solo color sacado del fondo que se ve.
+  const [fondoEnCambio, setFondoEnCambio] = useState<{ fondo: FondoPropio; colores: Record<string, string> } | null>(null);
+  const fondoDeLaRueda: FondoPropio = fondoEnCambio?.fondo ?? ajustes.fondo_propio ?? { colores: [colorDeLaRuedaDe(colorQueSeVe("fondo"))], direccion: 135 };
+  const coloresQueSeVen = fondoEnCambio?.colores ?? ajustes.colores_elegidos;
+  const [indiceDelColorElegido, setIndiceDelColorElegido] = useState(0);
+  const guardadoPendiente = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ajustesVigentes = useRef(ajustes);
+  ajustesVigentes.current = ajustes;
+
+  /** Aplica un fondo nuevo a la ventana (con su paleta) y lo guarda tras una pausa. */
+  const cambiarFondo = (fondo: FondoPropio) => {
+    const colores = { ...ajustesVigentes.current.colores_elegidos, ...paletaParaElFondo(fondo, ajustesVigentes.current.colores_elegidos) };
+    setFondoEnCambio({ fondo, colores });
+    aplicarColores(colores, fondo);
+    if (guardadoPendiente.current) clearTimeout(guardadoPendiente.current);
+    guardadoPendiente.current = setTimeout(() => {
+      guardadoPendiente.current = null;
+      cambiarAjustes({ fondo_propio: fondo, colores_elegidos: colores });
+      setFondoEnCambio(null);
+    }, PAUSA_ANTES_DE_GUARDAR_EL_FONDO);
+  };
+  /** Deja de lado un fondo que todavía no se guardó (al elegir un tema o restablecer). */
+  const olvidarFondoEnCambio = () => {
+    if (guardadoPendiente.current) clearTimeout(guardadoPendiente.current);
+    guardadoPendiente.current = null;
+    setFondoEnCambio(null);
+    setIndiceDelColorElegido(0);
+  };
+  // Al cerrar los Ajustes con un cambio pendiente, se guarda enseguida.
+  const guardarPendienteAlCerrar = useRef(() => {});
+  guardarPendienteAlCerrar.current = () => {
+    if (!guardadoPendiente.current || !fondoEnCambio) return;
+    clearTimeout(guardadoPendiente.current);
+    cambiarAjustes({ fondo_propio: fondoEnCambio.fondo, colores_elegidos: fondoEnCambio.colores });
+  };
+  useEffect(() => () => guardarPendienteAlCerrar.current(), []);
 
   return (
     <>
@@ -366,7 +429,10 @@ function PanelApariencia({ ajustes, cambiarAjustes }: PropsDeUnPanel) {
               className={`ajuste-tema${tema.id === temaQueCoincide ? " elegido" : ""}`}
               style={{ background: tema.colores.fondo, color: tema.colores.texto }}
               // El primer tema es el de `App.css`: elegirlo deja los colores sin cambios guardados.
-              onClick={() => cambiarAjustes({ colores_elegidos: posicion === 0 ? {} : { ...tema.colores } })}
+              onClick={() => {
+                olvidarFondoEnCambio();
+                cambiarAjustes({ colores_elegidos: posicion === 0 ? {} : { ...tema.colores }, fondo_propio: null });
+              }}
             >
               <span className="ajuste-tema-punto" style={{ background: tema.colores.acento }} />
               {textosDeLaInterfaz.nombresTemas[tema.id]}
@@ -375,27 +441,51 @@ function PanelApariencia({ ajustes, cambiarAjustes }: PropsDeUnPanel) {
         </div>
       </div>
       <div className="ajuste">
+        <div className="ajuste-titulo">{textosDeLaInterfaz.fondoPropio}</div>
+        <RuedaDeColores
+          fondo={fondoDeLaRueda}
+          indiceElegido={Math.min(indiceDelColorElegido, fondoDeLaRueda.colores.length - 1)}
+          alElegirColor={setIndiceDelColorElegido}
+          alCambiar={cambiarFondo}
+          alRestablecer={() => {
+            olvidarFondoEnCambio();
+            cambiarAjustes({ colores_elegidos: {}, fondo_propio: null });
+          }}
+        />
+      </div>
+      <div className="ajuste">
         <div className="ajuste-titulo">{textosDeLaInterfaz.colores}</div>
+        <p className="ajuste-ayuda">{textosDeLaInterfaz.coloresAyuda}</p>
         <div className="ajuste-colores">
-          {VARIABLES_DE_COLOR.map((nombreDeLaVariable) => (
-            <label key={nombreDeLaVariable} className="ajuste-color">
-              <input
-                type="color"
-                value={colorQueSeVe(nombreDeLaVariable)}
-                onChange={(evento) =>
-                  cambiarAjustes({ colores_elegidos: { ...ajustes.colores_elegidos, [nombreDeLaVariable]: evento.target.value } })
-                }
-              />
-              <span>{textosDeLaInterfaz.nombresColores[nombreDeLaVariable]}</span>
-              <code>{colorQueSeVe(nombreDeLaVariable)}</code>
-            </label>
-          ))}
+          {VARIABLES_DE_COLOR.map((nombreDeLaVariable) => {
+            const color = coloresQueSeVen[nombreDeLaVariable] ?? COLORES_POR_DEFECTO[nombreDeLaVariable];
+            return (
+              <label key={nombreDeLaVariable} className="ajuste-color">
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(evento) => {
+                    olvidarFondoEnCambio();
+                    // Cambiar el fondo a mano deja de lado el fondo de la rueda (pasa a ser de un color).
+                    cambiarAjustes({
+                      colores_elegidos: { ...coloresQueSeVen, [nombreDeLaVariable]: evento.target.value },
+                      ...(nombreDeLaVariable === "fondo" ? { fondo_propio: null } : {}),
+                    });
+                  }}
+                />
+                <span>{textosDeLaInterfaz.nombresColores[nombreDeLaVariable]}</span>
+                <code>{color}</code>
+              </label>
+            );
+          })}
         </div>
-        <button className="ajuste-boton" onClick={() => cambiarAjustes({ colores_elegidos: {} })}>{textosDeLaInterfaz.restablecerColores}</button>
       </div>
     </>
   );
 }
+
+/** Pausa tras el último cambio en la rueda de colores antes de guardar los ajustes, en ms. */
+const PAUSA_ANTES_DE_GUARDAR_EL_FONDO = 400;
 
 interface Props {
   ajustes: Ajustes;

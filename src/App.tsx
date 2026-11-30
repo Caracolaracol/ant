@@ -33,6 +33,7 @@ import { useArbolDeLaCamara } from "./hormigueros/useArbolDeLaCamara";
 import { useCamarasDelHormiguero } from "./hormigueros/useCamarasDelHormiguero";
 import { useDatosDeLaCamara } from "./hormigueros/useDatosDeLaCamara";
 import { modoDiarioDeLaCamara } from "./hormigueros/datosDeLaCamara";
+import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO, nombreDeLaCarpetaDelDiarioEnElHormiguero } from "./diario";
 import { useCifradoDeLaCamara } from "./hormigueros/useCifradoDeLaCamara";
 import { esErrorDeCamaraBloqueada, textoDelError } from "./hormigueros/camarasCifradas";
 import { CifrarCamara } from "./hormigueros/CifrarCamara";
@@ -70,6 +71,26 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   const carpetaDelHormiguero = ajustes.hormiguero;
   const { camarasDelHormiguero, releerCamarasDelHormiguero } = useCamarasDelHormiguero(carpetaDelHormiguero);
   const carpetaDeLaCamara = carpetaDeLaCamaraAbierta(ajustes, camarasDelHormiguero);
+
+  // Diario para todo el hormiguero: su carpeta `Daily` está en la raíz, aparte de las cámaras (no
+  // se muestra como una cámara más), y su árbol se lee aparte para marcar los días con nota. Si la
+  // carpeta todavía no existe, se crea con la primera nota diaria.
+  const elDiarioEsParaTodo = ajustes.diario_para_todo_el_hormiguero && carpetaDelHormiguero !== null;
+  const nombreDelDiarioEnElHormiguero = elDiarioEsParaTodo ? nombreDeLaCarpetaDelDiarioEnElHormiguero(camarasDelHormiguero ?? []) : null;
+  const carpetaDelDiarioParaTodo = elDiarioEsParaTodo && carpetaDelHormiguero
+    ? rutaDeLaCamara(carpetaDelHormiguero, nombreDelDiarioEnElHormiguero ?? NOMBRE_DE_LA_CARPETA_DEL_DIARIO)
+    : null;
+  const { arbolDeLaCamara: entradasDelDiarioParaTodo, releerArbolDeLaCamara: releerDiarioParaTodo } = useArbolDeLaCamara(
+    nombreDelDiarioEnElHormiguero ? carpetaDelDiarioParaTodo : null,
+    false,
+    mostrarError,
+  );
+  // Las cámaras que se ofrecen (selector, Ajustes, bienvenida): sin la carpeta del diario para todo,
+  // salvo que sea justo la cámara abierta. «Cámara nueva» sí la cuenta, para no repetir el nombre.
+  const camarasVisibles = useMemo(
+    () => (camarasDelHormiguero ?? []).filter((nombre) => nombre !== nombreDelDiarioEnElHormiguero || nombre === ajustes.camara_abierta),
+    [camarasDelHormiguero, nombreDelDiarioEnElHormiguero, ajustes.camara_abierta],
+  );
   // En la «Entrada» (las notas sueltas de la raíz) el árbol y lo que es de la cámara cambian: lo
   // que está en las subcarpetas del hormiguero es de las otras cámaras.
   const laCamaraEsLaEntrada = esLaEntrada(ajustes.camara_abierta);
@@ -383,7 +404,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
             nombreDeLaCamaraAbierta={ajustes.camara_abierta}
             laCamaraEsLaEntrada={laCamaraEsLaEntrada}
             laCamaraEstaBloqueada={!laCamaraSeVe}
-            camarasDelHormiguero={camarasDelHormiguero ?? []}
+            camarasDelHormiguero={camarasVisibles}
             camarasCifradas={cifrado.camarasCifradas}
             alBloquearLaCamara={
               cifrado.estadoDeLaCamaraAbierta === "desbloqueada" && carpetaDeLaCamara
@@ -394,6 +415,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
             clavesDeFijados={datosDeLaCamara.fijados}
             iconosElegidosPorFijado={datosDeLaCamara.iconos_de_fijados}
             modoDiarioActivo={modoDiarioActivo}
+            diarioParaTodoElHormiguero={carpetaDelDiarioParaTodo ? { carpeta: carpetaDelDiarioParaTodo, entradas: entradasDelDiarioParaTodo } : null}
             notaVisible={notaVisible}
             titulosDeLaNotaVisible={titulosDeLaNotaVisible}
             indiceDelTituloConElCursor={indiceDelTituloEnLaPosicion(titulosDeLaNotaVisible, posicionDelCursor.current)}
@@ -401,7 +423,16 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
             alCambiarAncho={(anchoEnPixeles) => cambiarAjustes({ ancho_de_la_barra_lateral: anchoEnPixeles })}
             alAbrirNotaDeArchivo={(rutaDelArchivo) => ejecutarMostrandoErrores(notas.abrirNotaDeArchivo(rutaDelArchivo))}
             alAbrirCapitulo={(rutaDeLaNota, titulo) => ejecutarMostrandoErrores(notas.abrirCapitulo(rutaDeLaNota, titulo))}
-            alAbrirNotaDelDia={(diaElegido) => ejecutarMostrandoErrores(notas.abrirNotaDelDia(diaElegido))}
+            alAbrirNotaDelDia={(diaElegido) =>
+              ejecutarMostrandoErrores(
+                notas.abrirNotaDelDia(diaElegido, elDiarioEsParaTodo ? carpetaDelHormiguero : null).then(() => {
+                  // La nota nueva (y, la primera vez, la carpeta `Daily`) tiene que aparecer.
+                  if (!elDiarioEsParaTodo) return;
+                  releerDiarioParaTodo();
+                  void releerCamarasDelHormiguero();
+                }),
+              )
+            }
             alSaltarATitulo={(posicionDelTitulo) => controlDelEditor.current?.llevarCursorA(posicionDelTitulo)}
             alFijar={fijar}
             alQuitarFijado={quitarFijado}
@@ -463,7 +494,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
         <ModalAjustes
           ajustes={ajustes}
           cambiarAjustes={cambiarAjustes}
-          camarasDelHormiguero={camarasDelHormiguero ?? []}
+          camarasDelHormiguero={camarasVisibles}
           alAbrirCamara={(nombreDeLaCamara) => ejecutarMostrandoErrores(abrirCamara(nombreDeLaCamara))}
           alElegirHormiguero={(carpetaElegida) => ejecutarMostrandoErrores(elegirHormiguero(carpetaElegida))}
           alRenombrarCamara={renombrarUnaCamara}
@@ -486,7 +517,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
           idioma={idiomaValido(ajustes.idioma)}
           alCambiarIdioma={(idiomaElegido) => cambiarAjustes({ idioma: idiomaElegido })}
           carpetaDelHormiguero={carpetaDelHormiguero}
-          camarasDelHormiguero={camarasDelHormiguero ?? []}
+          camarasDelHormiguero={camarasVisibles}
           alElegirHormiguero={elegirHormiguero}
           alElegirCamara={abrirCamara}
           empezarEnLasCamaras={Boolean(carpetaDelHormiguero) && faltaElegirLaCamara}

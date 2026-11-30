@@ -531,3 +531,197 @@
   .ajustes-panel { min-height: 0; }
   .ajuste-presets { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Diario: el selector (uno por cámara o para todo el hormiguero) y, debajo, la casilla de la cámara. */
+.ajuste-alcance-del-diario {
+  margin: 6px 0 10px;
+}
+
+.ajuste-diario-de-la-camara {
+  margin-top: 4px;
+}
+
+/* Rueda de colores del fondo propio (RuedaDeColores.tsx): a la izquierda la rueda, la barra de
+   luz y «1 de 3 colores» con Restablecer, − y +; a la derecha la dirección del degradado. */
+.rueda-de-colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 28px;
+  margin-top: 10px;
+  padding: 16px;
+  border: 1px solid var(--seleccion);
+  border-radius: 12px;
+  background: var(--fondo-bajo);
+}
+
+.rueda-columna {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rueda-opciones {
+  flex: 1;
+  min-width: 160px;
+}
+
+/* La rueda: los matices alrededor (empezando arriba, en el sentido del reloj, como el ángulo que
+   calcula la rueda) y del blanco del centro al color puro del borde. */
+.rueda {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #ffffff, rgba(255, 255, 255, 0)),
+    conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.rueda:focus-visible,
+.perilla:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 3px;
+}
+
+/* El punto de cada color; el que se está cambiando, más grande y con borde blanco. */
+.rueda-punto {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.rueda-punto.elegido {
+  width: 24px;
+  height: 24px;
+  border-width: 3px;
+  border-color: #ffffff;
+  z-index: 1;
+}
+
+/* Barra de luz: del negro al blanco pasando por el color (el fondo lo pone el componente). */
+.rueda-luz {
+  width: 168px;
+  height: 10px;
+  margin: 0;
+  border-radius: 5px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.rueda-luz::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.4);
+  -webkit-appearance: none;
+}
+
+.rueda-luz::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.rueda-pie {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.rueda-pie > span {
+  margin-right: auto;
+}
+
+.rueda-enlace {
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--acento);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rueda-cantidad {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--seleccion);
+  border-radius: 5px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rueda-cantidad:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+.rueda-cantidad:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Dirección del degradado: una perilla redonda con su aguja y los grados al lado. */
+.direccion-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.perilla {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--seleccion);
+  border-radius: 50%;
+  background: var(--fondo);
+  cursor: grab;
+  touch-action: none;
+}
+
+/* La aguja sale del centro hacia arriba y gira con la dirección. */
+.perilla-aguja {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--acento);
+  transform-origin: 50% 16px;
+}
+
+.perilla-aguja::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento);
+}
+
+.direccion-grados {
+  font-size: 12px;
+  color: var(--tenue);
+}

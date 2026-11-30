@@ -302,13 +302,15 @@ export function useNotasAbiertas({
   }, [abrirNotaDeArchivo, llevarCursorATitulo, textoActualDeNota]);
 
   /**
-   * Modo diario: abre la nota del día elegido en el calendario (`Daily/AAAA-MM-DD.md`). Rust crea
-   * la carpeta y la nota si no existen; luego se relee el árbol para que aparezcan.
+   * Modo diario: abre la nota del día elegido en el calendario (`Daily/AAAA-MM-DD.md`). El diario
+   * va en la cámara abierta, o en `carpetaDelDiarioParaTodo` (el hormiguero) si es uno para todo el
+   * hormiguero. Rust crea la carpeta y la nota si no existen; luego se relee el árbol para que
+   * aparezcan (el del diario para todo lo relee quien llama).
    */
-  const abrirNotaDelDia = useCallback(async (diaElegido: Date) => {
-    const carpetaDeLaCamara = carpetaDeLaCamaraVigente.current;
-    if (!carpetaDeLaCamara) throw new Error(textosVigentes.current.diarioSinCarpeta);
-    await abrirNotaDeArchivo(await abrirOCrearNotaDelDia(carpetaDeLaCamara, diaElegido, textosVigentes.current.locale));
+  const abrirNotaDelDia = useCallback(async (diaElegido: Date, carpetaDelDiarioParaTodo: string | null = null) => {
+    const carpetaDondeVaElDiario = carpetaDelDiarioParaTodo ?? carpetaDeLaCamaraVigente.current;
+    if (!carpetaDondeVaElDiario) throw new Error(textosVigentes.current.diarioSinCarpeta);
+    await abrirNotaDeArchivo(await abrirOCrearNotaDelDia(carpetaDondeVaElDiario, diaElegido, textosVigentes.current.locale));
     releerArbolDeLaCamara();
   }, [abrirNotaDeArchivo, releerArbolDeLaCamara]);
 

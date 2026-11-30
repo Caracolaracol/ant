@@ -5,7 +5,8 @@
 // `?nueva` la ventanita «Cámara nueva», `?nota` la de «Nota nueva», `?carpeta` la de «Carpeta
 // nueva», `?menu` el clic derecho de una nota, `?iconos` el selector de iconos, `?globo` muestra el
 // globo del primer fijado, `?camaras` despliega el selector de cámaras, `?entrada` abre la
-// «Entrada», `?diario` el calendario del modo diario (la tecla D lo activa o apaga, con su animación), `?sinnota` la invitación a crear una nota
+// «Entrada», `?diario` el calendario del modo diario (la tecla D lo activa o apaga, con su animación),
+// `?diariotodo` el del diario para todo el hormiguero, `?sinnota` la invitación a crear una nota
 // (sin ninguna abierta), `?bloqueada` la cámara cifrada y bloqueada, `?cifrar` la ventanita para
 // cifrar una cámara y `?captura` (con `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a
 // todo su alto y solo con el hormiguero y las cámaras de General, para sacar la captura del sitio.
@@ -95,6 +96,11 @@ function BarraDePrueba() {
       clavesDeFijados={datosDeLaCamara.fijados}
       iconosElegidosPorFijado={datosDeLaCamara.iconos_de_fijados}
       modoDiarioActivo={modoDiarioActivo}
+      diarioParaTodoElHormiguero={
+        parametrosDeLaDireccion.has("diariotodo")
+          ? { carpeta: `${hormiguero}/Daily`, entradas: [{ nombre: "2026-11-03.md", ruta: `${hormiguero}/Daily/2026-11-03.md`, esCarpeta: false, hijos: [] }] }
+          : null
+      }
       notaVisible={notaVisible}
       titulosDeLaNotaVisible={extraerTitulosDeLaNota(texto)}
       indiceDelTituloConElCursor={1}

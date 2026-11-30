@@ -12,7 +12,7 @@ import { ContextoDeTextos, idiomaValido, textosDelIdioma } from "./idioma";
 
 /** Aplica colores e idioma del documento (atributo `lang`) a partir de los ajustes. */
 function aplicarColoresEIdioma(ajustes: Partial<Ajustes>) {
-  aplicarColores(ajustes.colores_elegidos ?? {});
+  aplicarColores(ajustes.colores_elegidos ?? {}, ajustes.fondo_propio ?? null);
   document.documentElement.lang = idiomaValido(ajustes.idioma);
 }
 

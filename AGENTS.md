@@ -178,7 +178,11 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     en los datos de la cámara (`.ant/`; claves: ruta, o `ruta#título` para un capítulo, ver
     `clavesDeFijados.ts`), y solo se muestran los de la cámara abierta.
   - `Calendario.tsx` — calendario del modo diario: un mes, semana desde el lunes, punto en los
-    días con nota. El modo diario es de cada cámara (Ajustes → Editor). Con él, `Daily/` no
+    días con nota. El diario es uno por cámara (cada una lo activa, Ajustes → Editor) o uno para
+    todo el hormiguero (`Ajustes.diario_para_todo_el_hormiguero`): entonces el calendario está
+    siempre y las notas van en `Daily` de la raíz del hormiguero, que `App` lee aparte
+    (`useArbolDeLaCamara` sobre esa carpeta) y saca de las cámaras que se muestran
+    (`camarasVisibles`; «Cámara nueva» sí la cuenta). Con él, `Daily/` no
     aparece en el árbol y la nota diaria abierta va bajo el calendario. Al cambiar a una cámara
     sin diario, el calendario se pliega con una animación (`SeccionPlegable.tsx`: grilla de
     `0fr` a `1fr`) y lo de abajo sube suave; `App` mantiene el modo de antes mientras se leen los
@@ -198,7 +202,12 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   texto visible nuevo va aquí, en los dos idiomas (los comentarios del código siguen en español).
 - `src/colores.ts` — variables de color que se pueden cambiar, temas listos (`TEMAS`; el primero,
   «Ant», es el de por defecto y el de `App.css`) y
-  `aplicarColores`, que `main.tsx` llama al abrir la app y al cambiar los ajustes.
+  `aplicarColores`, que `main.tsx` llama al abrir la app y al cambiar los ajustes. También el
+  fondo propio (`Ajustes.fondo_propio`: uno a tres colores de la rueda y la dirección del
+  degradado, en `--fondo-de-la-ventana` sobre `body`; el editor es transparente encima) y
+  `paletaParaElFondo`, que ajusta texto, tenue, título, acento y código por contraste (WCAG)
+  al cambiar el fondo. La rueda es `src/ajustes/RuedaDeColores.tsx` (Ajustes → Apariencia); se
+  aplica al instante y se guarda tras una pausa.
 - `src/MenuContextual.tsx` — menú de clic derecho propio, con diseño de Ant: opciones con icono o
   ✓, separadas en grupos, ↑ ↓ y Enter, sin salirse de la ventana; se cierra con clic fuera,
   scroll o Escape. También es la lista del selector de cámaras. `App` bloquea el menú del sistema

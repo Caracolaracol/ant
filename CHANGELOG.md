@@ -11,6 +11,19 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-30
+
+### Added
+
+- **One diary for the whole anthill**: in Settings → Editor → Diary, choose between one diary per
+  chamber (each chamber turns it on or off) or one diary for the whole anthill. With the latter,
+  the calendar is always in the sidebar, in every chamber, and daily notes go in a `Daily` folder
+  at the root of the anthill, apart from the chambers (it is not listed as a chamber).
+- **Your background**: a color wheel in Settings → Appearance. Pick a color and its lightness, or
+  add up to three colors for a gradient and turn its direction. Text, titles, dimmed text, the
+  accent and code colors adjust on their own so they stay readable on it, and you can still
+  change each one below.
+
 ## [0.4.1] - 2026-11-29
 
 ### Changed
@@ -189,7 +202,8 @@ First public release.
 - Website and documentation in English and Spanish: https://caracolaracol.github.io/ant/
 - MIT license.
 
-[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/Caracolaracol/ant/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Caracolaracol/ant/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Caracolaracol/ant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Caracolaracol/ant/compare/v0.2.0...v0.3.0

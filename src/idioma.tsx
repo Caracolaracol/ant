@@ -214,6 +214,14 @@ const en = {
   abierta: "Open",
   abrir: "Open",
   diario: "Diary",
+  diarioPorCamara: "One diary per chamber",
+  diarioParaTodo: "One diary for the whole anthill",
+  diarioParaTodoAyuda: (carpeta: ReactNode): ReactNode => (
+    <>
+      The calendar is always at the top of the sidebar, in every chamber. Daily notes go in the{" "}
+      {carpeta} folder of the anthill, apart from the chambers.
+    </>
+  ),
   activarDiario: "Turn on diary mode in this chamber",
   diarioAyuda: (ejemplo: ReactNode, carpeta: ReactNode): ReactNode => (
     <>
@@ -224,7 +232,16 @@ const en = {
   tema: "Theme",
   temaAyuda: "A starting point; then you can change each color below.",
   colores: "Colors",
-  restablecerColores: "Reset colors",
+  coloresAyuda: "Text colors follow the background on their own when you change it; you can still adjust them here.",
+  fondoPropio: "Your background",
+  fondoPropioAyuda: "Pick a color on the wheel and its lightness below. Add a second or third color with + for a gradient.",
+  ruedaDeColores: "Color wheel",
+  luzDelColor: "Lightness",
+  colorDeTantos: (numero: number, total: number) => `${numero} of ${total} ${total === 1 ? "color" : "colors"}`,
+  restablecer: "Reset",
+  agregarColor: "Add a color",
+  quitarColor: "Remove this color",
+  direccion: "Direction",
   nombresTemas: { oscuro: "Dark", hormiga: "Ant", noche: "Night", papel: "Paper", sepia: "Sepia" } as Record<string, string>,
   nombresColores: {
     fondo: "Background",
@@ -482,6 +499,14 @@ const es: TextosDeLaInterfaz = {
   abierta: "Abierta",
   abrir: "Abrir",
   diario: "Diario",
+  diarioPorCamara: "Un diario por cámara",
+  diarioParaTodo: "Un diario para todo el hormiguero",
+  diarioParaTodoAyuda: (carpeta) => (
+    <>
+      El calendario está siempre arriba de la barra lateral, en todas las cámaras. Las notas diarias
+      van en la carpeta {carpeta} del hormiguero, aparte de las cámaras.
+    </>
+  ),
   activarDiario: "Activar el modo diario en esta cámara",
   diarioAyuda: (ejemplo, carpeta) => (
     <>
@@ -492,7 +517,16 @@ const es: TextosDeLaInterfaz = {
   tema: "Tema",
   temaAyuda: "Un punto de partida; después puedes cambiar cada color abajo.",
   colores: "Colores",
-  restablecerColores: "Restablecer colores",
+  coloresAyuda: "Los colores del texto siguen solos al fondo cuando lo cambias; igual puedes ajustarlos aquí.",
+  fondoPropio: "Tu fondo",
+  fondoPropioAyuda: "Elige un color en la rueda y su luz debajo. Suma un segundo o tercer color con + para un degradado.",
+  ruedaDeColores: "Rueda de colores",
+  luzDelColor: "Luz",
+  colorDeTantos: (numero, total) => `${numero} de ${total} ${total === 1 ? "color" : "colores"}`,
+  restablecer: "Restablecer",
+  agregarColor: "Agregar un color",
+  quitarColor: "Quitar este color",
+  direccion: "Dirección",
   nombresTemas: { oscuro: "Oscuro", hormiga: "Ant", noche: "Noche", papel: "Papel", sepia: "Sepia" },
   nombresColores: {
     fondo: "Fondo",

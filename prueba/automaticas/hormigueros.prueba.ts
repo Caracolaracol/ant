@@ -16,7 +16,9 @@ import {
   buscarCarpetaDelDiario,
   claveDelDia,
   diaDeLaNotaDiaria,
+  diasConNotaEnLaCarpetaDelDiario,
   diasQueTienenNota,
+  nombreDeLaCarpetaDelDiarioEnElHormiguero,
   rutaDeLaCarpetaDelDiario,
 } from "../../src/diario.ts";
 import {
@@ -40,7 +42,17 @@ import {
   type DatosDeLaCamara,
 } from "../../src/hormigueros/datosDeLaCamara.ts";
 import { AJUSTES_POR_DEFECTO, type OpcionesDeCompilacion } from "../../src/ajustes.ts";
-import { COLORES_POR_DEFECTO, TEMAS, esColorClaro } from "../../src/colores.ts";
+import {
+  COLORES_POR_DEFECTO,
+  TEMAS,
+  colorDeLaRuedaDe,
+  colorQueSeLee,
+  contrasteEntre,
+  degradadoDelFondo,
+  esColorClaro,
+  hexadecimalDeLaRueda,
+  paletaParaElFondo,
+} from "../../src/colores.ts";
 
 const nota = (ruta: string): EntradaDelArbol => ({ nombre: ruta.split("/").pop()!, ruta, esCarpeta: false, hijos: [] });
 const carpeta = (ruta: string, hijos: EntradaDelArbol[]): EntradaDelArbol => ({ nombre: ruta.split("/").pop()!, ruta, esCarpeta: true, hijos });
@@ -198,4 +210,49 @@ test("distingue colores claros y oscuros", () => {
   assert.ok(esColorClaro("#f6f3ec"));
   assert.ok(!esColorClaro("#1d1d20"));
   assert.ok(!esColorClaro("no es un color"));
+});
+
+test("diario para todo el hormiguero: su carpeta en la raíz y sus días con nota", () => {
+  assert.equal(nombreDeLaCarpetaDelDiarioEnElHormiguero(["Novela", "daily", "Trabajo"]), "daily", "sin importar mayúsculas");
+  assert.equal(nombreDeLaCarpetaDelDiarioEnElHormiguero(["Novela"]), null, "todavía no existe");
+  const entradas = [
+    { nombre: "2026-11-03.md", ruta: "/h/Daily/2026-11-03.md", esCarpeta: false, hijos: [] },
+    { nombre: "ideas.md", ruta: "/h/Daily/ideas.md", esCarpeta: false, hijos: [] },
+    { nombre: "2026-11-04.md", ruta: "/h/Daily/2026-11-04.md", esCarpeta: true, hijos: [] },
+  ];
+  assert.deepEqual([...diasConNotaEnLaCarpetaDelDiario(entradas)], ["2026-11-03"]);
+});
+
+test("la rueda de colores: del punto al color y de vuelta", () => {
+  assert.equal(hexadecimalDeLaRueda({ matiz: 0, saturacion: 1, luz: 0.5 }), "#ff0000");
+  assert.equal(hexadecimalDeLaRueda({ matiz: 120, saturacion: 0, luz: 0.5 }), "#ffffff", "el centro es blanco");
+  assert.equal(hexadecimalDeLaRueda({ matiz: 240, saturacion: 1, luz: 0 }), "#000000");
+  assert.equal(hexadecimalDeLaRueda({ matiz: 240, saturacion: 1, luz: 1 }), "#ffffff");
+  for (const color of ["#1d1d20", "#5a1e3c", "#f6f3ec", "#3366cc"]) {
+    assert.equal(hexadecimalDeLaRueda(colorDeLaRuedaDe(color)), color, `ida y vuelta de ${color}`);
+  }
+  assert.equal(degradadoDelFondo({ colores: [{ matiz: 0, saturacion: 1, luz: 0.5 }, { matiz: 240, saturacion: 1, luz: 0.5 }], direccion: 90 }), "linear-gradient(90deg, #ff0000, #0000ff)");
+});
+
+test("la paleta de un fondo propio se lee sobre todos sus colores", () => {
+  const fondos = [
+    { colores: [{ matiz: 330, saturacion: 0.7, luz: 0.25 }], direccion: 0 }, // vino oscuro
+    { colores: [{ matiz: 330, saturacion: 0.25, luz: 0.55 }], direccion: 0 }, // rosado claro
+    { colores: [{ matiz: 60, saturacion: 1, luz: 0.5 }], direccion: 0 }, // amarillo puro, como el acento de Ant
+    { colores: [{ matiz: 200, saturacion: 0.8, luz: 0.2 }, { matiz: 280, saturacion: 0.6, luz: 0.35 }], direccion: 135 },
+  ];
+  for (const fondo of fondos) {
+    const paleta = paletaParaElFondo(fondo, {});
+    const colores = fondo.colores.map(hexadecimalDeLaRueda);
+    const peor = (color: string) => Math.min(...colores.map((colorDelFondo) => contrasteEntre(color, colorDelFondo)));
+    // Hasta 7:1 (WCAG AAA); sobre un tono medio ni el blanco ni el negro llegan, y vale el mejor.
+    const mejorPosible = Math.max(peor("#ffffff"), peor("#000000"));
+    assert.ok(peor(paleta.texto) >= Math.min(7, mejorPosible) - 0.01, `texto sobre ${colores}`);
+    assert.ok(peor(paleta.tenue) >= 3, `tenue sobre ${colores}`);
+    assert.ok(peor(paleta.acento) >= 3, `acento sobre ${colores}`);
+    assert.ok(peor(paleta.codigo) >= 3, `código sobre ${colores}`);
+  }
+  // El acento que ya se lee no se toca.
+  assert.equal(paletaParaElFondo(fondos[0], {}).acento, COLORES_POR_DEFECTO.acento);
+  assert.equal(colorQueSeLee("#ffffff", ["#000000"], 7), "#ffffff");
 });

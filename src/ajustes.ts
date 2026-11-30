@@ -11,6 +11,22 @@ import type { EstiloDelLibro, TamanoDePagina } from "./compilar/formato.ts";
 import type { OrigenDelTituloDeCadaCapitulo } from "./compilar/modelo.ts";
 
 /** Preferencias del usuario. Debe coincidir con la estructura `Ajustes` de Rust. */
+/**
+ * Un color elegido en la rueda: matiz en grados (0–360), saturación de 0 (blanco, el centro de la
+ * rueda) a 1 (el borde) y luz de 0 (negro) a 1 (blanco), con el color tal cual en 0,5.
+ */
+export interface ColorDeLaRueda {
+  matiz: number;
+  saturacion: number;
+  luz: number;
+}
+
+/** Fondo propio: sus colores (uno a tres) y, si son varios, la dirección del degradado en grados. */
+export interface FondoPropio {
+  colores: ColorDeLaRueda[];
+  direccion: number;
+}
+
 export interface Ajustes {
   /** El hormiguero: la carpeta con todas las notas del usuario, o `null` si todavía no lo eligió. */
   hormiguero: string | null;
@@ -33,8 +49,19 @@ export interface Ajustes {
    * en `.ant/` (`modo_diario` de sus datos), y este solo vale para las que nunca lo eligieron.
    */
   modo_diario: boolean;
+  /**
+   * Diario para todo el hormiguero: el calendario está siempre, en todas las cámaras, y las notas
+   * van en `Daily` de la raíz del hormiguero, aparte de las cámaras. Si no, cada cámara decide si
+   * tiene diario (el suyo, en su `Daily`).
+   */
+  diario_para_todo_el_hormiguero: boolean;
   /** Colores que eligió el usuario, por nombre de variable CSS sin `--` (ver `colores.ts`). */
   colores_elegidos: Record<string, string>;
+  /**
+   * Fondo elegido con la rueda de colores de Apariencia (ver `colores.ts`): uno a tres colores, con
+   * más de uno un degradado en esa dirección. `null` usa el fondo del tema.
+   */
+  fondo_propio: FondoPropio | null;
   /** Ancho de la barra lateral en píxeles, o `null` para el de por defecto. */
   ancho_de_la_barra_lateral: number | null;
   /** Ancho máximo de la columna del editor en px; `null` sigue la tipografía y `0` usa todo el ancho. */
@@ -240,7 +267,9 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   fijados: [],
   iconos_de_fijados: {},
   modo_diario: false,
+  diario_para_todo_el_hormiguero: false,
   colores_elegidos: {},
+  fondo_propio: null,
   ancho_de_la_barra_lateral: null,
   ancho_del_texto: null,
   idioma: "en",

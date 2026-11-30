@@ -3,8 +3,8 @@
 //   0. El selector de cámaras (`SelectorDeCamara.tsx`): el nombre de la cámara abierta, que al
 //      tocarlo despliega las otras para cambiar de cámara (y «Cámara nueva…»). Si la cámara es
 //      cifrada y está bloqueada, la barra muestra solo esto.
-//   1. El calendario del modo diario si la cámara lo tiene (Ajustes → Editor; `Calendario.tsx`),
-//      con la nota diaria abierta debajo. Al cambiar a una cámara sin diario se pliega con una
+//   1. El calendario del modo diario si la cámara lo tiene, o siempre si el diario es uno para
+//      todo el hormiguero (Ajustes → Editor; `Calendario.tsx`), con la nota diaria abierta debajo. Al cambiar a una cámara sin diario se pliega con una
 //      animación (`SeccionPlegable.tsx`). En ese modo la carpeta `Daily` no aparece en el árbol: a las notas
 //      diarias se llega desde el calendario.
 //   2. Los fijados (`Fijados.tsx`): carpetas, notas y capítulos fijados con clic derecho → Fijar
@@ -22,7 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EntradaDelArbol, carpetaQueContieneA, carpetasQueContienenA, estaDentroDe, estaEnLaCamara } from "../arbolDeCarpetas";
-import { diaDeLaNotaDiaria, diasQueTienenNota, buscarCarpetaDelDiario, rutaDeLaCarpetaDelDiario } from "../diario";
+import { diaDeLaNotaDiaria, diasConNotaEnLaCarpetaDelDiario, diasQueTienenNota, buscarCarpetaDelDiario, rutaDeLaCarpetaDelDiario } from "../diario";
 import { useTextos } from "../idioma";
 import { SeccionPlegable } from "./SeccionPlegable";
 import type { TituloDeLaNota } from "../titulosDeLaNota";
@@ -62,6 +62,11 @@ interface Props {
   iconosElegidosPorFijado: Record<string, string>;
   /** Si la cámara abierta tiene el modo diario (muestra el calendario). */
   modoDiarioActivo: boolean;
+  /**
+   * Diario para todo el hormiguero (pisa a `modoDiarioActivo`): la carpeta `Daily` de la raíz y lo
+   * que tiene adentro. Con él, el calendario está en todas las cámaras, también en la «Entrada».
+   */
+  diarioParaTodoElHormiguero: { carpeta: string; entradas: EntradaDelArbol[] } | null;
   /** Nota del editor; la barra solo la resalta si pertenece a la cámara abierta. */
   notaVisible: NotaAbierta | null;
   /** Títulos de la nota visible (los calcula App tras una pausa al escribir). */
@@ -101,8 +106,13 @@ export function BarraLateral(props: Props) {
   const elementoDeLaBarra = useRef<HTMLElement>(null);
   const alPresionarElBorde = useArrastreDelBorde(elementoDeLaBarra, props.alCambiarAncho);
 
-  // Días con nota en `Daily/`, para marcarlos en el calendario (solo se recalcula si cambia el árbol).
-  const diasConNotaEnLaCamara = useMemo(() => diasQueTienenNota(arbolDeLaCamara), [arbolDeLaCamara]);
+  // Días con nota en `Daily/` (el de la cámara o el de todo el hormiguero), para marcarlos en el
+  // calendario (solo se recalcula si cambia el árbol).
+  const { diarioParaTodoElHormiguero } = props;
+  const diasConNotaEnElDiario = useMemo(
+    () => (diarioParaTodoElHormiguero ? diasConNotaEnLaCarpetaDelDiario(diarioParaTodoElHormiguero.entradas) : diasQueTienenNota(arbolDeLaCamara)),
+    [diarioParaTodoElHormiguero, arbolDeLaCamara],
+  );
 
   // Carpetas desplegadas. Al abrir una nota se despliegan las que la contienen.
   const [carpetasDesplegadas, setCarpetasDesplegadas] = useState<Set<string>>(new Set());
@@ -143,14 +153,18 @@ export function BarraLateral(props: Props) {
 
   // Con el modo diario activo, la carpeta `Daily` se esconde del árbol y su nota abierta se muestra
   // bajo el calendario. Se usa la carpeta `Daily` que ya exista (aunque esté en minúsculas) o, si
-  // no, donde se creará. La «Entrada» no tiene diario: su `Daily` sería otra cámara.
-  const carpetaDelDiario =
-    props.modoDiarioActivo && carpetaDeLaCamara && !laCamaraEsLaEntrada
+  // no, donde se creará. Con un diario por cámara, la «Entrada» no tiene: su `Daily` sería otra
+  // cámara. El diario para todo el hormiguero está fuera de las cámaras, así que no está en el árbol.
+  const carpetaDelDiario = diarioParaTodoElHormiguero
+    ? diarioParaTodoElHormiguero.carpeta
+    : props.modoDiarioActivo && carpetaDeLaCamara && !laCamaraEsLaEntrada
       ? (buscarCarpetaDelDiario(arbolDeLaCamara)?.ruta ?? rutaDeLaCarpetaDelDiario(carpetaDeLaCamara))
       : null;
   const arbolSinElDiario = carpetaDelDiario ? arbolDeLaCamara.filter((entrada) => entrada.ruta !== carpetaDelDiario) : arbolDeLaCamara;
-  const rutaDeLaNotaDiariaVisible = carpetaDelDiario && rutaDeLaNotaVisible && estaDentroDe(rutaDeLaNotaVisible, carpetaDelDiario)
-    ? rutaDeLaNotaVisible : null;
+  // La nota diaria del editor (también la del diario para todo, que no es de la cámara abierta).
+  const rutaDelEditor = props.notaVisible?.rutaDelArchivo ?? null;
+  const rutaDeLaNotaDiariaVisible = carpetaDelDiario && rutaDelEditor && estaDentroDe(rutaDelEditor, carpetaDelDiario)
+    ? rutaDelEditor : null;
 
   /** Opciones del clic derecho para fijar algo, o para quitarlo si ya está fijado. */
   function opcionesParaFijarOQuitar(clave: string): OpcionDelMenu[] {
@@ -174,9 +188,11 @@ export function BarraLateral(props: Props) {
   }
 
   // Lo que comparten las filas del árbol y los fijados.
+  // La nota del diario para todo el hormiguero no es de la cámara, pero bajo el calendario se
+  // resalta y muestra sus títulos como la nota visible.
   const datosCompartidos: DatosDeLaBarraLateral = {
-    notaVisible,
-    rutaDeLaNotaVisible,
+    notaVisible: notaVisible ?? (rutaDeLaNotaDiariaVisible ? props.notaVisible ?? undefined : undefined),
+    rutaDeLaNotaVisible: rutaDeLaNotaVisible ?? rutaDeLaNotaDiariaVisible,
     titulosDeLaNotaVisible: props.titulosDeLaNotaVisible,
     indiceDelTituloConElCursor: props.indiceDelTituloConElCursor,
     carpetasDesplegadas,
@@ -227,7 +243,7 @@ export function BarraLateral(props: Props) {
           <SeccionPlegable estaVisible={carpetaDelDiario !== null}>
             <section className="barra-diario">
               <Calendario
-                diasQueTienenNota={diasConNotaEnLaCamara}
+                diasQueTienenNota={diasConNotaEnElDiario}
                 diaDeLaNotaVisible={diaDeLaNotaDiaria(rutaDeLaNotaDiariaVisible)}
                 alElegirDia={props.alAbrirNotaDelDia}
               />
