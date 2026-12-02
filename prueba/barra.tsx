@@ -8,10 +8,12 @@
 // «Entrada», `?diario` el calendario del modo diario (la tecla D lo activa o apaga, con su animación),
 // `?diariotodo` el del diario para todo el hormiguero, `?sinnota` la invitación a crear una nota
 // (sin ninguna abierta), `?bloqueada` la cámara cifrada y bloqueada, `?cifrar` la ventanita para
-// cifrar una cámara, `?pestanas` notas abiertas en pestañas (y resaltadas en el árbol) y `?captura` (con `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a
-// todo su alto y solo con el hormiguero y las cámaras de General, para sacar la captura del sitio.
+// cifrar una cámara, `?pestanas` notas abiertas en pestañas (y resaltadas en el árbol), `?texto` el
+// editor de verdad con un capítulo de ejemplo (de ahí sale la captura del README) y `?captura` (con
+// `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a todo su alto y solo con el hormiguero
+// y las cámaras de General, para sacar la captura del sitio.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "../src/App.css";
 import { AJUSTES_POR_DEFECTO, opcionesDelEditorDeLaCamara, type Ajustes } from "../src/ajustes";
@@ -29,6 +31,8 @@ import { ElegirIconoDeFijado } from "../src/barraLateral/ElegirIconoDeFijado";
 import { NuevaCamara } from "../src/hormigueros/NuevaCamara";
 import { ContextoDeTextos, textosDelIdioma } from "../src/idioma";
 import { extraerTitulosDeLaNota } from "../src/titulosDeLaNota";
+import { Editor, type ControlDelEditor } from "../src/editor/Editor";
+import { crearConfiguracionModoEscritor } from "../src/editor/escritor";
 
 const parametrosDeLaDireccion = new URLSearchParams(location.search);
 const estaEnEspanol = parametrosDeLaDireccion.has("es");
@@ -132,6 +136,73 @@ function BarraDePrueba() {
   );
 }
 
+/** Capítulo de ejemplo para `?texto`, en el idioma de la página. */
+const capituloDeEjemplo = estaEnEspanol
+  ? `# La lluvia
+
+Llovió toda la noche sobre el hormiguero. En la cámara más honda, Mira escribía a la luz de una vela, y cada gota que caía arriba sonaba como un paso.
+
+—¿Otra vez despierta? —preguntó la reina desde el túnel.
+
+—Si no lo escribo ahora, mañana ya no me acuerdo.
+
+## La cueva
+
+La cueva olía a tierra mojada. Antes de dormir, Mira repasó lo que faltaba:
+
+- [x] Sellar la entrada norte
+- [x] Subir las semillas al segundo piso
+- [ ] Avisar a las obreras del ala este
+
+Afuera, la lluvia seguía **sin prisa**, como si tuviera *toda la noche* por delante.
+`
+  : `# The rain
+
+It rained all night over the anthill. In the deepest chamber, Mira was writing by candlelight, and every drop that fell above sounded like a footstep.
+
+“Awake again?” the queen asked from the tunnel.
+
+“If I don’t write it now, I won’t remember it tomorrow.”
+
+## The cave
+
+The cave smelled of wet earth. Before going to sleep, Mira went over what was left:
+
+- [x] Seal the north entrance
+- [x] Carry the seeds up to the second floor
+- [ ] Tell the workers in the east wing
+
+Outside, the rain kept going **in no hurry**, as if it had *the whole night* ahead of it.
+`;
+
+/** El editor de verdad (CodeMirror, con las opciones del escritor) mostrando el capítulo de ejemplo. */
+function EditorDePrueba() {
+  const controlDelEditor = useRef<ControlDelEditor>(null);
+  const opcionesDelEditor = opcionesDelEditorDeLaCamara({}, ajustes);
+  const configuracionDelEditor = useMemo(
+    () => ({ opciones: opcionesDelEditor, escritor: crearConfiguracionModoEscritor(opcionesDelEditor, estaEnEspanol ? "es" : "en") }),
+    [],
+  );
+  // El cursor al final, en una línea sin marcas: así el título se ve sin su `#`.
+  useEffect(() => {
+    controlDelEditor.current?.mostrarNota("capitulo-de-ejemplo", capituloDeEjemplo);
+    controlDelEditor.current?.llevarCursorA(capituloDeEjemplo.length);
+  }, []);
+  return (
+    <Editor
+      ref={controlDelEditor}
+      alCambiarTexto={nada}
+      alMoverCursor={nada}
+      configuracionDelEditor={configuracionDelEditor}
+      anchoDelTexto={null}
+      rutaDeLaNotaVisible={null}
+      carpetaDelHormiguero={null}
+      alPegarImagenes={nada}
+      estaOculto={false}
+    />
+  );
+}
+
 /**
  * Los Ajustes con sus propios ajustes en memoria, así se pueden probar (Apariencia cambia de
  * verdad los colores de la página). Nada se guarda.
@@ -155,6 +226,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <DesbloquearCamara nombreDeLaCamara={camaraDeLaNovela} alDesbloquear={async () => {}} />
         ) : parametrosDeLaDireccion.has("sinnota") ? (
           <InvitacionANotaNueva nombreDeLaCamara={camaraDeLaNovela} atajoDeNotaNueva="⌘N" alCrearNotaNueva={nada} />
+        ) : parametrosDeLaDireccion.has("texto") ? (
+          <EditorDePrueba />
         ) : (
           <div className="editor" />
         )}
