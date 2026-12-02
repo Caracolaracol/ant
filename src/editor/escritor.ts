@@ -201,8 +201,9 @@ const deshacerReemplazoConBackspace = Prec.highest(
 const letraDeLibro = Prec.highest(
   EditorView.theme({
     ".cm-content": {
-      fontFamily: 'ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
-      fontSize: "1.2em",
+      // La letra y el tamaño elegidos en Apariencia → Tipografía mandan sobre los de libro.
+      fontFamily: 'var(--fuente-del-editor, ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif)',
+      fontSize: "var(--tamano-del-editor-con-libro, 1.2em)",
       lineHeight: "1.75",
       maxWidth: "min(100%, var(--ancho-del-texto, 34em))",
     },

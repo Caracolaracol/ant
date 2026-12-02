@@ -1,7 +1,8 @@
 // Datos del hormiguero en su carpeta oculta `.ant/` (como `.obsidian/` en una bóveda): lo que es
 // de las notas y no de este computador, así viaja con el hormiguero al moverlo, sincronizarlo
-// (iCloud, Dropbox, git) o respaldarlo. Por ahora, un archivo por cámara en `.ant/camaras/`:
+// (iCloud, Dropbox, git) o respaldarlo. Un archivo para todo el hormiguero y uno por cámara:
 //
+//   .ant/hormiguero.json          lo de todo el hormiguero: las carpetas que no son cámaras
 //   .ant/camaras/Novela.json      fijados, sus iconos, las opciones de «Compilar y exportar»
 //                                 las opciones del editor y el modo diario de la cámara
 //   .ant/camaras/.entrada.json    lo mismo para la «Entrada» (las notas sueltas de la raíz)
@@ -24,6 +25,8 @@ pub const CARPETA_DE_LOS_DATOS: &str = ".ant";
 const CARPETA_DE_LAS_CAMARAS: &str = "camaras";
 /// Archivo de la «Entrada»: empieza con «.» porque ninguna cámara de verdad puede llamarse así.
 const ARCHIVO_DE_LA_ENTRADA: &str = ".entrada.json";
+/// Archivo con lo que es de todo el hormiguero, no de una cámara.
+const ARCHIVO_DEL_HORMIGUERO: &str = "hormiguero.json";
 /// Versión del formato de los archivos, por si más adelante cambia su forma.
 const VERSION_DEL_FORMATO: u32 = 1;
 
@@ -54,6 +57,10 @@ pub struct DatosDeLaCamara {
     /// cámara usa `modo_diario` de los ajustes generales (de cuando era uno solo para todas).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modo_diario: Option<bool>,
+    /// Apariencia propia de la cámara (colores, fondo y tipografía), si el usuario le dio una. Su
+    /// forma la define la interfaz (`Apariencia` en `src/apariencia.ts`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub apariencia: Option<serde_json::Value>,
 }
 
 impl Default for DatosDeLaCamara {
@@ -66,8 +73,66 @@ impl Default for DatosDeLaCamara {
             opciones_del_editor: None,
             editor: None,
             modo_diario: None,
+            apariencia: None,
         }
     }
+}
+
+/// Lo que se guarda de todo el hormiguero. Debe coincidir con `DatosDelHormiguero` de
+/// `src/hormigueros/datosDelHormiguero.ts`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct DatosDelHormiguero {
+    /// Versión del formato (`VERSION_DEL_FORMATO`).
+    pub version: u32,
+    /// Carpetas de primer nivel que el usuario dijo que no son cámaras (por ejemplo, una de
+    /// adjuntos o plantillas): siguen en el disco, pero la app no las ofrece como cámaras.
+    pub carpetas_ignoradas: Vec<String>,
+}
+
+impl Default for DatosDelHormiguero {
+    fn default() -> Self {
+        DatosDelHormiguero { version: VERSION_DEL_FORMATO, carpetas_ignoradas: Vec::new() }
+    }
+}
+
+/// Lee los datos de todo el hormiguero: los de por defecto si todavía no tiene archivo. Si está
+/// dañado, lo deja a un lado (`hormiguero.ilegible.json`) y empieza de cero.
+fn leer_datos_del_hormiguero_en(carpeta_del_hormiguero: &Path) -> Result<DatosDelHormiguero, String> {
+    let archivo = carpeta_del_hormiguero.join(CARPETA_DE_LOS_DATOS).join(ARCHIVO_DEL_HORMIGUERO);
+    let texto = match fs::read_to_string(&archivo) {
+        Ok(texto) => texto,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(DatosDelHormiguero::default()),
+        Err(error) => return Err(format!("Could not read {}: {error}", archivo.display())),
+    };
+    Ok(serde_json::from_str(&texto).unwrap_or_else(|_| {
+        let _ = fs::rename(&archivo, archivo.with_extension("ilegible.json"));
+        DatosDelHormiguero::default()
+    }))
+}
+
+/// Guarda los datos de todo el hormiguero (creando `.ant/` si falta), con `escribir_atomico`.
+fn guardar_datos_del_hormiguero_en(carpeta_del_hormiguero: &Path, datos: &DatosDelHormiguero) -> Result<(), String> {
+    if !carpeta_del_hormiguero.is_dir() {
+        return Err(format!("The anthill {} does not exist", carpeta_del_hormiguero.display()));
+    }
+    let carpeta = carpeta_del_hormiguero.join(CARPETA_DE_LOS_DATOS);
+    fs::create_dir_all(&carpeta).map_err(|error| format!("Could not create {}: {error}", carpeta.display()))?;
+    let datos_con_version = DatosDelHormiguero { version: VERSION_DEL_FORMATO, ..datos.clone() };
+    let texto = serde_json::to_string_pretty(&datos_con_version).map_err(|error| error.to_string())?;
+    crate::escribir_atomico(&carpeta.join(ARCHIVO_DEL_HORMIGUERO), texto.as_bytes())
+}
+
+/// Devuelve los datos de todo el hormiguero, fuera del hilo principal.
+#[tauri::command]
+pub async fn leer_datos_del_hormiguero(carpeta_del_hormiguero: String) -> Result<DatosDelHormiguero, String> {
+    crate::en_segundo_plano(move || leer_datos_del_hormiguero_en(Path::new(&carpeta_del_hormiguero))).await
+}
+
+/// Guarda los datos de todo el hormiguero, fuera del hilo principal.
+#[tauri::command]
+pub async fn guardar_datos_del_hormiguero(carpeta_del_hormiguero: String, datos: DatosDelHormiguero) -> Result<(), String> {
+    crate::en_segundo_plano(move || guardar_datos_del_hormiguero_en(Path::new(&carpeta_del_hormiguero), &datos)).await
 }
 
 /// Ruta del archivo de datos de una cámara. Rechaza nombres que podrían salirse de `.ant/`.
@@ -153,6 +218,25 @@ mod pruebas {
         let datos_incompletos = leer_datos(&hormiguero, "Trabajo").unwrap().unwrap();
         assert_eq!(datos_incompletos.fijados, vec!["a.md"]);
         assert!(datos_incompletos.iconos_de_fijados.is_empty());
+
+        fs::remove_dir_all(&hormiguero).unwrap();
+    }
+
+    #[test]
+    fn guarda_y_lee_las_carpetas_ignoradas_del_hormiguero() {
+        let hormiguero = std::env::temp_dir().join(format!("ant-datos-hormiguero-{}", std::process::id()));
+        fs::create_dir_all(&hormiguero).unwrap();
+        assert_eq!(leer_datos_del_hormiguero_en(&hormiguero).unwrap(), DatosDelHormiguero::default(), "sin archivo todavía");
+
+        let datos = DatosDelHormiguero { carpetas_ignoradas: vec!["Adjuntos".into()], ..Default::default() };
+        guardar_datos_del_hormiguero_en(&hormiguero, &datos).unwrap();
+        assert!(hormiguero.join(".ant/hormiguero.json").is_file());
+        assert_eq!(leer_datos_del_hormiguero_en(&hormiguero).unwrap(), datos);
+
+        // Un archivo dañado se deja a un lado y se empieza de cero.
+        fs::write(hormiguero.join(".ant/hormiguero.json"), "{ roto").unwrap();
+        assert_eq!(leer_datos_del_hormiguero_en(&hormiguero).unwrap(), DatosDelHormiguero::default());
+        assert!(hormiguero.join(".ant/hormiguero.ilegible.json").is_file());
 
         fs::remove_dir_all(&hormiguero).unwrap();
     }

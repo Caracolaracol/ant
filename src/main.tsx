@@ -1,18 +1,18 @@
 // Punto de entrada de la interfaz: monta la ventana principal (`App`), la única ventana de la app
 // (Ajustes, la bienvenida y los diálogos se abren dentro de ella). También aplica lo que afecta a
-// la app entera: los colores de Ajustes → Apariencia y el idioma de Ajustes → General (con
-// `ContextoDeTextos`), al abrir y cada vez que cambian los ajustes.
+// la app entera: el idioma de Ajustes → General (con `ContextoDeTextos`), al abrir y cada vez que
+// cambian los ajustes, y la apariencia de todo el hormiguero al abrir (después la aplica `App`,
+// que sabe si la cámara abierta tiene una propia).
 
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { AJUSTES_POR_DEFECTO, Ajustes, escucharCambiosDeAjustes, leerAjustesGuardados } from "./ajustes";
-import { aplicarColores } from "./colores";
+import { aparienciaDeLosAjustes, aplicarApariencia } from "./apariencia";
 import { ContextoDeTextos, idiomaValido, textosDelIdioma } from "./idioma";
 
-/** Aplica colores e idioma del documento (atributo `lang`) a partir de los ajustes. */
-function aplicarColoresEIdioma(ajustes: Partial<Ajustes>) {
-  aplicarColores(ajustes.colores_elegidos ?? {}, ajustes.fondo_propio ?? null);
+/** Aplica el idioma del documento (atributo `lang`) a partir de los ajustes. */
+function aplicarIdioma(ajustes: Partial<Ajustes>) {
   document.documentElement.lang = idiomaValido(ajustes.idioma);
 }
 
@@ -21,7 +21,7 @@ function Raiz({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   const [idioma, setIdioma] = useState(idiomaValido(ajustesIniciales.idioma));
   useEffect(() => {
     const dejarDeEscuchar = escucharCambiosDeAjustes((ajustesNuevos) => {
-      aplicarColoresEIdioma(ajustesNuevos);
+      aplicarIdioma(ajustesNuevos);
       setIdioma(idiomaValido(ajustesNuevos.idioma));
     });
     return () => void dejarDeEscuchar.then((dejar) => dejar());
@@ -39,7 +39,8 @@ function Raiz({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
 leerAjustesGuardados()
   .catch(() => AJUSTES_POR_DEFECTO)
   .then((ajustes) => {
-    aplicarColoresEIdioma(ajustes);
+    aplicarApariencia(aparienciaDeLosAjustes(ajustes));
+    aplicarIdioma(ajustes);
     ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <React.StrictMode>
         <Raiz ajustesIniciales={ajustes} />

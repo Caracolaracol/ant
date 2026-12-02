@@ -16,6 +16,7 @@ import ReactDOM from "react-dom/client";
 import "../src/App.css";
 import { AJUSTES_POR_DEFECTO, opcionesDelEditorDeLaCamara, type Ajustes } from "../src/ajustes";
 import { ModalAjustes } from "../src/ajustes/ModalAjustes";
+import { aparienciaQueSeVe, aplicarApariencia, type Apariencia } from "../src/apariencia";
 import { BarraLateral } from "../src/barraLateral/BarraLateral";
 import { CAMARA_DE_ENTRADA } from "../src/hormigueros/hormigueros";
 import { NuevaNotaOCarpeta } from "../src/hormigueros/NuevaNotaOCarpeta";
@@ -121,6 +122,17 @@ function BarraDePrueba() {
   );
 }
 
+/**
+ * Los Ajustes con sus propios ajustes en memoria, así se pueden probar (Apariencia cambia de
+ * verdad los colores de la página). Nada se guarda.
+ */
+function AjustesDePrueba() {
+  const [ajustesDeLaPrueba, setAjustesDeLaPrueba] = useState(ajustes);
+  const [aparienciaDeLaAbierta, setAparienciaDeLaAbierta] = useState<Apariencia | null>(null);
+  useEffect(() => aplicarApariencia(aparienciaQueSeVe(ajustesDeLaPrueba, aparienciaDeLaAbierta)), [ajustesDeLaPrueba, aparienciaDeLaAbierta]);
+  return <ModalAjustes ajustes={ajustesDeLaPrueba} cambiarAjustes={(cambios) => setAjustesDeLaPrueba((anteriores) => ({ ...anteriores, ...cambios }))} camarasDelHormiguero={camaras} camarasIgnoradas={["Adjuntos"]} alIgnorarCamara={nada} alAbrirCamara={nada} alElegirHormiguero={nada} alRenombrarCamara={async () => {}} alPedirCamaraNueva={nada} camarasCifradas={[camaraCifrada]} alPedirCifrado={nada} opcionesDelEditor={opcionesDelEditorDeLaCamara({}, ajustes)} cambiarOpcionesDelEditor={nada} modoDiarioDeLaCamara={parametrosDeLaDireccion.has("diario")} cambiarModoDiario={nada} aparienciaDeLaCamara={aparienciaDeLaAbierta} cambiarAparienciaDeLaCamara={setAparienciaDeLaAbierta} mostrarError={nada} alCerrar={nada} areaInicial={parametrosDeLaDireccion.get("ajustes") ?? undefined} />;
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ContextoDeTextos.Provider value={textosDelIdioma(ajustes.idioma)}>
     <main className="app">
@@ -137,7 +149,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       </div>
       <footer className="estado"><span>02 - La lluvia.md</span><span /></footer>
     </main>
-    {parametrosDeLaDireccion.has("ajustes") && <ModalAjustes ajustes={ajustes} cambiarAjustes={nada} camarasDelHormiguero={camaras} alAbrirCamara={nada} alElegirHormiguero={nada} alRenombrarCamara={async () => {}} alPedirCamaraNueva={nada} camarasCifradas={[camaraCifrada]} alPedirCifrado={nada} opcionesDelEditor={opcionesDelEditorDeLaCamara({}, ajustes)} cambiarOpcionesDelEditor={nada} modoDiarioDeLaCamara={parametrosDeLaDireccion.has("diario")} cambiarModoDiario={nada} mostrarError={nada} alCerrar={nada} areaInicial={parametrosDeLaDireccion.get("ajustes") ?? undefined} />}
+    {parametrosDeLaDireccion.has("ajustes") && <AjustesDePrueba />}
     {parametrosDeLaDireccion.has("nueva") && <NuevaCamara carpetaDelHormiguero={hormiguero} camarasDelHormiguero={camaras} alCavarCamara={nada} alCerrar={nada} />}
     {parametrosDeLaDireccion.has("nota") && <NuevaNotaOCarpeta queSeCrea="nota" carpetaDondeCrearla={`${base}/Libro I`} lugarVisible="Novela / Libro I" alCrear={nada} alCerrar={nada} />}
     {parametrosDeLaDireccion.has("carpeta") && <NuevaNotaOCarpeta queSeCrea="carpeta" carpetaDondeCrearla={base} lugarVisible={camaraDeLaNovela} alCrear={nada} alCerrar={nada} />}
@@ -185,6 +197,7 @@ if (parametrosDeLaDireccion.has("captura")) {
       .modal { box-shadow: none; }
       .ajustes { width: 540px; height: auto; max-height: none; }
       .ajustes-cabecera, .ajustes-areas, .ajustes-panel > h1, .ajustes-panel > .ajuste:first-of-type { display: none; }
+      .ajustes-panel > .ajuste:nth-of-type(4) { display: none; }
       .ajustes-panel { overflow: visible; padding-top: 22px; }
     </style>`,
   );

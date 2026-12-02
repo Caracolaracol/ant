@@ -114,7 +114,7 @@ export function Fijados({
           ]);
         }}
       >
-        <Icono nombreDelIcono={iconoDelFijado} />
+        <Icono nombreDelIcono={iconoDelFijado} tamanoEnPixeles={18} />
       </button>
     );
   }

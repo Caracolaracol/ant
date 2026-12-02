@@ -10,6 +10,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type { Ajustes, OpcionesDeCompilacion, OpcionesDelEditor, OpcionesDelModoEscritor } from "../ajustes";
+import type { Apariencia } from "../apariencia.ts";
 import { estaEnLaCamara } from "../arbolDeCarpetas.ts";
 import { claveDeCapitulo, interpretarClaveDeFijado } from "../barraLateral/clavesDeFijados.ts";
 
@@ -27,6 +28,8 @@ export interface DatosDeLaCamara {
   editor?: { modo?: string; opciones_del_modo_escritor?: OpcionesDelModoEscritor } | null;
   /** Modo diario de esta cámara, o nada si todavía usa el de los ajustes generales (ver `modoDiarioDeLaCamara`). */
   modo_diario?: boolean | null;
+  /** Apariencia propia de la cámara, o nada si usa la de los ajustes (ver `apariencia.ts`). */
+  apariencia?: Apariencia | null;
 }
 
 /** Si la cámara tiene el modo diario: el suyo, o el de los ajustes generales si nunca lo eligió. */
@@ -76,6 +79,7 @@ function convertirRutasDeLosDatos(datos: DatosDeLaCamara, convertirRuta: (ruta: 
     ...(datos.opciones_del_editor ? { opciones_del_editor: datos.opciones_del_editor } : {}),
     ...(datos.editor ? { editor: datos.editor } : {}),
     ...(typeof datos.modo_diario === "boolean" ? { modo_diario: datos.modo_diario } : {}),
+    ...(datos.apariencia ? { apariencia: datos.apariencia } : {}),
     fijados: (datos.fijados ?? []).map(convertirClave),
     iconos_de_fijados: Object.fromEntries(Object.entries(datos.iconos_de_fijados ?? {}).map(([clave, icono]) => [convertirClave(clave), icono])),
     opciones_de_compilacion_por_carpeta: Object.fromEntries(

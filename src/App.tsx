@@ -31,6 +31,8 @@ import { cambiosAlRenombrarCamara, cambiosParaElegirHormiguero, carpetaDeLaCamar
 import { NuevaCamara } from "./hormigueros/NuevaCamara";
 import { useArbolDeLaCamara } from "./hormigueros/useArbolDeLaCamara";
 import { useCamarasDelHormiguero } from "./hormigueros/useCamarasDelHormiguero";
+import { camarasSinLasIgnoradas } from "./hormigueros/datosDelHormiguero";
+import { aparienciaCompleta, aparienciaQueSeVe, aplicarApariencia, type Apariencia } from "./apariencia";
 import { useDatosDeLaCamara } from "./hormigueros/useDatosDeLaCamara";
 import { modoDiarioDeLaCamara } from "./hormigueros/datosDeLaCamara";
 import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO, nombreDeLaCarpetaDelDiarioEnElHormiguero } from "./diario";
@@ -69,7 +71,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
 
   const { ajustes, ajustesVigentes, cambiarAjustes } = useAjustesGuardados(ajustesIniciales, mostrarError);
   const carpetaDelHormiguero = ajustes.hormiguero;
-  const { camarasDelHormiguero, releerCamarasDelHormiguero } = useCamarasDelHormiguero(carpetaDelHormiguero);
+  const { camarasDelHormiguero, releerCamarasDelHormiguero, carpetasIgnoradas, ignorarCarpeta } = useCamarasDelHormiguero(carpetaDelHormiguero, mostrarError);
   const carpetaDeLaCamara = carpetaDeLaCamaraAbierta(ajustes, camarasDelHormiguero);
 
   // Diario para todo el hormiguero: su carpeta `Daily` está en la raíz, aparte de las cámaras (no
@@ -85,12 +87,18 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
     false,
     mostrarError,
   );
-  // Las cámaras que se ofrecen (selector, Ajustes, bienvenida): sin la carpeta del diario para todo,
-  // salvo que sea justo la cámara abierta. «Cámara nueva» sí la cuenta, para no repetir el nombre.
-  const camarasVisibles = useMemo(
+  // Las cámaras que se ofrecen (selector, Ajustes, bienvenida): sin la carpeta del diario para todo
+  // ni las que el usuario ignoró, salvo que sea justo la cámara abierta. «Cámara nueva» sí las
+  // cuenta, para no repetir el nombre. Ajustes → General muestra aparte las ignoradas.
+  const camarasSinElDiario = useMemo(
     () => (camarasDelHormiguero ?? []).filter((nombre) => nombre !== nombreDelDiarioEnElHormiguero || nombre === ajustes.camara_abierta),
     [camarasDelHormiguero, nombreDelDiarioEnElHormiguero, ajustes.camara_abierta],
   );
+  const camarasVisibles = useMemo(
+    () => camarasSinLasIgnoradas(camarasSinElDiario, carpetasIgnoradas, ajustes.camara_abierta),
+    [camarasSinElDiario, carpetasIgnoradas, ajustes.camara_abierta],
+  );
+  const camarasIgnoradasQueExisten = camarasSinElDiario.filter((nombre) => !camarasVisibles.includes(nombre));
   // En la «Entrada» (las notas sueltas de la raíz) el árbol y lo que es de la cámara cambian: lo
   // que está en las subcarpetas del hormiguero es de las otras cámaras.
   const laCamaraEsLaEntrada = esLaEntrada(ajustes.camara_abierta);
@@ -333,6 +341,15 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
       editor: null,
     }));
 
+  // Apariencia que se ve: la propia de la cámara abierta (si tiene una y se permite) o la de todo
+  // el hormiguero. Al cambiar de cámara, mientras se leen sus datos, queda la de antes.
+  const aparienciaDeLaCamaraAbierta = datosDeLaCamara.apariencia ? aparienciaCompleta(datosDeLaCamara.apariencia) : null;
+  const aparienciaVisible = aparienciaQueSeVe(ajustes, aparienciaDeLaCamaraAbierta);
+  const aparienciaVisibleComoTexto = JSON.stringify(aparienciaVisible);
+  useEffect(() => aplicarApariencia(aparienciaVisible), [aparienciaVisibleComoTexto]);
+  /** Le da a la cámara abierta su propia apariencia (o `null`: vuelve a la del hormiguero). */
+  const cambiarAparienciaDeLaCamara = (apariencia: Apariencia | null) => cambiarDatosDeLaCamara(() => ({ apariencia }));
+
   const nombreDeLaNotaVisible = !notaVisible ? null : notaVisible.rutaDelArchivo ? nombreDelArchivo(notaVisible.rutaDelArchivo) : textosDeLaInterfaz.sinTitulo;
   const notaVisibleEsperaQueLaGuarden = notaVisible !== null && esperaQueLaGuarden(notaVisible);
 
@@ -495,6 +512,8 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
           ajustes={ajustes}
           cambiarAjustes={cambiarAjustes}
           camarasDelHormiguero={camarasVisibles}
+          camarasIgnoradas={camarasIgnoradasQueExisten}
+          alIgnorarCamara={ignorarCarpeta}
           alAbrirCamara={(nombreDeLaCamara) => ejecutarMostrandoErrores(abrirCamara(nombreDeLaCamara))}
           alElegirHormiguero={(carpetaElegida) => ejecutarMostrandoErrores(elegirHormiguero(carpetaElegida))}
           alRenombrarCamara={renombrarUnaCamara}
@@ -504,6 +523,8 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
           cambiarOpcionesDelEditor={cambiarOpcionesDelEditor}
           modoDiarioDeLaCamara={laCamaraEsLaEntrada || !carpetaDeLaCamara ? null : modoDiarioActivo}
           cambiarModoDiario={cambiarModoDiario}
+          aparienciaDeLaCamara={sonDeLaCamaraAbierta ? aparienciaDeLaCamaraAbierta : null}
+          cambiarAparienciaDeLaCamara={cambiarAparienciaDeLaCamara}
           mostrarError={mostrarError}
           alPedirCifrado={(queSeHace, nombreDeLaCamara) => setCifradoPedido({ queSeHace, nombreDeLaCamara })}
           alCerrar={() => {

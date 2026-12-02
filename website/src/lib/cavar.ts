@@ -48,8 +48,10 @@ function curva(p: Punto[], cerrado: boolean): string {
 /**
  * Contorno cerrado e irregular para un hueco de `ancho`×`alto` (más el margen). Las ondas
  * grandes deforman la silueta; las chicas y el temblor por punto le dan la textura de tierra.
+ * `irregularidad` (1 por defecto) las agranda: un hueco chico, con ondas proporcionales a su
+ * tamaño, casi no se vería cavado sin ella.
  */
-function contornoCamara(ancho: number, alto: number, semilla: number): string {
+function contornoCamara(ancho: number, alto: number, semilla: number, irregularidad = 1): string {
   const r = azar(semilla);
   const cx = ancho / 2 + MARGEN, cy = alto / 2 + MARGEN;
   const a = ancho / 2 + 4, b = alto / 2 + 4;
@@ -57,7 +59,7 @@ function contornoCamara(ancho: number, alto: number, semilla: number): string {
   const menor = Math.min(ancho, alto);
   const ondas = [2, 3, 5, 7, 11, 17].map((k, i) => ({
     k,
-    amp: Math.min(menor * [0.03, 0.025, 0.018, 0.012, 0.008, 0.005][i], [12, 10, 7, 5, 3.5, 2.5][i]) * (0.6 + r() * 0.8),
+    amp: Math.min(menor * [0.03, 0.025, 0.018, 0.012, 0.008, 0.005][i] * irregularidad, [12, 10, 7, 5, 3.5, 2.5][i]) * (0.6 + r() * 0.8),
     fase: r() * Math.PI * 2,
   }));
   const n = Math.max(48, Math.round((2 * (ancho + alto)) / 18));
@@ -67,7 +69,7 @@ function contornoCamara(ancho: number, alto: number, semilla: number): string {
     const cos = Math.cos(t), sin = Math.sin(t);
     const x = a * Math.sign(cos) * Math.abs(cos) ** exponente;
     const y = b * Math.sign(sin) * Math.abs(sin) ** exponente;
-    let d = (r() - 0.5) * 3.5;
+    let d = (r() - 0.5) * 3.5 * Math.sqrt(irregularidad);
     for (const o of ondas) d += o.amp * Math.sin(o.k * t + o.fase);
     // La onda se aplica hacia afuera/adentro según la dirección del punto desde el centro.
     const largo = Math.hypot(x, y) || 1;
@@ -221,7 +223,9 @@ export function cavarHuecos(fila: HTMLElement) {
     svg.setAttribute('width', String(ancho + MARGEN * 2));
     svg.setAttribute('height', String(alto + MARGEN * 2));
     const semilla = 7919 * (i + 1);
-    path.setAttribute('d', hueco.classList.contains('gigante') ? contornoRectangular(ancho, alto, semilla) : contornoCamara(ancho, alto, semilla));
+    // `data-irregularidad` en el hueco agranda sus ondas (la app la usa en huecos chicos).
+    const irregularidad = Number(hueco.dataset.irregularidad) || 1;
+    path.setAttribute('d', hueco.classList.contains('gigante') ? contornoRectangular(ancho, alto, semilla) : contornoCamara(ancho, alto, semilla, irregularidad));
     hueco.classList.add('cavado');
   };
 

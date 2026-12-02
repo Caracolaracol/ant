@@ -175,6 +175,8 @@ pub fn run() {
             carpeta::crear_nota_nueva,
             datos_del_hormiguero::leer_datos_de_la_camara,
             datos_del_hormiguero::guardar_datos_de_la_camara,
+            datos_del_hormiguero::leer_datos_del_hormiguero,
+            datos_del_hormiguero::guardar_datos_del_hormiguero,
             imagenes::copiar_imagen_junto_a_la_nota,
             imagenes::guardar_imagen_pegada,
             imagenes::permitir_mostrar_imagenes_de,

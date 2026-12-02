@@ -3,6 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { camarasSinLasIgnoradas, cambiarCarpetaIgnorada } from "../../src/hormigueros/datosDelHormiguero.ts";
 import {
   buscarEntradaPorRuta,
   carpetaQueContieneA,
@@ -255,4 +256,14 @@ test("la paleta de un fondo propio se lee sobre todos sus colores", () => {
   // El acento que ya se lee no se toca.
   assert.equal(paletaParaElFondo(fondos[0], {}).acento, COLORES_POR_DEFECTO.acento);
   assert.equal(colorQueSeLee("#ffffff", ["#000000"], 7), "#ffffff");
+});
+
+test("las carpetas ocultas no se ofrecen como cámaras, salvo la abierta", () => {
+  const camaras = [".", "Adjuntos", "Novela", "Plantillas"];
+  assert.deepEqual(camarasSinLasIgnoradas(camaras, ["Adjuntos", "Plantillas"], "Novela"), [".", "Novela"]);
+  // La abierta se sigue viendo aunque esté oculta (otro computador pudo ocultarla).
+  assert.deepEqual(camarasSinLasIgnoradas(camaras, ["Adjuntos", "Novela"], "Novela"), [".", "Novela", "Plantillas"]);
+  assert.deepEqual(cambiarCarpetaIgnorada(["Adjuntos"], "Plantillas", true), ["Adjuntos", "Plantillas"]);
+  assert.deepEqual(cambiarCarpetaIgnorada(["Adjuntos", "Plantillas"], "Plantillas", true), ["Adjuntos", "Plantillas"], "sin repetir");
+  assert.deepEqual(cambiarCarpetaIgnorada(["Adjuntos", "Plantillas"], "Adjuntos", false), ["Plantillas"]);
 });

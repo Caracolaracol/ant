@@ -1,22 +1,24 @@
-// Área «Editor» de los Ajustes: lo que es de cada cámara. Arriba de todo, qué cámara se configura
-// (empieza en la abierta; se puede elegir otra sin abrirla, ver `useOpcionesDeLaCamaraElegida`) y
-// un buscador. Debajo, los presets como una fila de chips («Empezar como») y las opciones en
-// pestañas (Diario, Escritura, Página, Markdown, Código), cada una con cuántas tiene activas. Cada
-// opción es una fila con su nombre, una línea de ayuda o un ejemplo (lo que se escribe → cómo
-// queda) y un interruptor. El buscador filtra entre todas las pestañas a la vez: sirve cuando haya
-// muchas más opciones. El ancho del texto va aparte, porque es de este computador y no de la cámara.
+// Área «Editor» de los Ajustes: lo que es de cada cámara. Arriba, el título y un buscador. Debajo,
+// la cámara que se configura dibujada como una cámara del hormiguero (un hueco cavado en la
+// tierra, como en el sitio: `HuecoCavado`), con todo lo suyo adentro, para que se entienda que lo
+// que se cambia ahí es de esa cámara: su nombre (empieza en la abierta; se puede elegir otra sin
+// abrirla, ver `useOpcionesDeLaCamaraElegida`), los presets como chips («Empezar como») y las
+// opciones en pestañas (Diario, Escritura, Página, Markdown, Código), cada una con cuántas tiene
+// activas. Cada opción es una fila con su nombre, una línea de ayuda o un ejemplo (lo que se
+// escribe → cómo queda) y un interruptor. El buscador filtra entre todas las pestañas a la vez.
+// Fuera de la cámara, aparte, el ancho del texto (`AnchoDelTexto.tsx`), que es de este computador.
 
 import { useState, type ReactNode } from "react";
+import imagenDeLaTierra from "../../website/src/assets/tierra.svg";
 import { PRESETS_DEL_EDITOR, presetQueCoincide, type Ajustes, type OpcionesDelEditor, type PresetDelEditor } from "../ajustes";
 import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO } from "../diario";
 import { nombreVisibleDeLaCamara } from "../hormigueros/hormigueros";
+import { HuecoCavado } from "../HuecoCavado";
 import { Icono } from "../Icono";
 import { idiomaValido, useTextos } from "../idioma";
 import { MenuContextual } from "../MenuContextual";
+import { AnchoDelTexto } from "./AnchoDelTexto";
 import { useOpcionesDeLaCamaraElegida, type OpcionesDeUnaCamara } from "./useOpcionesDeLaCamaraElegida";
-
-/** Anchos máximos que se ofrecen para la columna de texto, en píxeles. */
-export const ANCHOS_DEL_TEXTO_EN_PIXELES = [480, 640, 800, 1000, 1200];
 
 const PRESETS: PresetDelEditor[] = ["escritor", "programador", "simple"];
 const PESTANAS = ["diario", "escritura", "pagina", "markdown", "codigo"] as const;
@@ -100,6 +102,8 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
     ? filas.filter((fila) => paraBuscar([fila.nombre, fila.ayuda ?? "", ...(fila.ejemplo ?? [])].join(" ")).includes(consultaNormalizada))
     : filas.filter((fila) => fila.pestana === pestanaElegida);
   const diarioActivo = ajustes.diario_para_todo_el_hormiguero || modoDiario === true;
+  // El ancho del texto se ve sin búsqueda, o si se lo busca por su nombre.
+  const seVeElAncho = !hayBusqueda || paraBuscar(`${textosDeLaInterfaz.anchoDelTexto} ${textosDeLaInterfaz.deEsteComputador}`).includes(consultaNormalizada);
 
   /** Abre la lista de cámaras bajo el botón (o la cierra si ya estaba abierta). */
   const abrirOCerrarMenu = (boton: HTMLElement) => {
@@ -146,149 +150,152 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
         </label>
       </div>
 
-      <div className="editor-camara">
-        <button
-          type="button"
-          className="editor-camara-boton"
-          aria-haspopup="listbox"
-          aria-expanded={Boolean(posicionDelMenu)}
-          aria-label={textosDeLaInterfaz.elegirCamaraDelEditor}
-          // Sin esto, el mousedown cerraría la lista abierta y el clic la volvería a abrir.
-          onMouseDown={(evento) => evento.stopPropagation()}
-          onClick={(evento) => abrirOCerrarMenu(evento.currentTarget)}
-        >
-          <Icono nombreDelIcono={camarasCifradas.includes(camaraElegida) ? "lock" : "folder"} tamanoEnPixeles={18} />
-          <span className="editor-camara-nombre">
-            <small>{textosDeLaInterfaz.configurandoLaCamara}</small>
-            <b>{nombreVisible(camaraElegida)}</b>
-          </span>
-          {esLaAbierta && <span className="editor-etiqueta">{textosDeLaInterfaz.abiertaAhora}</span>}
-          <Icono nombreDelIcono="chevrons-up-down" tamanoEnPixeles={14} />
-        </button>
-        <p className="ajuste-ayuda">{esLaAbierta ? textosDeLaInterfaz.ayudaCamaraAbierta : textosDeLaInterfaz.ayudaOtraCamara(nombreVisible(camaraElegida))}</p>
-        {posicionDelMenu && (
-          <MenuContextual
-            x={posicionDelMenu.x}
-            y={posicionDelMenu.y}
-            alCerrar={() => setPosicionDelMenu(null)}
-            opciones={camarasDelHormiguero.map((nombreDeLaCamara) => ({
-              texto: nombreDeLaCamara === ajustes.camara_abierta ? `${nombreVisible(nombreDeLaCamara)} · ${textosDeLaInterfaz.abiertaAhora}` : nombreVisible(nombreDeLaCamara),
-              estaMarcada: nombreDeLaCamara === camaraElegida,
-              icono: camarasCifradas.includes(nombreDeLaCamara) ? "lock" : undefined,
-              alElegir: () => setCamaraElegida(nombreDeLaCamara),
-            }))}
-          />
-        )}
-      </div>
+      <p className="ajuste-ayuda editor-ayuda">{textosDeLaInterfaz.editorPorCamaraAyuda}</p>
 
-      <div className="editor-presets" title={textosDeLaInterfaz.presetsDelEditorAyuda}>
-        <span>{textosDeLaInterfaz.empezarComo}</span>
-        {PRESETS.map((preset) => (
-          <button
-            key={preset}
-            type="button"
-            className={`editor-chip${preset === presetElegido ? " elegido" : ""}`}
-            aria-pressed={preset === presetElegido}
-            title={textosDeLaInterfaz.presets[preset].ayuda}
-            // El estilo de comillas elegido se conserva: el preset no lo cambia.
-            onClick={() => cambiarOpcionesDelEditor({ ...PRESETS_DEL_EDITOR[preset], estilo_de_comillas: opcionesDelEditor.estilo_de_comillas })}
-          >
-            {textosDeLaInterfaz.presets[preset].titulo}
-          </button>
-        ))}
-        {!presetElegido && <span className="editor-personalizado">· {textosDeLaInterfaz.personalizado}</span>}
-      </div>
-
-      {hayBusqueda ? (
-        <div className="editor-resumen-de-busqueda">{textosDeLaInterfaz.opcionesEncontradas(filasVisibles.length)}</div>
-      ) : (
-        <div className="editor-pestanas" role="tablist" aria-label={textosDeLaInterfaz.gruposDeOpciones}>
-          {PESTANAS.map((pestana) => (
+      {/* La cámara: un hueco cavado en la tierra con todo lo que es suyo adentro. */}
+      <div className="editor-tierra" style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
+        <HuecoCavado forma="sala" className="editor-sala">
+          <div className="editor-camara">
             <button
-              key={pestana}
               type="button"
-              role="tab"
-              aria-selected={pestana === pestanaElegida}
-              className={`editor-pestana${pestana === pestanaElegida ? " elegida" : ""}`}
-              onClick={() => setPestanaElegida(pestana)}
+              className="editor-camara-boton"
+              aria-haspopup="listbox"
+              aria-expanded={Boolean(posicionDelMenu)}
+              aria-label={textosDeLaInterfaz.elegirCamaraDelEditor}
+              // Sin esto, el mousedown cerraría la lista abierta y el clic la volvería a abrir.
+              onMouseDown={(evento) => evento.stopPropagation()}
+              onClick={(evento) => abrirOCerrarMenu(evento.currentTarget)}
             >
-              {textosDeLaInterfaz.pestanasDelEditor[pestana]}
-              <span className="editor-cuenta">{cuentaDeLaPestana(pestana)}</span>
+              <span className="editor-camara-nombre">
+                <small>{textosDeLaInterfaz.configurandoLaCamara}</small>
+                <b>
+                  {camarasCifradas.includes(camaraElegida) && <Icono nombreDelIcono="lock" tamanoEnPixeles={15} />}
+                  {nombreVisible(camaraElegida)}
+                </b>
+              </span>
+              {esLaAbierta && <span className="editor-etiqueta">{textosDeLaInterfaz.abiertaAhora}</span>}
+              <span className="editor-camara-cambiar">
+                {textosDeLaInterfaz.cambiarCamara}
+                <Icono nombreDelIcono="chevrons-up-down" tamanoEnPixeles={14} />
+              </span>
             </button>
-          ))}
-        </div>
-      )}
+            <p className="ajuste-ayuda">{esLaAbierta ? textosDeLaInterfaz.ayudaCamaraAbierta : textosDeLaInterfaz.ayudaOtraCamara(nombreVisible(camaraElegida))}</p>
+            {posicionDelMenu && (
+              <MenuContextual
+                x={posicionDelMenu.x}
+                y={posicionDelMenu.y}
+                alCerrar={() => setPosicionDelMenu(null)}
+                opciones={camarasDelHormiguero.map((nombreDeLaCamara) => ({
+                  texto: nombreDeLaCamara === ajustes.camara_abierta ? `${nombreVisible(nombreDeLaCamara)} · ${textosDeLaInterfaz.abiertaAhora}` : nombreVisible(nombreDeLaCamara),
+                  estaMarcada: nombreDeLaCamara === camaraElegida,
+                  icono: camarasCifradas.includes(nombreDeLaCamara) ? "lock" : undefined,
+                  alElegir: () => setCamaraElegida(nombreDeLaCamara),
+                }))}
+              />
+            )}
+          </div>
 
-      <div className="editor-contenido">
-        {!hayBusqueda && ayudaDeLaPestana[pestanaElegida] && <p className="ajuste-ayuda">{ayudaDeLaPestana[pestanaElegida]}</p>}
-
-        {!hayBusqueda && pestanaElegida === "diario" && (
-          <PestanaDelDiario
-            ajustes={ajustes}
-            cambiarAjustes={cambiarAjustes}
-            nombreDeLaCamara={nombreVisible(camaraElegida)}
-            modoDiario={modoDiario}
-            cambiarModoDiario={cambiarModoDiario}
-          />
-        )}
-
-        {filasVisibles.length > 0 && (
-          <div className="editor-lista">
-            {filasVisibles.map((fila) => (
-              <div key={fila.opcion} className="editor-fila">
-                <div className="editor-fila-texto">
-                  <span>
-                    {fila.nombre}
-                    {hayBusqueda && <span className="editor-fila-grupo">{textosDeLaInterfaz.pestanasDelEditor[fila.pestana]}</span>}
-                  </span>
-                  {fila.ayuda && <small>{fila.ayuda}</small>}
-                </div>
-                {fila.opcion === "comillas_tipograficas" && opcionesDelEditor.comillas_tipograficas && (
-                  <select
-                    className="ajuste-select"
-                    aria-label={textosDeLaInterfaz.comillas}
-                    value={opcionesDelEditor.estilo_de_comillas}
-                    onChange={(evento) => cambiarOpcionesDelEditor({ estilo_de_comillas: evento.target.value as OpcionesDelEditor["estilo_de_comillas"] })}
-                  >
-                    {(["auto", "curvas", "latinas"] as const).map((estiloDeComillas) => (
-                      <option key={estiloDeComillas} value={estiloDeComillas}>{textosDeLaInterfaz.estiloComillas[estiloDeComillas]}</option>
-                    ))}
-                  </select>
-                )}
-                {fila.ejemplo && <code className="editor-ejemplo">{fila.ejemplo[0]} → {fila.ejemplo[1]}</code>}
-                <Interruptor
-                  estaActivo={opcionesDelEditor[fila.opcion]}
-                  nombre={fila.nombre}
-                  alCambiar={(estaActivo) => cambiarOpcionesDelEditor({ [fila.opcion]: estaActivo })}
-                />
-              </div>
+          <div className="editor-presets" title={textosDeLaInterfaz.presetsDelEditorAyuda}>
+            <span>{textosDeLaInterfaz.empezarComo}</span>
+            {PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`editor-chip${preset === presetElegido ? " elegido" : ""}`}
+                aria-pressed={preset === presetElegido}
+                title={textosDeLaInterfaz.presets[preset].ayuda}
+                // El estilo de comillas elegido se conserva: el preset no lo cambia.
+                onClick={() => cambiarOpcionesDelEditor({ ...PRESETS_DEL_EDITOR[preset], estilo_de_comillas: opcionesDelEditor.estilo_de_comillas })}
+              >
+                {textosDeLaInterfaz.presets[preset].titulo}
+              </button>
             ))}
+            {!presetElegido && <span className="editor-personalizado">· {textosDeLaInterfaz.personalizado}</span>}
           </div>
-        )}
 
-        {hayBusqueda && filasVisibles.length === 0 && <p className="editor-sin-resultados">{textosDeLaInterfaz.ningunaOpcion(consulta.trim())}</p>}
-
-        {!hayBusqueda && pestanaElegida === "pagina" && (
-          <div className="editor-local">
-            <div className="editor-fila-texto">
-              <label htmlFor="ancho-del-texto">{textosDeLaInterfaz.anchoDelTexto}</label>
-              <small>{textosDeLaInterfaz.anchoDelTextoLocal}</small>
-            </div>
-            <select
-              id="ancho-del-texto"
-              className="ajuste-select"
-              value={ajustes.ancho_del_texto ?? ""}
-              onChange={(evento) => cambiarAjustes({ ancho_del_texto: evento.target.value === "" ? null : Number(evento.target.value) })}
-            >
-              <option value="">{textosDeLaInterfaz.anchoDelTextoAutomatico}</option>
-              {ANCHOS_DEL_TEXTO_EN_PIXELES.map((anchoEnPixeles) => (
-                <option key={anchoEnPixeles} value={anchoEnPixeles}>{anchoEnPixeles} px</option>
+          {hayBusqueda ? (
+            <div className="editor-resumen-de-busqueda">{textosDeLaInterfaz.opcionesEncontradas(filasVisibles.length)}</div>
+          ) : (
+            <div className="editor-pestanas" role="tablist" aria-label={textosDeLaInterfaz.gruposDeOpciones}>
+              {PESTANAS.map((pestana) => (
+                <button
+                  key={pestana}
+                  type="button"
+                  role="tab"
+                  aria-selected={pestana === pestanaElegida}
+                  className={`editor-pestana${pestana === pestanaElegida ? " elegida" : ""}`}
+                  onClick={() => setPestanaElegida(pestana)}
+                >
+                  {textosDeLaInterfaz.pestanasDelEditor[pestana]}
+                  <span className="editor-cuenta">{cuentaDeLaPestana(pestana)}</span>
+                </button>
               ))}
-              <option value={0}>{textosDeLaInterfaz.anchoDelTextoCompleto}</option>
-            </select>
+            </div>
+          )}
+
+          <div className="editor-contenido">
+            {!hayBusqueda && ayudaDeLaPestana[pestanaElegida] && <p className="ajuste-ayuda">{ayudaDeLaPestana[pestanaElegida]}</p>}
+
+            {!hayBusqueda && pestanaElegida === "diario" && (
+              <PestanaDelDiario
+                ajustes={ajustes}
+                cambiarAjustes={cambiarAjustes}
+                nombreDeLaCamara={nombreVisible(camaraElegida)}
+                modoDiario={modoDiario}
+                cambiarModoDiario={cambiarModoDiario}
+              />
+            )}
+
+            {filasVisibles.length > 0 && (
+              <div className="editor-lista">
+                {filasVisibles.map((fila) => (
+                  <div key={fila.opcion} className="editor-fila">
+                    <div className="editor-fila-texto">
+                      <span>
+                        {fila.nombre}
+                        {hayBusqueda && <span className="editor-fila-grupo">{textosDeLaInterfaz.pestanasDelEditor[fila.pestana]}</span>}
+                      </span>
+                      {fila.ayuda && <small>{fila.ayuda}</small>}
+                    </div>
+                    {fila.opcion === "comillas_tipograficas" && opcionesDelEditor.comillas_tipograficas && (
+                      <select
+                        className="ajuste-select"
+                        aria-label={textosDeLaInterfaz.comillas}
+                        value={opcionesDelEditor.estilo_de_comillas}
+                        onChange={(evento) => cambiarOpcionesDelEditor({ estilo_de_comillas: evento.target.value as OpcionesDelEditor["estilo_de_comillas"] })}
+                      >
+                        {(["auto", "curvas", "latinas"] as const).map((estiloDeComillas) => (
+                          <option key={estiloDeComillas} value={estiloDeComillas}>{textosDeLaInterfaz.estiloComillas[estiloDeComillas]}</option>
+                        ))}
+                      </select>
+                    )}
+                    {fila.ejemplo && <code className="editor-ejemplo">{fila.ejemplo[0]} → {fila.ejemplo[1]}</code>}
+                    <Interruptor
+                      estaActivo={opcionesDelEditor[fila.opcion]}
+                      nombre={fila.nombre}
+                      alCambiar={(estaActivo) => cambiarOpcionesDelEditor({ [fila.opcion]: estaActivo })}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {hayBusqueda && filasVisibles.length === 0 && !seVeElAncho && <p className="editor-sin-resultados">{textosDeLaInterfaz.ningunaOpcion(consulta.trim())}</p>}
           </div>
-        )}
+        </HuecoCavado>
       </div>
+
+      {/* Fuera de la cámara: lo que es de este computador y vale para todas. */}
+      {seVeElAncho && (
+        <section className="editor-local" aria-label={textosDeLaInterfaz.deEsteComputador}>
+          <div className="editor-local-titulo">
+            <Icono nombreDelIcono="monitor" tamanoEnPixeles={14} />
+            {textosDeLaInterfaz.deEsteComputador}
+            <small>{textosDeLaInterfaz.anchoDelTextoLocal}</small>
+          </div>
+          <AnchoDelTexto anchoDelTexto={ajustes.ancho_del_texto} cambiarAnchoDelTexto={(anchoNuevo) => cambiarAjustes({ ancho_del_texto: anchoNuevo })} />
+        </section>
+      )}
     </div>
   );
 }

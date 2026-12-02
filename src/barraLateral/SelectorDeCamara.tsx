@@ -1,10 +1,11 @@
-// Selector de cámaras, arriba de la barra lateral: muestra el nombre de la cámara abierta y, al
-// hacer clic, despliega la lista de las cámaras del hormiguero (la abierta con ✓, la «Entrada»
+// Selector de cámaras, arriba de la barra lateral: el nombre de la cámara abierta dentro de una
+// cámara cavada, como las del sitio (`HuecoCavado`), y, al hacer clic, despliega la lista de las cámaras del hormiguero (la abierta con ✓, la «Entrada»
 // primero si hay notas sueltas, las cifradas con candado) para cambiar a otra, «Bloquear ahora»
 // si la abierta es cifrada y está desbloqueada, y al final «Cámara nueva…».
 
 import { useCallback, useState } from "react";
 import { esLaEntrada, nombreVisibleDeLaCamara } from "../hormigueros/hormigueros";
+import { HuecoCavado } from "../HuecoCavado";
 import { Icono } from "../Icono";
 import { useTextos } from "../idioma";
 import { MenuContextual, type OpcionDelMenu } from "../MenuContextual";
@@ -34,7 +35,7 @@ export function SelectorDeCamara(props: Props) {
   const abrirOCerrarLista = (botonDelSelector: HTMLElement) => {
     if (posicionDeLaLista) return cerrarLista();
     const rectanguloDelBoton = botonDelSelector.getBoundingClientRect();
-    setPosicionDeLaLista({ x: rectanguloDelBoton.left, y: rectanguloDelBoton.bottom + 4 });
+    setPosicionDeLaLista({ x: rectanguloDelBoton.left, y: rectanguloDelBoton.bottom + 8 });
   };
 
   const opcionesDeLaLista: OpcionDelMenu[] = [
@@ -52,6 +53,7 @@ export function SelectorDeCamara(props: Props) {
 
   return (
     <>
+      <HuecoCavado forma="camara" irregularidad={3.2} className={`selector-de-camara-hueco${posicionDeLaLista ? " abierto" : ""}`}>
       <button
         className="selector-de-camara"
         title={esLaEntrada(nombreDeLaCamaraAbierta) ? textosDeLaInterfaz.entradaAyuda : props.carpetaDeLaCamara}
@@ -67,8 +69,9 @@ export function SelectorDeCamara(props: Props) {
             <Icono nombreDelIcono={props.alBloquearLaCamara ? "lock-open" : "lock"} tamanoEnPixeles={12} />
           </span>
         )}
-        <Icono nombreDelIcono="chevrons-up-down" tamanoEnPixeles={12} />
+        <Icono nombreDelIcono="chevrons-up-down" tamanoEnPixeles={13} />
       </button>
+      </HuecoCavado>
       {posicionDeLaLista && (
         <MenuContextual x={posicionDeLaLista.x} y={posicionDeLaLista.y} opciones={opcionesDeLaLista} alCerrar={cerrarLista} />
       )}

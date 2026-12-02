@@ -9,6 +9,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Idioma } from "./idioma";
 import type { EstiloDelLibro, TamanoDePagina } from "./compilar/formato.ts";
 import type { OrigenDelTituloDeCadaCapitulo } from "./compilar/modelo.ts";
+import type { TipografiaDeLaApp } from "./apariencia.ts";
 
 /** Preferencias del usuario. Debe coincidir con la estructura `Ajustes` de Rust. */
 /**
@@ -62,6 +63,12 @@ export interface Ajustes {
    * más de uno un degradado en esa dirección. `null` usa el fondo del tema.
    */
   fondo_propio: FondoPropio | null;
+  /** Colores del texto fijados a mano: no siguen al fondo cuando cambia (ver `apariencia.ts`). */
+  colores_fijos: string[];
+  /** Letra y tamaño de cada parte de la ventana, o `null` para los de por defecto. */
+  tipografia: TipografiaDeLaApp | null;
+  /** Si cada cámara puede tener su propia apariencia (`apariencia` de sus datos en `.ant/`). */
+  apariencia_por_camara: boolean;
   /** Ancho de la barra lateral en píxeles, o `null` para el de por defecto. */
   ancho_de_la_barra_lateral: number | null;
   /** Ancho máximo de la columna del editor en px; `null` sigue la tipografía y `0` usa todo el ancho. */
@@ -270,6 +277,9 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   diario_para_todo_el_hormiguero: false,
   colores_elegidos: {},
   fondo_propio: null,
+  colores_fijos: [],
+  tipografia: null,
+  apariencia_por_camara: false,
   ancho_de_la_barra_lateral: null,
   ancho_del_texto: null,
   idioma: "en",

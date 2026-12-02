@@ -12,7 +12,8 @@ export const temaDelEditor = EditorView.theme(
     // Sin fondo propio: se ve el de la ventana (`body` en App.css), que puede ser un degradado.
     "&": { height: "100%", color: "var(--texto)", backgroundColor: "transparent" },
     "&.cm-focused": { outline: "none" },
-    ".cm-scroller": { fontFamily: "var(--fuente)", lineHeight: "1.7", overflow: "auto" },
+    // Letra y tamaño de Ajustes → Apariencia → Tipografía (`apariencia.ts`), o los de por defecto.
+    ".cm-scroller": { fontFamily: "var(--fuente-del-editor, var(--fuente))", fontSize: "var(--tamano-del-editor, 1em)", lineHeight: "1.7", overflow: "auto" },
     // Columna centrada: el ancho elegido en Ajustes prevalece sobre el de la tipografía.
     ".cm-content": {
       maxWidth: "min(100%, var(--ancho-del-texto, 72ch))",
@@ -47,8 +48,9 @@ export const temaDelEditor = EditorView.theme(
 /** Colores del Markdown: títulos, énfasis, enlaces, código y citas. */
 export const resaltadoDelMarkdown = syntaxHighlighting(
   HighlightStyle.define([
-    { tag: tags.heading1, fontSize: "1.5em", fontWeight: "700", color: "var(--titulo)" },
-    { tag: tags.heading2, fontSize: "1.25em", fontWeight: "700", color: "var(--titulo)" },
+    // Los títulos: su letra y tamaño de Apariencia (el del # es el de `--tamano-de-los-titulos`).
+    { tag: tags.heading1, fontSize: "var(--tamano-de-los-titulos, 1.5em)", fontFamily: "var(--fuente-de-los-titulos, inherit)", fontWeight: "700", color: "var(--titulo)" },
+    { tag: tags.heading2, fontSize: "calc(var(--tamano-de-los-titulos, 1.5em) * 0.833)", fontFamily: "var(--fuente-de-los-titulos, inherit)", fontWeight: "700", color: "var(--titulo)" },
     { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], fontWeight: "700", color: "var(--titulo)" },
     // La negrita también un poco más clara, para que se note aunque la letra tenga poco contraste de grosor.
     { tag: tags.strong, fontWeight: "700", color: "var(--titulo)" },

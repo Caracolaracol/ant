@@ -1,19 +1,18 @@
 // Ajustes (Ant → Settings… / Ajustes… o Cmd+,): una ventanita sobre la ventana principal, no una
 // ventana aparte. Está dividida en dos: a la izquierda la lista de áreas de ajustes y a la
 // derecha las opciones del área elegida:
-//   General (idioma, hormiguero y cámaras) · Editor (lo de la cámara abierta: su modo diario y
-//   las opciones del editor, con presets escritor, programador y simple) · Apariencia (colores) ·
-//   Atajos (teclas de cada acción, en `PanelAtajos.tsx`). Apariencia incluye la rueda de colores
-//   del fondo propio (`RuedaDeColores.tsx`).
+//   General (idioma, hormiguero y cámaras) · Editor (lo de cada cámara, `PanelEditor.tsx`) ·
+//   Apariencia (colores, fondo y tipografía, de todo el hormiguero o de cada cámara,
+//   `PanelApariencia.tsx`) · Atajos (teclas de cada acción, en `PanelAtajos.tsx`).
 // Los cambios se aplican y guardan al instante (`cambiarAjustes`, de App); se cierra con Escape,
 // Cmd+W, la × o un clic fuera. Los textos salen de `idioma.tsx`, así cambia de idioma apenas se
 // elige otro. Para agregar un área nueva: sumarla a `AREAS_DE_AJUSTES` (y su nombre a `areas` en
 // `idioma.tsx`), crear su panel y mostrarlo en `ModalAjustes`.
 
-import { useEffect, useRef, useState } from "react";
-import { Ajustes, FondoPropio, OpcionesDelEditor } from "../ajustes";
-import { COLORES_POR_DEFECTO, TEMAS, VARIABLES_DE_COLOR, aplicarColores, colorDeLaRuedaDe, paletaParaElFondo } from "../colores";
-import { RuedaDeColores } from "./RuedaDeColores";
+import { useEffect, useState } from "react";
+import { Ajustes, OpcionesDelEditor } from "../ajustes";
+import type { Apariencia } from "../apariencia";
+import { PanelApariencia } from "./PanelApariencia";
 import { PanelEditor } from "./PanelEditor";
 import { elegirCarpetaConElDialogo, esLaEntrada, nombreVisibleDeLaCamara } from "../hormigueros/hormigueros";
 import { RenombrarCamara } from "../hormigueros/RenombrarCamara";
@@ -40,8 +39,10 @@ interface PropsDeUnPanel {
 /**
  * Área «General»: idioma de la interfaz, el hormiguero (se puede cambiar por otra carpeta) y sus
  * cámaras, con la abierta marcada y las cifradas con candado. Desde aquí se abre otra cámara, se
- * cava una nueva y se cifra una (o se le quita el cifrado). Al cambiar
- * de hormiguero, la bienvenida pide elegir una de sus cámaras.
+ * cava una nueva y se cifra una (o se le quita el cifrado). Cada carpeta del hormiguero es una
+ * cámara, aunque se haya creado fuera de Ant; la que no lo sea se oculta con el ojo tachado (y
+ * vuelve desde «Carpetas ocultas», debajo). Al cambiar de hormiguero, la bienvenida pide elegir
+ * una de sus cámaras.
  */
 function PanelGeneral({
   ajustes,
@@ -53,7 +54,9 @@ function PanelGeneral({
   alAbrirCamara,
   alElegirHormiguero,
   alRenombrarCamara,
-}: PropsDeUnPanel & Pick<Props, "camarasDelHormiguero" | "alPedirCamaraNueva" | "camarasCifradas" | "alPedirCifrado" | "alAbrirCamara" | "alElegirHormiguero" | "alRenombrarCamara">) {
+  camarasIgnoradas,
+  alIgnorarCamara,
+}: PropsDeUnPanel & Pick<Props, "camarasDelHormiguero" | "alPedirCamaraNueva" | "camarasCifradas" | "alPedirCifrado" | "alAbrirCamara" | "alElegirHormiguero" | "alRenombrarCamara" | "camarasIgnoradas" | "alIgnorarCamara">) {
   const textosDeLaInterfaz = useTextos();
   const carpetaDelHormiguero = ajustes.hormiguero;
   const [nombreDeLaCamaraARenombrar, setNombreDeLaCamaraARenombrar] = useState<string | null>(null);
@@ -117,7 +120,7 @@ function PanelGeneral({
                   {/* La Entrada no tiene carpeta propia: no se cambia su nombre ni se cifra. */}
                   {!esLaEntrada(nombreDeLaCamara) && (
                     <button
-                      className="ajuste-camara-secundario ajuste-camara-renombrar"
+                      className="ajuste-camara-secundario ajuste-camara-icono"
                       title={textosDeLaInterfaz.renombrarCamaraTitulo(nombreDeLaCamara)}
                       aria-label={textosDeLaInterfaz.renombrarCamaraTitulo(nombreDeLaCamara)}
                       onClick={() => setNombreDeLaCamaraARenombrar(nombreDeLaCamara)}
@@ -133,6 +136,17 @@ function PanelGeneral({
                       {estaCifrada ? textosDeLaInterfaz.quitarCifradoBoton : textosDeLaInterfaz.cifrarCamaraBoton}
                     </button>
                   )}
+                  {/* La abierta no se oculta (la app quedaría sin cámara); la Entrada no es una carpeta. */}
+                  {!esLaEntrada(nombreDeLaCamara) && !estaAbierta && (
+                    <button
+                      className="ajuste-camara-secundario ajuste-camara-icono"
+                      title={textosDeLaInterfaz.ignorarCamaraTitulo(nombreDeLaCamara)}
+                      aria-label={textosDeLaInterfaz.ignorarCamaraTitulo(nombreDeLaCamara)}
+                      onClick={() => alIgnorarCamara(nombreDeLaCamara, true)}
+                    >
+                      <Icono nombreDelIcono="eye-off" tamanoEnPixeles={14} />
+                    </button>
+                  )}
                   {estaAbierta ? (
                     <span className="ajuste-camara-abierta">{textosDeLaInterfaz.abierta}</span>
                   ) : (
@@ -143,6 +157,24 @@ function PanelGeneral({
             })}
           </div>
           <button className="ajuste-boton" onClick={alPedirCamaraNueva}>{textosDeLaInterfaz.camaraNuevaBoton}</button>
+        </div>
+      )}
+      {carpetaDelHormiguero && camarasIgnoradas.length > 0 && (
+        <div className="ajuste">
+          <div className="ajuste-titulo">{textosDeLaInterfaz.carpetasIgnoradas}</div>
+          <p className="ajuste-ayuda">{textosDeLaInterfaz.carpetasIgnoradasAyuda}</p>
+          <div className="ajuste-camaras">
+            {camarasIgnoradas.map((nombreDeLaCarpeta) => (
+              <div key={nombreDeLaCarpeta} className="ajuste-camara ignorada">
+                <div className="ajuste-camara-nombre">
+                  <b>{nombreDeLaCarpeta}</b>
+                </div>
+                <button onClick={() => alIgnorarCamara(nombreDeLaCarpeta, false)}>
+                  <Icono nombreDelIcono="eye" tamanoEnPixeles={14} /> {textosDeLaInterfaz.volverAMostrar}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
       {nombreDeLaCamaraARenombrar !== null && (
@@ -156,144 +188,16 @@ function PanelGeneral({
   );
 }
 
-/**
- * Área «Apariencia»: temas listos, tu fondo (la rueda de colores, con degradado de hasta tres
- * colores) y cada color por separado. Al cambiar el fondo con la rueda, el texto, lo tenue, el
- * título y, si no se leen, el acento y el código se recalculan para que contrasten
- * (`paletaParaElFondo`), y sus selectores de abajo muestran los valores nuevos. Se guardan en
- * `Ajustes.fondo_propio` y `Ajustes.colores_elegidos`; `main.tsx` los aplica.
- *
- * Mientras se arrastra en la rueda, los colores se aplican al instante a la ventana pero se
- * guardan recién tras una pausa (`PAUSA_ANTES_DE_GUARDAR_EL_FONDO`), para no escribir el archivo
- * de ajustes en cada movimiento.
- */
-function PanelApariencia({ ajustes, cambiarAjustes }: PropsDeUnPanel) {
-  const textosDeLaInterfaz = useTextos();
-  /** Color que se ve ahora para una variable: el elegido por el usuario o el de por defecto. */
-  const colorQueSeVe = (nombreDeLaVariable: string) =>
-    ajustes.colores_elegidos[nombreDeLaVariable] ?? COLORES_POR_DEFECTO[nombreDeLaVariable];
-  /** El tema elegido es el que coincide en todos sus colores con los que se ven (o ninguno, si se retocó). */
-  const temaQueCoincide = ajustes.fondo_propio
-    ? undefined
-    : TEMAS.find((tema) =>
-        VARIABLES_DE_COLOR.every((nombreDeLaVariable) => tema.colores[nombreDeLaVariable] === colorQueSeVe(nombreDeLaVariable)),
-      )?.id;
-
-  // El fondo de la rueda: el que se está cambiando (aún sin guardar), el guardado o, si no hay, uno
-  // de un solo color sacado del fondo que se ve.
-  const [fondoEnCambio, setFondoEnCambio] = useState<{ fondo: FondoPropio; colores: Record<string, string> } | null>(null);
-  const fondoDeLaRueda: FondoPropio = fondoEnCambio?.fondo ?? ajustes.fondo_propio ?? { colores: [colorDeLaRuedaDe(colorQueSeVe("fondo"))], direccion: 135 };
-  const coloresQueSeVen = fondoEnCambio?.colores ?? ajustes.colores_elegidos;
-  const [indiceDelColorElegido, setIndiceDelColorElegido] = useState(0);
-  const guardadoPendiente = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ajustesVigentes = useRef(ajustes);
-  ajustesVigentes.current = ajustes;
-
-  /** Aplica un fondo nuevo a la ventana (con su paleta) y lo guarda tras una pausa. */
-  const cambiarFondo = (fondo: FondoPropio) => {
-    const colores = { ...ajustesVigentes.current.colores_elegidos, ...paletaParaElFondo(fondo, ajustesVigentes.current.colores_elegidos) };
-    setFondoEnCambio({ fondo, colores });
-    aplicarColores(colores, fondo);
-    if (guardadoPendiente.current) clearTimeout(guardadoPendiente.current);
-    guardadoPendiente.current = setTimeout(() => {
-      guardadoPendiente.current = null;
-      cambiarAjustes({ fondo_propio: fondo, colores_elegidos: colores });
-      setFondoEnCambio(null);
-    }, PAUSA_ANTES_DE_GUARDAR_EL_FONDO);
-  };
-  /** Deja de lado un fondo que todavía no se guardó (al elegir un tema o restablecer). */
-  const olvidarFondoEnCambio = () => {
-    if (guardadoPendiente.current) clearTimeout(guardadoPendiente.current);
-    guardadoPendiente.current = null;
-    setFondoEnCambio(null);
-    setIndiceDelColorElegido(0);
-  };
-  // Al cerrar los Ajustes con un cambio pendiente, se guarda enseguida.
-  const guardarPendienteAlCerrar = useRef(() => {});
-  guardarPendienteAlCerrar.current = () => {
-    if (!guardadoPendiente.current || !fondoEnCambio) return;
-    clearTimeout(guardadoPendiente.current);
-    cambiarAjustes({ fondo_propio: fondoEnCambio.fondo, colores_elegidos: fondoEnCambio.colores });
-  };
-  useEffect(() => () => guardarPendienteAlCerrar.current(), []);
-
-  return (
-    <>
-      <h1>{textosDeLaInterfaz.areas.apariencia}</h1>
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.tema}</div>
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.temaAyuda}</p>
-        <div className="ajuste-temas">
-          {TEMAS.map((tema, posicion) => (
-            <button
-              key={tema.id}
-              className={`ajuste-tema${tema.id === temaQueCoincide ? " elegido" : ""}`}
-              style={{ background: tema.colores.fondo, color: tema.colores.texto }}
-              // El primer tema es el de `App.css`: elegirlo deja los colores sin cambios guardados.
-              onClick={() => {
-                olvidarFondoEnCambio();
-                cambiarAjustes({ colores_elegidos: posicion === 0 ? {} : { ...tema.colores }, fondo_propio: null });
-              }}
-            >
-              <span className="ajuste-tema-punto" style={{ background: tema.colores.acento }} />
-              {textosDeLaInterfaz.nombresTemas[tema.id]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.fondoPropio}</div>
-        <RuedaDeColores
-          fondo={fondoDeLaRueda}
-          indiceElegido={Math.min(indiceDelColorElegido, fondoDeLaRueda.colores.length - 1)}
-          alElegirColor={setIndiceDelColorElegido}
-          alCambiar={cambiarFondo}
-          alRestablecer={() => {
-            olvidarFondoEnCambio();
-            cambiarAjustes({ colores_elegidos: {}, fondo_propio: null });
-          }}
-        />
-      </div>
-      <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.colores}</div>
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.coloresAyuda}</p>
-        <div className="ajuste-colores">
-          {VARIABLES_DE_COLOR.map((nombreDeLaVariable) => {
-            const color = coloresQueSeVen[nombreDeLaVariable] ?? COLORES_POR_DEFECTO[nombreDeLaVariable];
-            return (
-              <label key={nombreDeLaVariable} className="ajuste-color">
-                <input
-                  type="color"
-                  value={color}
-                  onChange={(evento) => {
-                    olvidarFondoEnCambio();
-                    // Cambiar el fondo a mano deja de lado el fondo de la rueda (pasa a ser de un color).
-                    cambiarAjustes({
-                      colores_elegidos: { ...coloresQueSeVen, [nombreDeLaVariable]: evento.target.value },
-                      ...(nombreDeLaVariable === "fondo" ? { fondo_propio: null } : {}),
-                    });
-                  }}
-                />
-                <span>{textosDeLaInterfaz.nombresColores[nombreDeLaVariable]}</span>
-                <code>{color}</code>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-    </>
-  );
-}
-
-/** Pausa tras el último cambio en la rueda de colores antes de guardar los ajustes, en ms. */
-const PAUSA_ANTES_DE_GUARDAR_EL_FONDO = 400;
-
 interface Props {
   ajustes: Ajustes;
   /** Aplica y guarda un cambio al instante (no hay botón «Aceptar», como en macOS). */
   cambiarAjustes(cambios: Partial<Ajustes>): void;
   /** Cámaras del hormiguero, para la lista del área General. */
   camarasDelHormiguero: string[];
+  /** Carpetas del hormiguero que el usuario ocultó (no son cámaras), para devolverlas. */
+  camarasIgnoradas: string[];
+  /** Oculta una carpeta de las cámaras (`true`) o la vuelve a mostrar (`false`). */
+  alIgnorarCamara(nombreDeLaCarpeta: string, seIgnora: boolean): void;
   alAbrirCamara(nombreDeLaCamara: string): void;
   alElegirHormiguero(carpetaDelHormiguero: string): void;
   alRenombrarCamara(nombreAnterior: string, nombreNuevo: string): Promise<void>;
@@ -310,6 +214,9 @@ interface Props {
    */
   modoDiarioDeLaCamara: boolean | null;
   cambiarModoDiario(estaActivo: boolean): void;
+  /** Apariencia propia de la cámara abierta (en sus datos de `.ant/`), o `null` si usa la del hormiguero. */
+  aparienciaDeLaCamara: Apariencia | null;
+  cambiarAparienciaDeLaCamara(apariencia: Apariencia | null): void;
   /** Muestra un error (al leer o guardar los datos de otra cámara desde el área Editor). */
   mostrarError(error: unknown): void;
   /** Abre la ventanita para cifrar una cámara o quitarle el cifrado. */
@@ -323,6 +230,8 @@ export function ModalAjustes({
   ajustes,
   cambiarAjustes,
   camarasDelHormiguero,
+  camarasIgnoradas,
+  alIgnorarCamara,
   alAbrirCamara,
   alElegirHormiguero,
   alRenombrarCamara,
@@ -333,11 +242,22 @@ export function ModalAjustes({
   cambiarOpcionesDelEditor,
   modoDiarioDeLaCamara,
   cambiarModoDiario,
+  aparienciaDeLaCamara,
+  cambiarAparienciaDeLaCamara,
   mostrarError,
   alCerrar,
   areaInicial,
 }: Props) {
   const textosDeLaInterfaz = useTextos();
+  // Lo de la cámara abierta, que maneja App: lo usan Editor y Apariencia.
+  const deLaCamaraAbierta = {
+    opcionesDelEditor,
+    cambiarOpcionesDelEditor,
+    modoDiario: modoDiarioDeLaCamara,
+    cambiarModoDiario,
+    apariencia: aparienciaDeLaCamara,
+    cambiarApariencia: cambiarAparienciaDeLaCamara,
+  };
   const [areaElegida, setAreaElegida] = useState<AreaDeAjustes>(() =>
     AREAS_DE_AJUSTES.find((area) => area === areaInicial) ?? "general",
   );
@@ -388,6 +308,8 @@ export function ModalAjustes({
               alPedirCamaraNueva={alPedirCamaraNueva}
               camarasCifradas={camarasCifradas}
               alPedirCifrado={alPedirCifrado}
+              camarasIgnoradas={camarasIgnoradas}
+              alIgnorarCamara={alIgnorarCamara}
             />
           )}
           {areaElegida === "editor" && (
@@ -396,11 +318,20 @@ export function ModalAjustes({
               cambiarAjustes={cambiarAjustes}
               camarasDelHormiguero={camarasDelHormiguero}
               camarasCifradas={camarasCifradas}
-              deLaCamaraAbierta={{ opcionesDelEditor, cambiarOpcionesDelEditor, modoDiario: modoDiarioDeLaCamara, cambiarModoDiario }}
+              deLaCamaraAbierta={deLaCamaraAbierta}
               mostrarError={mostrarError}
             />
           )}
-          {areaElegida === "apariencia" && <PanelApariencia ajustes={ajustes} cambiarAjustes={cambiarAjustes} />}
+          {areaElegida === "apariencia" && (
+            <PanelApariencia
+              ajustes={ajustes}
+              cambiarAjustes={cambiarAjustes}
+              camarasDelHormiguero={camarasDelHormiguero}
+              camarasCifradas={camarasCifradas}
+              deLaCamaraAbierta={deLaCamaraAbierta}
+              mostrarError={mostrarError}
+            />
+          )}
           {areaElegida === "atajos" && <PanelAtajos ajustes={ajustes} cambiarAjustes={cambiarAjustes} />}
         </section>
         </div>

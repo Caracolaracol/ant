@@ -70,8 +70,9 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   cambiar de nota). La lógica vive en hooks:
   - `src/ajustes/useAjustesGuardados.ts` — los ajustes vigentes y `cambiarAjustes` (aplica y guarda).
   - `src/hormigueros/useCamarasDelHormiguero.ts` — las cámaras del hormiguero (para la bienvenida,
-    Ajustes y saber si la abierta sigue existiendo); se releen al cambiar de hormiguero y al volver
-    el foco a la ventana.
+    Ajustes y saber si la abierta sigue existiendo) y las carpetas ocultas (`ignorarCarpeta`); se
+    releen al cambiar de hormiguero y al volver el foco a la ventana. `App` ofrece solo
+    `camarasVisibles` (sin las ocultas ni el `Daily` para todo, salvo la abierta).
   - `src/hormigueros/useArbolDeLaCamara.ts` — árbol de la cámara abierta; se relee al cambiar de
     cámara y al volver el foco a la ventana.
   - `src/hormigueros/useDatosDeLaCamara.ts` — datos de la cámara abierta en `.ant/` (fijados,
@@ -140,12 +141,19 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     de este computador, para que viaje con el hormiguero. Un archivo por cámara,
     `.ant/camaras/<nombre>.json` (`.entrada.json` para la Entrada), con fijados, iconos y opciones
     de compilación, las opciones de su editor (`opciones_del_editor`), si tiene modo diario
-    (`modo_diario`; sin elegir, vale el de `ajustes.json`, de cuando era uno para todas), y rutas **relativas a la cámara con `/`** (`.` es la cámara). En la app se usan
+    (`modo_diario`; sin elegir, vale el de `ajustes.json`, de cuando era uno para todas), su
+    apariencia propia (`apariencia`, ver `src/apariencia.ts`), y rutas **relativas a la cámara con `/`** (`.` es la cámara). En la app se usan
     completas: `src/hormigueros/datosDeLaCamara.ts` convierte en los dos sentidos y pasa al archivo
     lo que cada cámara tenía en `ajustes.json` la primera vez que se abre (y lo quita de ahí). En
-    `ajustes.json` queda solo lo de este computador. Rust: `src-tauri/src/datos_del_hormiguero.rs`
+    `ajustes.json` queda solo lo de este computador. Lo de todo el hormiguero va en
+    `.ant/hormiguero.json` (`src/hormigueros/datosDelHormiguero.ts`): por ahora, las carpetas que
+    el usuario ocultó porque no son cámaras (`carpetas_ignoradas`, Ajustes → General, ojo tachado). Rust: `src-tauri/src/datos_del_hormiguero.rs`
     (un archivo dañado se deja a un lado como `….ilegible.json`). Lo nuevo que sea de una cámara
     (por ejemplo, su contraseña) va ahí, no en los ajustes.
+  - `src/HuecoCavado.tsx` — una cámara cavada como las del sitio (`cavarHuecos` de
+    `website/src/lib/cavar.ts`): el selector de cámaras de la barra, el de Ajustes → Apariencia y,
+    en Ajustes → Editor, la cámara que se configura (sobre la tierra de `tierra.svg`). Con
+    `irregularidad` (`data-irregularidad` en el hueco) los chicos tienen bordes más cavados.
   - `src/hormigueros/hormigueros.ts` — crear carpetas (`crear_carpeta_nueva`), listar las cámaras
     (`listar_camaras`), elegir una carpeta, la «Entrada» (`esLaEntrada`, `nombreVisibleDeLaCamara`),
     la ruta de una cámara y la carpeta de la cámara abierta.
@@ -162,7 +170,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   (`website/tsconfig.json` extiende la de Astro); el workflow de publicación las instala. `prueba/bienvenida.html` la muestra fuera de Tauri.
 - `src/barraLateral/` — la barra lateral (el «panel»), minimalista a propósito y sin líneas
   separadoras. De arriba abajo: el selector de cámaras (`SelectorDeCamara.tsx`, el nombre de la
-  abierta; al tocarlo, la lista para cambiar y «Cámara nueva…», con `MenuContextual`), el
+  abierta dentro de una cámara cavada, `HuecoCavado`; al tocarlo, la lista para cambiar y «Cámara nueva…», con `MenuContextual`), el
   calendario si hay modo diario, los fijados y el árbol de la cámara. Solo se muestra contenido de
   la cámara abierta, sin lista de «Abiertas» ni botones de cerrar. Bajo la nota visible, sus títulos. Clic derecho en una
   nota o carpeta: nota nueva y carpeta nueva (junto a ella o dentro), fijar y mostrar en su
@@ -200,9 +208,20 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/idioma.tsx` — textos de la interfaz en inglés (por defecto) y español. Los componentes
   los leen con `useTextos()`; `main.tsx` provee `ContextoTextos` según `Ajustes.idioma`. Todo
   texto visible nuevo va aquí, en los dos idiomas (los comentarios del código siguen en español).
+- `src/apariencia.ts` — la apariencia (colores, fondo y tipografía) de todo el hormiguero
+  (`ajustes.json`: `colores_elegidos`, `fondo_propio`, `colores_fijos`, `tipografia`) o de una
+  cámara (`apariencia` de sus datos en `.ant/`, si `Ajustes.apariencia_por_camara`). `App` aplica
+  la que se ve (`aparienciaQueSeVe` → `aplicarApariencia`; `main.tsx` solo la del hormiguero al
+  abrir). El fondo es sólido (`fondo` y `fondo-bajo`) o degradado (`fondo_propio`), nunca los
+  dos; los colores del texto siguen al fondo salvo los de `colores_fijos`. La tipografía son
+  variables CSS por parte (`--fuente-del-editor`, `--tamano-de-la-barra`…) que leen `App.css`,
+  `editor/tema.ts` y `editor/escritor.ts`. Probado en `prueba/automaticas/apariencia.prueba.ts`.
+  El panel es `src/ajustes/PanelApariencia.tsx` (diseño de Claude Design: de quién es, en una
+  cámara cavada, una vista previa y las pestañas Colores y Tipografía); lo de otra cámara se lee y
+  guarda con `useOpcionesDeLaCamaraElegida`.
 - `src/colores.ts` — variables de color que se pueden cambiar, temas listos (`TEMAS`; el primero,
   «Ant», es el de por defecto y el de `App.css`) y
-  `aplicarColores`, que `main.tsx` llama al abrir la app y al cambiar los ajustes. También el
+  `aplicarColores` (la llama `aplicarApariencia` de `apariencia.ts`). También el
   fondo propio (`Ajustes.fondo_propio`: uno a tres colores de la rueda y la dirección del
   degradado, en `--fondo-de-la-ventana` sobre `body`; el editor es transparente encima) y
   `paletaParaElFondo`, que ajusta texto, tenue, título, acento y código por contraste (WCAG)
@@ -221,16 +240,19 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/ajustes.ts` — tipo `Ajustes` (igual al de Rust), leer, guardar y escuchar cambios.
 - `src/ajustes/ModalAjustes.tsx` y `.css` — Ajustes como ventanita sobre la principal (no es
   otra ventana), con una cabecera a todo el ancho (título y × para cerrar) y debajo dos columnas: áreas a la izquierda (`AREAS`: General —idioma, hormiguero y
-  cámaras—, Editor —`PanelEditor.tsx`: lo de cada cámara, ver abajo—, Apariencia, Atajos —`PanelAtajos.tsx`: clic en un atajo y
+  cámaras—, Editor —`PanelEditor.tsx`: lo de cada cámara, ver abajo—, Apariencia —`PanelApariencia.tsx`, ver `apariencia.ts`—, Atajos —`PanelAtajos.tsx`: clic en un atajo y
   pulsar las teclas nuevas—) y el panel del área elegida a la
-  derecha. El cuadro crece con la ventana; si es angosta, las áreas van arriba. El área Editor
-  (`PanelEditor.tsx`) empieza por la cámara que se configura (la abierta, o cualquier otra sin
-  abrirla: `useOpcionesDeLaCamaraElegida.ts` lee y guarda directo su archivo de `.ant/`), un
-  buscador que filtra entre todas las opciones, los presets como chips y pestañas (Diario,
-  Escritura, Página, Markdown, Código) con filas de interruptores (`role="switch"`) y su ejemplo.
-  Una opción nueva del editor es una fila más en `filas`, con su pestaña. Editor → Página → Ancho del texto es
-  local al computador (`Ajustes.ancho_del_texto`, CSS `--ancho-del-texto`): automático según la
-  letra, un máximo en píxeles o todo el ancho, independiente de cámara y preset. Los cambios se
+  derecha. Si la ventana es angosta, las áreas van arriba. El área Editor
+  (`PanelEditor.tsx`) dibuja la cámara que se configura como una cámara cavada en la tierra
+  (`HuecoCavado`) con todo lo suyo adentro: su nombre grande (la abierta, o cualquier otra sin
+  abrirla: `useOpcionesDeLaCamaraElegida.ts` lee y guarda directo su archivo de `.ant/`), los
+  presets como chips y pestañas (Diario, Escritura, Página, Markdown, Código) con filas de
+  interruptores (`role="switch"`) y su ejemplo; arriba, un buscador que filtra entre todas.
+  Una opción nueva del editor es una fila más en `filas`, con su pestaña. Fuera de la cámara,
+  «De este computador»: el ancho del texto (`AnchoDelTexto.tsx`, `Ajustes.ancho_del_texto`, CSS
+  `--ancho-del-texto`), una línea que se arrastra en píxeles y aplica en vivo (los Ajustes se
+  vuelven transparentes mientras, `.mirando-el-texto`); `null` es automático según la letra y
+  `0`, todo el ancho. El cuadro mide como máximo 920 × 680 (el diseño de Claude Design). Los cambios se
   guardan al instante; Escape, Cmd+W o clic fuera la cierran. El marco de las ventanitas (`.modal-fondo`, `.modal`) está en `App.css`.
   Para agregar un ajuste: campo en `Ajustes` (TS y Rust, con `#[serde(default)]`) y su control
   en el panel.

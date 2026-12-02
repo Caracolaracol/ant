@@ -65,6 +65,17 @@ pub struct Ajustes {
     /// forma la define la interfaz (`FondoPropio` en `src/ajustes.ts`); sin él, el fondo del tema.
     #[serde(default)]
     pub fondo_propio: Option<serde_json::Value>,
+    /// Colores del texto que el usuario fijó a mano: no siguen al fondo cuando este cambia.
+    #[serde(default)]
+    pub colores_fijos: Vec<String>,
+    /// Letra y tamaño de cada parte de la ventana (editor, títulos, barra lateral, barra de
+    /// estado). Su forma la define la interfaz (`TipografiaDeLaApp` en `src/apariencia.ts`).
+    #[serde(default)]
+    pub tipografia: Option<serde_json::Value>,
+    /// Si cada cámara puede tener su propia apariencia (en sus datos de `.ant/`). Las que no la
+    /// tienen usan la de estos ajustes.
+    #[serde(default)]
+    pub apariencia_por_camara: bool,
     /// Ancho de la barra lateral en píxeles, si el usuario la ensanchó o achicó.
     #[serde(default, alias = "ancho_barra")]
     pub ancho_de_la_barra_lateral: Option<f64>,
@@ -161,6 +172,9 @@ impl Default for Ajustes {
             diario_para_todo_el_hormiguero: false,
             colores_elegidos: BTreeMap::new(),
             fondo_propio: None,
+            colores_fijos: Vec::new(),
+            tipografia: None,
+            apariencia_por_camara: false,
             ancho_de_la_barra_lateral: None,
             ancho_del_texto: None,
             idioma: idioma_por_defecto(),

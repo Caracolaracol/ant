@@ -11,6 +11,38 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+### Added
+
+- **Each chamber with its own look**: in Settings → Appearance, turn on "Each chamber with its own
+  look", pick a chamber and give it its own colors, background and fonts. It is saved with its
+  notes, and chambers without one use the look of the whole anthill.
+- **Typography**: choose the font and size of the editor, the headings, the sidebar and the status
+  bar (system fonts: monospaced, sans, rounded, book serif, typewriter).
+
+- **Hide folders that are not chambers**: every folder in your anthill is still a chamber, even one
+  you create outside Ant, but in Settings → General you can hide one with the crossed-out eye
+  (attachments, templates…). It stays on disk, Ant stops offering it anywhere, and it comes back
+  from "Hidden folders". The list travels with your notes, in `.ant/hormiguero.json`.
+
+### Changed
+
+- **Settings → Appearance, redesigned**: a small Ant previews the look as you change it. The
+  background is either a solid color (one picker for the window and one for the bars) or a
+  gradient from the color wheel, never both. Text colors say "auto" while they follow the
+  background to stay readable; change one by hand and it stays fixed until you set it back to auto.
+- **Text width is a line you drag**: it shows the width in pixels and the text behind Settings
+  changes while you drag, with guides at the edges of the column. Its right end is the full width,
+  and "Automatic" goes back to the width based on the font.
+- **Settings → Editor shows the chamber as a chamber**: the chamber you are setting up is drawn as
+  a dug chamber of the anthill, like on the website, with its name in large type and everything
+  that belongs to it inside. What belongs to this computer (the text width) sits outside it.
+- **The chamber selector in the sidebar is a chamber** too, dug like the ones on the website, with
+  rougher edges.
+- **Settings is more compact**, with the layout of the design: at most 920 × 680 px.
+- The sidebar text is a little larger, and so are the pinned items.
+
 ## [0.4.3] - 2026-11-30
 
 ### Changed
@@ -212,7 +244,8 @@ First public release.
 - Website and documentation in English and Spanish: https://caracolaracol.github.io/ant/
 - MIT license.
 
-[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Caracolaracol/ant/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/Caracolaracol/ant/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Caracolaracol/ant/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Caracolaracol/ant/compare/v0.4.0...v0.4.1
