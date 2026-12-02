@@ -4,8 +4,11 @@
 // Reglas:
 //   · Puede no haber ninguna nota abierta: así arranca la app (salvo que vuelva a abrir la última,
 //     ver `App`) y así queda al salir de una cámara. Nunca se crea una nota de la nada.
-//   · Una sola nota con archivo abierta a la vez: abrir otra o cambiar de cámara guarda y cierra la anterior. Solo
-//     siguen abiertas las notas nuevas (sin archivo) que ya tienen algo escrito, para no perderlas.
+//   · Sin pestañas (por defecto), una sola nota con archivo abierta a la vez: abrir otra guarda y
+//     cierra la anterior. Solo siguen abiertas las notas nuevas (sin archivo) que ya tienen algo
+//     escrito, para no perderlas. Con pestañas (`Ajustes.notas_en_pestanas`), abrir otra la suma a
+//     las abiertas, junto a la visible, y cada una se cierra con su × (`cerrarNota`). Cambiar de
+//     cámara guarda y cierra todas las que tienen archivo, con o sin pestañas.
 //   · Guardado automático: una nota con archivo se guarda `PAUSA_ANTES_DE_GUARDAR` después de la
 //     última tecla, al abrir otra, al salir de la ventana, al cerrarla y al salir de la app (Rust
 //     avisa con `antes-de-salir` y espera a que la interfaz llame a `salir`). Una nota nueva se
@@ -24,7 +27,7 @@ import { useTextos } from "../idioma";
 import { extraerTitulosDeLaNota } from "../titulosDeLaNota";
 import { elegirNotaConElDialogo, elegirDondeGuardarConElDialogo, guardarNotaEnElDisco, leerNotaDelDisco, nombreDelArchivo } from "../archivosDeNotas";
 import { useEventoDeRust } from "../useEventoDeRust";
-import { NotaAbierta, crearNotaEnBlanco, idDeNotaConArchivo } from "./notaAbierta";
+import { NotaAbierta, crearNotaEnBlanco, esNotaEnBlanco, idDeNotaConArchivo, notaQueSeVeAlCerrar, notasConLaQueSeAbre } from "./notaAbierta";
 import { estaDentroDe } from "../arbolDeCarpetas";
 
 /** Cuánto se espera tras la última tecla para guardar la nota sola, en milisegundos. */
@@ -49,6 +52,8 @@ interface ParametrosDeLasNotasAbiertas {
   releerArbolDeLaCamara(): void;
   /** Muestra en la barra de estado un error que pasó sin que el usuario hiciera nada (al guardar solo). */
   mostrarError(error: unknown): void;
+  /** Si abrir una nota la suma a las abiertas (pestañas) en vez de cerrar la anterior. */
+  conPestanas: boolean;
 }
 
 export function useNotasAbiertas({
@@ -56,6 +61,7 @@ export function useNotasAbiertas({
   carpetaDeLaCamaraAbierta,
   releerArbolDeLaCamara,
   mostrarError,
+  conPestanas,
 }: ParametrosDeLasNotasAbiertas) {
   const textosDeLaInterfaz = useTextos();
   const [notasAbiertas, setNotasAbiertas] = useState<NotaAbierta[]>([]);
@@ -71,6 +77,8 @@ export function useNotasAbiertas({
   textosVigentes.current = textosDeLaInterfaz;
   const carpetaDeLaCamaraVigente = useRef(carpetaDeLaCamaraAbierta);
   carpetaDeLaCamaraVigente.current = carpetaDeLaCamaraAbierta;
+  const conPestanasVigente = useRef(conPestanas);
+  conPestanasVigente.current = conPestanas;
 
   // Un temporizador de guardado por nota con cambios.
   const temporizadoresDeGuardado = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -265,26 +273,48 @@ export function useNotasAbiertas({
   }, [controlDelEditor, guardarNotaEnDiscoAhora]);
 
   /**
+   * Con pestañas: muestra `notaQueSeAbre` sin cerrar las demás. Si ya estaba abierta, queda en su
+   * lugar (con sus datos al día); si no, se suma junto a la visible. La nota en blanco (sin
+   * archivo ni texto) se descarta, como sin pestañas.
+   */
+  const sumarALasNotasAbiertas = useCallback((notaQueSeAbre: NotaAbierta) => {
+    const notasNuevas = notasConLaQueSeAbre(notasAbiertasVigentes.current, notaQueSeAbre, idNotaVisibleVigente.current);
+    for (const nota of notasAbiertasVigentes.current) {
+      if (!notasNuevas.some((notaQueQueda) => notaQueQueda.id === nota.id)) controlDelEditor.current?.olvidarNota(nota.id);
+    }
+    notasAbiertasVigentes.current = notasNuevas;
+    setNotasAbiertas(notasNuevas);
+    setIdNotaVisible(notaQueSeAbre.id);
+  }, [controlDelEditor]);
+
+  /** Muestra una nota que se abre: con pestañas se suma a las abiertas; sin ellas, queda sola. */
+  const mostrarNotaQueSeAbre = useCallback(
+    async (notaQueSeAbre: NotaAbierta) =>
+      conPestanasVigente.current ? sumarALasNotasAbiertas(notaQueSeAbre) : dejarComoUnicaNotaAbierta(notaQueSeAbre),
+    [sumarALasNotasAbiertas, dejarComoUnicaNotaAbierta],
+  );
+
+  /**
    * Abre la nota de `rutaDelArchivo` en lugar de la que había. Siempre lee el archivo, así se
    * abre con lo que hay en el disco aunque haya cambiado fuera de Ant.
    */
   const abrirNotaDeArchivo = useCallback(async (rutaDelArchivo: string) => {
     const yaAbierta = notasAbiertasVigentes.current.find((nota) => nota.rutaDelArchivo === rutaDelArchivo);
-    if (yaAbierta?.tieneCambiosSinGuardar) return dejarComoUnicaNotaAbierta(yaAbierta);
+    if (yaAbierta?.tieneCambiosSinGuardar) return mostrarNotaQueSeAbre(yaAbierta);
     const textoDelDisco = await leerNotaDelDisco(rutaDelArchivo);
     const idNota = yaAbierta?.id ?? idDeNotaConArchivo(rutaDelArchivo);
     // Si el editor la recuerda de antes, se pone al día con el archivo (pudo cambiar fuera de Ant)
     // sin perder su cursor ni su historial.
     const editor = controlDelEditor.current;
     if (editor?.recuerdaLaNota(idNota)) editor.reemplazarTextoDesdeDisco(idNota, textoDelDisco);
-    await dejarComoUnicaNotaAbierta({
+    await mostrarNotaQueSeAbre({
       id: idNota,
       rutaDelArchivo,
       ultimoTextoConocido: textoDelDisco,
       textoQueHayEnDisco: textoDelDisco,
       tieneCambiosSinGuardar: false,
     });
-  }, [controlDelEditor, dejarComoUnicaNotaAbierta]);
+  }, [controlDelEditor, mostrarNotaQueSeAbre]);
 
   /** Abre la nota de un capítulo fijado y lleva el cursor a su título. */
   const abrirCapitulo = useCallback(async (rutaDelArchivo: string, tituloDelCapitulo: string) => {
@@ -320,36 +350,83 @@ export function useNotasAbiertas({
     if (rutaElegida) await abrirNotaDeArchivo(rutaElegida);
   }, [abrirNotaDeArchivo]);
 
-  /** Abre una nota nueva en blanco, sin archivo, en lugar de la que había (Cmd+N cuando no hay cámara). */
-  const abrirNotaEnBlanco = useCallback(() => dejarComoUnicaNotaAbierta(crearNotaEnBlanco()), [dejarComoUnicaNotaAbierta]);
+  /** Abre una nota nueva en blanco, sin archivo (Cmd+N cuando no hay cámara): en lugar de la que había, o en otra pestaña. */
+  const abrirNotaEnBlanco = useCallback(() => mostrarNotaQueSeAbre(crearNotaEnBlanco()), [mostrarNotaQueSeAbre]);
 
   /**
-   * Guarda la nota visible (Cmd+S). Si tiene archivo, la guarda ya, aunque su archivo haya
+   * Guarda una nota abierta (la visible con Cmd+S). Si tiene archivo, la guarda ya, aunque su archivo haya
    * cambiado fuera de Ant. Si todavía no tiene archivo, o `enOtroArchivo` (Cmd+Shift+S), pregunta
    * dónde, proponiendo la cámara abierta, y relee el árbol para que aparezca.
    */
-  const guardarNotaVisible = useCallback(async (enOtroArchivo = false) => {
-    const notaVisible = notasAbiertasVigentes.current.find((nota) => nota.id === idNotaVisibleVigente.current);
-    if (!notaVisible) return;
-    if (notaVisible.rutaDelArchivo && !enOtroArchivo) return guardarNotaEnDiscoAhora(notaVisible.id, true);
+  const guardarNota = useCallback(async (idNota: string, enOtroArchivo = false) => {
+    const notaQueSeGuarda = notasAbiertasVigentes.current.find((nota) => nota.id === idNota);
+    if (!notaQueSeGuarda) return;
+    if (notaQueSeGuarda.rutaDelArchivo && !enOtroArchivo) return guardarNotaEnDiscoAhora(notaQueSeGuarda.id, true);
     const textos = textosVigentes.current;
-    const nombrePropuesto = notaVisible.rutaDelArchivo ? nombreDelArchivo(notaVisible.rutaDelArchivo) : textos.notaNueva;
+    const nombrePropuesto = notaQueSeGuarda.rutaDelArchivo ? nombreDelArchivo(notaQueSeGuarda.rutaDelArchivo) : textos.notaNueva;
     const carpetaDeLaCamara = carpetaDeLaCamaraVigente.current;
     const rutaElegida = await elegirDondeGuardarConElDialogo(
       carpetaDeLaCamara ? unirCarpetaYNombre(carpetaDeLaCamara, nombrePropuesto) : nombrePropuesto,
       textos.filtroNotas,
     );
     if (!rutaElegida) return;
-    clearTimeout(temporizadoresDeGuardado.current.get(notaVisible.id));
-    const textoGuardado = textoActualDeNota(notaVisible);
+    clearTimeout(temporizadoresDeGuardado.current.get(notaQueSeGuarda.id));
+    const textoGuardado = textoActualDeNota(notaQueSeGuarda);
     await guardarNotaEnElDisco(rutaElegida, textoGuardado);
-    cambiarDatosDeNota(notaVisible.id, {
-      rutaDelArchivo: rutaElegida,
-      tieneCambiosSinGuardar: false,
-      textoQueHayEnDisco: textoGuardado,
-    });
+    const cambios = { rutaDelArchivo: rutaElegida, tieneCambiosSinGuardar: false, textoQueHayEnDisco: textoGuardado };
+    // Quien espera este guardado (`cerrarNota`) puede leer la ref antes de que React actualice la vista.
+    notasAbiertasVigentes.current = notasAbiertasVigentes.current.map((nota) => (nota.id === notaQueSeGuarda.id ? { ...nota, ...cambios } : nota));
+    cambiarDatosDeNota(notaQueSeGuarda.id, cambios);
     releerArbolDeLaCamara();
   }, [guardarNotaEnDiscoAhora, textoActualDeNota, cambiarDatosDeNota, releerArbolDeLaCamara]);
+
+  /** Guarda la nota visible (Cmd+S, o Cmd+Shift+S con `enOtroArchivo`). */
+  const guardarNotaVisible = useCallback(
+    async (enOtroArchivo = false) => {
+      if (idNotaVisibleVigente.current) await guardarNota(idNotaVisibleVigente.current, enOtroArchivo);
+    },
+    [guardarNota],
+  );
+
+  /**
+   * Cierra una nota abierta (la × de su pestaña o Cmd+W): la guarda y la quita de las abiertas; si
+   * era la visible, se ve la de al lado (o ninguna). El editor la sigue recordando, con su cursor
+   * e historial, por si se vuelve a abrir. Una nota nueva con algo escrito primero pregunta dónde
+   * guardarla: si se cancela, no se cierra (no se pierde lo escrito). Si no se puede guardar (el
+   * archivo cambió fuera de Ant, por ejemplo), tampoco se cierra y el error sube a quien llama.
+   */
+  const cerrarNota = useCallback(async (idNota: string) => {
+    const notaQueSeCierra = notasAbiertasVigentes.current.find((nota) => nota.id === idNota);
+    if (!notaQueSeCierra) return;
+    if (!notaQueSeCierra.rutaDelArchivo && !esNotaEnBlanco(notaQueSeCierra)) {
+      setIdNotaVisible(idNota);
+      await guardarNota(idNota);
+      if (!notasAbiertasVigentes.current.find((nota) => nota.id === idNota)?.rutaDelArchivo) return;
+    }
+    // Si se escribió mientras guardaba, espera también esos cambios antes de cerrarla.
+    do {
+      await guardarNotaEnDiscoAhora(idNota);
+    } while (notasAbiertasVigentes.current.some((nota) => nota.id === idNota && nota.rutaDelArchivo && nota.tieneCambiosSinGuardar));
+    const posicionDeLaQueSeCierra = notasAbiertasVigentes.current.findIndex((nota) => nota.id === idNota);
+    const notasQueQuedan = notasAbiertasVigentes.current.filter((nota) => nota.id !== idNota);
+    notasAbiertasVigentes.current = notasQueQuedan;
+    setNotasAbiertas(notasQueQuedan);
+    if (!notaQueSeCierra.rutaDelArchivo && esNotaEnBlanco(notaQueSeCierra)) controlDelEditor.current?.olvidarNota(idNota);
+    if (idNotaVisibleVigente.current === idNota) {
+      setIdNotaVisible(notaQueSeVeAlCerrar(notasQueQuedan, posicionDeLaQueSeCierra)?.id ?? null);
+    }
+  }, [guardarNota, guardarNotaEnDiscoAhora, controlDelEditor]);
+
+  /** Cierra la nota visible (Cmd+W con pestañas). */
+  const cerrarNotaVisible = useCallback(async () => {
+    if (idNotaVisibleVigente.current) await cerrarNota(idNotaVisibleVigente.current);
+  }, [cerrarNota]);
+
+  /** Al apagar las pestañas, queda abierta solo la nota visible (y las nuevas con algo escrito). */
+  const dejarSoloLaNotaVisible = useCallback(async () => {
+    const notaVisible = notasAbiertasVigentes.current.find((nota) => nota.id === idNotaVisibleVigente.current);
+    if (notaVisible) await dejarComoUnicaNotaAbierta(notaVisible);
+  }, [dejarComoUnicaNotaAbierta]);
 
   /**
    * Guarda y cierra notas de archivo al salir de una cámara, o solo las de la carpeta al bloquearla
@@ -371,6 +448,11 @@ export function useNotasAbiertas({
     if (idNotaVisibleVigente.current && idsQueSeCierran.has(idNotaVisibleVigente.current)) setIdNotaVisible(null);
   }, [guardarNotaEnDiscoAhora]);
 
+  /** Muestra una de las notas abiertas (al tocar su pestaña). */
+  const mostrarNotaAbierta = useCallback((idNota: string) => {
+    if (notasAbiertasVigentes.current.some((nota) => nota.id === idNota)) setIdNotaVisible(idNota);
+  }, []);
+
   /** Pasa a la nota abierta siguiente (`paso` = 1) o anterior (`paso` = -1), dando la vuelta al llegar al final. */
   const pasarANotaVecina = useCallback((paso: 1 | -1) => {
     const notas = notasAbiertasVigentes.current;
@@ -389,7 +471,12 @@ export function useNotasAbiertas({
   const notaVisible = notasAbiertas.find((nota) => nota.id === idNotaVisible) ?? null;
 
   return {
+    notasAbiertas,
     notaVisible,
+    mostrarNotaAbierta,
+    cerrarNota,
+    cerrarNotaVisible,
+    dejarSoloLaNotaVisible,
     abrirNotaDeArchivo,
     abrirCapitulo,
     abrirNotaDelDia,

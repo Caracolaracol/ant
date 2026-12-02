@@ -73,6 +73,8 @@ export interface Ajustes {
   ancho_de_la_barra_lateral: number | null;
   /** Ancho máximo de la columna del editor en px; `null` sigue la tipografía y `0` usa todo el ancho. */
   ancho_del_texto: number | null;
+  /** Si las notas se abren en pestañas (arriba del editor) en vez de cerrar la anterior al abrir otra. */
+  notas_en_pestanas: boolean;
   /** Idioma de la interfaz: inglés (por defecto) o español. */
   idioma: Idioma;
   /**
@@ -283,6 +285,7 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   apariencia_por_camara: false,
   ancho_de_la_barra_lateral: null,
   ancho_del_texto: null,
+  notas_en_pestanas: false,
   idioma: "en",
   modo_escritor: true,
   opciones_del_modo_escritor: OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO,

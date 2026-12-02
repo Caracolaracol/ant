@@ -52,6 +52,90 @@ body {
 .arrastre {
   height: 28px;
   flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+/* Pestañas de las notas abiertas (Pestanas.tsx), dentro de la franja de arriba: no cambian su alto,
+   así abrir o cerrar una no mueve el texto. Si no caben, la fila se desplaza de lado (sin barra). */
+.pestanas {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 12px 0 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-family: var(--fuente-de-la-barra, var(--fuente));
+}
+
+.pestanas::-webkit-scrollbar {
+  display: none;
+}
+
+.pestana {
+  flex: 0 1 180px;
+  min-width: 72px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 10px;
+  border-radius: 7px 7px 0 0;
+  font-size: 12px;
+  color: var(--tenue);
+  background: color-mix(in srgb, var(--seleccion) 35%, transparent);
+  cursor: pointer;
+  user-select: none;
+}
+
+.pestana:hover {
+  color: var(--texto);
+  background: color-mix(in srgb, var(--seleccion) 65%, transparent);
+}
+
+.pestana.visible {
+  color: var(--titulo);
+  background: var(--seleccion);
+}
+
+.pestana-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* La × de cada pestaña: se ve en la visible y al pasar el mouse (y con el teclado). */
+.pestana-cerrar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pestana.visible .pestana-cerrar,
+.pestana:hover .pestana-cerrar,
+.pestana-cerrar:focus-visible {
+  opacity: 0.8;
+}
+
+.pestana-cerrar:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--texto) 14%, transparent);
 }
 
 /* Fila central: barra lateral a la izquierda y editor ocupando el resto. */
@@ -677,6 +761,17 @@ body {
 .barra-nota.activa {
   color: var(--titulo);
   font-weight: 700;
+}
+
+/* Con pestañas, las notas abiertas se resaltan con un fondo, como sus pestañas arriba. */
+.barra-nota.en-pestana {
+  margin: 1px 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--seleccion) 55%, transparent);
+}
+
+.barra-nota.en-pestana:not(.activa) {
+  color: var(--texto);
 }
 
 .barra-nombre,

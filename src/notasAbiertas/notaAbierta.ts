@@ -55,3 +55,27 @@ export const esNotaEnBlanco = (nota: NotaAbierta) =>
  * escrito. Las demás se guardan solas, así que no se marcan (la marca parpadearía al escribir).
  */
 export const esperaQueLaGuarden = (nota: NotaAbierta) => nota.tieneCambiosSinGuardar && !nota.rutaDelArchivo;
+
+/**
+ * Con pestañas: las notas abiertas después de abrir `notaQueSeAbre`. Las notas en blanco (sin
+ * archivo ni texto) se descartan; si la nota ya estaba abierta queda en su lugar, con sus datos al
+ * día, y si no, se suma justo después de la visible (o al final, si no hay visible).
+ */
+export function notasConLaQueSeAbre(notasAbiertas: NotaAbierta[], notaQueSeAbre: NotaAbierta, idDeLaNotaVisible: string | null): NotaAbierta[] {
+  const notasQueQuedan = notasAbiertas.filter((nota) => nota.id === notaQueSeAbre.id || !esNotaEnBlanco(nota));
+  if (notasQueQuedan.some((nota) => nota.id === notaQueSeAbre.id)) {
+    return notasQueQuedan.map((nota) => (nota.id === notaQueSeAbre.id ? notaQueSeAbre : nota));
+  }
+  const posicionDeLaVisible = notasQueQuedan.findIndex((nota) => nota.id === idDeLaNotaVisible);
+  const notasNuevas = [...notasQueQuedan];
+  notasNuevas.splice(posicionDeLaVisible === -1 ? notasNuevas.length : posicionDeLaVisible + 1, 0, notaQueSeAbre);
+  return notasNuevas;
+}
+
+/**
+ * Qué nota se ve después de cerrar la que está en `posicionDeLaQueSeCierra`: la que queda en su
+ * lugar (la de la derecha) o, si era la última, la de la izquierda; `null` si no queda ninguna.
+ */
+export function notaQueSeVeAlCerrar(notasQueQuedan: NotaAbierta[], posicionDeLaQueSeCierra: number): NotaAbierta | null {
+  return notasQueQuedan[Math.min(posicionDeLaQueSeCierra, notasQueQuedan.length - 1)] ?? null;
+}

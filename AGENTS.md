@@ -81,7 +81,10 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     `notaAbierta.ts`): puede no haber ninguna (así arranca y así queda al cambiar de cámara; nunca
     se crea una de la nada, y en lugar del editor va `notasAbiertas/InvitacionANotaNueva.tsx`, con
     un botón que crea una nota en la raíz de la cámara), una sola con archivo a la vez
-    (`dejarComoUnicaNotaAbierta`), guardado
+    (`dejarComoUnicaNotaAbierta`) o, con `Ajustes.notas_en_pestanas`, varias en pestañas
+    (`notasConLaQueSeAbre`, `cerrarNota`; las dibuja `notasAbiertas/Pestanas.tsx` dentro de la
+    franja `.arrastre`, sobre la columna del editor, así no mueven el texto; Cmd+W cierra la
+    visible y la barra resalta las abiertas con `.en-pestana`), guardado
     automático (`guardarNotaEnDiscoAhora`, tras `PAUSA_ANTES_DE_GUARDAR`, al cambiar de nota o cámara, al
     perder el foco, al cerrar la ventana y al salir: Rust avisa con `antes-de-salir` y espera a
     `salir`), no pisar cambios hechos fuera de Ant (cada nota recuerda `textoQueHayEnDisco`; al
@@ -191,7 +194,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     siempre y las notas van en `Daily` de la raíz del hormiguero, que `App` lee aparte
     (`useArbolDeLaCamara` sobre esa carpeta) y saca de las cámaras que se muestran
     (`camarasVisibles`; «Cámara nueva» sí la cuenta). Con él, `Daily/` no
-    aparece en el árbol y la nota diaria abierta va bajo el calendario. Al cambiar a una cámara
+    aparece en el árbol y la nota diaria abierta se ve como su día marcado en el calendario. Al cambiar a una cámara
     sin diario, el calendario se pliega con una animación (`SeccionPlegable.tsx`: grilla de
     `0fr` a `1fr`) y lo de abajo sube suave; `App` mantiene el modo de antes mientras se leen los
     datos de la nueva cámara (`sonDeLaCamaraAbierta` de `useDatosDeLaCamara`).
@@ -252,7 +255,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   «De este computador»: el ancho del texto (`AnchoDelTexto.tsx`, `Ajustes.ancho_del_texto`, CSS
   `--ancho-del-texto`), una línea que se arrastra en píxeles y aplica en vivo (los Ajustes se
   vuelven transparentes mientras, `.mirando-el-texto`); `null` es automático según la letra y
-  `0`, todo el ancho. El cuadro mide como máximo 920 × 680 (el diseño de Claude Design). Los cambios se
+  `0`, todo el ancho. Y «Notas en pestañas» (`Ajustes.notas_en_pestanas`). El cuadro mide como máximo 920 × 680 (el diseño de Claude Design). Los cambios se
   guardan al instante; Escape, Cmd+W o clic fuera la cierran. El marco de las ventanitas (`.modal-fondo`, `.modal`) está en `App.css`.
   Para agregar un ajuste: campo en `Ajustes` (TS y Rust, con `#[serde(default)]`) y su control
   en el panel.

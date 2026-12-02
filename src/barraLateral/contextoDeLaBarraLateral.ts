@@ -13,6 +13,8 @@ export interface DatosDeLaBarraLateral {
   notaVisible: NotaAbierta | undefined;
   /** Ruta en la cámara, para resaltar la fila o fijar sus títulos como capítulos. */
   rutaDeLaNotaVisible: string | null;
+  /** Con pestañas, las rutas de las notas abiertas (se resaltan en el árbol); si no, vacío. */
+  rutasDeLasNotasAbiertas: Set<string>;
   /** Títulos (`#`…) de la nota visible. */
   titulosDeLaNotaVisible: TituloDeLaNota[];
   /** Índice del título donde está el cursor, o -1. */

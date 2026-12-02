@@ -82,11 +82,13 @@
   background: var(--seleccion);
 }
 
+/* `--relleno-lateral-del-panel` también lo usa la tierra de Ajustes → Editor para llegar a los bordes. */
 .ajustes-panel {
+  --relleno-lateral-del-panel: clamp(14px, 3.5vw, 28px);
   position: relative;
   flex: 1;
   min-width: 0;
-  padding: 20px clamp(14px, 3.5vw, 28px) 28px;
+  padding: 20px var(--relleno-lateral-del-panel) 28px;
   overflow-y: auto;
 }
 
@@ -593,10 +595,12 @@
 }
 
 /* La cámara que se configura, como en el sitio: la tierra alrededor (el color de las barras con
-   algo de café, y los granos de `tierra.svg`) y la cámara cavada (HuecoCavado) con todo lo suyo. */
+   algo de café, y los granos de `tierra.svg`) y la cámara cavada (HuecoCavado) con todo lo suyo.
+   La tierra llega a los bordes del panel y la cámara ocupa casi todo el ancho, así lo de adentro
+   queda alineado con el título «Editor», sin margen de más a los lados (como en Claude Design). */
 .editor-tierra {
-  padding: 18px;
-  border-radius: 12px;
+  margin: 0 calc(-1 * var(--relleno-lateral-del-panel));
+  padding: 18px 10px;
   background-color: color-mix(in srgb, var(--fondo-bajo) 74%, #7a5536);
   background-size: 640px 560px;
 }
@@ -606,7 +610,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 22px 24px 26px;
+  padding: 22px calc(var(--relleno-lateral-del-panel) - 10px) 26px;
 }
 
 .editor-camara {
@@ -847,6 +851,13 @@
   border-radius: 10px;
 }
 
+/* «Notas en pestañas», bajo el ancho del texto, separada por una línea. */
+.editor-local .editor-notas-en-pestanas {
+  min-height: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--seleccion);
+}
+
 .editor-local-titulo {
   display: flex;
   align-items: center;
@@ -966,6 +977,11 @@
 .mirando-el-texto .editor-local,
 .mirando-el-texto .editor-local * {
   visibility: visible;
+}
+
+/* Mientras se arrastra el ancho, solo la línea: «Notas en pestañas» se esconde. */
+.mirando-el-texto .editor-local .editor-notas-en-pestanas {
+  display: none;
 }
 
 .mirando-el-texto .editor-local {

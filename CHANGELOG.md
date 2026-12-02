@@ -11,6 +11,17 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-02
+
+### Added
+
+- Notes in tabs (Settings → Editor → On this computer): when it is on, opening a note keeps the others open as tabs in the strip at the top of the window, so the text does not move. Each tab has an × to close it, ⌘W (Ctrl+W) closes the one you see, and the open notes are highlighted in the sidebar.
+
+### Changed
+
+- The open daily note is no longer listed under the calendar: its day is already marked there.
+- Settings → Editor no longer wastes space on the sides: the chamber you configure spans the panel and its options line up with the title.
+
 ## [0.5.2] - 2026-12-02
 
 ### Fixed
@@ -259,7 +270,8 @@ First public release.
 - Website and documentation in English and Spanish: https://caracolaracol.github.io/ant/
 - MIT license.
 
-[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/Caracolaracol/ant/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Caracolaracol/ant/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Caracolaracol/ant/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Caracolaracol/ant/compare/v0.4.3...v0.5.0

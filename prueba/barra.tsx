@@ -8,7 +8,7 @@
 // «Entrada», `?diario` el calendario del modo diario (la tecla D lo activa o apaga, con su animación),
 // `?diariotodo` el del diario para todo el hormiguero, `?sinnota` la invitación a crear una nota
 // (sin ninguna abierta), `?bloqueada` la cámara cifrada y bloqueada, `?cifrar` la ventanita para
-// cifrar una cámara y `?captura` (con `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a
+// cifrar una cámara, `?pestanas` notas abiertas en pestañas (y resaltadas en el árbol) y `?captura` (con `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a
 // todo su alto y solo con el hormiguero y las cámaras de General, para sacar la captura del sitio.
 
 import { useEffect, useState } from "react";
@@ -21,6 +21,7 @@ import { BarraLateral } from "../src/barraLateral/BarraLateral";
 import { CAMARA_DE_ENTRADA } from "../src/hormigueros/hormigueros";
 import { NuevaNotaOCarpeta } from "../src/hormigueros/NuevaNotaOCarpeta";
 import { InvitacionANotaNueva } from "../src/notasAbiertas/InvitacionANotaNueva";
+import { Pestanas } from "../src/notasAbiertas/Pestanas";
 import { CifrarCamara } from "../src/hormigueros/CifrarCamara";
 import { DesbloquearCamara } from "../src/hormigueros/DesbloquearCamara";
 import type { EntradaDelArbol } from "../src/arbolDeCarpetas";
@@ -70,6 +71,14 @@ const notaVisible = {
   textoQueHayEnDisco: texto,
 };
 const nada = () => {};
+// Con `?pestanas`: tres notas abiertas en pestañas (la visible al medio y una nueva sin guardar).
+const notasEnPestanas = [
+  { ...notaVisible, id: "p1", rutaDelArchivo: `${base}/Libro I/01 - El hormiguero.md` },
+  notaVisible,
+  { ...notaVisible, id: "p3", rutaDelArchivo: `${base}/Personajes/Reina.md` },
+  { ...notaVisible, id: "p4", rutaDelArchivo: null, tieneCambiosSinGuardar: true },
+];
+const hayPestanas = parametrosDeLaDireccion.has("pestanas");
 
 /**
  * La barra lateral de ejemplo. La tecla D activa o apaga el modo diario, como al cambiar a una
@@ -103,6 +112,7 @@ function BarraDePrueba() {
           : null
       }
       notaVisible={notaVisible}
+      rutasDeLasNotasAbiertas={hayPestanas ? new Set(notasEnPestanas.flatMap((nota) => (nota.rutaDelArchivo ? [nota.rutaDelArchivo] : []))) : null}
       titulosDeLaNotaVisible={extraerTitulosDeLaNota(texto)}
       indiceDelTituloConElCursor={1}
       anchoEnPixeles={240}
@@ -136,7 +146,9 @@ function AjustesDePrueba() {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ContextoDeTextos.Provider value={textosDelIdioma(ajustes.idioma)}>
     <main className="app">
-      <div className="arrastre" />
+      <div className="arrastre" style={{ paddingLeft: 240 }}>
+        {hayPestanas && <Pestanas notasAbiertas={notasEnPestanas} idDeLaNotaVisible={notaVisible.id} alMostrarNota={nada} alCerrarNota={nada} />}
+      </div>
       <div className="cuerpo">
         <BarraDePrueba />
         {parametrosDeLaDireccion.has("bloqueada") ? (

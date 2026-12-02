@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { extraerTitulosDeLaNota, indiceDelTituloEnLaPosicion } from "../../src/titulosDeLaNota.ts";
 import { contarPalabrasLineasYCaracteres } from "../../src/conteoDelTexto.ts";
 import { claveDeCapitulo, interpretarClaveDeFijado } from "../../src/barraLateral/clavesDeFijados.ts";
-import { crearNotaEnBlanco, esNotaEnBlanco, esperaQueLaGuarden, idDeNotaConArchivo } from "../../src/notasAbiertas/notaAbierta.ts";
+import { crearNotaEnBlanco, esNotaEnBlanco, esperaQueLaGuarden, idDeNotaConArchivo, notaQueSeVeAlCerrar, notasConLaQueSeAbre } from "../../src/notasAbiertas/notaAbierta.ts";
 
 test("extrae los títulos con su nivel y posición, ignorando los bloques de código", () => {
   const textoDeLaNota = "# Uno\ntexto\n## Dos ##\n```\n# no es título\n```\n###### Seis";
@@ -59,4 +59,20 @@ test("las notas abiertas: en blanco, con archivo y las que esperan guardarse", (
   // Una nota con archivo se guarda sola: nunca «espera que la guarden».
   assert.ok(!esperaQueLaGuarden({ ...notaNuevaConTexto, rutaDelArchivo: "/n/a.md" }));
   assert.equal(idDeNotaConArchivo("/n/a.md"), idDeNotaConArchivo("/n/a.md"));
+});
+
+test("con pestañas: dónde se suma la nota que se abre y cuál se ve al cerrar una", () => {
+  const notaConArchivo = (ruta: string) => ({ id: idDeNotaConArchivo(ruta), rutaDelArchivo: ruta, ultimoTextoConocido: "texto", tieneCambiosSinGuardar: false, textoQueHayEnDisco: "texto" });
+  const [uno, dos, tres] = [notaConArchivo("/c/uno.md"), notaConArchivo("/c/dos.md"), notaConArchivo("/c/tres.md")];
+  const ids = (notas: { id: string }[]) => notas.map((nota) => nota.id);
+  assert.deepEqual(ids(notasConLaQueSeAbre([uno, dos], tres, uno.id)), ids([uno, tres, dos]), "junto a la visible");
+  assert.deepEqual(ids(notasConLaQueSeAbre([uno, dos], tres, null)), ids([uno, dos, tres]), "sin visible, al final");
+  const dosAlDia = { ...dos, ultimoTextoConocido: "nuevo" };
+  const reabiertas = notasConLaQueSeAbre([uno, dos, tres], dosAlDia, tres.id);
+  assert.deepEqual(ids(reabiertas), ids([uno, dos, tres]), "la que ya estaba queda en su lugar");
+  assert.equal(reabiertas[1].ultimoTextoConocido, "nuevo", "con sus datos al día");
+  assert.deepEqual(ids(notasConLaQueSeAbre([uno, crearNotaEnBlanco()], dos, uno.id)), ids([uno, dos]), "la nota en blanco se descarta");
+  assert.equal(notaQueSeVeAlCerrar([uno, tres], 1)?.id, tres.id, "al cerrar, la de la derecha");
+  assert.equal(notaQueSeVeAlCerrar([uno, dos], 2)?.id, dos.id, "o la de la izquierda si era la última");
+  assert.equal(notaQueSeVeAlCerrar([], 0), null, "o ninguna");
 });

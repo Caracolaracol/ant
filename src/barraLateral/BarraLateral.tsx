@@ -4,7 +4,8 @@
 //      tocarlo despliega las otras para cambiar de cámara (y «Cámara nueva…»). Si la cámara es
 //      cifrada y está bloqueada, la barra muestra solo esto.
 //   1. El calendario del modo diario si la cámara lo tiene, o siempre si el diario es uno para
-//      todo el hormiguero (Ajustes → Editor; `Calendario.tsx`), con la nota diaria abierta debajo. Al cambiar a una cámara sin diario se pliega con una
+//      todo el hormiguero (Ajustes → Editor; `Calendario.tsx`): la nota diaria abierta se ve como su día
+//      marcado (no se repite su nombre debajo). Al cambiar a una cámara sin diario se pliega con una
 //      animación (`SeccionPlegable.tsx`). En ese modo la carpeta `Daily` no aparece en el árbol: a las notas
 //      diarias se llega desde el calendario.
 //   2. Los fijados (`Fijados.tsx`): carpetas, notas y capítulos fijados con clic derecho → Fijar
@@ -27,12 +28,12 @@ import { useTextos } from "../idioma";
 import { SeccionPlegable } from "./SeccionPlegable";
 import type { TituloDeLaNota } from "../titulosDeLaNota";
 import { MenuContextual, OpcionDelMenu } from "../MenuContextual";
-import { mostrarArchivoEnSuCarpeta, nombreDelArchivo } from "../archivosDeNotas";
+import { mostrarArchivoEnSuCarpeta } from "../archivosDeNotas";
 import type { QueSeCrea } from "../hormigueros/NuevaNotaOCarpeta";
 import type { NotaAbierta } from "../notasAbiertas/notaAbierta";
 import { Calendario } from "./Calendario";
 import { ContextoDeLaBarraLateral, DatosDeLaBarraLateral } from "./contextoDeLaBarraLateral";
-import { EntradasDelArbol, FilaDeNota, nombreSinExtension } from "./FilasDelArbol";
+import { EntradasDelArbol } from "./FilasDelArbol";
 import { Fijados } from "./Fijados";
 import { SelectorDeCamara } from "./SelectorDeCamara";
 import { interpretarClaveDeFijado } from "./clavesDeFijados";
@@ -69,6 +70,8 @@ interface Props {
   diarioParaTodoElHormiguero: { carpeta: string; entradas: EntradaDelArbol[] } | null;
   /** Nota del editor; la barra solo la resalta si pertenece a la cámara abierta. */
   notaVisible: NotaAbierta | null;
+  /** Con pestañas, las rutas de las notas abiertas, que se resaltan en el árbol; sin ellas, `null`. */
+  rutasDeLasNotasAbiertas: Set<string> | null;
   /** Títulos de la nota visible (los calcula App tras una pausa al escribir). */
   titulosDeLaNotaVisible: TituloDeLaNota[];
   /** Índice del título donde está el cursor, o -1. */
@@ -198,12 +201,12 @@ export function BarraLateral(props: Props) {
     return opciones;
   }
 
-  // Lo que comparten las filas del árbol y los fijados.
-  // La nota del diario para todo el hormiguero no es de la cámara, pero bajo el calendario se
-  // resalta y muestra sus títulos como la nota visible.
+  // Lo que comparten las filas del árbol y los fijados. La nota diaria abierta no se repite bajo el
+  // calendario: ahí basta con el día marcado.
   const datosCompartidos: DatosDeLaBarraLateral = {
-    notaVisible: notaVisible ?? (rutaDeLaNotaDiariaVisible ? props.notaVisible ?? undefined : undefined),
-    rutaDeLaNotaVisible: rutaDeLaNotaVisible ?? rutaDeLaNotaDiariaVisible,
+    notaVisible,
+    rutaDeLaNotaVisible,
+    rutasDeLasNotasAbiertas: props.rutasDeLasNotasAbiertas ?? new Set(),
     titulosDeLaNotaVisible: props.titulosDeLaNotaVisible,
     indiceDelTituloConElCursor: props.indiceDelTituloConElCursor,
     notasConTitulosDesplegados,
@@ -260,14 +263,6 @@ export function BarraLateral(props: Props) {
                 diaDeLaNotaVisible={diaDeLaNotaDiaria(rutaDeLaNotaDiariaVisible)}
                 alElegirDia={props.alAbrirNotaDelDia}
               />
-              {rutaDeLaNotaDiariaVisible && (
-                <FilaDeNota
-                  nombreVisible={nombreSinExtension(nombreDelArchivo(rutaDeLaNotaDiariaVisible))}
-                  nivelDeProfundidad={0}
-                  rutaDelArchivo={rutaDeLaNotaDiariaVisible}
-                  alHacerClic={() => props.alAbrirNotaDeArchivo(rutaDeLaNotaDiariaVisible)}
-                />
-              )}
             </section>
           </SeccionPlegable>
           {fijadosVisibles.length > 0 && (

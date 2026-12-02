@@ -46,12 +46,19 @@ import { nombreDelArchivo } from "./archivosDeNotas";
 import { esperaQueLaGuarden } from "./notasAbiertas/notaAbierta";
 import { NuevaNotaOCarpeta, type QueSeCrea } from "./hormigueros/NuevaNotaOCarpeta";
 import { InvitacionANotaNueva } from "./notasAbiertas/InvitacionANotaNueva";
+import { Pestanas } from "./notasAbiertas/Pestanas";
 import { useNotasAbiertas } from "./notasAbiertas/useNotasAbiertas";
 import { useAtajosDeTeclado } from "./useAtajosDeTeclado";
 import { ES_MAC, atajoDeLaAccion, textoDelAtajo } from "./atajos";
 import { useImagenesEnLaNota } from "./editor/useImagenesEnLaNota";
 import { EVENTOS_DE_RUST, useEventoDeRust } from "./useEventoDeRust";
 import "./App.css";
+
+/**
+ * Lo que ocupan a la izquierda de la franja de arriba los botones de la ventana (cerrar, minimizar,
+ * maximizar) que dibuja macOS: con la barra lateral escondida, las pestañas empiezan después.
+ */
+const ESPACIO_DE_LOS_BOTONES_DE_LA_VENTANA = 80;
 
 function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   const controlDelEditor = useRef<ControlDelEditor>(null);
@@ -143,8 +150,21 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
     carpetaDeLaCamaraAbierta: carpetaDeLaCamara,
     releerArbolDeLaCamara,
     mostrarError,
+    conPestanas: ajustes.notas_en_pestanas,
   });
   const { notaVisible } = notas;
+  // Con pestañas, las notas abiertas se resaltan en el árbol de la barra lateral.
+  const rutasDeLasNotasAbiertas = useMemo(
+    () => new Set(notas.notasAbiertas.flatMap((nota) => (nota.rutaDelArchivo ? [nota.rutaDelArchivo] : []))),
+    [notas.notasAbiertas],
+  );
+
+  // Al apagar las pestañas (Ajustes → Editor) queda abierta solo la nota que se ve.
+  const conPestanasAntes = useRef(ajustes.notas_en_pestanas);
+  useEffect(() => {
+    if (conPestanasAntes.current && !ajustes.notas_en_pestanas) ejecutarMostrandoErrores(notas.dejarSoloLaNotaVisible());
+    conPestanasAntes.current = ajustes.notas_en_pestanas;
+  }, [ajustes.notas_en_pestanas]);
   const cerrarNotasConArchivo = notas.cerrarNotasConArchivo;
   cerrarNotasDentroDe.current = cerrarNotasConArchivo;
 
@@ -194,6 +214,8 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
       abrirNotaConElDialogo: notas.abrirNotaConElDialogo,
       guardarNotaVisible: notas.guardarNotaVisible,
       pasarANotaVecina: notas.pasarANotaVecina,
+      // Cmd+W cierra la nota que se ve solo con pestañas (sin ellas no hace nada: no cierra la ventana).
+      cerrarNotaVisible: ajustes.notas_en_pestanas ? notas.cerrarNotaVisible : null,
       mostrarUOcultarBarraLateral: () => setBarraLateralVisible((visible) => !visible),
     },
     ajustes.atajos_de_teclado,
@@ -412,8 +434,22 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   return (
     <main className="app">
       {/* Franja superior que reemplaza la barra de título nativa (oculta en tauri.conf.json):
-          deja espacio a los botones de la ventana y permite arrastrarla. */}
-      <div className="arrastre" data-tauri-drag-region />
+          deja espacio a los botones de la ventana y permite arrastrarla. Con pestañas, van ahí,
+          sobre la columna del editor (la franja está siempre: el texto no se mueve). */}
+      <div
+        className="arrastre"
+        data-tauri-drag-region
+        style={{ paddingLeft: Math.max(barraLateralVisible ? anchoDelPanel : 0, ESPACIO_DE_LOS_BOTONES_DE_LA_VENTANA) }}
+      >
+        {ajustes.notas_en_pestanas && notas.notasAbiertas.length > 0 && laCamaraSeVe && (
+          <Pestanas
+            notasAbiertas={notas.notasAbiertas}
+            idDeLaNotaVisible={notaVisible?.id ?? null}
+            alMostrarNota={notas.mostrarNotaAbierta}
+            alCerrarNota={(idNota) => ejecutarMostrandoErrores(notas.cerrarNota(idNota))}
+          />
+        )}
+      </div>
       <div className="cuerpo">
         {barraLateralVisible && (
           <BarraLateral
@@ -434,6 +470,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
             modoDiarioActivo={modoDiarioActivo}
             diarioParaTodoElHormiguero={carpetaDelDiarioParaTodo ? { carpeta: carpetaDelDiarioParaTodo, entradas: entradasDelDiarioParaTodo } : null}
             notaVisible={notaVisible}
+            rutasDeLasNotasAbiertas={ajustes.notas_en_pestanas ? rutasDeLasNotasAbiertas : null}
             titulosDeLaNotaVisible={titulosDeLaNotaVisible}
             indiceDelTituloConElCursor={indiceDelTituloEnLaPosicion(titulosDeLaNotaVisible, posicionDelCursor.current)}
             anchoEnPixeles={anchoDelPanel}

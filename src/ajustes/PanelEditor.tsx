@@ -6,7 +6,8 @@
 // opciones en pestañas (Diario, Escritura, Página, Markdown, Código), cada una con cuántas tiene
 // activas. Cada opción es una fila con su nombre, una línea de ayuda o un ejemplo (lo que se
 // escribe → cómo queda) y un interruptor. El buscador filtra entre todas las pestañas a la vez.
-// Fuera de la cámara, aparte, el ancho del texto (`AnchoDelTexto.tsx`), que es de este computador.
+// Fuera de la cámara, aparte, lo que es de este computador: el ancho del texto (`AnchoDelTexto.tsx`)
+// y las notas en pestañas (`Ajustes.notas_en_pestanas`, ver `notasAbiertas/Pestanas.tsx`).
 
 import { useState, type ReactNode } from "react";
 import imagenDeLaTierra from "../../website/src/assets/tierra.svg";
@@ -18,6 +19,7 @@ import { Icono } from "../Icono";
 import { idiomaValido, useTextos } from "../idioma";
 import { MenuContextual } from "../MenuContextual";
 import { AnchoDelTexto } from "./AnchoDelTexto";
+import { ES_MAC, textoDelAtajo } from "../atajos";
 import { useOpcionesDeLaCamaraElegida, type OpcionesDeUnaCamara } from "./useOpcionesDeLaCamaraElegida";
 
 const PRESETS: PresetDelEditor[] = ["escritor", "programador", "simple"];
@@ -102,8 +104,14 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
     ? filas.filter((fila) => paraBuscar([fila.nombre, fila.ayuda ?? "", ...(fila.ejemplo ?? [])].join(" ")).includes(consultaNormalizada))
     : filas.filter((fila) => fila.pestana === pestanaElegida);
   const diarioActivo = ajustes.diario_para_todo_el_hormiguero || modoDiario === true;
-  // El ancho del texto se ve sin búsqueda, o si se lo busca por su nombre.
-  const seVeElAncho = !hayBusqueda || paraBuscar(`${textosDeLaInterfaz.anchoDelTexto} ${textosDeLaInterfaz.deEsteComputador}`).includes(consultaNormalizada);
+  // Lo de este computador se ve sin búsqueda, o si se lo busca por su nombre.
+  const coincideConLaBusqueda = (texto: string) =>
+    !hayBusqueda || paraBuscar(`${texto} ${textosDeLaInterfaz.deEsteComputador}`).includes(consultaNormalizada);
+  const seVeElAncho = coincideConLaBusqueda(textosDeLaInterfaz.anchoDelTexto);
+  // Cmd+W (Ctrl+W fuera de macOS) cierra la pestaña visible; es fijo, no está en Ajustes → Atajos.
+  const ayudaDeLasPestanas = textosDeLaInterfaz.notasEnPestanasAyuda(textoDelAtajo("CmdOrCtrl+KeyW", ES_MAC));
+  const seVenLasPestanas = coincideConLaBusqueda(`${textosDeLaInterfaz.notasEnPestanas} ${ayudaDeLasPestanas}`);
+  const seVeAlgoDeEsteComputador = seVeElAncho || seVenLasPestanas;
 
   /** Abre la lista de cámaras bajo el botón (o la cierra si ya estaba abierta). */
   const abrirOCerrarMenu = (boton: HTMLElement) => {
@@ -280,20 +288,35 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
               </div>
             )}
 
-            {hayBusqueda && filasVisibles.length === 0 && !seVeElAncho && <p className="editor-sin-resultados">{textosDeLaInterfaz.ningunaOpcion(consulta.trim())}</p>}
+            {hayBusqueda && filasVisibles.length === 0 && !seVeAlgoDeEsteComputador && <p className="editor-sin-resultados">{textosDeLaInterfaz.ningunaOpcion(consulta.trim())}</p>}
           </div>
         </HuecoCavado>
       </div>
 
       {/* Fuera de la cámara: lo que es de este computador y vale para todas. */}
-      {seVeElAncho && (
+      {seVeAlgoDeEsteComputador && (
         <section className="editor-local" aria-label={textosDeLaInterfaz.deEsteComputador}>
           <div className="editor-local-titulo">
             <Icono nombreDelIcono="monitor" tamanoEnPixeles={14} />
             {textosDeLaInterfaz.deEsteComputador}
             <small>{textosDeLaInterfaz.anchoDelTextoLocal}</small>
           </div>
-          <AnchoDelTexto anchoDelTexto={ajustes.ancho_del_texto} cambiarAnchoDelTexto={(anchoNuevo) => cambiarAjustes({ ancho_del_texto: anchoNuevo })} />
+          {seVeElAncho && (
+            <AnchoDelTexto anchoDelTexto={ajustes.ancho_del_texto} cambiarAnchoDelTexto={(anchoNuevo) => cambiarAjustes({ ancho_del_texto: anchoNuevo })} />
+          )}
+          {seVenLasPestanas && (
+            <div className="editor-fila editor-notas-en-pestanas">
+              <div className="editor-fila-texto">
+                <span>{textosDeLaInterfaz.notasEnPestanas}</span>
+                <small>{ayudaDeLasPestanas}</small>
+              </div>
+              <Interruptor
+                estaActivo={ajustes.notas_en_pestanas}
+                nombre={textosDeLaInterfaz.notasEnPestanas}
+                alCambiar={(estaActivo) => cambiarAjustes({ notas_en_pestanas: estaActivo })}
+              />
+            </div>
+          )}
         </section>
       )}
     </div>

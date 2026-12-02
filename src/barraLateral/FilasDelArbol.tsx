@@ -1,4 +1,4 @@
-// Filas de la barra lateral: una nota (con su `*` si espera guardarse y, si es la visible, un
+// Filas de la barra lateral: una nota (resaltada si está abierta en una pestaña, con su `*` si espera guardarse y, si es la visible, un
 // botoncito al final que despliega o pliega sus títulos debajo), una carpeta (con su flecha y su contenido si está desplegada) y
 // el árbol de entradas, que se dibuja recursivamente saltándose lo fijado (ya está arriba).
 // Leen lo compartido de `useBarraLateral()`.
@@ -59,12 +59,14 @@ export function FilaDeNota({ nombreVisible, nivelDeProfundidad, rutaDelArchivo, 
   const barra = useBarraLateral();
   const textosDeLaInterfaz = useTextos();
   const esLaNotaVisible = rutaDelArchivo === barra.rutaDeLaNotaVisible;
+  // Con pestañas, las notas abiertas se resaltan con un fondo (la visible, además, en negrita).
+  const estaEnUnaPestana = barra.rutasDeLasNotasAbiertas.has(rutaDelArchivo);
   const tieneTitulos = esLaNotaVisible && barra.titulosDeLaNotaVisible.length > 0;
   const seVenLosTitulos = tieneTitulos && barra.notasConTitulosDesplegados.has(rutaDelArchivo);
   return (
     <>
       <div
-        className={`barra-nota${esLaNotaVisible ? " activa" : ""}`}
+        className={`barra-nota${esLaNotaVisible ? " activa" : ""}${estaEnUnaPestana ? " en-pestana" : ""}`}
         style={{ paddingLeft: sangriaEnPixeles(nivelDeProfundidad) }}
         onClick={alHacerClic}
         onContextMenu={tieneMenuContextual ? (evento) => barra.abrirMenuContextual(evento, barra.opcionesDeUnaEntrada(rutaDelArchivo, false)) : undefined}

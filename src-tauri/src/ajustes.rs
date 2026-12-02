@@ -82,6 +82,9 @@ pub struct Ajustes {
     /// Ancho máximo del texto en píxeles: `None` sigue la tipografía y `Some(0)` usa todo el ancho.
     #[serde(default)]
     pub ancho_del_texto: Option<u32>,
+    /// Si las notas se abren en pestañas (arriba del editor) en vez de cerrar la anterior.
+    #[serde(default)]
+    pub notas_en_pestanas: bool,
     /// Idioma de la interfaz: `"en"` (por defecto) o `"es"`.
     #[serde(default = "idioma_por_defecto")]
     pub idioma: String,
@@ -177,6 +180,7 @@ impl Default for Ajustes {
             apariencia_por_camara: false,
             ancho_de_la_barra_lateral: None,
             ancho_del_texto: None,
+            notas_en_pestanas: false,
             idioma: idioma_por_defecto(),
             modo_escritor: true,
             opciones_del_modo_escritor: OpcionesDelModoEscritor::default(),

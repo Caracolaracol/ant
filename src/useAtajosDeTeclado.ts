@@ -1,6 +1,6 @@
 // Atajos de teclado de la ventana principal que no están en el menú de la app: nota nueva (la
 // ventanita «Nota nueva»), abrir, guardar, guardar como, nota abierta siguiente y anterior, y
-// mostrar u ocultar la barra lateral. Las teclas son las de `atajos.ts` (por defecto Cmd+N, Cmd+O,
+// mostrar u ocultar la barra lateral; con pestañas, Cmd+W cierra la nota visible. Las teclas son las de `atajos.ts` (por defecto Cmd+N, Cmd+O,
 // Cmd+S, Cmd+Shift+S, Cmd+Shift+] / [ y Cmd+\), o las que el usuario eligió en Ajustes → Atajos.
 // (Ajustes, cámara nueva y compilar los maneja el menú, en Rust.) Los errores de cada acción
 // (permisos, disco lleno…) van a la barra de estado.
@@ -15,6 +15,8 @@ export interface AccionesDeLosAtajos {
   guardarNotaVisible(enOtroArchivo: boolean): Promise<void> | void;
   pasarANotaVecina(paso: 1 | -1): void;
   mostrarUOcultarBarraLateral(): void;
+  /** Cmd+W (fijo, no se cambia en Ajustes → Atajos): cierra la nota visible, o nada si es `null` (sin pestañas). */
+  cerrarNotaVisible: (() => Promise<void>) | null;
 }
 
 export function useAtajosDeTeclado(
@@ -32,6 +34,13 @@ export function useAtajosDeTeclado(
     const alPresionarTecla = (evento: KeyboardEvent) => {
       if (!(evento.metaKey || evento.ctrlKey)) return;
       const { acciones: accionesDeAhora, atajosElegidos: atajos, alTerminarBien: terminarBien, alFallar: fallar } = vigentes.current;
+      // Cmd+W cierra la pestaña visible, salvo con una ventanita abierta (Ajustes la cierra ella).
+      const esCmdW = (ES_MAC ? evento.metaKey : evento.ctrlKey) && !evento.shiftKey && !evento.altKey && evento.code === "KeyW";
+      if (esCmdW) {
+        evento.preventDefault();
+        if (accionesDeAhora.cerrarNotaVisible && !document.querySelector(".modal-fondo")) accionesDeAhora.cerrarNotaVisible().then(terminarBien, fallar);
+        return;
+      }
       // Qué hace cada atajo de la ventana.
       const accionDeCadaAtajo: [IdDeAccion, () => Promise<void> | void][] = [
         ["nota_nueva", accionesDeAhora.pedirNotaNueva],
