@@ -115,6 +115,7 @@ export const ICONOS: Record<string, [string, Record<string, string>][]> = {
   "rotate-ccw": [["path",{d:"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{d:"M3 3v5h5"}]],
   "lock-open": [["rect",{width:"18",height:"11",x:"3",y:"11",rx:"2",ry:"2"}],["path",{d:"M7 11V7a5 5 0 0 1 9.9-1"}]],
   "triangle-exclamation-point": [["path",{d:"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{d:"M12 9v4"}],["path",{d:"M12 17h.01"}]],
+  "chevron-right": [["path",{d:"m9 18 6-6-6-6"}]],
   "chevrons-up-down": [["path",{d:"m7 15 5 5 5-5"}],["path",{d:"m7 9 5-5 5 5"}]],
   "check": [["path",{d:"M20 6 9 17l-5-5"}]],
   "search": [["path",{d:"m21 21-4.34-4.34"}],["circle",{cx:"11",cy:"11",r:"8"}]],

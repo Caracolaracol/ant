@@ -343,7 +343,7 @@ body {
 /* Selector de cámaras, arriba de la barra: una cámara cavada (HuecoCavado, como en el sitio) con
    el nombre de la abierta en negrita y las flechitas que dicen que se puede desplegar. */
 .selector-de-camara-hueco {
-  margin: 2px 14px 18px 0;
+  margin: 4px 16px 16px 2px;
 }
 
 .selector-de-camara-hueco:hover,
@@ -356,7 +356,7 @@ body {
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 10px 12px 10px 14px;
+  padding: 4px 8px 4px 10px;
   border: none;
   background: none;
   color: var(--titulo);
@@ -418,13 +418,42 @@ body {
 .barra-nota {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 2px;
   padding-right: 8px;
   cursor: pointer;
 }
 
 .barra-nota:hover {
   color: var(--texto);
+}
+
+/* Botoncito al final de la nota activa: despliega o pliega sus títulos (la flecha gira). */
+.barra-titulos-boton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--tenue);
+  cursor: pointer;
+}
+
+.barra-titulos-boton:hover {
+  background: var(--coincidencia);
+  color: var(--acento);
+}
+
+.barra-titulos-boton .icono {
+  transition: transform 150ms ease;
+}
+
+.barra-titulos-boton.desplegado .icono {
+  transform: rotate(90deg);
 }
 
 /* Fijados: una grilla de iconos sin texto, como las pestañas fijadas de Zen o Arc. */

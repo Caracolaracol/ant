@@ -11,6 +11,14 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-01
+
+### Changed
+
+- **Headings fold away**: opening a note no longer unfolds its headings in the sidebar. The open
+  note has a small arrow at the end of its name that shows or hides them.
+- The chamber selector in the sidebar has less padding, so its dug shape looks tidier.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
@@ -244,7 +252,8 @@ First public release.
 - Website and documentation in English and Spanish: https://caracolaracol.github.io/ant/
 - MIT license.
 
-[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Caracolaracol/ant/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Caracolaracol/ant/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/Caracolaracol/ant/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Caracolaracol/ant/compare/v0.4.1...v0.4.2

@@ -172,7 +172,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   separadoras. De arriba abajo: el selector de cámaras (`SelectorDeCamara.tsx`, el nombre de la
   abierta dentro de una cámara cavada, `HuecoCavado`; al tocarlo, la lista para cambiar y «Cámara nueva…», con `MenuContextual`), el
   calendario si hay modo diario, los fijados y el árbol de la cámara. Solo se muestra contenido de
-  la cámara abierta, sin lista de «Abiertas» ni botones de cerrar. Bajo la nota visible, sus títulos. Clic derecho en una
+  la cámara abierta, sin lista de «Abiertas» ni botones de cerrar. La nota visible lleva al final un botoncito que despliega o pliega sus títulos debajo (empiezan plegados; `notasConTitulosDesplegados`). Clic derecho en una
   nota o carpeta: nota nueva y carpeta nueva (junto a ella o dentro), fijar y mostrar en su
   carpeta; en el espacio libre, crear en la cámara (en la Entrada no hay carpeta nueva).
   - `BarraLateral.tsx` — junta las secciones y provee `ContextoDeLaBarraLateral`

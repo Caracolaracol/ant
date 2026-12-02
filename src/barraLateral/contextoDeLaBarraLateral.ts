@@ -17,6 +17,9 @@ export interface DatosDeLaBarraLateral {
   titulosDeLaNotaVisible: TituloDeLaNota[];
   /** Índice del título donde está el cursor, o -1. */
   indiceDelTituloConElCursor: number;
+  /** Notas que muestran sus títulos debajo (se despliegan con el botón de la nota activa). */
+  notasConTitulosDesplegados: Set<string>;
+  desplegarOPlegarTitulos(rutaDeLaNota: string): void;
   /** Carpetas desplegadas, en el árbol o bajo una carpeta fijada. */
   carpetasDesplegadas: Set<string>;
   desplegarOPlegarCarpeta(rutaDeLaCarpeta: string): void;

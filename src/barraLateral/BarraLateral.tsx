@@ -124,6 +124,17 @@ export function BarraLateral(props: Props) {
     );
   }, [carpetaDeLaCamara, rutaDeLaNotaVisible]);
 
+  // Notas que muestran sus títulos: empiezan plegadas y el usuario las despliega con el botón que
+  // aparece en la nota activa. Se recuerdan mientras la app esté abierta.
+  const [notasConTitulosDesplegados, setNotasConTitulosDesplegados] = useState<Set<string>>(new Set());
+  /** Muestra u oculta los títulos de una nota. */
+  const desplegarOPlegarTitulos = (rutaDeLaNota: string) =>
+    setNotasConTitulosDesplegados((desplegadas) => {
+      const nuevas = new Set(desplegadas);
+      if (!nuevas.delete(rutaDeLaNota)) nuevas.add(rutaDeLaNota);
+      return nuevas;
+    });
+
   // Al crear una carpeta, se despliegan ella y las que la contienen, para que se vea en el árbol.
   const { carpetaRecienCreada } = props;
   useEffect(() => {
@@ -195,6 +206,8 @@ export function BarraLateral(props: Props) {
     rutaDeLaNotaVisible: rutaDeLaNotaVisible ?? rutaDeLaNotaDiariaVisible,
     titulosDeLaNotaVisible: props.titulosDeLaNotaVisible,
     indiceDelTituloConElCursor: props.indiceDelTituloConElCursor,
+    notasConTitulosDesplegados,
+    desplegarOPlegarTitulos,
     carpetasDesplegadas,
     desplegarOPlegarCarpeta,
     clavesFijadasVisibles: new Set(fijadosVisibles.map((fijado) => fijado.clave)),

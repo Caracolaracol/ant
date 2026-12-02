@@ -1,10 +1,12 @@
-// Filas de la barra lateral: una nota (con su `*` si espera guardarse y, si es la visible, sus
-// títulos debajo), una carpeta (con su flecha y su contenido si está desplegada) y
+// Filas de la barra lateral: una nota (con su `*` si espera guardarse y, si es la visible, un
+// botoncito al final que despliega o pliega sus títulos debajo), una carpeta (con su flecha y su contenido si está desplegada) y
 // el árbol de entradas, que se dibuja recursivamente saltándose lo fijado (ya está arriba).
 // Leen lo compartido de `useBarraLateral()`.
 
 import type { EntradaDelArbol } from "../arbolDeCarpetas";
 import { esperaQueLaGuarden } from "../notasAbiertas/notaAbierta";
+import { Icono } from "../Icono";
+import { useTextos } from "../idioma";
 import { useBarraLateral } from "./contextoDeLaBarraLateral";
 import { claveDeCapitulo } from "./clavesDeFijados";
 
@@ -49,10 +51,16 @@ interface PropsDeFilaDeNota {
   tieneMenuContextual?: boolean;
 }
 
-/** Fila de una nota: muestra sus títulos debajo solo si es la nota visible. */
+/**
+ * Fila de una nota. La visible (activa) lleva al final un botoncito si tiene títulos: los muestra
+ * debajo o los esconde. Empiezan escondidos, así abrir una nota no despliega todo de una vez.
+ */
 export function FilaDeNota({ nombreVisible, nivelDeProfundidad, rutaDelArchivo, alHacerClic, tieneMenuContextual = false }: PropsDeFilaDeNota) {
   const barra = useBarraLateral();
+  const textosDeLaInterfaz = useTextos();
   const esLaNotaVisible = rutaDelArchivo === barra.rutaDeLaNotaVisible;
+  const tieneTitulos = esLaNotaVisible && barra.titulosDeLaNotaVisible.length > 0;
+  const seVenLosTitulos = tieneTitulos && barra.notasConTitulosDesplegados.has(rutaDelArchivo);
   return (
     <>
       <div
@@ -65,8 +73,23 @@ export function FilaDeNota({ nombreVisible, nivelDeProfundidad, rutaDelArchivo, 
           {nombreVisible}
           {esLaNotaVisible && barra.notaVisible && esperaQueLaGuarden(barra.notaVisible) && " *"}
         </span>
+        {tieneTitulos && (
+          <button
+            type="button"
+            className={`barra-titulos-boton${seVenLosTitulos ? " desplegado" : ""}`}
+            aria-expanded={seVenLosTitulos}
+            title={seVenLosTitulos ? textosDeLaInterfaz.ocultarTitulos : textosDeLaInterfaz.mostrarTitulos}
+            aria-label={seVenLosTitulos ? textosDeLaInterfaz.ocultarTitulos : textosDeLaInterfaz.mostrarTitulos}
+            onClick={(evento) => {
+              evento.stopPropagation();
+              barra.desplegarOPlegarTitulos(rutaDelArchivo);
+            }}
+          >
+            <Icono nombreDelIcono="chevron-right" tamanoEnPixeles={13} />
+          </button>
+        )}
       </div>
-      {esLaNotaVisible && <TitulosDeLaNotaVisible nivelDeProfundidad={nivelDeProfundidad + 1} />}
+      {seVenLosTitulos && <TitulosDeLaNotaVisible nivelDeProfundidad={nivelDeProfundidad + 1} />}
     </>
   );
 }
