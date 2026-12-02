@@ -257,8 +257,9 @@ export function opcionesDelEditorDeLaCamara(
   ajustes: Pick<Ajustes, "modo_escritor" | "opciones_del_modo_escritor">,
 ): OpcionesDelEditor {
   // Lo que falta en lo guardado (opciones que se agregaron después) queda apagado, salvo las
-  // imágenes, que antes se veían siempre.
-  if (guardadas.opciones_del_editor) return { ...OPCIONES_DEL_EDITOR_APAGADAS, mostrar_imagenes: true, ...guardadas.opciones_del_editor };
+  // imágenes, que antes se veían siempre, y las casillas de las tareas (`- [ ]` se espera
+  // utilizable; quien no las quiera las apaga en Ajustes → Editor y queda guardado).
+  if (guardadas.opciones_del_editor) return { ...OPCIONES_DEL_EDITOR_APAGADAS, mostrar_imagenes: true, casillas_en_tareas: true, ...guardadas.opciones_del_editor };
   const anterior = guardadas.editor;
   if (anterior?.modo === "programador") return PRESETS_DEL_EDITOR.programador;
   if (anterior?.modo === "simple") return PRESETS_DEL_EDITOR.simple;

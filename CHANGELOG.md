@@ -11,6 +11,13 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-02
+
+### Fixed
+
+- Task checkboxes (`- [ ]`) now appear as soon as you type them, also on the line where the cursor is, and can be checked right there; `- [ ]` only shows again when the cursor touches it. Chambers whose editor options were saved before checkboxes existed now get them on (they can still be turned off in Settings → Editor).
+- Task checkboxes are bigger and easier to click, sized with the text so they line up with it at any font and size, and task lines are a little taller.
+
 ## [0.5.1] - 2026-12-01
 
 ### Changed
@@ -252,7 +259,8 @@ First public release.
 - Website and documentation in English and Spanish: https://caracolaracol.github.io/ant/
 - MIT license.
 
-[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/Caracolaracol/ant/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/Caracolaracol/ant/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Caracolaracol/ant/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Caracolaracol/ant/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/Caracolaracol/ant/compare/v0.4.2...v0.4.3

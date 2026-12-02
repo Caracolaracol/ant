@@ -270,7 +270,8 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   libro y corrector.
 - `src/editor/vistaDelMarkdown.ts` — vista del Markdown: esconde las marcas (títulos `#`, `**`,
   `*`, `~~`, comillas invertidas, `[…](…)`, `>`) y dibuja viñetas, casillas de tareas (se marcan
-  con un clic) y separadores; en la línea del cursor las marcas vuelven a verse. Sale del árbol de
+  con un clic) y separadores; en la línea del cursor las marcas vuelven a verse, salvo la casilla, que
+  sigue ahí mientras el cursor no toque `- [ ]` (aparece apenas se escribe). Sale del árbol de
   sintaxis y solo de las líneas a la vista. Cada parte es una opción del editor de la cámara. Va en un `Compartment` de `Editor.tsx` (prop `escritor`); nunca toca texto
   ya escrito ni código, HTML, URLs o el encabezado YAML.
 - `src/editor/programador.ts` — ayudas para código: al escribir ``` y Enter cierra el bloque de

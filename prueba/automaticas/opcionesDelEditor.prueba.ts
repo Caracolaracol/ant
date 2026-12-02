@@ -21,4 +21,6 @@ test("lee las opciones del editor de una cámara, nuevas, de antes o generales",
   assert.deepEqual(opcionesDelEditorDeLaCamara({ editor: { modo: "programador" } }, ajustes), PRESETS_DEL_EDITOR.programador, "la forma de antes");
   const guardadas = opcionesDelEditorDeLaCamara({ opciones_del_editor: { flechas: true, cerrar_parentesis: true } }, ajustes);
   assert.ok(guardadas.flechas && guardadas.cerrar_parentesis && !guardadas.comillas_tipograficas, "lo que falta queda apagado");
+  assert.ok(guardadas.mostrar_imagenes && guardadas.casillas_en_tareas, "salvo las imágenes y las casillas de las tareas");
+  assert.equal(opcionesDelEditorDeLaCamara({ opciones_del_editor: { casillas_en_tareas: false } }, ajustes).casillas_en_tareas, false, "apagadas a propósito, quedan apagadas");
 });

@@ -39,7 +39,36 @@ export const temaDelEditor = EditorView.theme(
     ".cm-codigo-en-linea": { backgroundColor: "var(--fondo-bajo)", borderRadius: "4px", padding: "1px 4px" },
     ".cm-linea-de-cita": { borderLeft: "3px solid var(--seleccion)", paddingLeft: "12px !important" },
     ".cm-vineta": { color: "var(--acento)" },
-    ".cm-casilla-de-tarea": { margin: "0 6px 0 0", verticalAlign: "-2px", accentColor: "var(--acento)", cursor: "pointer" },
+    // Casilla de una tarea, en `em` para que crezca con la letra; `vertical-align` la centra en la
+    // altura de las mayúsculas, así queda alineada con el texto en cualquier letra y tamaño. Es algo
+    // más grande que la letra para que sea fácil de tocar, y su línea un poco más alta para que quepa.
+    ".cm-linea-de-tarea": { paddingTop: "0.2em", paddingBottom: "0.2em" },
+    ".cm-casilla-de-tarea": {
+      display: "inline-block",
+      position: "relative",
+      boxSizing: "border-box",
+      width: "1.15em",
+      height: "1.15em",
+      margin: "0 0.2em 0 0.05em",
+      verticalAlign: "-0.22em",
+      border: "0.09em solid var(--tenue)",
+      borderRadius: "0.24em",
+      cursor: "pointer",
+    },
+    ".cm-casilla-de-tarea:hover": { borderColor: "var(--acento)" },
+    ".cm-casilla-de-tarea.hecha": { backgroundColor: "var(--acento)", borderColor: "var(--acento)" },
+    // El ✓: una L girada, del color del fondo sobre el acento.
+    ".cm-casilla-de-tarea.hecha::after": {
+      content: '""',
+      position: "absolute",
+      left: "0.33em",
+      top: "0.1em",
+      width: "0.24em",
+      height: "0.52em",
+      border: "solid var(--fondo)",
+      borderWidth: "0 0.12em 0.12em 0",
+      transform: "rotate(45deg)",
+    },
     ".cm-separador": { display: "inline-block", width: "100%", verticalAlign: "middle", borderTop: "1px solid var(--seleccion)" },
   },
   { dark: true },

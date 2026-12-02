@@ -7,7 +7,8 @@
 //   · Enlaces que muestran solo su texto (sin `[`, `](dirección)`).
 //   · Citas con una línea a la izquierda en vez del `>`.
 //   · Viñetas `•` en vez de `-`, `*` o `+` en las listas.
-//   · Casillas en las tareas (`- [ ]`, `- [x]`) que se marcan con un clic (eso sí cambia el texto).
+//   · Casillas en las tareas (`- [ ]`, `- [x]`) que se marcan con un clic (eso sí cambia el texto);
+//     estas se ven también en la línea del cursor, salvo que el cursor toque `- [ ]`.
 //   · `---` como una línea a lo ancho.
 // Todo sale del árbol de sintaxis del Markdown (así nada de esto pasa dentro de un bloque de
 // código) y solo se revisan las líneas a la vista: no crece con el largo de la nota.
@@ -36,6 +37,8 @@ const marcaEscondida = Decoration.replace({});
 const codigoEnLinea = Decoration.mark({ class: "cm-codigo-en-linea" });
 /** Línea a la izquierda de cada línea de una cita. */
 const lineaDeCita = Decoration.line({ class: "cm-linea-de-cita" });
+/** Línea de una tarea, un poco más alta para que su casilla sea fácil de tocar. */
+const lineaDeTarea = Decoration.line({ class: "cm-linea-de-tarea" });
 
 /** Viñeta `•` en lugar de la marca de una lista. */
 class Vineta extends WidgetType {
@@ -62,7 +65,12 @@ class Separador extends WidgetType {
   }
 }
 
-/** Casilla de una tarea; un clic la marca o desmarca, cambiando `[ ]` ↔ `[x]` en el texto. */
+/**
+ * Casilla de una tarea; un clic la marca o desmarca, cambiando `[ ]` ↔ `[x]` en el texto. Es un
+ * `span` dibujado con CSS (`.cm-casilla-de-tarea` en `tema.ts`) y no un `<input>`: la casilla del
+ * sistema tiene un tamaño fijo en píxeles y se desalinea con otra letra o tamaño; esta se mide en
+ * `em` y queda centrada en la línea con cualquiera.
+ */
 class CasillaDeTarea extends WidgetType {
   constructor(readonly estaHecha: boolean, readonly posicionDeLaMarca: number) {
     super();
@@ -71,10 +79,10 @@ class CasillaDeTarea extends WidgetType {
     return otra.estaHecha === this.estaHecha && otra.posicionDeLaMarca === this.posicionDeLaMarca;
   }
   toDOM(vista: EditorView) {
-    const casilla = document.createElement("input");
-    casilla.type = "checkbox";
-    casilla.className = "cm-casilla-de-tarea";
-    casilla.checked = this.estaHecha;
+    const casilla = document.createElement("span");
+    casilla.className = this.estaHecha ? "cm-casilla-de-tarea hecha" : "cm-casilla-de-tarea";
+    casilla.setAttribute("role", "checkbox");
+    casilla.setAttribute("aria-checked", String(this.estaHecha));
     // En el mousedown (antes de que el editor mueva el cursor a esa línea y muestre las marcas).
     casilla.addEventListener("mousedown", (evento) => {
       evento.preventDefault();
@@ -104,6 +112,8 @@ function decoracionesDeLaVista(vista: EditorView, opciones: OpcionesDeLaVista): 
     }
     return false;
   };
+  /** Si el cursor o algún tramo seleccionado toca el tramo (con sus bordes incluidos). */
+  const tocaLaSeleccion = (desde: number, hasta: number) => estado.selection.ranges.some((rango) => rango.from <= hasta && rango.to >= desde);
   /** Cuántos espacios siguen a `posicion` en su línea (para esconder la marca con su espacio). */
   const finDeLosEspacios = (posicion: number) => {
     const finDeLaLinea = documento.lineAt(posicion).to;
@@ -177,11 +187,17 @@ function decoracionesDeLaVista(vista: EditorView, opciones: OpcionesDeLaVista): 
             return;
           }
           case "TaskMarker": {
-            if (!opciones.casillas_en_tareas || padre !== "Task" || tocaElCursor(nodo.from, nodo.to)) return;
+            if (!opciones.casillas_en_tareas || padre !== "Task") return;
             const estaHecha = /x/i.test(documento.sliceString(nodo.from, nodo.to));
             // La casilla reemplaza también el `-` de la lista que la precede.
             const marcaDeLaLista = nodo.node.parent?.parent?.getChild("ListMark");
             const desdeDondeSeReemplaza = marcaDeLaLista && marcaDeLaLista.to <= nodo.from ? marcaDeLaLista.from : nodo.from;
+            // La línea es más alta aunque se vea `- [ ]` (así no salta al entrar y salir el cursor).
+            decoraciones.push(lineaDeTarea.range(documento.lineAt(nodo.from).from));
+            // A diferencia de las otras marcas, la casilla se ve también en la línea del cursor
+            // (aparece apenas se escribe `- [ ] ` y se puede marcar ahí mismo); `- [ ]` solo
+            // vuelve a verse si el cursor o la selección tocan la marca, para poder editarla.
+            if (tocaLaSeleccion(desdeDondeSeReemplaza, nodo.to)) return;
             decoraciones.push(Decoration.replace({ widget: new CasillaDeTarea(estaHecha, nodo.from) }).range(desdeDondeSeReemplaza, nodo.to));
             return;
           }
