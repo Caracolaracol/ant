@@ -333,6 +333,27 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
     return direccionX < -0.3 ? -1 : 1;
   };
 
+  /**
+   * Sentido horizontal que se usa durante un mismo gesto (un deslizamiento con su inercia, o un
+   * dedo apoyado): se elige al empezar y no cambia hasta soltar. Si se eligiera en cada evento,
+   * en la esquina donde el túnel pasa de ir hacia la derecha a bajar hacia la izquierda el sentido
+   * se daría vuelta a mitad del gesto: avanzar lleva al tramo que va hacia la izquierda, ahí el
+   * mismo deslizamiento retrocede, eso vuelve al tramo anterior, que avanza… y la vista tiembla
+   * en la esquina sin poder pasar.
+   */
+  let sentidoDelGesto: 1 | -1 | null = null;
+  let finDelGestoPendiente = 0;
+  /** Pausa sin eventos de la rueda tras la que se da por terminado un gesto (la inercia del trackpad manda eventos seguidos). */
+  const PAUSA_QUE_TERMINA_EL_GESTO = 250;
+  const sentidoHorizontalDelGesto = () => {
+    sentidoDelGesto ??= sentidoHorizontalDelTramo();
+    return sentidoDelGesto;
+  };
+  const terminarElGestoTrasUnaPausa = () => {
+    clearTimeout(finDelGestoPendiente);
+    finDelGestoPendiente = window.setTimeout(() => { sentidoDelGesto = null; }, PAUSA_QUE_TERMINA_EL_GESTO);
+  };
+
   // ── Pantallas angostas: una columna con el scroll del navegador ──
 
   /** Deja las cámaras en columna (CSS) y dibuja el túnel bajando por el centro de cada una. */
@@ -402,13 +423,15 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
     evento.preventDefault();
     const multiplicador = evento.deltaMode === 1 ? 32 : evento.deltaMode === 2 ? nido.clientHeight : 1;
     const esVertical = Math.abs(evento.deltaY) >= Math.abs(evento.deltaX);
-    avanzarPorElTunel((esVertical ? evento.deltaY : evento.deltaX * sentidoHorizontalDelTramo()) * multiplicador);
+    avanzarPorElTunel((esVertical ? evento.deltaY : evento.deltaX * sentidoHorizontalDelGesto()) * multiplicador);
+    terminarElGestoTrasUnaPausa();
   }, { passive: false });
 
   // Con el dedo (tabletas anchas): deslizar avanza por el túnel igual que la rueda.
   let ultimoToque: Punto | null = null;
   nido.addEventListener('touchstart', (evento) => {
     ultimoToque = estaDoblado && evento.touches.length === 1 ? [evento.touches[0].clientX, evento.touches[0].clientY] : null;
+    sentidoDelGesto = null;
   }, { passive: true });
   nido.addEventListener('touchmove', (evento) => {
     if (!estaDoblado || !ultimoToque || evento.touches.length !== 1) return;
@@ -416,9 +439,12 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
     const movimientoX = ultimoToque[0] - toque.clientX, movimientoY = ultimoToque[1] - toque.clientY;
     ultimoToque = [toque.clientX, toque.clientY];
     evento.preventDefault();
-    avanzarPorElTunel(Math.abs(movimientoY) >= Math.abs(movimientoX) ? movimientoY : movimientoX * sentidoHorizontalDelTramo());
+    avanzarPorElTunel(Math.abs(movimientoY) >= Math.abs(movimientoX) ? movimientoY : movimientoX * sentidoHorizontalDelGesto());
   }, { passive: false });
-  nido.addEventListener('touchend', () => { ultimoToque = null; });
+  nido.addEventListener('touchend', () => {
+    ultimoToque = null;
+    sentidoDelGesto = null;
+  });
 
   // Teclado: las teclas de avance o retroceso saltan de cámara en cámara por el túnel. En el
   // ramal, cualquiera de ellas (o Escape) vuelve al camino.
