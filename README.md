@@ -1,186 +1,183 @@
 <div align="center">
 
-<img src="marca/ant-icono.svg" width="112" alt="Icono de Ant: la cara de una hormiga amarilla sobre fondo oscuro">
+<img src="marca/ant-icono.svg" width="112" alt="Ant's icon: a yellow ant face on a dark background">
 
 # Ant
 
-**Un lugar simple y sin distracciones para escribir.**<br>
-Notas en Markdown, guardadas como archivos de texto en tu computador.
+**A simple, distraction-free place to write.**<br>
+Markdown notes, saved as plain text files on your computer.
 
-[![Última versión](https://img.shields.io/github/v/release/Caracolaracol/ant?label=versi%C3%B3n&color=e5ea15&labelColor=1d1d20)](https://github.com/Caracolaracol/ant/releases/latest)
-[![Plataformas](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-1d1d20?logo=tauri&logoColor=e5ea15)](https://github.com/Caracolaracol/ant/releases/latest)
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-e5ea15?labelColor=1d1d20)](LICENSE)
+[![Latest version](https://img.shields.io/github/v/release/Caracolaracol/ant?label=version&color=e5ea15&labelColor=1d1d20)](https://github.com/Caracolaracol/ant/releases/latest)
+[![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-1d1d20?logo=tauri&logoColor=e5ea15)](https://github.com/Caracolaracol/ant/releases/latest)
+[![MIT license](https://img.shields.io/badge/license-MIT-e5ea15?labelColor=1d1d20)](LICENSE)
 
-[**Descargar**](https://github.com/Caracolaracol/ant/releases/latest) ·
-[Sitio](https://caracolaracol.github.io/ant/es/) ·
-[Documentación](https://caracolaracol.github.io/ant/es/documentacion/) ·
-[Novedades](https://caracolaracol.github.io/ant/es/novedades/)
+[**Download**](https://github.com/Caracolaracol/ant/releases/latest) ·
+[Website](https://caracolaracol.github.io/ant/) ·
+[Documentation](https://caracolaracol.github.io/ant/documentation/) ·
+[What's new](https://caracolaracol.github.io/ant/changelog/)
 
 <br>
 
-<img src=".github/capturas/ventana.png" alt="Ant con una novela abierta: a la izquierda la cámara «Novela» con su calendario, sus fijados y sus capítulos; arriba, las notas abiertas en pestañas; al centro, un capítulo con títulos, diálogos y una lista de tareas" width="900">
+<img src=".github/screenshots/window.png" alt="Ant with a novel open: on the left, the Novel chamber with its calendar, its pins and its chapters; at the top, the open notes as tabs; in the middle, a chapter with headings, dialogue and a task list" width="900">
 
 </div>
 
 ---
 
-Ant es una app de escritorio para tomar notas, pensada primero para quienes escriben (cuentos,
-novelas, diarios) y después para cualquiera que tome notas o programe. Una ventana, el texto y una
-barra lateral: nada más a la vista mientras escribes.
+Ant is a desktop app for taking notes, made first for people who write (short stories, novels,
+journals) and then for anyone who takes notes or writes code. One window, the text and a sidebar:
+nothing else in sight while you write.
 
-- **Tus notas son tuyas.** Son archivos `.md` normales en una carpeta de tu computador. Sin base
-  de datos, sin cuentas, sin nube obligatoria: los abres con cualquier editor y los sincronizas
-  como quieras.
-- **Liviana y rápida.** Está hecha con [Tauri](https://tauri.app), que usa el navegador del sistema
-  en vez de traer uno propio: pesa unos pocos MB y escribir sigue siendo fluido aunque tengas una
-  novela entera en una sola nota.
-- **Se adapta a lo que escribes.** Cada contexto de tu vida tiene su propio espacio, con su propio
-  editor: letra de libro y comillas tipográficas para la novela, bloques de código que se cierran
-  solos para el trabajo.
+- **Your notes are yours.** They are plain `.md` files in a folder on your computer. No database,
+  no accounts, no required cloud: open them with any editor and sync them however you like.
+- **Light and fast.** Ant is built with [Tauri](https://tauri.app), which uses the system's web
+  view instead of shipping its own browser: it weighs a few MB, and typing stays smooth even with
+  a whole novel in a single note.
+- **It adapts to what you write.** Each part of your life gets its own space, with its own editor:
+  a book font and smart quotes for the novel, code blocks that close themselves for work.
 
-## Lo que trae
+## What it does
 
-### 🐜 Un hormiguero con cámaras
+### 🐜 An anthill with chambers
 
-Todas tus notas viven en un **hormiguero**: una carpeta de tu computador, nueva o una que ya
-tengas (como tu bóveda de Obsidian). Dentro, cada **cámara** es una carpeta para un contexto: tus
-notas personales, una novela, tu trabajo. La barra lateral muestra una cámara a la vez, con sus
-propios fijados, su diario, su editor y hasta sus propios colores.
+All your notes live in an **anthill**: a folder on your computer, a new one or one you already have
+(like your Obsidian vault). Inside it, each **chamber** is a folder for one context: your personal
+notes, a novel, your work. The sidebar shows one chamber at a time, with its own pins, its own
+diary, its own editor and even its own colors.
 
 ```text
-Hormiguero/
-├── Novela/                 ← una cámara
-│   ├── Libro I/
-│   │   ├── 01 - El hormiguero.md
-│   │   └── 02 - La lluvia.md
-│   └── personajes.md
+Anthill/
+├── Novel/                  ← a chamber
+│   ├── Book I/
+│   │   ├── 01 - The anthill.md
+│   │   └── 02 - The rain.md
+│   └── characters.md
 ├── Personal/
-│   └── Daily/2026-12-02.md ← su diario
-├── Bóveda/                 ← una cámara cifrada
-└── .ant/                   ← fijados y opciones de cada cámara
+│   └── Daily/2026-12-02.md ← its diary
+├── Vault/                  ← an encrypted chamber
+└── .ant/                   ← pins and options of each chamber
 ```
 
-### ✍️ Para escribir
+### ✍️ Made for writing
 
-- **Vista del Markdown**: los títulos sin `#`, las negritas sin `**`, los enlaces con solo su texto,
-  viñetas, separadores, imágenes y casillas de tareas que se marcan con un clic. En la línea del
-  cursor las marcas vuelven a verse para editarlas.
-- **Modo escritor**: comillas tipográficas (“ ” o « » según el idioma), raya de diálogo, puntos
-  suspensivos y flechas mientras escribes, con letra de libro y corrector ortográfico. Backspace
-  justo después deshace el cambio.
-- **Guardado automático**, un momento después de que dejas de escribir. Si la nota cambia en otra
-  app, Ant muestra el texto nuevo y nunca pisa tus cambios.
-- **Imágenes**: arrástralas o pégalas y se ven bajo su línea, con un enlace de Markdown normal.
-- **Notas en pestañas** (opcional), para tener varias abiertas a la vez.
-- **Diario** con calendario: una nota por día, por cámara o para todo el hormiguero.
+- **Markdown view**: headings without `#`, bold without `**`, links showing only their text,
+  bullets, separators, images, and task checkboxes you tick with a click. On the cursor's line the
+  marks show again so you can edit them.
+- **Writer mode**: smart quotes (“ ” or « » depending on the language), em dashes, ellipses and
+  arrows as you type, with a book font and spell checking. Backspace right after undoes the change.
+- **Automatic saving**, a moment after you stop typing. If a note changes in another app, Ant shows
+  the new text and never overwrites your changes.
+- **Images**: drag or paste them and they show below their line, with a plain Markdown link.
+- **Notes in tabs** (optional), to keep several open at once.
+- **Diary** with a calendar: one note per day, per chamber or for the whole anthill.
 
-### 📚 De notas a libro
+### 📚 From notes to a book
 
-**Compilar y exportar** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>) une las notas de una carpeta como
-capítulos de un libro y lo exporta a **Word** o **PDF**, sin programas externos: en formato de
-**manuscrito estándar** (el que piden editoriales y concursos) o de **libro** (A5, justificado).
-Ant recuerda las opciones de cada carpeta.
+**Compile and Export** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>) joins the notes of a folder as the
+chapters of a book and exports it to **Word** or **PDF**, with no external programs: as a
+**standard manuscript** (what publishers, agents and contests ask for) or as a **book** (A5,
+justified). Ant remembers the options of each folder.
 
-### 🔒 Cámaras cifradas
+### 🔒 Encrypted chambers
 
-Una cámara puede protegerse con contraseña, por ejemplo para guardar tus contraseñas. Cada nota e
-imagen se guarda cifrada en el disco con el formato estándar [age](https://age-encryption.org), así
-que nadie que use tu computador o entre a tu nube puede leerlas. Si olvidas la contraseña, no hay
-forma de recuperarla: Ant lo avisa bien claro antes de cifrar.
+A chamber can be protected with a password, for example to keep your passwords. Every note and
+image in it is stored encrypted on disk with the standard [age](https://age-encryption.org) format,
+so nobody who uses your computer or gets into your cloud can read them. If you forget the
+password, there is no way to recover it, and Ant says so clearly before encrypting.
 
-### 🎨 A tu gusto
+### 🎨 Make it yours
 
 <table>
   <tr>
-    <td width="50%"><img src=".github/capturas/ajustes-editor.png" alt="Ajustes → Editor: la cámara Novela dibujada como una cámara cavada en la tierra, con sus presets y sus opciones en pestañas"></td>
-    <td width="50%"><img src=".github/capturas/ajustes-apariencia.png" alt="Ajustes → Apariencia: una Ant en miniatura que muestra los colores, los temas y el fondo"></td>
+    <td width="50%"><img src=".github/screenshots/settings-editor.png" alt="Settings → Editor: the Novel chamber drawn as a chamber dug into the earth, with its presets and its options in tabs"></td>
+    <td width="50%"><img src=".github/screenshots/settings-appearance.png" alt="Settings → Appearance: a tiny Ant that previews the colors, the themes and the background"></td>
   </tr>
   <tr>
-    <td><b>Editor por cámara.</b> Tres presets (Escritor, Programador, Simple) para empezar, y cada opción se cambia por separado.</td>
-    <td><b>Apariencia.</b> Temas, un fondo sólido o en degradado, letras y tamaños, para todo el hormiguero o cámara por cámara.</td>
+    <td><b>An editor per chamber.</b> Three presets (Writer, Programmer, Simple) to start with, and every option can be changed on its own.</td>
+    <td><b>Appearance.</b> Themes, a solid or gradient background, fonts and sizes, for the whole anthill or chamber by chamber.</td>
   </tr>
 </table>
 
-Además: fijados con iconos arriba de la barra lateral, menú de clic derecho propio, buscar y
-reemplazar, atajos de teclado que puedes cambiar, y la interfaz en **inglés** o **español**.
+Also: pins as icons at the top of the sidebar, Ant's own right-click menu, find and replace,
+keyboard shortcuts you can change, and the interface in **English** or **Spanish**.
 
-## Descargar
+## Download
 
-Baja la última versión desde [**Releases**](https://github.com/Caracolaracol/ant/releases/latest):
+Get the latest version from [**Releases**](https://github.com/Caracolaracol/ant/releases/latest):
 
-| Sistema | Archivo |
+| System | File |
 |---|---|
-| **macOS** (Apple Silicon e Intel) | `Ant_x.y.z_universal.dmg`: ábrelo y arrastra Ant a Aplicaciones |
-| **Windows** | `Ant_x.y.z_x64-setup.exe` o `.msi` |
-| **Linux** | `.AppImage`, `.deb` (Debian, Ubuntu) o `.rpm` (Fedora) |
+| **macOS** (Apple Silicon and Intel) | `Ant_x.y.z_universal.dmg`: open it and drag Ant to Applications |
+| **Windows** | `Ant_x.y.z_x64-setup.exe` or the `.msi` |
+| **Linux** | `.AppImage`, `.deb` (Debian, Ubuntu) or `.rpm` (Fedora) |
 
 > [!NOTE]
-> Ant no está firmada por Apple ni por Microsoft, así que la primera vez el sistema avisa.
-> **macOS**: intenta abrirla y luego ve a Ajustes del Sistema → Privacidad y seguridad → Abrir
-> igualmente. **Windows**: Más información → Ejecutar de todas formas.
+> Ant is not signed by Apple or Microsoft, so the first time the system warns you.
+> **macOS**: try to open it, then go to System Settings → Privacy & Security → Open Anyway.
+> **Windows**: More info → Run anyway.
 
-Lo que trae cada versión está en las [**Novedades**](https://caracolaracol.github.io/ant/es/novedades/),
-en palabras sencillas, y con todo el detalle técnico en el [CHANGELOG](CHANGELOG.md).
+What each version brought is in [**What's new**](https://caracolaracol.github.io/ant/changelog/), in
+plain words, and with every technical detail in the [CHANGELOG](CHANGELOG.md).
 
-## Atajos
+## Shortcuts
 
-Son los de por defecto: se cambian en Ajustes → Atajos. En Windows y Linux, <kbd>Ctrl</kbd> en
-lugar de <kbd>⌘</kbd>.
+These are the defaults: change them in Settings → Shortcuts. On Windows and Linux, use
+<kbd>Ctrl</kbd> instead of <kbd>⌘</kbd>.
 
-| Atajo | Acción | | Atajo | Acción |
+| Shortcut | Action | | Shortcut | Action |
 |---|---|---|---|---|
-| <kbd>⌘</kbd> <kbd>N</kbd> | Nota nueva | | <kbd>⌘</kbd> <kbd>\\</kbd> | Mostrar u ocultar la barra lateral |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>N</kbd> | Cámara nueva | | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>[</kbd> | Nota siguiente / anterior |
-| <kbd>⌘</kbd> <kbd>O</kbd> | Abrir una nota | | <kbd>⌘</kbd> <kbd>W</kbd> | Cerrar la pestaña (con notas en pestañas) |
-| <kbd>⌘</kbd> <kbd>S</kbd> | Guardar ahora | | <kbd>⌘</kbd> <kbd>F</kbd> | Buscar y reemplazar |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>S</kbd> | Guardar como | | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd> | Compilar y exportar |
-| <kbd>⌘</kbd> <kbd>,</kbd> | Ajustes | | <kbd>⌘</kbd> <kbd>Z</kbd> / <kbd>⇧</kbd> <kbd>Z</kbd> | Deshacer / rehacer |
+| <kbd>⌘</kbd> <kbd>N</kbd> | New note | | <kbd>⌘</kbd> <kbd>\\</kbd> | Show or hide the sidebar |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>N</kbd> | New chamber | | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>[</kbd> | Next / previous note |
+| <kbd>⌘</kbd> <kbd>O</kbd> | Open a note | | <kbd>⌘</kbd> <kbd>W</kbd> | Close the tab (with notes in tabs) |
+| <kbd>⌘</kbd> <kbd>S</kbd> | Save now | | <kbd>⌘</kbd> <kbd>F</kbd> | Find and replace |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>S</kbd> | Save as | | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd> | Compile and export |
+| <kbd>⌘</kbd> <kbd>,</kbd> | Settings | | <kbd>⌘</kbd> <kbd>Z</kbd> / <kbd>⇧</kbd> <kbd>Z</kbd> | Undo / redo |
 
-## Desarrollo
+## Development
 
-Necesitas [Rust](https://www.rust-lang.org/tools/install) estable, Node.js 22 o superior y
+You need stable [Rust](https://www.rust-lang.org/tools/install), Node.js 22 or newer and
 [pnpm](https://pnpm.io/installation).
 
 ```sh
 git clone https://github.com/Caracolaracol/ant.git
 cd ant
 pnpm install
-pnpm tauri dev      # abre la app con recarga en caliente
+pnpm tauri dev      # opens the app with hot reload
 ```
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `pnpm build` | Revisa los tipos y compila solo la interfaz (rápido para verificar cambios) |
-| `pnpm test` | Pruebas de la lógica de la interfaz (`prueba/automaticas/`) |
-| `cd src-tauri && cargo test` | Pruebas del lado Rust |
-| `pnpm tauri build` | Genera los instaladores en `src-tauri/target/release/bundle/` |
-| `cd website && npm run dev` | El sitio (Astro), con su propio `package-lock.json` |
+| `pnpm build` | Type-checks and builds only the interface (quick to check changes) |
+| `pnpm test` | Tests for the interface logic (`prueba/automaticas/`) |
+| `cd src-tauri && cargo test` | Tests for the Rust side |
+| `pnpm tauri build` | Builds the installers in `src-tauri/target/release/bundle/` |
+| `cd website && npm run dev` | The website (Astro), with its own `package-lock.json` |
 
-### Cómo está hecha
+### How it is built
 
-| Parte | Con qué | Dónde |
+| Part | With | Where |
 |---|---|---|
-| Ventana, disco, menús y cifrado | [Tauri 2](https://tauri.app) (Rust) | `src-tauri/` |
-| Interfaz | React 19 + TypeScript + Vite | `src/` |
+| Window, disk, menus and encryption | [Tauri 2](https://tauri.app) (Rust) | `src-tauri/` |
+| Interface | React 19 + TypeScript + Vite | `src/` |
 | Editor | [CodeMirror 6](https://codemirror.net) | `src/editor/` |
-| Sitio y documentación | [Astro](https://astro.build), en GitHub Pages | `website/` |
-| Icono | SVG plano | `marca/` |
+| Website and documentation | [Astro](https://astro.build), on GitHub Pages | `website/` |
+| Icon | Flat SVG | `marca/` |
 
-[`AGENTS.md`](AGENTS.md) describe cada archivo y las convenciones del proyecto: nombres
-descriptivos en español, un comentario al inicio de cada archivo y función, y los cambios visibles
-anotados en el CHANGELOG (en inglés, con su versión sencilla para el sitio).
+[`AGENTS.md`](AGENTS.md) describes every file and the project's conventions. The code is written
+in Spanish: descriptive names, and a comment at the top of every file and function. Visible
+changes go in the CHANGELOG, in English, along with a plain-words version for the website.
 
-Para publicar una versión se sube el número en `package.json`, `src-tauri/tauri.conf.json` y
-`src-tauri/Cargo.toml`, se pasa lo de «Unreleased» a su sección del CHANGELOG y se empuja la
-etiqueta `vX.Y.Z`: GitHub Actions compila para macOS, Windows y Linux y publica la versión.
+To publish a version, bump the number in `package.json`, `src-tauri/tauri.conf.json` and
+`src-tauri/Cargo.toml`, move "Unreleased" into its own section of the CHANGELOG and push the
+`vX.Y.Z` tag: GitHub Actions builds for macOS, Windows and Linux and publishes the release.
 
-## Agradecimientos
+## Thanks
 
-La idea de una ventana, el texto y una barra lateral viene de
-[Left](https://github.com/hundredrabbits/Left), de [Hundred Rabbits](https://100r.co). Ant está
-escrita desde cero y no comparte código con Left. Los iconos son de [Lucide](https://lucide.dev) y
-el cifrado usa el formato [age](https://age-encryption.org).
+The idea of one window, the text and a sidebar comes from
+[Left](https://github.com/hundredrabbits/Left), by [Hundred Rabbits](https://100r.co). Ant is
+written from scratch and shares no code with Left. Icons are from [Lucide](https://lucide.dev),
+and encryption uses the [age](https://age-encryption.org) format.
 
-## Licencia
+## License
 
 [MIT](LICENSE) © 2026 Agustín Rojas

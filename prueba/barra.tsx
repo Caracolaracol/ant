@@ -44,15 +44,24 @@ const camaraCifrada = estaEnEspanol ? "Bóveda" : "Vault";
 const abrirLaEntrada = parametrosDeLaDireccion.has("entrada");
 const base = abrirLaEntrada ? hormiguero : `${hormiguero}/${camaraDeLaNovela}`;
 const camaras = [CAMARA_DE_ENTRADA, camaraDeLaNovela, "Personal", estaEnEspanol ? "Trabajo" : "Work", camaraCifrada];
+// Las carpetas y notas de ejemplo, también en el idioma de la página (para la captura del README).
+const libro = estaEnEspanol ? "Libro I" : "Book I";
+const capitulo1 = `${libro}/${estaEnEspanol ? "01 - El hormiguero" : "01 - The anthill"}.md`;
+const capitulo2 = `${libro}/${estaEnEspanol ? "02 - La lluvia" : "02 - The rain"}.md`;
+const capitulo3 = `${libro}/${estaEnEspanol ? "03 - La mudanza" : "03 - Moving out"}.md`;
+const personajes = estaEnEspanol ? "Personajes" : "Characters";
+const reina = `${personajes}/${estaEnEspanol ? "Reina" : "Queen"}.md`;
+const ideas = "Ideas.md";
+const mapaDelNido = estaEnEspanol ? "Mapa del nido.md" : "Map of the nest.md";
 const nota = (ruta: string): EntradaDelArbol => ({ nombre: ruta.split("/").pop()!, ruta: `${base}/${ruta}`, esCarpeta: false, hijos: [] });
 const carpeta = (nombre: string, hijos: EntradaDelArbol[]): EntradaDelArbol => ({ nombre, ruta: `${base}/${nombre}`, esCarpeta: true, hijos });
 const arbol: EntradaDelArbol[] = [
-  carpeta("Libro I", [nota("Libro I/01 - El hormiguero.md"), nota("Libro I/02 - La lluvia.md"), nota("Libro I/03 - La mudanza.md")]),
-  carpeta("Personajes", [nota("Personajes/Reina.md"), nota("Personajes/Mira.md")]),
-  nota("Ideas.md"),
-  nota("Mapa del nido.md"),
+  carpeta(libro, [nota(capitulo1), nota(capitulo2), nota(capitulo3)]),
+  carpeta(personajes, [nota(reina), nota(`${personajes}/Mira.md`)]),
+  nota(ideas),
+  nota(mapaDelNido),
 ];
-const texto = "# La lluvia\n\nTexto.\n\n## La cueva\n\nMás texto.\n\n## La salida\n";
+const texto = estaEnEspanol ? "# La lluvia\n\nTexto.\n\n## La cueva\n\nMás texto.\n\n## La salida\n" : "# The rain\n\nText.\n\n## The cave\n\nMore text.\n\n## The way out\n";
 const ajustes: Ajustes = {
   ...AJUSTES_POR_DEFECTO,
   idioma: estaEnEspanol ? "es" : "en",
@@ -63,13 +72,13 @@ const ajustes: Ajustes = {
 };
 // Los fijados y sus iconos son datos de la cámara (en `.ant/`); aquí, de ejemplo.
 const datosDeLaCamara = {
-  fijados: [`${base}/Libro I`, `${base}/Ideas.md`, `${base}/Libro I/02 - La lluvia.md#La cueva`, `${base}/Personajes`, `${base}/Borrado.md`],
-  iconos_de_fijados: { [`${base}/Personajes`]: "drama", [`${base}/Ideas.md`]: "lightbulb" },
+  fijados: [`${base}/${libro}`, `${base}/${ideas}`, `${base}/${capitulo2}#${estaEnEspanol ? "La cueva" : "The cave"}`, `${base}/${personajes}`, `${base}/Borrado.md`],
+  iconos_de_fijados: { [`${base}/${personajes}`]: "drama", [`${base}/${ideas}`]: "lightbulb" },
 };
 // Con `?fuera`, la nota del editor es de otra cámara y no aparece en la barra lateral.
 const notaVisible = {
   id: "a",
-  rutaDelArchivo: parametrosDeLaDireccion.has("fuera") ? `${hormiguero}/Personal/Nota de otra cámara.md` : `${base}/Libro I/02 - La lluvia.md`,
+  rutaDelArchivo: parametrosDeLaDireccion.has("fuera") ? `${hormiguero}/Personal/Nota de otra cámara.md` : `${base}/${capitulo2}`,
   ultimoTextoConocido: texto,
   tieneCambiosSinGuardar: false,
   textoQueHayEnDisco: texto,
@@ -77,9 +86,9 @@ const notaVisible = {
 const nada = () => {};
 // Con `?pestanas`: tres notas abiertas en pestañas (la visible al medio y una nueva sin guardar).
 const notasEnPestanas = [
-  { ...notaVisible, id: "p1", rutaDelArchivo: `${base}/Libro I/01 - El hormiguero.md` },
+  { ...notaVisible, id: "p1", rutaDelArchivo: `${base}/${capitulo1}` },
   notaVisible,
-  { ...notaVisible, id: "p3", rutaDelArchivo: `${base}/Personajes/Reina.md` },
+  { ...notaVisible, id: "p3", rutaDelArchivo: `${base}/${reina}` },
   { ...notaVisible, id: "p4", rutaDelArchivo: null, tieneCambiosSinGuardar: true },
 ];
 const hayPestanas = parametrosDeLaDireccion.has("pestanas");
@@ -232,11 +241,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <div className="editor" />
         )}
       </div>
-      <footer className="estado"><span>02 - La lluvia.md</span><span /></footer>
+      <footer className="estado"><span>{capitulo2.split("/").pop()}</span><span /></footer>
     </main>
     {parametrosDeLaDireccion.has("ajustes") && <AjustesDePrueba />}
     {parametrosDeLaDireccion.has("nueva") && <NuevaCamara carpetaDelHormiguero={hormiguero} camarasDelHormiguero={camaras} alCavarCamara={nada} alCerrar={nada} />}
-    {parametrosDeLaDireccion.has("nota") && <NuevaNotaOCarpeta queSeCrea="nota" carpetaDondeCrearla={`${base}/Libro I`} lugarVisible="Novela / Libro I" alCrear={nada} alCerrar={nada} />}
+    {parametrosDeLaDireccion.has("nota") && <NuevaNotaOCarpeta queSeCrea="nota" carpetaDondeCrearla={`${base}/${libro}`} lugarVisible={`${camaraDeLaNovela} / ${libro}`} alCrear={nada} alCerrar={nada} />}
     {parametrosDeLaDireccion.has("carpeta") && <NuevaNotaOCarpeta queSeCrea="carpeta" carpetaDondeCrearla={base} lugarVisible={camaraDeLaNovela} alCrear={nada} alCerrar={nada} />}
     {parametrosDeLaDireccion.has("cifrar") && (
       <CifrarCamara queSeHace="cifrar" nombreDeLaCamara="Contraseñas" alConfirmar={async () => {}} alCerrar={nada} />
