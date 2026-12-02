@@ -9,9 +9,24 @@ To publish a new version: bump the version in `package.json`, `src-tauri/tauri.c
 `.github/workflows/release.yml` workflow builds for macOS, Windows and Linux and publishes the
 release with that section as its notes, so this file is always written in English.
 
+Each version also has a `<!-- web … -->` block, hidden on GitHub and left out of the release
+notes: the same news in plain words, in English (`en:`) and Spanish (`es:`), one pair per item,
+for the "What's new" page of the website (`website/src/lib/novedades.ts`).
+
 ## [Unreleased]
 
 ## [0.5.3] - 2026-12-02
+
+<!-- web
+en: You can keep several notes open at once, as tabs at the top of the window. Turn it on in Settings → Editor.
+es: Puedes tener varias notas abiertas a la vez, como pestañas arriba de la ventana. Actívalo en Ajustes → Editor.
+
+en: The calendar is cleaner: the daily note you open is simply its marked day.
+es: El calendario queda más limpio: la nota del día que abres se ve solo como su día marcado.
+
+en: The editor settings use the whole width, with less empty space on the sides.
+es: Los ajustes del editor aprovechan todo el ancho, con menos espacio vacío a los lados.
+-->
 
 ### Added
 
@@ -24,12 +39,28 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [0.5.2] - 2026-12-02
 
+<!-- web
+en: Task checkboxes appear as soon as you type “- [ ]”, and you can tick them right away.
+es: Las casillas de tareas aparecen apenas escribes «- [ ]», y puedes marcarlas de inmediato.
+
+en: Checkboxes are bigger, easier to click and lined up with the text.
+es: Las casillas son más grandes, más fáciles de marcar y quedan alineadas con el texto.
+-->
+
 ### Fixed
 
 - Task checkboxes (`- [ ]`) now appear as soon as you type them, also on the line where the cursor is, and can be checked right there; `- [ ]` only shows again when the cursor touches it. Chambers whose editor options were saved before checkboxes existed now get them on (they can still be turned off in Settings → Editor).
 - Task checkboxes are bigger and easier to click, sized with the text so they line up with it at any font and size, and task lines are a little taller.
 
 ## [0.5.1] - 2026-12-01
+
+<!-- web
+en: A note’s headings stay folded in the sidebar; a small arrow next to its name shows them.
+es: Los títulos de una nota quedan plegados en la barra lateral; una flechita junto a su nombre los muestra.
+
+en: The chamber selector looks tidier.
+es: El selector de cámaras se ve más ordenado.
+-->
 
 ### Changed
 
@@ -38,6 +69,26 @@ release with that section as its notes, so this file is always written in Englis
 - The chamber selector in the sidebar has less padding, so its dug shape looks tidier.
 
 ## [0.5.0] - 2026-12-01
+
+<!-- web
+en: Give each chamber its own colors, background and fonts.
+es: Dale a cada cámara sus propios colores, fondo y letras.
+
+en: Choose the font and size of the text, the headings, the sidebar and the status bar.
+es: Elige la letra y el tamaño del texto, los títulos, la barra lateral y la barra de estado.
+
+en: Hide folders that are not chambers, like attachments or templates.
+es: Oculta las carpetas que no son cámaras, como adjuntos o plantillas.
+
+en: Appearance settings are clearer, with a tiny Ant that previews your choices.
+es: Los ajustes de apariencia son más claros, con una Ant en miniatura que muestra lo que eliges.
+
+en: Set the width of the text by dragging a line, and watch your note change as you drag.
+es: Ajusta el ancho del texto arrastrando una línea y mira cómo cambia tu nota mientras arrastras.
+
+en: Settings are more compact, and the sidebar text is a little larger.
+es: Los ajustes son más compactos y el texto de la barra lateral, un poco más grande.
+-->
 
 ### Added
 
@@ -71,6 +122,11 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [0.4.3] - 2026-11-30
 
+<!-- web
+en: Change the editor of any chamber without opening it. Its options are grouped in tabs, with a search box.
+es: Cambia el editor de cualquier cámara sin abrirla. Sus opciones van en pestañas, con un buscador.
+-->
+
 ### Changed
 
 - **Settings → Editor, redesigned**: it starts with the chamber you are setting up, the open one
@@ -80,6 +136,14 @@ release with that section as its notes, so this file is always written in Englis
   box finds an option across all tabs.
 
 ## [0.4.2] - 2026-11-30
+
+<!-- web
+en: One diary for your whole anthill, with the calendar always at hand.
+es: Un solo diario para todo tu hormiguero, con el calendario siempre a mano.
+
+en: Paint the background with any color, or a gradient of up to three. The text adjusts so it stays easy to read.
+es: Pinta el fondo con cualquier color o un degradado de hasta tres. El texto se ajusta para que se siga leyendo bien.
+-->
 
 ### Added
 
@@ -94,6 +158,14 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [0.4.1] - 2026-11-29
 
+<!-- web
+en: Each chamber decides whether it keeps a diary. Without one, the calendar folds away smoothly.
+es: Cada cámara decide si lleva diario. Sin él, el calendario se pliega suavemente.
+
+en: Clicking a day in the calendar opens its note again.
+es: Hacer clic en un día del calendario vuelve a abrir su nota.
+-->
+
 ### Changed
 
 - **Diary mode is per chamber**: turn it on for the open chamber in Settings → Editor (the
@@ -107,6 +179,26 @@ release with that section as its notes, so this file is always written in Englis
   carpetaDelHormiguero"; the daily note opens (or is created) in the open chamber.
 
 ## [0.4.0] - 2026-11-26
+
+<!-- web
+en: Rename a chamber without losing its notes or its pins.
+es: Renombra una cámara sin perder sus notas ni sus fijados.
+
+en: Drag or paste images into your notes: they show right below their line.
+es: Arrastra o pega imágenes en tus notas: se ven justo debajo de su línea.
+
+en: Change any keyboard shortcut in Settings.
+es: Cambia cualquier atajo de teclado en los Ajustes.
+
+en: Each chamber has its own editor: for writers, for programmers, simple, or your own mix.
+es: Cada cámara tiene su propio editor: para escritores, para programadores, simple o a tu medida.
+
+en: Notes look the way they will end up: headings, bold, links, lists and tasks without their marks.
+es: Las notas se ven como quedarán: títulos, negritas, enlaces, listas y tareas sin sus marcas.
+
+en: Choose how wide the text is.
+es: Elige qué tan ancho es el texto.
+-->
 
 ### Added
 
@@ -145,6 +237,29 @@ release with that section as its notes, so this file is always written in Englis
   editor shows an invitation to start one at the root of the active chamber.
 
 ## [0.3.0] - 2026-11-21
+
+<!-- web
+en: A short welcome the first time you open Ant.
+es: Una bienvenida corta la primera vez que abres Ant.
+
+en: Your notes live in an anthill, a folder on your computer, split into chambers: one for each part of your life.
+es: Tus notas viven en un hormiguero, una carpeta de tu computador, dividido en cámaras: una para cada parte de tu vida.
+
+en: Lock a chamber with a password to keep private things, like your passwords.
+es: Protege una cámara con contraseña para guardar cosas privadas, como tus contraseñas.
+
+en: Pin what you use most, as icons at the top of the sidebar.
+es: Fija lo que más usas, como iconos arriba de la barra lateral.
+
+en: Ant saves on its own, a moment after you stop typing.
+es: Ant guarda sola, un momento después de que dejas de escribir.
+
+en: Right-click to create notes and folders where you need them.
+es: Clic derecho para crear notas y carpetas donde las necesites.
+
+en: If a note changes in another app, Ant shows the new text and never overwrites your changes.
+es: Si una nota cambia en otra app, Ant muestra el texto nuevo y nunca pisa tus cambios.
+-->
 
 ### Added
 
@@ -211,6 +326,23 @@ release with that section as its notes, so this file is always written in Englis
 
 ## [0.2.0] - 2026-11-20
 
+<!-- web
+en: Ant speaks English by default, and Spanish if you choose it.
+es: Ant viene en inglés y, si lo eliges, en español.
+
+en: Turn a folder of notes into a book in Word or PDF, ready to send to a publisher or to print.
+es: Convierte una carpeta de notas en un libro en Word o PDF, listo para enviar a una editorial o imprimir.
+
+en: Writer mode: curly quotes, dashes and a book font as you type, plus spell checking.
+es: Modo escritor: comillas, rayas y letra de libro mientras escribes, además del corrector ortográfico.
+
+en: A diary with a calendar: one note for each day.
+es: Un diario con calendario: una nota para cada día.
+
+en: Color themes, and a sidebar you can make wider or narrower.
+es: Temas de colores, y una barra lateral que puedes ensanchar o achicar.
+-->
+
 ### Changed
 
 - Ant is now in English by default: menus, sidebar, dialogs and Settings. Spanish can be chosen
@@ -243,6 +375,17 @@ release with that section as its notes, so this file is always written in Englis
   color separately. Changes show instantly in every window.
 
 ## [0.1.0] - 2026-11-18
+
+<!-- web
+en: The first version of Ant: a simple place to write, with your notes saved as plain text files on your computer.
+es: La primera versión de Ant: un lugar simple para escribir, con tus notas guardadas como archivos de texto en tu computador.
+
+en: Find and replace, a sidebar with your notes and their headings, and a word count.
+es: Buscar y reemplazar, una barra lateral con tus notas y sus títulos, y un conteo de palabras.
+
+en: For macOS, Windows and Linux.
+es: Para macOS, Windows y Linux.
+-->
 
 First public release.
 

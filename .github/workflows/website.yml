@@ -5,9 +5,9 @@ name: Sitio web
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'marca/ant-icono.svg', '.github/workflows/website.yml']
+    paths: ['website/**', 'marca/ant-icono.svg', 'CHANGELOG.md', '.github/workflows/website.yml']
   pull_request:
-    paths: ['website/**', 'marca/ant-icono.svg', '.github/workflows/website.yml']
+    paths: ['website/**', 'marca/ant-icono.svg', 'CHANGELOG.md', '.github/workflows/website.yml']
   workflow_dispatch:
 
 permissions:

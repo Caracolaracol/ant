@@ -10,7 +10,7 @@
 // Pág/Av Pág, Inicio y Fin avanzan por el túnel. En pantallas angostas las cámaras van en
 // columna, con el scroll vertical normal. Sin JavaScript el nido es una fila horizontal.
 //
-// En la documentación (modo `vertical`) es una sola cámara gigante con el scroll normal.
+// En la documentación y las novedades (modo `vertical`) es una sola cámara gigante con el scroll normal.
 //
 // El sitio está en inglés y en español: `idioma` elige los textos y el selector EN / ES lleva a
 // la misma página en el otro idioma.
@@ -60,6 +60,7 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
       <nav aria-label={t('Main', 'Principal')}>
         <a href={rutaDe(idioma)} aria-current={seccion === 'inicio' ? 'page' : undefined}>{t('Home', 'Inicio')}</a>
         <a href={rutaDe(idioma, 'docs')} aria-current={seccion === 'docs' ? 'page' : undefined}><span class="largo">{t('Documentation', 'Documentación')}</span><span class="corto">Docs</span></a>
+        <a href={rutaDe(idioma, 'novedades')} aria-current={seccion === 'novedades' ? 'page' : undefined}><span class="largo">{t('What’s new', 'Novedades')}</span><span class="corto">{t('New', 'Nuevo')}</span></a>
         <a class="solo-ancho" href={sitio.repo}>GitHub <span aria-hidden="true">↗</span></a>
         <span class="idiomas" aria-label={t('Language', 'Idioma')}>
           <a href={rutaDe('en', seccion)} lang="en" hreflang="en" aria-current={idioma === 'en' ? 'true' : undefined}>EN</a><span aria-hidden="true">/</span><a href={rutaDe('es', seccion)} lang="es" hreflang="es" aria-current={idioma === 'es' ? 'true' : undefined}>ES</a>

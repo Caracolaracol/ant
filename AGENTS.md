@@ -57,6 +57,11 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   publica si compilaron los tres. La app no está firmada (en macOS, firma ad-hoc `-`).
 - Anotar en `CHANGELOG.md` («Unreleased») cada cambio visible para quien usa la app, **siempre en
   inglés**: esa sección son las notas de la versión en GitHub.
+- Al publicar, bajo el título de la versión va también un bloque `<!-- web … -->` con lo mismo en
+  palabras sencillas, sin detalles técnicos, en inglés y español: un par `en:` / `es:` por
+  novedad, separados por una línea en blanco. GitHub no lo muestra, `release.yml` lo saca de las
+  notas (y no publica si falta) y el sitio lo muestra en su página de novedades: si falta en una
+  versión, el sitio no compila.
 
 ## Estructura del proyecto
 
@@ -406,6 +411,11 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     pantallas angostas (≤ 720 px) todo va en una columna con el scroll vertical normal; sin
     JavaScript, una fila horizontal. El túnel lo dibuja `dibujarTunel` (`lib/cavar.ts`) por las
     líneas que le pasa el recorrido.
+  - **Novedades** (`components/Novedades.astro`, `/ant/changelog/` y `/ant/es/novedades/`): lo
+    que trajo cada versión, en palabras sencillas, con la forma de la documentación (índice de
+    versiones a la izquierda). `lib/novedades.ts` lo lee al compilar del bloque `<!-- web -->` de
+    cada versión de `CHANGELOG.md` (por eso `website.yml` también se publica al cambiar el
+    CHANGELOG).
   - **Documentación** (`components/Documentacion.astro`): vertical, una sola cámara gigante
     (`.hueco.gigante`) pegada a los bordes de la ventana, con índice fijo y un tema tras otro.
     Al cambiar algo de la app (atajos, ajustes, comandos), actualizarla en los dos idiomas.

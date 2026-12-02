@@ -5,7 +5,7 @@
 // para enlazarlo directo (por ejemplo /documentation/#shortcuts) y un `data-nombre` para el
 // recorrido de abajo.
 import Nido from '../layouts/Nido.astro';
-import { sitio, traductor, type Idioma } from '../lib/sitio';
+import { rutaDe, sitio, traductor, type Idioma } from '../lib/sitio';
 
 interface Props { idioma: Idioma; }
 const { idioma } = Astro.props;
@@ -65,7 +65,7 @@ const [instalar, primeros, escribir, lateral, fijados, buscar, exportar, atajos,
           'Ant is not signed by Apple or Microsoft, so the first time the system warns you. On macOS: try to open it, then go to System Settings → Privacy & Security → Open Anyway. On Windows: More info → Run anyway. On Windows and Linux shortcuts use Ctrl where this guide says Cmd.',
           'Ant no está firmada por Apple ni por Microsoft, así que la primera vez el sistema avisa. En macOS: intenta abrirla y luego ve a Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente. En Windows: Más información → Ejecutar de todas formas. En Windows y Linux los atajos usan Ctrl donde esta guía dice Cmd.',
         )}</p>
-        <p>{t('Every change is listed in the', 'Cada cambio queda anotado en el')} <a href={sitio.changelog}>CHANGELOG</a>.</p>
+        <p>{t('See what each version brought in', 'Mira lo que trajo cada versión en')} <a href={rutaDe(idioma, 'novedades')}>{t('What’s new', 'Novedades')}</a>{t(', or every technical detail in the', ', o cada detalle técnico en el')} <a href={sitio.changelog}>CHANGELOG</a>.</p>
 
         <h3>{t('Build it from source', 'Compilarla desde el código')}</h3>
         <p>{t('You need:', 'Necesitas:')}</p>

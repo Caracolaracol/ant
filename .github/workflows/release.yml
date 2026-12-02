@@ -33,10 +33,15 @@ jobs:
           done
           grep -q "^version = \"$version\"" src-tauri/Cargo.toml \
             || { echo "::error::src-tauri/Cargo.toml no tiene la versión $version"; exit 1; }
+          # Las notas son la sección de la versión, sin el bloque `<!-- web … -->` (las novedades
+          # en palabras sencillas para el sitio), que también tiene que estar.
           awk -v v="$version" '
             index($0, "## [" v "]") == 1 { dentro = 1; next }
             /^## \[/ || /^\[[^]]+\]: / { dentro = 0 }
+            dentro && /^<!-- web/ { enLaWeb = 1; hayBloqueWeb = 1 }
+            enLaWeb { if (/-->/) enLaWeb = 0; next }
             dentro
+            END { if (!hayBloqueWeb) print "::error::CHANGELOG.md: la versión " v " no tiene su bloque <!-- web -->" > "/dev/stderr"; exit !hayBloqueWeb }
           ' CHANGELOG.md > notas.md
           grep -q '[^[:space:]]' notas.md \
             || { echo "::error::CHANGELOG.md no tiene una sección para $version"; exit 1; }

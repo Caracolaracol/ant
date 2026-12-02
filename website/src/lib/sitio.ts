@@ -14,18 +14,18 @@ export const sitio = {
 };
 
 export type Idioma = 'en' | 'es';
-export type Seccion = 'inicio' | 'docs';
+export type Seccion = 'inicio' | 'docs' | 'novedades';
 
 /** Ruta interna del sitio con la base de GitHub Pages delante. */
 export function ruta(camino = '') {
   return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${camino.replace(/^\//, '')}`;
 }
 
-/** Ruta de una sección en un idioma (la portada o la documentación). */
+/** Ruta de una sección en un idioma (la portada, la documentación o las novedades). */
 export function rutaDe(idioma: Idioma, seccion: Seccion = 'inicio') {
   const rutas = {
-    en: { inicio: '', docs: 'documentation/' },
-    es: { inicio: 'es/', docs: 'es/documentacion/' },
+    en: { inicio: '', docs: 'documentation/', novedades: 'changelog/' },
+    es: { inicio: 'es/', docs: 'es/documentacion/', novedades: 'es/novedades/' },
   };
   return ruta(rutas[idioma][seccion]);
 }
