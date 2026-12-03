@@ -429,10 +429,10 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     `http://localhost:1420/prueba/barra.html?ajustes&captura` (y `&es`), con `pnpm dev` corriendo.
   - **Afuera** (`components/Exterior.astro`): la portada empieza en la superficie, con «Enter the
     nest» y un botón para bajar sobre el montículo, sin la superficie de arriba ni el recorrido.
-    Lo de afuera es un dibujo de puntos de distintos tamaños, sin grilla (`lib/afueraDePuntos.ts`):
-    se reparten con un muestreo de Poisson de radio variable y cada cosa tiene los suyos (el sol,
-    la luna y cada nube los mueven con ellos; cada brizna de pasto es una columna de puntos que se
-    mece); WebGL calcula el lugar y el color de cada uno (cielo, cordillera nevada, prado, montículo);
+    Lo de afuera es una pantalla de puntos (`lib/afueraDePuntos.ts`): una grilla pareja de puntos
+    iguales y quietos sobre fondo oscuro, con un borde sutil de su mismo color; solo cambia el
+    color de cada uno, y WebGL lo calcula (cielo, sol o luna, nubes, cordillera nevada, prado,
+    pasto que se mece y el montículo);
     pasa un día en dos minutos (con sus colores; empieza en la hora de quien visita) y el título
     cambia de color según el cielo. Sin WebGL queda un cielo liso. Bajo el suelo va una franja de
     tierra con el túnel y la colonia queda justo debajo, fuera de la vista; el túnel de la colonia
