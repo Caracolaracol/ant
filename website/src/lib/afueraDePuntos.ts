@@ -6,7 +6,7 @@
 // La vista está a ras del suelo, junto a la entrada del hormiguero: adelante, pasto gigante que el
 // viento mece (más bajo frente al montículo, para que se vea el agujero) y detrás otra capa de
 // pasto más chico; el montículo; un prado que se aleja hasta el horizonte; y muy a lo lejos, dos
-// cordilleras nevadas perdidas en la bruma, con un cumulonimbo enorme creciendo detrás. Arriba, el
+// cordilleras nevadas perdidas en la bruma, con algunas nubes bajas pegadas a los cerros. Arriba, el
 // cielo con el sol o la luna (que también alumbra, con un halo tenue y blanquecino), nubes que
 // pasan (y sus sombras recorriendo el prado), estrellas de noche y, de vez en cuando, un cóndor
 // que cruza de repente.
@@ -151,11 +151,16 @@ const NUBES = [
 ];
 
 /**
- * El cumulonimbo: una nube de tormenta enorme y lejana que crece detrás de la cordillera, con su
- * yunque arriba. Se corre muy despacio. `centro` es su lugar al empezar (en anchos del cielo),
- * `alto` su altura (en altos del cielo) y `velocidad`, en píxeles por segundo por cada 1000 de ancho.
+ * Nubes bajas en la cordillera: jirones alargados que se quedan pegados a los cerros y se corren
+ * muy despacio. `altura` es su centro (en altos del cielo, desde arriba), `tamano` en altos del
+ * cielo; las de `entreLasCordilleras` quedan detrás de la cordillera cercana.
  */
-const CUMULONIMBO = { centro: 0.2, alto: 0.44, ancho: 0.26, velocidad: 0.6 };
+const NUBES_DE_LA_CORDILLERA = [
+  { inicio: 0.12, altura: 0.55, tamano: 0.06, velocidad: 0.9, entreLasCordilleras: true },
+  { inicio: 0.47, altura: 0.585, tamano: 0.045, velocidad: 0.7, entreLasCordilleras: false },
+  { inicio: 0.72, altura: 0.545, tamano: 0.065, velocidad: 1.1, entreLasCordilleras: true },
+  { inicio: 0.95, altura: 0.59, tamano: 0.04, velocidad: 0.6, entreLasCordilleras: false },
+];
 
 /**
  * El cóndor: pasa de repente cada `cadaCuantos` segundos, cruzando el cielo en `duracion`
@@ -252,7 +257,7 @@ uniform float uAlturaDeLaLuna;
 uniform float uNoche;
 uniform vec4 uNubes[5];
 uniform vec3 uMonticulo; // centro, medio ancho, alto
-uniform vec4 uCumulonimbo; // centro x, base (y del horizonte), alto, medio ancho
+uniform vec4 uNubesDeLaCordillera[4]; // x, y, tamaño, 1 si queda detrás de la cordillera cercana
 uniform vec4 uCondor; // x, y, medio largo de las alas, sentido (-1 o 1; 0 si no está)
 varying vec3 vColor;
 
@@ -302,48 +307,17 @@ bool enLaNube(vec2 p, vec4 nube) {
     || enLaElipse(p, c + vec2(1.45, 0.0) * s, vec2(0.42, 0.34) * s);
 }
 
-// El cumulonimbo: una torre de bultos redondos (como coliflor) que sube desde el horizonte y se
-// abre arriba en un yunque de techo plano que el viento estira hacia un lado. Se mide en medios
-// anchos de la nube (así los bultos son redondos en cualquier pantalla). Devuelve (altura relativa
-// de 0 a 1, cuánta luz recibe ese bulto del lado del sol, 1 si está en la nube).
-vec3 enElCumulonimbo(vec2 p) {
-  float medioAncho = uCumulonimbo.w;
-  vec2 q = vec2(p.x - uCumulonimbo.x, uCumulonimbo.y - p.y) / medioAncho;
-  float techo = uCumulonimbo.z / medioAncho;
-  if (q.y < -0.2 || q.y > techo || q.x < -1.3 || q.x > 2.4) return vec3(0.0);
-  // De dónde viene la luz: del lado del sol, de arriba y un poco de frente.
-  vec3 haciaLaLuz = normalize(vec3(uLadoDelSol * 0.9, 0.9, 0.6));
-  float luz = -1.0;
-  // El yunque: techo casi plano, más grueso sobre la torre y afinándose en cuña hacia donde lo
-  // lleva el viento, con el borde de abajo ondulado.
-  float largoDelYunque = 2.2 - 1.6 * (techo - q.y);
-  float baseDelYunque = techo - (0.05 + 0.24 * (1.0 - smoothstep(-0.7, 2.2, q.x))) - 0.03 * sin(q.x * 7.0 + 1.3);
-  float puntaIzquierda = -0.9 + 0.5 * (techo - q.y);
-  if (q.y > baseDelYunque && q.x > puntaIzquierda && q.x < largoDelYunque) {
-    // Más claro arriba (le da el sol de lleno) y más gris en su panza.
-    luz = 0.5 + 0.5 * smoothstep(baseDelYunque, techo, q.y);
-  }
-  // La torre: bultos que se apilan, cada vez un poco más anchos, unos al centro y otros a los costados.
-  float topeDeLaTorre = techo * 0.86;
-  for (int i = 0; i < 14; i++) {
-    float k = float(i);
-    float t = k / 13.0;
-    float costado = mod(k, 3.0) - 1.0;
-    vec2 centro = vec2(costado * (0.3 + 0.12 * t) + 0.08 * sin(k * 2.1), t * topeDeLaTorre);
-    float radio = (0.3 + 0.12 * azarDe(k * 3.7 + 1.0)) * (0.85 + 0.45 * t);
-    vec2 desde = q - centro;
-    if (dot(desde, desde) < radio * radio) {
-      // El bulto de más arriba que cubre el punto es el que se ve, iluminado como una esfera: su
-      // lado hacia la luz, claro; el otro, en sombra; y su borde de abajo, oscuro sobre el bulto
-      // de abajo (eso dibuja la coliflor).
-      vec2 plano = desde / radio;
-      vec3 normal = vec3(plano, sqrt(max(0.0, 1.0 - dot(plano, plano))));
-      luz = clamp(dot(normal, haciaLaLuz) * 0.8 + 0.4, 0.0, 1.0);
-      luz *= mix(1.0, 0.7, smoothstep(0.55, 1.0, -plano.y) * (k > 0.0 ? 1.0 : 0.0));
-    }
-  }
-  if (luz < 0.0) return vec3(0.0);
-  return vec3(clamp(q.y / techo, 0.0, 1.0), luz, 1.0);
+// Una nube baja de la cordillera: un jirón largo y plano, con el borde deshilachado por el ruido.
+// Devuelve cuánto la cubre (0 afuera, hasta 1 en el centro) para que se vea un poco de lo de atrás
+// en sus bordes.
+float enLaNubeDeLaCordillera(vec2 p, vec4 nube) {
+  vec2 d = (p - nube.xy) / nube.z;
+  if (abs(d.x) > 5.0 || abs(d.y) > 1.2) return 0.0;
+  float forma = max(1.0 - length(d / vec2(4.2, 0.55)), 0.0);
+  forma = max(forma, 1.0 - length((d - vec2(-1.6, -0.25)) / vec2(1.7, 0.6)));
+  forma = max(forma, 1.0 - length((d - vec2(1.3, -0.2)) / vec2(2.0, 0.55)));
+  float deshilachado = ruidoEnCapas(d * vec2(0.9, 2.2) + nube.x * 0.01 + uSegundos * 0.02);
+  return smoothstep(0.0, 0.35, forma - 0.28 * (deshilachado - 0.4));
 }
 
 // El cóndor planeando, visto de frente y un poco de abajo: alas largas y anchas un poco levantadas
@@ -460,7 +434,7 @@ void main() {
       float bruma = (esLaCercana ? 0.34 : 0.55) + 0.25 * cercania;
       color = mix(color, uHorizonte * mix(1.0, uAmbiente, 0.5), clamp(bruma, 0.0, 0.9));
     } else {
-      // El cielo: lo que pase por delante (el cóndor, una nube, el cumulonimbo, el sol, la luna)
+      // El cielo: lo que pase por delante (el cóndor, una nube, el sol, la luna)
       // cambia el color del punto.
       vec3 cielo = cieloEn(p);
       color = cielo;
@@ -481,21 +455,6 @@ void main() {
           float luz = 0.7 + 0.22 * arriba + 0.16 * bultos;
           vec3 blanco = mix(vec3(0.86, 0.88, 0.94), vec3(1.0, 0.99, 0.96), arriba);
           color = mix(iluminar(blanco, luz * 1.04), cielo, nube.w * 0.6);
-        }
-      }
-      if (!hayNube) {
-        vec3 tormenta = enElCumulonimbo(p);
-        if (tormenta.z > 0.5) {
-          hayNube = true;
-          // Cada bulto, claro del lado del sol y gris azulado en su sombra; la base, gris oscura de
-          // lluvia; con una textura suave que hierve despacio. Lejana: algo de bruma.
-          float y = tormenta.x, luzDelBulto = tormenta.y;
-          float textura = ruidoEnCapas((p - uCumulonimbo.xy) / (uCumulonimbo.w * 0.12) + vec2(0.0, uSegundos * 0.01));
-          vec3 sombra = vec3(0.56, 0.6, 0.7), alSol = vec3(1.0, 0.98, 0.94);
-          vec3 blanco = mix(sombra, alSol, luzDelBulto) * (0.92 + 0.14 * textura);
-          blanco = mix(vec3(0.42, 0.44, 0.5), blanco, smoothstep(0.0, 0.25, y));
-          color = iluminar(blanco, 1.0);
-          color = mix(color, cielo, 0.22 + 0.15 * (1.0 - y));
         }
       }
       if (!hayNube) {
@@ -527,6 +486,25 @@ void main() {
           float brillo = uNoche * (0.55 + 0.45 * sin(uSegundos * 2.4 + azar * 9000.0));
           color = mix(cielo, vec3(1.0, 1.0, 0.96), brillo);
         }
+      }
+    }
+  }
+
+  // Las nubes bajas de la cordillera, por delante del cielo y de los cerros (las de entre las
+  // cordilleras, detrás de la cercana), pero no del prado ni del pasto. Blancas del lado del sol,
+  // grises abajo, con bruma; en sus bordes se ve un poco lo de atrás.
+  if (aCapa < 2.5 && pastoDeAdelante.w < 0.5) {
+    for (int i = 0; i < 4; i++) {
+      vec4 nube = uNubesDeLaCordillera[i];
+      if (nube.w > 0.5 && aCapa > 1.5) continue;
+      float cubre = enLaNubeDeLaCordillera(p, nube);
+      if (cubre > 0.0) {
+        float arriba = clamp(0.5 - (p.y - nube.y) / nube.z, 0.0, 1.0);
+        float luzDelLado = 0.5 + 0.5 * clamp((p.x - nube.x) / (nube.z * 4.0) * uLadoDelSol, -1.0, 1.0);
+        float bultos = ruidoEnCapas((p - nube.xy) / (nube.z * 0.5));
+        vec3 blanco = mix(vec3(0.58, 0.62, 0.7), vec3(1.0, 0.99, 0.96), clamp(arriba * 0.75 + luzDelLado * 0.25 + 0.25 * (bultos - 0.5), 0.0, 1.0));
+        vec3 deLaNube = mix(iluminar(blanco, 1.0 + 0.08 * azar), uHorizonte * mix(1.0, uAmbiente, 0.5), nube.w > 0.5 ? 0.18 : 0.1);
+        color = mix(color, deLaNube, cubre * 0.92);
       }
     }
   }
@@ -596,7 +574,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
   const uniformes = Object.fromEntries([
     'uTamano', 'uDiametro', 'uSegundos', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
     'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uLadoDelSol', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
-    'uCumulonimbo', 'uCondor',
+    'uNubesDeLaCordillera', 'uCondor',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
   const atributos = { aPosicion: 2, aCapa: 1, aDatos: 4 };
@@ -677,11 +655,15 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
       nubes.set([x, nube.altura * alto, nube.tamano * alto * 0.085, nube.lejania], i * 4);
     });
     gl.uniform4fv(uniformes.uNubes, nubes);
-    // El cumulonimbo se corre muy despacio y da la vuelta como las nubes.
-    const medioAnchoDelCumulonimbo = CUMULONIMBO.ancho * ancho * 0.5;
-    const recorridoDelCumulonimbo = ancho + 4 * medioAnchoDelCumulonimbo;
-    const xDelCumulonimbo = ((CUMULONIMBO.centro * ancho + medioAnchoDelCumulonimbo * 2 + CUMULONIMBO.velocidad * segundos * (ancho / 1000)) % recorridoDelCumulonimbo) - medioAnchoDelCumulonimbo * 2;
-    gl.uniform4f(uniformes.uCumulonimbo, xDelCumulonimbo, alto * HORIZONTE, alto * CUMULONIMBO.alto, medioAnchoDelCumulonimbo);
+    // Las nubes de la cordillera se corren muy despacio y dan la vuelta.
+    const nubesDeLaCordillera = new Float32Array(NUBES_DE_LA_CORDILLERA.length * 4);
+    NUBES_DE_LA_CORDILLERA.forEach((nube, i) => {
+      const tamano = nube.tamano * alto;
+      const recorridoDeLaNube = ancho + 10 * tamano;
+      const x = ((((nube.inicio * recorridoDeLaNube + nube.velocidad * segundos * (ancho / 1000)) % recorridoDeLaNube) + recorridoDeLaNube) % recorridoDeLaNube) - 5 * tamano;
+      nubesDeLaCordillera.set([x, nube.altura * alto, tamano, nube.entreLasCordilleras ? 1 : 0], i * 4);
+    });
+    gl.uniform4fv(uniformes.uNubesDeLaCordillera, nubesDeLaCordillera);
     // El cóndor: cruza el cielo de repente, una vez de izquierda a derecha y la siguiente al revés.
     const tiempoDelCondor = segundos - CONDOR.primeraVez;
     const vuelta = Math.floor(tiempoDelCondor / CONDOR.cadaCuantos);

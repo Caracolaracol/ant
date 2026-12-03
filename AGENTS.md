@@ -433,7 +433,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     iguales y quietos sobre fondo oscuro, con un borde sutil de su mismo color; solo cambia el
     color de cada uno, y WebGL lo calcula. La vista es a ras del suelo: pasto gigante que se mece
     adelante, el montículo, un prado hasta el horizonte y la cordillera nevada muy a lo lejos (con
-    un cumulonimbo enorme detrás), con ruido de luz y matiz en cada zona (ninguna de un solo
+    algunas nubes bajas pegadas a los cerros), con ruido de luz y matiz en cada zona (ninguna de un solo
     color); el sol con núcleo casi blanco, borde anaranjado y corona, la luna con un halo tenue que
     alumbra la noche, y de vez en cuando un cóndor que cruza el cielo;
     pasa un día en dos minutos (con sus colores; empieza en la hora de quien visita) y el título
