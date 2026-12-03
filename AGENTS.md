@@ -427,6 +427,12 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     sacarla con Chrome sin ventana: `--headless=new --force-device-scale-factor=2
     --window-size=540,600 --default-background-color=00000000 --screenshot=…` sobre
     `http://localhost:1420/prueba/barra.html?ajustes&captura` (y `&es`), con `pnpm dev` corriendo.
+  - **Afuera** (`components/Exterior.astro`): la portada empieza en la superficie, de día (cielo,
+    sol, nubes, pasto y el montículo con el agujero), con «Enter the colony» y un botón para
+    bajar; sin la superficie de arriba ni el recorrido, y del nido solo asoma la boca del túnel,
+    que nace arriba al centro (`lib/hormiguero.ts`). El estado es la clase `afuera` en `<html>`
+    (la pone un script en línea de `Nido.astro`, salvo con #ancla) y `entrando` durante la
+    bajada; los estilos de los estados están en `global.css`. Sin JavaScript se empieza adentro.
   - La primera cámara de la portada muestra la cabeza del icono hecha de puntos de texto (`•` y
     `·`), animada: `lib/cabezaDePuntos.ts` la calcula con las mismas formas de
     `marca/ant-icono.svg` (si cambia el icono, cambiarlas allá también); el cuadro quieto sale al

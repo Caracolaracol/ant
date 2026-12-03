@@ -171,18 +171,15 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
       lugarDeLosChevrons = [(bordesDeLosHuecos[1] + bordesDeLosHuecos[2]) / 2, centroDelHueco(camaraDeLaBifurcacion)[1]];
     }
 
-    // El túnel baja desde la superficie: nace en el borde izquierdo de lo que se ve al entrar,
-    // cerca de la esquina de arriba, abierto como una boca que se angosta; baja en diagonal y se
-    // endereza para entrar a la primera cámara. Después pasa por el centro de cada cámara, y al
+    // El túnel baja desde la superficie: nace arriba, al centro de lo que se ve al entrar (bajo el
+    // agujero del montículo de afuera, `components/Exterior.astro`), abierto como una boca que se
+    // angosta, y baja hasta la primera cámara. Después pasa por el centro de cada cámara, y al
     // final de cada piso sale por el costado hacia el que iba el piso (no por el centro) y baja
     // curvándose hasta la primera cámara del piso siguiente.
     const centros = paradas.map(centroDelHueco);
-    const [centroXDeLaPrimera, centroYDeLaPrimera] = centros[0];
-    const bordeDeLaVistaInicial = vistaDeLaCamara(paradas[0])[0];
-    const espacioHastaLaPrimera = centroXDeLaPrimera - bordeDeLaVistaInicial;
-    const inicioDelTunel: Punto = [bordeDeLaVistaInicial - 30, centroYDeLaPrimera * 0.22];
-    const finDeLaBajada: Punto = [bordeDeLaVistaInicial + Math.min(centroYDeLaPrimera * 0.78, espacioHastaLaPrimera * 0.6), centroYDeLaPrimera];
-    const verticesDelCamino: Punto[] = [inicioDelTunel, finDeLaBajada];
+    const centroYDeLaPrimera = centros[0][1];
+    const inicioDelTunel: Punto = [vistaDeLaCamara(paradas[0])[0] + anchoDeLaVista / 2, -24];
+    const verticesDelCamino: Punto[] = [inicioDelTunel];
     centros.forEach((centro, i) => {
       verticesDelCamino.push(centro);
       const esLaUltimaDelPiso = i % CAMARAS_POR_PISO === CAMARAS_POR_PISO - 1 && i < centros.length - 1;
@@ -196,7 +193,7 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
     const tramosDelTunel: TramoDelTunel[] = [{
       vertices: verticesDelCamino,
       ensancheAlInicio: 16,
-      largoDelEnsanche: Math.hypot(finDeLaBajada[0] - inicioDelTunel[0], finDeLaBajada[1] - inicioDelTunel[1]),
+      largoDelEnsanche: centroYDeLaPrimera * 0.6,
     }];
     if (camaraDelRamal && camaraDeLaBifurcacion) tramosDelTunel.push({ vertices: [centroDelHueco(camaraDeLaBifurcacion), centroDelHueco(camaraDelRamal)] });
     dibujarTunel(fila, tramosDelTunel, anchoDelPlano, altoDelPlano);
@@ -365,7 +362,8 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
     botonDeVuelta?.classList.remove('visible');
     paradas = camaras;
     const centros = paradas.map(centroDelHueco);
-    dibujarTunel(fila, [{ vertices: [[centros[0][0], 0], ...centros] }], fila.offsetWidth, fila.offsetHeight);
+    // Nace arriba al centro, bajo el agujero del montículo de afuera, como en las pantallas anchas.
+    dibujarTunel(fila, [{ vertices: [[fila.offsetWidth / 2, -24], ...centros], ensancheAlInicio: 16, largoDelEnsanche: centros[0][1] * 0.6 }], fila.offsetWidth, fila.offsetHeight);
     opciones.alCambiarLasParadas(paradas, irALaParada);
     nido.scrollTop = paradas[limitar(indiceQueSeMostraba, 0, paradas.length - 1)].offsetTop;
     avisarEnColumna();

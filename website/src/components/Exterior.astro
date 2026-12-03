@@ -1,0 +1,189 @@
+---
+// Afuera del hormiguero: la portada empieza en la superficie, de día. Cielo con sol y nubes, el
+// pasto y, al centro, el montículo con el agujero del que baja el túnel; encima, «Enter the
+// colony» y un botón redondo como los chevrons del ramal. Mientras se está afuera no se ven la
+// superficie de arriba (marca y navegación) ni el recorrido de abajo, y del nido solo asoma la
+// franja de arriba, con la boca del túnel.
+//
+// Al tocar el botón (o deslizar hacia abajo, o Enter, Espacio o ↓) la vista baja a la colonia:
+// el nido y la escena de afuera suben juntos, y aparecen la superficie y el recorrido. Desde ahí
+// todo sigue igual que antes. Los estados son clases en `<html>`: `afuera` (la pone un script en
+// línea de `Nido.astro` antes de dibujar, solo en la portada y sin #ancla en la dirección, así no
+// se ve el nido un instante) y `entrando` (durante la bajada). Sin JavaScript no hay `afuera` y la
+// portada empieza en la colonia, como siempre. Los estilos de los estados están en `global.css`.
+import { traductor, type Idioma } from '../lib/sitio';
+
+interface Props { idioma: Idioma; }
+const { idioma } = Astro.props;
+const t = traductor(idioma);
+---
+<div class="exterior">
+  <div class="sol" aria-hidden="true"></div>
+  <div class="nube nube-grande" aria-hidden="true"></div>
+  <div class="nube nube-chica" aria-hidden="true"></div>
+  <div class="nube nube-lejana" aria-hidden="true"></div>
+
+  <div class="exterior-entrada">
+    <p class="exterior-titulo">{t('Enter the colony', 'Entra a la colonia')}</p>
+    <button type="button" class="entrar-a-la-colonia" aria-label={t('Enter the colony', 'Entrar a la colonia')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+  </div>
+
+  <!-- El montículo de tierra con el agujero: el agujero mide lo mismo que la boca del túnel (lib/cavar.ts) y queda justo encima de ella. -->
+  <svg class="monticulo" viewBox="0 0 320 96" aria-hidden="true">
+    <path class="monticulo-tierra" d="M0 96C46 94 70 52 104 34C128 21 142 16 160 16C178 16 194 21 218 34C252 52 276 94 320 96Z" />
+    <g class="monticulo-granos">
+      <circle cx="70" cy="80" r="2.2" /><circle cx="96" cy="58" r="1.6" /><circle cx="118" cy="40" r="2" />
+      <circle cx="206" cy="44" r="1.8" /><circle cx="228" cy="66" r="2.4" /><circle cx="252" cy="84" r="1.6" />
+      <circle cx="84" cy="90" r="1.4" /><circle cx="238" cy="90" r="1.8" /><circle cx="198" cy="30" r="1.3" />
+    </g>
+    <path class="monticulo-agujero" d="M136 24C146 18 174 18 184 24C190 46 196 72 202 96H118C124 72 130 46 136 24Z" />
+  </svg>
+  <div class="pasto" aria-hidden="true"></div>
+</div>
+
+<script>
+  // Entrar a la colonia: quita `afuera`, deja `entrando` mientras dura la bajada y después
+  // devuelve el foco al nido. Mientras se está afuera (y durante la bajada) la rueda, el dedo y
+  // las teclas no llegan al recorrido del nido: se atrapan antes, en la ventana, para que la
+  // inercia del trackpad no siga avanzando por el túnel apenas se entra.
+  const raiz = document.documentElement;
+  const DURACION_DE_LA_BAJADA = 1400;
+  const partesDeLaColonia = [...document.querySelectorAll<HTMLElement>('.superficie, .recorrido, #nido')];
+  const botonDeEntrar = document.querySelector<HTMLButtonElement>('.entrar-a-la-colonia');
+  let ignorarHasta = 0;
+
+  const estaAfuera = () => raiz.classList.contains('afuera');
+  const estaBloqueado = () => estaAfuera() || performance.now() < ignorarHasta;
+
+  /** Baja a la colonia: el nido sube a su lugar y aparecen la superficie y el recorrido. */
+  const entrarALaColonia = () => {
+    if (!estaAfuera()) return;
+    ignorarHasta = performance.now() + DURACION_DE_LA_BAJADA + 300;
+    raiz.classList.add('entrando');
+    raiz.classList.remove('afuera');
+    partesDeLaColonia.forEach((parte) => { parte.inert = false; });
+    setTimeout(() => {
+      raiz.classList.remove('entrando');
+      document.querySelector<HTMLElement>('#nido')?.focus({ preventScroll: true });
+    }, DURACION_DE_LA_BAJADA);
+  };
+
+  if (estaAfuera()) {
+    // Afuera no se puede llegar con Tab a lo que está escondido.
+    partesDeLaColonia.forEach((parte) => { parte.inert = true; });
+    setTimeout(() => botonDeEntrar?.focus({ preventScroll: true }));
+  }
+  botonDeEntrar?.addEventListener('click', entrarALaColonia);
+
+  window.addEventListener('wheel', (evento) => {
+    if (!estaBloqueado()) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    if (estaAfuera() && evento.deltaY > 4) entrarALaColonia();
+  }, { capture: true, passive: false });
+
+  let inicioDelToque: number | null = null;
+  window.addEventListener('touchstart', (evento) => {
+    inicioDelToque = estaAfuera() ? evento.touches[0].clientY : null;
+  }, { capture: true, passive: true });
+  window.addEventListener('touchmove', (evento) => {
+    if (!estaBloqueado()) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    if (estaAfuera() && inicioDelToque !== null && inicioDelToque - evento.touches[0].clientY > 30) entrarALaColonia();
+  }, { capture: true, passive: false });
+
+  window.addEventListener('keydown', (evento) => {
+    if (!estaBloqueado() || evento.metaKey || evento.ctrlKey || evento.altKey || evento.key === 'Tab') return;
+    const entra = ['ArrowDown', 'PageDown', ' ', 'Enter'].includes(evento.key);
+    // Enter y Espacio sobre el botón ya lo activan: el clic se encarga.
+    if ((evento.key === 'Enter' || evento.key === ' ') && evento.target === botonDeEntrar) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    if (entra) entrarALaColonia();
+  }, { capture: true });
+</script>
+
+<style>
+  /* El cielo de día: claro abajo, junto al suelo, y más azul hacia arriba. */
+  .exterior {
+    background: linear-gradient(to top, #d6eef8 0%, #a9d9f2 35%, #6db5e3 100%);
+    color: var(--hueco);
+    overflow: hidden;
+  }
+
+  /* El sol, del amarillo de la hormiga. */
+  .sol {
+    position: absolute; right: 14vw; bottom: 46vh;
+    width: clamp(70px, 9vw, 120px); aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--amarillo);
+    box-shadow: 0 0 0 14px rgba(229, 234, 21, 0.18), 0 0 80px 30px rgba(255, 246, 170, 0.55);
+  }
+
+  /* Nubes: una base redondeada con dos bultos encima, que van y vienen despacio. */
+  .nube {
+    position: absolute;
+    width: 180px; height: 46px;
+    border-radius: 999px;
+    background: #fff;
+    opacity: 0.92;
+    animation: nube-a-la-deriva 38s ease-in-out infinite alternate;
+  }
+  .nube::before, .nube::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+  .nube::before { width: 74px; height: 74px; left: 28px; top: -38px; }
+  .nube::after { width: 96px; height: 96px; left: 70px; top: -54px; }
+  .nube-grande { left: 10vw; bottom: 50vh; }
+  .nube-chica { left: 44vw; bottom: 62vh; scale: 0.6; animation-duration: 46s; animation-delay: -12s; }
+  .nube-lejana { right: 30vw; bottom: 36vh; scale: 0.45; opacity: 0.75; animation-duration: 54s; animation-direction: alternate-reverse; }
+  @keyframes nube-a-la-deriva { to { translate: 9vw 0; } }
+
+  /* El título y el botón, sobre el montículo. */
+  .exterior-entrada {
+    position: absolute; left: 50%; bottom: 118px;
+    display: grid; justify-items: center; gap: 18px;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  .exterior-titulo {
+    margin: 0;
+    font: 700 clamp(40px, 7.4vw, 104px)/1.05 var(--mono);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+  }
+  .entrar-a-la-colonia {
+    width: 64px; height: 64px; padding: 0;
+    display: grid; place-items: center;
+    border: 2px solid var(--amarillo); border-radius: 50%;
+    background: var(--hueco); color: var(--amarillo);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    animation: invitar-a-bajar 1.8s ease-in-out infinite;
+  }
+  .entrar-a-la-colonia svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .entrar-a-la-colonia:hover { background: var(--amarillo); color: var(--hueco); }
+  @keyframes invitar-a-bajar { 50% { translate: 0 7px; } }
+
+  /* El montículo, apoyado en el suelo y centrado sobre la boca del túnel. */
+  .monticulo {
+    position: absolute; left: 50%; bottom: 0; z-index: 1;
+    width: 320px; height: 96px;
+    transform: translateX(-50%);
+    overflow: visible;
+  }
+  .monticulo-tierra { fill: #6e5240; }
+  .monticulo-granos { fill: #4f3a2d; }
+  .monticulo-agujero { fill: var(--hueco); }
+
+  /* El pasto: hojitas a lo largo del suelo, un poco por encima del borde de la tierra. */
+  .pasto {
+    position: absolute; left: 0; right: 0; bottom: -2px;
+    height: 18px;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='18' viewBox='0 0 40 18'%3E%3Cpath fill='%235c9a3b' d='M0 18L3 6L5 18ZM6 18L10 2L11 18ZM12 18L14 9L16 18ZM17 18L21 4L22 18ZM23 18L25 10L27 18ZM28 18L32 1L33 18ZM34 18L36 8L38 18Z'/%3E%3C/svg%3E") repeat-x bottom / 40px 18px,
+      linear-gradient(#5c9a3b, #5c9a3b) bottom / 100% 5px no-repeat;
+  }
+</style>

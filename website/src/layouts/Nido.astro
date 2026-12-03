@@ -10,12 +10,16 @@
 // Pág/Av Pág, Inicio y Fin avanzan por el túnel. En pantallas angostas las cámaras van en
 // columna, con el scroll vertical normal. Sin JavaScript el nido es una fila horizontal.
 //
+// La portada empieza afuera, de día, sin la superficie ni el recorrido: se entra a la colonia con
+// un botón (`components/Exterior.astro`).
+//
 // En la documentación y las novedades (modo `vertical`) es una sola cámara gigante con el scroll normal.
 //
 // El sitio está en inglés y en español: `idioma` elige los textos y el selector EN / ES lleva a
 // la misma página en el otro idioma.
 import '../styles/global.css';
 import Hormiga from '../components/Hormiga.astro';
+import Exterior from '../components/Exterior.astro';
 import { ruta, rutaDe, sitio, traductor, type Idioma, type Seccion } from '../lib/sitio';
 
 interface Props {
@@ -49,6 +53,11 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
     <link rel="alternate" hreflang="x-default" href={new URL(rutaDe('en', seccion), Astro.site)} />
     <link rel="icon" type="image/svg+xml" href={ruta('ant-icono.svg')} />
     <title>{titulo}</title>
+    {modo === 'horizontal' && (
+      // La portada empieza afuera del hormiguero (`components/Exterior.astro`), salvo si se llega
+      // con un #ancla a una cámara. Va aquí, antes de dibujar, para que no se vea la colonia un instante.
+      <script is:inline>if (!location.hash) document.documentElement.classList.add('afuera');</script>
+    )}
   </head>
   <body>
     <a class="saltar" href="#nido">{t('Skip to content', 'Saltar al contenido')}</a>
@@ -76,6 +85,7 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
 
     {modo === 'horizontal' && (
       <>
+        <Exterior idioma={idioma} />
         <!-- Chevrons del ramal: el recorrido (lib/hormiguero.ts) los muestra al llegar a la cámara de la que sale el ramal, y en la del ramal. -->
         <button type="button" class="desvio adelante" aria-label={t('Take the side tunnel', 'Tomar el túnel lateral')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
