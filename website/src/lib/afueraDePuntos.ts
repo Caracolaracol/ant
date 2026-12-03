@@ -64,6 +64,28 @@ const alLente = (x: number, y: number, ancho: number, alto: number): [number, nu
   return [ancho / 2 + dx * cuanto, alto + dy * cuanto];
 };
 
+/**
+ * Al revés de `alLente`: dónde se ve en la pantalla un lugar (x, y) del paisaje, y cuánto se
+ * achica ahí lo que se ve (para dibujar el sol y la luna casi redondos, sin estirarlos con el
+ * lente). Se busca por aproximaciones sucesivas, que convergen rápido con este lente.
+ */
+const desdeElLente = (x: number, y: number, ancho: number, alto: number): [number, number, number] => {
+  const centroX = ancho / 2, centroY = alto;
+  let enPantallaX = x, enPantallaY = y, cuanto = 1;
+  for (let i = 0; i < 16; i++) {
+    const dx = enPantallaX - centroX, dy = enPantallaY - centroY;
+    cuanto = 1 + GRAN_ANGULAR * ((dx * dx + dy * dy) / (alto * alto));
+    enPantallaX = centroX + (x - centroX) / cuanto;
+    enPantallaY = centroY + (y - centroY) / cuanto;
+  }
+  return [enPantallaX, enPantallaY, cuanto];
+};
+/**
+ * Cuánto deforma el lente los discos del sol y de la luna: 0 los deja redondos y 1 los estira
+ * como a todo lo demás. Un poco, para que se note el lente sin que queden ovalados.
+ */
+const DEFORMACION_DE_LOS_DISCOS = 0.3;
+
 /** Qué hay en cada punto (los mismos números en el sombreador). El pasto lo decide el sombreador. */
 const CAPA = { cielo: 0, cordilleraLejana: 1, cordilleraCercana: 2, prado: 3, monticulo: 5 } as const;
 
@@ -283,6 +305,7 @@ function crearMapaDeAfuera(ancho: number, alto: number) {
 const SOMBREADOR_DE_LOS_PUNTOS = `
 precision highp float;
 #define GRAN_ANGULAR ${GRAN_ANGULAR.toFixed(3)}
+#define DEFORMACION_DE_LOS_DISCOS ${DEFORMACION_DE_LOS_DISCOS.toFixed(3)}
 attribute vec2 aPosicion;
 attribute float aCapa;
 attribute vec4 aDatos; // azar, pendiente, nieve, cercania
@@ -302,6 +325,8 @@ uniform vec2 uFuenteDeLuz; // dónde está lo que alumbra: el sol de día, la lu
 uniform vec3 uColorDeLaFuente; // el color de su luz directa
 uniform float uFuerzaDeLaLuz; // cuánto alumbra de lado (0 sin sol ni luna, 1 a pleno sol)
 uniform vec2 uLuna;
+uniform vec3 uSolEnPantalla; // dónde se ve el sol en la pantalla y cuánto se achica ahí (\`desdeElLente\`)
+uniform vec3 uLunaEnPantalla; // lo mismo para la luna
 uniform float uAlturaDeLaLuna;
 uniform float uNoche;
 uniform vec4 uNubes[5];
@@ -362,6 +387,12 @@ vec3 cieloEn(vec2 p) {
     color = mix(color, vec3(0.86, 0.89, 0.96), halo);
   }
   return color;
+}
+
+// Desde el centro del disco del sol o de la luna hasta este punto, en píxeles del paisaje, pero
+// medido casi en la pantalla: así el lente casi no estira el disco (\`DEFORMACION_DE_LOS_DISCOS\`).
+vec2 desdeElDisco(vec3 enPantalla, vec2 centroEnElPaisaje, vec2 p) {
+  return mix((aPosicion - enPantalla.xy) * enPantalla.z, p - centroEnElPaisaje, DEFORMACION_DE_LOS_DISCOS);
 }
 
 bool enLaElipse(vec2 p, vec2 centro, vec2 radio) { vec2 d = (p - centro) / radio; return dot(d, d) <= 1.0; }
@@ -592,7 +623,8 @@ void main() {
         }
       }
       if (!hayNube) {
-        float alBordeDelSol = length(p - uSol) / uRadioDelSol;
+        vec2 alSol = desdeElDisco(uSolEnPantalla, uSol, p);
+        float alBordeDelSol = length(alSol) / uRadioDelSol;
         if (uAlturaDelSol > -0.2 && alBordeDelSol < 1.0) {
           // El disco: casi blanco y encandilante al centro, amarillo cálido hacia afuera y más
           // oscuro y anaranjado en el borde (como el sol de verdad), con una granulación apenas
@@ -601,10 +633,10 @@ void main() {
           vec3 borde = uColorDelSol * vec3(1.0, 0.9, 0.76);
           color = mix(centro, mix(uColorDelSol, vec3(1.0), 0.2), smoothstep(0.2, 0.65, alBordeDelSol));
           color = mix(color, borde, smoothstep(0.8, 1.0, alBordeDelSol));
-          color *= 0.98 + 0.05 * ruido((p - uSol) / 5.0 + uSegundos * 0.6);
+          color *= 0.98 + 0.05 * ruido(alSol / 5.0 + uSegundos * 0.6);
         } else if (uAlturaDelSol > -0.2 && alBordeDelSol < 3.4) {
           // La corona: un brillo cálido junto al disco que se apaga rápido, con rayos suaves que giran.
-          float angulo = atan(p.y - uSol.y, p.x - uSol.x);
+          float angulo = atan(alSol.y, alSol.x);
           float rayos = 0.75 + 0.25 * sin(angulo * 9.0 + uSegundos * 0.15) * sin(angulo * 5.0 - uSegundos * 0.1);
           float corona = exp(-(alBordeDelSol - 1.0) * 1.8) * 0.85 * rayos * clamp((uAlturaDelSol + 0.2) / 0.25, 0.0, 1.0);
           color = mix(color, mix(vec3(1.0, 0.95, 0.8), uColorDelSol, 0.55), clamp(corona, 0.0, 1.0));
@@ -613,8 +645,8 @@ void main() {
         bool enElDiscoDelSol = uAlturaDelSol > -0.2 && alBordeDelSol < 1.0;
         if (enElDiscoDelSol) {
           // (ya pintado arriba)
-        } else if (uAlturaDeLaLuna > -0.2 && length(p - uLuna) < uRadioDelSol * 0.75) {
-          float crateres = ruidoEnCapas((p - uLuna) / 9.0);
+        } else if (uAlturaDeLaLuna > -0.2 && length(desdeElDisco(uLunaEnPantalla, uLuna, p)) < uRadioDelSol * 0.75) {
+          float crateres = ruidoEnCapas(desdeElDisco(uLunaEnPantalla, uLuna, p) / 9.0);
           color = mix(vec3(0.95, 0.95, 0.98), vec3(0.7, 0.72, 0.8), smoothstep(0.45, 0.7, crateres));
         } else if (uNoche > 0.0 && azar < 0.015 && p.y / uTamano.y < 0.58) {
           float brillo = uNoche * (0.55 + 0.45 * sin(uSegundos * 2.4 + azar * 9000.0));
@@ -710,7 +742,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
 
   const uniformes = Object.fromEntries([
     'uTamano', 'uDiametro', 'uSegundos', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
-    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uFuenteDeLuz', 'uColorDeLaFuente', 'uFuerzaDeLaLuz', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
+    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uFuenteDeLuz', 'uColorDeLaFuente', 'uFuerzaDeLaLuz', 'uLuna', 'uSolEnPantalla', 'uLunaEnPantalla', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
     'uNubesDeLaCordillera', 'uMantis', 'uPasoDeLaMantis',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
@@ -781,6 +813,8 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     gl.uniform1f(uniformes.uSolBajo, solBajo);
     const lunaX = ancho * (0.08 + 0.84 * avanceDeLaLuna), lunaY = alto * (HORIZONTE - alturaDeLaLuna * 0.52);
     gl.uniform2f(uniformes.uLuna, lunaX, lunaY);
+    gl.uniform3f(uniformes.uSolEnPantalla, ...desdeElLente(solX, alto * (HORIZONTE - alturaDelSol * 0.52), ancho, alto));
+    gl.uniform3f(uniformes.uLunaEnPantalla, ...desdeElLente(lunaX, lunaY, ancho, alto));
     // La luz directa viene de la fuente que más alumbra: el sol (con todo apenas sale) o, de noche,
     // la luna, más tenue y plateada.
     const fuerzaDelSol = limitar((alturaDelSol + 0.04) / 0.2, 0, 1);
