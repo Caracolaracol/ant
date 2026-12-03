@@ -8,8 +8,8 @@
 // pasto más chico; el montículo; un prado que se aleja hasta el horizonte; y muy a lo lejos, dos
 // cordilleras nevadas perdidas en la bruma, con algunas nubes bajas pegadas a los cerros. Arriba, el
 // cielo con el sol o la luna (que también alumbra, con un halo tenue y blanquecino), nubes que
-// pasan (y sus sombras recorriendo el prado), estrellas de noche y, de vez en cuando, un cóndor
-// que cruza de repente.
+// pasan (y sus sombras recorriendo el prado) y estrellas de noche. Una sola vez, poco después de
+// llegar, una mantis verde cruza caminando de un lado al otro detrás del pasto de adelante.
 //
 // Ninguna zona es de un solo color: cada una lleva ruido suave de luz y de matiz (`ruido`,
 // `ruidoEnCapas`), la luz del sol ilumina un lado de las briznas, de los cerros y del montículo, la
@@ -163,10 +163,11 @@ const NUBES_DE_LA_CORDILLERA = [
 ];
 
 /**
- * El cóndor: pasa de repente cada `cadaCuantos` segundos, cruzando el cielo en `duracion`
- * segundos, cada vez en el sentido contrario. La primera vez, a los `primeraVez` segundos.
+ * La mantis: cruza una sola vez, de izquierda a derecha, a los `aparece` segundos de llegar, y
+ * tarda `duracion` segundos. Camina a tirones (avanza y se detiene, `pasos` veces), como las de
+ * verdad. Su tamaño lo da `tamanoDeLaMantis`.
  */
-const CONDOR = { cadaCuantos: 40, duracion: 9, primeraVez: 7 };
+const MANTIS = { aparece: 4, duracion: 24, pasos: 9 };
 
 /**
  * El montículo: centro, medio ancho y alto en píxeles para un cielo de `ancho` × `alto` (el CSS del
@@ -176,6 +177,20 @@ const CONDOR = { cadaCuantos: 40, duracion: 9, primeraVez: 7 };
 const medidasDelMonticulo = (ancho: number, alto: number) => {
   const escala = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala')) || 1;
   return { centro: ancho / 2, medioAncho: Math.min(170 * escala, ancho * 0.24), alto: Math.min(84 * escala, alto * 0.11) };
+};
+
+/**
+ * El tamaño de la mantis (su unidad: de la punta del abdomen a las patas de adelante mide un poco
+ * más) para un cielo de `alto`: grande, porque la vemos desde el suelo, pero con la cabeza y las
+ * antenas por debajo del título y del botón de entrar (`.exterior-entrada` en `Exterior.astro`:
+ * 16 px sobre el montículo, y el botón de 64 px con 14 de separación, que crecen con `--escala`),
+ * así el texto no la tapa al pasar por el medio.
+ */
+const tamanoDeLaMantis = (alto: number, altoDelMonticulo: number) => {
+  const escala = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala')) || 1;
+  const bajoElTitulo = altoDelMonticulo + 10 + 78 * escala;
+  // Las antenas llegan a 0,78 de su tamaño sobre el suelo.
+  return Math.min(alto * 0.42, bajoElTitulo / 0.78);
 };
 
 /** Lo que el dibujo sabe del cielo de un tamaño: qué hay en cada lugar que no se mueve. */
@@ -258,7 +273,8 @@ uniform float uNoche;
 uniform vec4 uNubes[5];
 uniform vec3 uMonticulo; // centro, medio ancho, alto
 uniform vec4 uNubesDeLaCordillera[4]; // x, y, tamaño, 1 si queda detrás de la cordillera cercana
-uniform vec4 uCondor; // x, y, medio largo de las alas, sentido (-1 o 1; 0 si no está)
+uniform vec4 uMantis; // x del medio, y del suelo, tamaño, sentido (-1 o 1; 0 si no está)
+uniform float uPasoDeLaMantis; // en qué parte del paso van sus patas, en radianes
 varying vec3 vColor;
 
 vec3 iluminar(vec3 color, float intensidad) { return color * uLuz * uAmbiente * intensidad; }
@@ -320,33 +336,85 @@ float enLaNubeDeLaCordillera(vec2 p, vec4 nube) {
   return smoothstep(0.0, 0.35, forma - 0.28 * (deshilachado - 0.4));
 }
 
-// El cóndor planeando, visto de frente y un poco de abajo: alas largas y anchas un poco levantadas
-// en V, con las plumas de la punta abiertas como dedos, el cuerpo y la cola cortos al centro y el
-// collar blanco bajo la cabeza. Casi no aletea: se mece, y se ladea hacia donde va.
-// Devuelve 0 si no hay cóndor ahí, 1 si es negro y 2 si es el collar.
-float enElCondor(vec2 p) {
-  if (uCondor.w == 0.0) return 0.0;
-  vec2 d = (p - uCondor.xy) / uCondor.z;
-  // Ladeado hacia donde va.
-  float ladeo = 0.05 * uCondor.w;
-  d = vec2(d.x * cos(ladeo) + d.y * sin(ladeo), -d.x * sin(ladeo) + d.y * cos(ladeo));
-  if (abs(d.x) > 1.1 || abs(d.y) > 0.5) return 0.0;
-  float vaiven = 0.05 * sin(uSegundos * 2.2);
-  // La cabeza con su collar blanco, el cuerpo y la cola en abanico, al centro.
-  if (length((d - vec2(0.0, -0.07)) / vec2(0.06, 0.05)) < 1.0) return 1.0;
-  if (length((d - vec2(0.0, -0.02)) / vec2(0.09, 0.035)) < 1.0) return 2.0;
-  if (length((d - vec2(0.0, 0.06)) / vec2(0.1, 0.12)) < 1.0) return 1.0;
-  if (d.y > 0.1 && d.y < 0.26 && abs(d.x) < 0.05 + (d.y - 0.1) * 0.35) return 1.0;
-  // Las alas: largas y anchas, levantadas en V suave hacia la punta, y abiertas en dedos al final.
-  float a = abs(d.x);
-  float centroDelAla = -(0.16 + vaiven) * a * a - 0.04 * a + 0.02;
-  // Ancha junto al cuerpo (las plumas del borde de atrás forman una panza) y angostándose afuera.
-  float grosor = 0.15 * (1.0 - 0.3 * a) + 0.05 * smoothstep(0.75, 0.2, a);
-  float atras = d.y - centroDelAla;
-  if (a < 0.06 || a > 1.0 || abs(atras) > grosor) return 0.0;
-  // Los dedos: plumas separadas en la punta, que se abren como una mano.
-  if (a > 0.78 && fract((atras / grosor + 1.0) * 2.5 + (a - 0.78) * 4.0) < 0.38) return 0.0;
-  return 1.0;
+float distanciaAlTramo(vec2 p, vec2 desde, vec2 hasta) {
+  vec2 tramo = hasta - desde;
+  return length(p - desde - tramo * clamp(dot(p - desde, tramo) / dot(tramo, tramo), 0.0, 1.0));
+}
+// Si \`p\` está en una elipse inclinada \`angulo\` radianes (positivo, la punta de adelante sube).
+bool enLaElipseInclinada(vec2 p, vec2 centro, vec2 radio, float angulo) {
+  vec2 d = p - centro;
+  vec2 girado = vec2(d.x * cos(angulo) + d.y * sin(angulo), -d.x * sin(angulo) + d.y * cos(angulo));
+  return dot(girado / radio, girado / radio) <= 1.0;
+}
+
+// Una pata de la mantis: de la cadera a la rodilla (arriba) y de ahí al pie, en el suelo o
+// levantado mientras la adelanta. \`fase\` es la del paso de esa pata.
+bool enLaPata(vec2 m, vec2 cadera, float rodillaX, float pieX, float fase, float grosor) {
+  float vaiven = cos(fase);
+  vec2 pie = vec2(pieX + 0.06 * vaiven, 0.035 * max(0.0, -sin(fase)));
+  vec2 rodilla = vec2(rodillaX + 0.03 * vaiven, 0.43);
+  return distanciaAlTramo(m, cadera, rodilla) < grosor || distanciaAlTramo(m, rodilla, pie) < grosor * 0.85;
+}
+
+// La mantis religiosa de perfil, mirando hacia donde camina: el abdomen largo con las alas
+// plegadas encima, el tórax largo que sube hasta la cabeza triangular con su ojo grande y las
+// antenas, las patas de adelante dobladas como si rezara y cuatro patas para caminar (las del otro
+// lado, más oscuras). \`ensanche\` agranda todo un poco, para dibujarle un borde oscuro alrededor.
+// Devuelve 0 si no está ahí; 1 el cuerpo, 2 las alas, 3 el ojo, 4 su pupila, 5 una pata de este
+// lado y 6 una del otro.
+float enLaMantis(vec2 p, float ensanche) {
+  if (uMantis.w == 0.0) return 0.0;
+  // En unidades de la mantis: hacia adelante y hacia arriba desde el suelo.
+  vec2 m = vec2((p.x - uMantis.x) * uMantis.w, uMantis.y - p.y) / uMantis.z;
+  if (m.x < -0.8 || m.x > 0.65 || m.y < -0.05 || m.y > 0.85) return 0.0;
+  // Nada más fino que unos píxeles: con puntos, una línea más fina se cortaría.
+  float fino = 4.5 / uMantis.z;
+  float borde = ensanche / uMantis.z;
+  // El cuerpo se mece adelante y atrás, como una hoja con el viento (las mantis lo hacen al caminar).
+  vec2 c = m - vec2(0.012 * sin(uSegundos * 2.7), 0.006 * sin(uPasoDeLaMantis * 2.0));
+  vec2 cabeza = vec2(0.31, 0.64);
+  float paso = uPasoDeLaMantis;
+
+  if (borde == 0.0) {
+    vec2 ojo = (c - cabeza - vec2(0.018, 0.012)) / vec2(0.03, 0.032);
+    if (length(ojo) < 0.4) return 4.0;
+    if (length(ojo) < 1.0) return 3.0;
+  }
+  // La cabeza: triangular, ancha arriba (donde van los ojos) y con la boca en punta hacia abajo.
+  if (length((c - cabeza) / vec2(0.06 + borde, 0.045 + borde)) < 1.0) return 1.0;
+  if (distanciaAlTramo(c, cabeza, cabeza + vec2(0.015, -0.07)) < max(0.022, fino) + borde) return 1.0;
+  // Las antenas, finas y largas, hacia adelante.
+  if (distanciaAlTramo(c, cabeza + vec2(0.02, 0.035), cabeza + vec2(0.17, 0.15)) < fino * 0.8 + borde) return 1.0;
+  if (distanciaAlTramo(c, cabeza + vec2(0.17, 0.15), cabeza + vec2(0.3, 0.14)) < fino * 0.8 + borde) return 1.0;
+  // El tórax: largo y angosto, sube del abdomen a la cabeza.
+  if (distanciaAlTramo(c, vec2(0.02, 0.34), cabeza - vec2(0.02, 0.03)) < 0.03 + borde) return 1.0;
+  // Las patas de adelante, plegadas: la coxa baja, el fémur grueso sube y la tibia vuelve doblada.
+  vec2 hombro = vec2(0.22, 0.53), codo = vec2(0.27, 0.39), muneca = vec2(0.41, 0.5), garra = vec2(0.33, 0.41);
+  if (distanciaAlTramo(c, hombro, codo) < 0.024 + borde || distanciaAlTramo(c, codo, muneca) < 0.028 + borde) return 5.0;
+  if (distanciaAlTramo(c, muneca, garra) < max(0.016, fino) + borde) return 5.0;
+  // Las alas plegadas sobre el abdomen, de un verde más claro.
+  if (enLaElipseInclinada(c, vec2(-0.27, 0.345), vec2(0.36 + borde, 0.05 + borde), 0.1)) return 2.0;
+  // El abdomen, largo, con la punta de atrás un poco levantada.
+  if (enLaElipseInclinada(c, vec2(-0.28, 0.3), vec2(0.34 + borde, 0.075 + borde), 0.1)) return 1.0;
+  // Las patas para caminar, de a pares que se alternan (la del medio con la de atrás del otro lado).
+  float grosor = max(0.013, fino) + borde;
+  if (enLaPata(c, vec2(0.04, 0.33), 0.15, 0.22, paso, grosor)) return 5.0;
+  if (enLaPata(c, vec2(-0.03, 0.31), -0.2, -0.36, paso + 3.14159, grosor)) return 5.0;
+  if (enLaPata(c, vec2(0.06, 0.33), 0.18, 0.27, paso + 3.14159, grosor)) return 6.0;
+  if (enLaPata(c, vec2(-0.01, 0.31), -0.15, -0.3, paso, grosor)) return 6.0;
+  return 0.0;
+}
+
+// El color de cada parte de la mantis: verde lima, que resalte sobre el verde del prado, más claro
+// arriba; el ojo amarillento con su pupila; las patas del otro lado, en sombra.
+vec3 colorDeLaMantis(float parte, float azar) {
+  vec3 verde = parte > 5.5 ? vec3(0.24, 0.42, 0.12)
+    : parte > 4.5 ? vec3(0.5, 0.74, 0.2)
+    : parte > 3.5 ? vec3(0.12, 0.16, 0.06)
+    : parte > 2.5 ? vec3(0.86, 0.88, 0.5)
+    : parte > 1.5 ? vec3(0.7, 0.88, 0.34)
+    : vec3(0.56, 0.82, 0.22);
+  return iluminar(verde, 1.12 + 0.12 * azar);
 }
 
 // Briznas de pasto paradas en el suelo, una cada \`separacion\` píxeles (corridas un poco al azar),
@@ -396,6 +464,13 @@ void main() {
   vec3 color;
 
   vec4 pastoDeAdelante = briznaEn(p, 18.0, uTamano.y * 0.1, uTamano.y * 0.38, 30.0, 3.0, 1.0);
+  // Qué parte de la mantis hay en el punto (7 si es su borde oscuro, 0 si no está).
+  float mantis = enLaMantis(p, 0.0);
+  if (mantis < 0.5 && enLaMantis(p, 4.0) > 0.5) mantis = 7.0;
+  // Una de cada tres briznas de adelante le queda por delante y las otras por detrás: pasa entre
+  // el pasto, y se alcanza a ver qué es.
+  bool laTapaElPasto = pastoDeAdelante.w > 0.5 && (mantis < 0.5 || pastoDeAdelante.y > 0.66);
+  if (mantis > 0.5 && !laTapaElPasto) pastoDeAdelante.w = 0.0;
   if (pastoDeAdelante.w > 0.5) {
     color = colorDeLaBrizna(pastoDeAdelante, true);
   } else if (aCapa > 4.5) {
@@ -408,6 +483,10 @@ void main() {
     if (azar < 0.12) tierra *= 0.7;
     if (azar > 0.9) tierra *= 1.2;
     color = iluminar(tierra / 255.0, luz);
+  } else if (mantis > 0.5) {
+    // La mantis, detrás del pasto de adelante y del montículo pero delante de todo lo demás, con un
+    // borde oscuro para que se distinga del prado.
+    color = mantis > 6.5 ? iluminar(vec3(0.1, 0.18, 0.06), 1.0) : colorDeLaMantis(mantis, azar);
   } else {
     vec4 pastoDeAtras = briznaEn(p, 8.0, 18.0, uTamano.y * 0.13, 11.0, 11.0, 0.4);
     if (pastoDeAtras.w > 0.5 && aCapa > 2.5) {
@@ -434,17 +513,10 @@ void main() {
       float bruma = (esLaCercana ? 0.34 : 0.55) + 0.25 * cercania;
       color = mix(color, uHorizonte * mix(1.0, uAmbiente, 0.5), clamp(bruma, 0.0, 0.9));
     } else {
-      // El cielo: lo que pase por delante (el cóndor, una nube, el sol, la luna)
-      // cambia el color del punto.
+      // El cielo: lo que pase por delante (una nube, el sol, la luna) cambia el color del punto.
       vec3 cielo = cieloEn(p);
       color = cielo;
       bool hayNube = false;
-      float condor = enElCondor(p);
-      if (condor > 0.5) {
-        hayNube = true;
-        vec3 plumas = condor > 1.5 ? vec3(0.8, 0.8, 0.82) : vec3(0.09, 0.08, 0.1);
-        color = mix(iluminar(plumas, 0.9 + 0.2 * azar), cielo, 0.12);
-      }
       for (int i = 0; i < 5; i++) {
         if (!hayNube && enLaNube(p, uNubes[i])) {
           hayNube = true;
@@ -493,7 +565,7 @@ void main() {
   // Las nubes bajas de la cordillera, por delante del cielo y de los cerros (las de entre las
   // cordilleras, detrás de la cercana), pero no del prado ni del pasto. Blancas del lado del sol,
   // grises abajo, con bruma; en sus bordes se ve un poco lo de atrás.
-  if (aCapa < 2.5 && pastoDeAdelante.w < 0.5) {
+  if (aCapa < 2.5 && pastoDeAdelante.w < 0.5 && mantis < 0.5) {
     for (int i = 0; i < 4; i++) {
       vec4 nube = uNubesDeLaCordillera[i];
       if (nube.w > 0.5 && aCapa > 1.5) continue;
@@ -574,12 +646,12 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
   const uniformes = Object.fromEntries([
     'uTamano', 'uDiametro', 'uSegundos', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
     'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uLadoDelSol', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
-    'uNubesDeLaCordillera', 'uCondor',
+    'uNubesDeLaCordillera', 'uMantis', 'uPasoDeLaMantis',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
   const atributos = { aPosicion: 2, aCapa: 1, aDatos: 4 };
   const FLOTANTES_POR_PUNTO = 7;
-  let cantidadDePuntos = 0, ancho = 0, alto = 0;
+  let cantidadDePuntos = 0, ancho = 0, alto = 0, tamanoDeLaMantisAhora = 0;
 
   const redimensionar = () => {
     const densidad = window.devicePixelRatio || 1;
@@ -592,6 +664,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
 
     // La grilla: una columna centrada en el medio (sobre el agujero) y la última fila junto al suelo.
     const mapa = crearMapaDeAfuera(ancho, alto);
+    tamanoDeLaMantisAhora = tamanoDeLaMantis(alto, mapa.monticulo.alto);
     const azar = crearAzar(4242);
     const columnas = 2 * Math.ceil(ancho / 2 / PASO_DE_LA_GRILLA) + 1;
     const filas = Math.ceil(alto / PASO_DE_LA_GRILLA);
@@ -664,20 +737,20 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
       nubesDeLaCordillera.set([x, nube.altura * alto, tamano, nube.entreLasCordilleras ? 1 : 0], i * 4);
     });
     gl.uniform4fv(uniformes.uNubesDeLaCordillera, nubesDeLaCordillera);
-    // El cóndor: cruza el cielo de repente, una vez de izquierda a derecha y la siguiente al revés.
-    const tiempoDelCondor = segundos - CONDOR.primeraVez;
-    const vuelta = Math.floor(tiempoDelCondor / CONDOR.cadaCuantos);
-    const enLaVuelta = tiempoDelCondor - vuelta * CONDOR.cadaCuantos;
-    if (tiempoDelCondor >= 0 && enLaVuelta < CONDOR.duracion) {
-      const sentido = vuelta % 2 === 0 ? 1 : -1;
-      const medioLargo = Math.max(42, alto * 0.11);
-      const avance = enLaVuelta / CONDOR.duracion;
-      const x = sentido > 0 ? -medioLargo + avance * (ancho + 2 * medioLargo) : ancho + medioLargo - avance * (ancho + 2 * medioLargo);
-      // Baja un poco al cruzar, con ondulaciones suaves, y cada vuelta a otra altura.
-      const y = alto * (0.14 + 0.08 * ((vuelta * 0.37) % 1) + 0.05 * avance + 0.012 * Math.sin(enLaVuelta * 1.3));
-      gl.uniform4f(uniformes.uCondor, x, y, medioLargo, sentido);
+    // La mantis: cruza una sola vez, a tirones. El avance se detiene del todo entre paso y paso
+    // (la derivada de t - sen(2πnt)/2πn es 1 - cos(2πnt), que llega a 0) y las patas se mueven solo
+    // mientras avanza: su fase sale del camino recorrido.
+    const tiempoDeLaMantis = (segundos - MANTIS.aparece) / MANTIS.duracion;
+    if (tiempoDeLaMantis > 0 && tiempoDeLaMantis < 1) {
+      const tamano = tamanoDeLaMantisAhora;
+      const vueltaDelPaso = 2 * Math.PI * MANTIS.pasos;
+      const avance = tiempoDeLaMantis - Math.sin(vueltaDelPaso * tiempoDeLaMantis) / vueltaDelPaso;
+      const recorridoDeLaMantis = ancho + 1.6 * tamano;
+      // Cada ciclo de las patas la lleva un cuarto de su tamaño.
+      gl.uniform4f(uniformes.uMantis, -0.7 * tamano + avance * recorridoDeLaMantis, alto, tamano, 1);
+      gl.uniform1f(uniformes.uPasoDeLaMantis, (2 * Math.PI * avance * recorridoDeLaMantis) / (0.25 * tamano));
     } else {
-      gl.uniform4f(uniformes.uCondor, 0, 0, 1, 0);
+      gl.uniform4f(uniformes.uMantis, 0, 0, 1, 0);
     }
 
     // Sin fondo de color: entre los puntos queda oscuro, como una pantalla de luces apagadas.
