@@ -1,17 +1,19 @@
 // La superficie de afuera del hormiguero (la entrada de la portada, `components/Exterior.astro`)
-// dibujada con puntos finos de distintos tamaños, apretujados unos contra otros como en un
-// punteado a mano, sin grilla: más chicos y juntos en lo lejano (el cielo, la cordillera) y más
-// grandes en lo cercano (el prado, el montículo).
+// dibujada con puntos de distintos tamaños, como viñetas «•», repartidos sin grilla: se acomodan
+// unos junto a otros según su tamaño (`sembrarPuntos`, un muestreo de Poisson de radio variable),
+// más chicos en lo lejano y más grandes en lo cercano, con algunos grandes sueltos.
 //
-// Los puntos se reparten una vez (al abrir y al cambiar el tamaño de la ventana) con un muestreo
-// de Poisson de radio variable: cada punto nuevo se pone junto a uno que ya está, sin pisar a
-// ninguno, a una distancia que depende del tamaño de los dos (`sembrarPuntos`). Cada punto
-// recuerda qué hay donde está (cielo, cordillera lejana o cercana con su nieve, prado, pasto o
-// montículo). Son más de cien mil, así que el color de cada uno en cada momento lo calcula la
-// tarjeta gráfica (WebGL, `SOMBREADOR_DE_LOS_PUNTOS`): el cielo con el resplandor del sol, las
-// nubes que pasan, el sol o la luna, las estrellas, la luz sobre las laderas y el pasto que se
-// mece con el viento. Cada cuadro se dibuja dos veces: primero los puntos agrandados y oscuros (el
-// fondo entre punto y punto) y encima los puntos de verdad.
+// Cada punto es parte de una cosa y se mueve con ella: el cielo, la cordillera, el prado y el
+// montículo tienen sus puntos quietos; el sol, la luna y cada nube tienen los suyos, que viajan
+// con ellos (y se esconden detrás de la cordillera, `uSilueta`); cada brizna de pasto es una
+// columna de puntos que el viento inclina. Los puntos del cielo que quedan detrás del sol, la
+// luna o una nube se esconden. Las estrellas son puntos del cielo que brillan de noche.
+//
+// Son decenas de miles de puntos, así que su lugar y su color en cada momento los calcula la
+// tarjeta gráfica (WebGL, `SOMBREADOR_DE_LOS_PUNTOS`). Primero se pinta un fondo suave con los
+// mismos puntos quietos muy agrandados y difusos (para que entre punto y punto se vea un tono
+// más oscuro de lo que hay ahí, sin bordes), y encima los puntos, de adelante hacia atrás en el
+// orden del búfer: cielo, sol, luna, nubes, cordillera / prado / montículo y pasto.
 //
 // Pasa un día entero en `SEGUNDOS_DEL_CICLO`: el sol sale detrás de la cordillera, cruza el cielo
 // y se pone; después una noche corta con estrellas y luna. Los colores del cielo y la luz sobre
@@ -26,15 +28,22 @@ export const SEGUNDOS_DEL_CICLO = 120;
 const PARTE_CON_SOL = 0.8;
 /** Altura del horizonte (la base de la cordillera lejana), de 0 (arriba) a 1 (el suelo): ahí sale y se pone el sol. */
 const HORIZONTE = 0.8;
-/** Alto de la franja del pasto, sobre el suelo, en píxeles. */
-const ALTO_DEL_PASTO = 24;
+/** Lo que se aparta un punto de otro, por encima de la suma de sus radios: el aire entre viñeta y viñeta. */
+const SEPARACION = 1.22;
+/** Muestras de la silueta de la cordillera que recibe el sombreador (de a cuatro por `vec4`). */
+const MUESTRAS_DE_LA_SILUETA = 256;
 
-/** Qué hay en cada punto (el mismo número en el sombreador). */
-const CAPA = { cielo: 0, cordilleraLejana: 1, cordilleraCercana: 2, prado: 3, pasto: 4, monticulo: 5 } as const;
-/** Radio de los puntos de cada capa, en píxeles: lo lejano más fino. */
-const RADIO_DE_LA_CAPA = [1.1, 1.25, 1.55, 1.8, 1.4, 2.1];
-/** Lo que se aparta un punto de otro, por encima de la suma de sus radios: poco, para que queden apretujados. */
-const SEPARACION = 1.14;
+/** Qué es cada punto (los mismos números en el sombreador). */
+const TIPO = { quieto: 0, sol: 1, luna: 2, nube: 3, pasto: 4 } as const;
+/** De qué es cada punto quieto. */
+const CAPA = { cielo: 0, cordilleraLejana: 1, cordilleraCercana: 2, prado: 3, monticulo: 4 } as const;
+/** Radio de los puntos quietos de cada capa, en píxeles (antes de variar cada uno): lo lejano más chico. */
+const RADIO_DE_LA_CAPA = [1.6, 1.9, 2.4, 2.7, 3.0];
+const RADIO_DEL_SOL = 2.5;
+const RADIO_DE_LA_LUNA = 2.1;
+const RADIO_DEL_PASTO = 1.7;
+/** Cuánto varía el tamaño de un punto: casi todos cerca del suyo, y algunos bastante más grandes. */
+const variarRadio = (radio: number, azar: () => number) => radio * (0.72 + azar() ** 2 * 1.0);
 
 /** Colores del cielo y de la luz en un momento del día. */
 interface Paleta {
@@ -132,7 +141,7 @@ function crearCordillera(azar: () => number, extension: number, picosPorUnidad: 
   };
 }
 
-/** Nubes: cada una con su altura, tamaño y velocidad; las lejanas son más chicas, lentas y brumosas. */
+/** Nubes: cada una con su altura, tamaño y velocidad; las lejanas son más chicas, lentas, brumosas y de puntos más finos. */
 const NUBES = [
   { inicio: 0.08, altura: 0.2, tamano: 1.15, velocidad: 9, lejania: 0.1 },
   { inicio: 0.62, altura: 0.13, tamano: 0.9, velocidad: 7, lejania: 0.2 },
@@ -140,11 +149,21 @@ const NUBES = [
   { inicio: 0.86, altura: 0.42, tamano: 0.5, velocidad: 3.5, lejania: 0.55 },
   { inicio: 0.22, altura: 0.5, tamano: 0.42, velocidad: 2.5, lejania: 0.65 },
 ];
+/** La forma de una nube (igual que `enLaNube` del sombreador): una base ancha y bultos encima, en unidades de su tamaño. */
+const FORMA_DE_LAS_NUBES: [number, number, number, number][] = [
+  [0, 0.05, 1.75, 0.38], [-1.0, -0.08, 0.5, 0.42], [-0.45, -0.32, 0.62, 0.6], [0.25, -0.42, 0.85, 0.62], [0.95, -0.22, 0.6, 0.56], [1.45, 0, 0.42, 0.34],
+];
+const estaEnLaNube = (x: number, y: number, tamano: number) => y <= 0.3 * tamano && FORMA_DE_LAS_NUBES.some(([centroX, centroY, radioX, radioY]) => {
+  const dx = (x - centroX * tamano) / (radioX * tamano), dy = (y - centroY * tamano) / (radioY * tamano);
+  return dx * dx + dy * dy <= 1;
+});
+const tamanoDeLaNube = (nube: (typeof NUBES)[number], alto: number) => nube.tamano * alto * 0.085;
+const radioDelDiscoDelSol = (alto: number) => Math.max(16, alto * 0.06);
 
 /** El montículo: medio ancho y alto en píxeles para un cielo de `ancho` × `alto` (el CSS del agujero y del título usa las mismas medidas). */
 const medidasDelMonticulo = (ancho: number, alto: number) => ({ medioAncho: Math.min(170, ancho * 0.24), alto: Math.min(84, alto * 0.11) });
 
-/** Lo que el dibujo sabe del cielo de un tamaño: qué hay en cada lugar. */
+/** Lo que el dibujo sabe del cielo de un tamaño: qué hay en cada lugar y la silueta de la cordillera. */
 function crearMapaDeAfuera(ancho: number, alto: number) {
   const azar = crearAzar(1907);
   const extension = ancho / alto;
@@ -174,7 +193,6 @@ function crearMapaDeAfuera(ancho: number, alto: number) {
       && alturaSobreElSuelo < monticulo.alto * Math.pow(1 - (distanciaAlCentro / monticulo.medioAncho) ** 2, 0.9)) {
       return { capa: CAPA.monticulo, pendiente: 0, nieve: 0, cercania: 1 };
     }
-    if (alturaSobreElSuelo < ALTO_DEL_PASTO) return { capa: CAPA.pasto, pendiente: 0, nieve: 0, cercania: 1 };
     if (v > lineaDelPrado[columna]) return { capa: CAPA.prado, pendiente: 0, nieve: 0, cercania: (v - lineaDelPrado[columna]) / (1 - lineaDelPrado[columna]) };
     if (v > crestaCercana[columna]) {
       const nieve = v < 0.715 + 0.012 * Math.sin(u * 73 + 1) ? 1 : 0;
@@ -186,59 +204,73 @@ function crearMapaDeAfuera(ancho: number, alto: number) {
     }
     return { capa: CAPA.cielo, pendiente: 0, nieve: 0, cercania: 0 };
   };
-  return { queHayEn };
+
+  /** La silueta de la cordillera (lo más alto de las dos), en fracciones del alto, en `MUESTRAS_DE_LA_SILUETA` puntos a lo ancho. */
+  const silueta = new Float32Array(MUESTRAS_DE_LA_SILUETA);
+  for (let i = 0; i < MUESTRAS_DE_LA_SILUETA; i++) {
+    const columna = Math.round((i / (MUESTRAS_DE_LA_SILUETA - 1)) * (columnas - 3));
+    silueta[i] = Math.min(crestaLejana[columna], crestaCercana[columna]);
+  }
+  return { queHayEn, silueta };
 }
 
 /**
- * Reparte puntos sin que se pisen (muestreo de Poisson de radio variable, como el de Bridson):
- * cada punto nuevo se busca alrededor de uno que ya está, a una distancia de entre una y dos
- * veces la suma de sus radios, y se acepta si no toca a ninguno; cuando un punto no tiene más
- * lugar alrededor, se deja de buscar ahí. Devuelve x, y y radio de cada punto, seguidos.
+ * Reparte puntos sin que se pisen (muestreo de Poisson de radio variable, como el de Bridson) en
+ * el rectángulo dado, solo donde `estaDentro`: cada punto nuevo se busca alrededor de uno que ya
+ * está, a una distancia de entre una y dos veces la suma de sus radios, y se acepta si no toca a
+ * ninguno; cuando un punto no tiene más lugar alrededor, se deja de buscar ahí. Empieza en
+ * `semilla`. Devuelve x, y y radio de cada punto, seguidos.
  */
-function sembrarPuntos(ancho: number, alto: number, radioEn: (x: number, y: number) => number, azar: () => number): Float32Array {
-  const radioMinimo = Math.min(...RADIO_DE_LA_CAPA) * 0.85;
-  const radioMaximo = Math.max(...RADIO_DE_LA_CAPA) * 1.15;
+function sembrarPuntos(
+  rectangulo: { izquierda: number; arriba: number; ancho: number; alto: number },
+  radioEn: (x: number, y: number) => number,
+  radios: { minimo: number; maximo: number },
+  azar: () => number,
+  semilla: [number, number],
+  estaDentro: (x: number, y: number) => boolean = () => true,
+): Float32Array {
+  const { izquierda, arriba, ancho, alto } = rectangulo;
   // Celdas de un tamaño en que no caben dos puntos: así cada celda guarda a lo más uno.
-  const lado = (2 * radioMinimo * SEPARACION) / Math.SQRT2;
+  const lado = (2 * radios.minimo * SEPARACION) / Math.SQRT2;
   const columnas = Math.ceil(ancho / lado), filas = Math.ceil(alto / lado);
   const grilla = new Int32Array(columnas * filas).fill(-1);
-  const capacidad = Math.ceil((ancho * alto) / (Math.PI * radioMinimo * radioMinimo)) + 16;
-  const equis = new Float32Array(capacidad), yes = new Float32Array(capacidad), radios = new Float32Array(capacidad);
+  const capacidad = Math.ceil((ancho * alto) / (Math.PI * radios.minimo * radios.minimo)) + 16;
+  const equis = new Float32Array(capacidad), yes = new Float32Array(capacidad), radiosDeLosPuntos = new Float32Array(capacidad);
   const activos = new Int32Array(capacidad);
   let cantidad = 0, cantidadDeActivos = 0;
 
   const agregar = (x: number, y: number, radio: number) => {
-    equis[cantidad] = x; yes[cantidad] = y; radios[cantidad] = radio;
-    grilla[Math.floor(y / lado) * columnas + Math.floor(x / lado)] = cantidad;
+    equis[cantidad] = x; yes[cantidad] = y; radiosDeLosPuntos[cantidad] = radio;
+    grilla[Math.floor((y - arriba) / lado) * columnas + Math.floor((x - izquierda) / lado)] = cantidad;
     activos[cantidadDeActivos++] = cantidad;
     cantidad++;
   };
   const tieneLugar = (x: number, y: number, radio: number) => {
-    const alcance = (radio + Math.min(radioMaximo, radio * 1.9)) * SEPARACION;
-    const desdeColumna = Math.max(0, Math.floor((x - alcance) / lado)), hastaColumna = Math.min(columnas - 1, Math.floor((x + alcance) / lado));
-    const desdeFila = Math.max(0, Math.floor((y - alcance) / lado)), hastaFila = Math.min(filas - 1, Math.floor((y + alcance) / lado));
+    const alcance = (radio + radios.maximo) * SEPARACION;
+    const desdeColumna = Math.max(0, Math.floor((x - izquierda - alcance) / lado)), hastaColumna = Math.min(columnas - 1, Math.floor((x - izquierda + alcance) / lado));
+    const desdeFila = Math.max(0, Math.floor((y - arriba - alcance) / lado)), hastaFila = Math.min(filas - 1, Math.floor((y - arriba + alcance) / lado));
     for (let fila = desdeFila; fila <= hastaFila; fila++) {
       for (let columna = desdeColumna; columna <= hastaColumna; columna++) {
         const otro = grilla[fila * columnas + columna];
         if (otro < 0) continue;
-        const dx = equis[otro] - x, dy = yes[otro] - y, minima = (radio + radios[otro]) * SEPARACION;
+        const dx = equis[otro] - x, dy = yes[otro] - y, minima = (radio + radiosDeLosPuntos[otro]) * SEPARACION;
         if (dx * dx + dy * dy < minima * minima) return false;
       }
     }
     return true;
   };
 
-  agregar(ancho / 2, alto / 2, radioEn(ancho / 2, alto / 2));
-  const INTENTOS = 12;
+  agregar(semilla[0], semilla[1], radioEn(semilla[0], semilla[1]));
+  const INTENTOS = 14;
   while (cantidadDeActivos > 0 && cantidad < capacidad) {
     const posicion = Math.floor(azar() * cantidadDeActivos);
     const punto = activos[posicion];
     let encontro = false;
     for (let intento = 0; intento < INTENTOS; intento++) {
       const angulo = azar() * Math.PI * 2;
-      const distancia = 2 * radios[punto] * SEPARACION * (1.02 + azar() * 0.9);
+      const distancia = (radiosDeLosPuntos[punto] + radios.minimo) * SEPARACION * (1.01 + azar() * 1.1);
       const x = equis[punto] + Math.cos(angulo) * distancia, y = yes[punto] + Math.sin(angulo) * distancia;
-      if (x < 0 || y < 0 || x >= ancho || y >= alto) continue;
+      if (x < izquierda || y < arriba || x >= izquierda + ancho || y >= arriba + alto || !estaDentro(x, y)) continue;
       const radio = radioEn(x, y);
       if (!tieneLugar(x, y, radio)) continue;
       agregar(x, y, radio);
@@ -249,21 +281,22 @@ function sembrarPuntos(ancho: number, alto: number, radioEn: (x: number, y: numb
   }
   const puntos = new Float32Array(cantidad * 3);
   for (let i = 0; i < cantidad; i++) {
-    puntos[i * 3] = equis[i]; puntos[i * 3 + 1] = yes[i]; puntos[i * 3 + 2] = radios[i];
+    puntos[i * 3] = equis[i]; puntos[i * 3 + 1] = yes[i]; puntos[i * 3 + 2] = radiosDeLosPuntos[i];
   }
   return puntos;
 }
 
 /**
- * El sombreador de vértices: el color de cada punto en este momento (lo mismo que se describe
- * arriba del archivo) y su tamaño. Los colores van de 0 a 1.
+ * El sombreador de vértices: dónde va cada punto en este momento (los del sol, la luna, las nubes
+ * y el pasto se mueven), de qué color es y si se ve. Los colores van de 0 a 1.
  */
 const SOMBREADOR_DE_LOS_PUNTOS = `
 precision highp float;
 attribute vec2 aPosicion;
 attribute float aRadio;
+attribute float aTipo;
 attribute float aCapa;
-attribute vec4 aDatos; // azar, pendiente, nieve, cercania
+attribute vec4 aDatos;
 uniform vec2 uTamano;
 uniform mediump float uDensidad;
 uniform float uSegundos;
@@ -282,10 +315,25 @@ uniform vec2 uLuna;
 uniform float uAlturaDeLaLuna;
 uniform float uNoche;
 uniform vec4 uNubes[5];
+uniform vec4 uSilueta[${MUESTRAS_DE_LA_SILUETA / 4}];
 varying vec3 vColor;
+varying float vDiametro;
 
 vec3 iluminar(vec3 color, float intensidad) { return color * uLuz * uAmbiente * intensidad; }
-float azarDe(float valor) { return fract(sin(valor * 127.1) * 43758.5453); }
+
+float muestraDeLaSilueta(int indice) {
+  vec4 grupo = uSilueta[indice / 4];
+  int resto = indice - (indice / 4) * 4;
+  return resto == 0 ? grupo.x : (resto == 1 ? grupo.y : (resto == 2 ? grupo.z : grupo.w));
+}
+// Si p está detrás de la cordillera (más abajo que su silueta).
+bool detrasDeLaCordillera(vec2 p) {
+  float lugar = clamp(p.x / uTamano.x, 0.0, 1.0) * ${(MUESTRAS_DE_LA_SILUETA - 1).toFixed(1)};
+  int indice = int(floor(lugar));
+  float siguiente = muestraDeLaSilueta(int(min(float(indice + 1), ${(MUESTRAS_DE_LA_SILUETA - 1).toFixed(1)})));
+  float silueta = mix(muestraDeLaSilueta(indice), siguiente, fract(lugar));
+  return p.y / uTamano.y > silueta;
+}
 
 vec3 cieloEn(vec2 p) {
   vec3 color = mix(uCielo, uHorizonte, pow(clamp(p.y / uTamano.y / ${HORIZONTE.toFixed(2)}, 0.0, 1.0), 1.4));
@@ -298,7 +346,7 @@ vec3 cieloEn(vec2 p) {
 }
 
 bool enLaElipse(vec2 p, vec2 centro, vec2 radio) { vec2 d = (p - centro) / radio; return dot(d, d) <= 1.0; }
-// Una nube: una base ancha y bultos encima, con el fondo plano.
+// Una nube (la misma forma que FORMA_DE_LAS_NUBES): una base ancha y bultos encima, con el fondo plano.
 bool enLaNube(vec2 p, vec4 nube) {
   vec2 c = nube.xy; float s = nube.z;
   if (p.y > c.y + 0.3 * s) return false;
@@ -309,112 +357,104 @@ bool enLaNube(vec2 p, vec4 nube) {
     || enLaElipse(p, c + vec2(0.95, -0.22) * s, vec2(0.6, 0.56) * s)
     || enLaElipse(p, c + vec2(1.45, 0.0) * s, vec2(0.42, 0.34) * s);
 }
-
-// El pasto: briznas cada pocos píxeles, de alturas distintas, que el viento inclina más arriba.
-// Devuelve la altura relativa en la brizna (0 abajo, 1 en la punta) y su tono, o -1 si no hay brizna.
-vec2 briznaEn(vec2 p) {
-  float alturaSobreElSuelo = uTamano.y - p.y;
-  float separacion = 3.4;
-  float columna = floor(p.x / separacion);
-  for (int i = -4; i <= 4; i++) {
-    float c = columna + float(i);
-    float altoDeLaBrizna = 6.0 + azarDe(c) * ${(ALTO_DEL_PASTO - 6).toFixed(1)};
-    if (alturaSobreElSuelo > altoDeLaBrizna) continue;
-    float viento = sin(uSegundos * 1.7 - c * 0.06) + 0.45 * sin(uSegundos * 2.9 - c * 0.15);
-    float t = alturaSobreElSuelo / altoDeLaBrizna;
-    float xDeLaBrizna = (c + 0.5) * separacion + viento * 7.0 * t * t;
-    if (abs(p.x - xDeLaBrizna) < 1.5 * (1.0 - 0.5 * t) + 0.5) return vec2(t, azarDe(c + 31.0));
-  }
-  return vec2(-1.0, 0.0);
-}
-
-vec3 colorDelPrado(float cercania) {
-  vec3 pasto = mix(vec3(96.0, 148.0, 74.0), vec3(62.0, 114.0, 46.0), cercania) / 255.0;
-  return mix(iluminar(pasto, 1.0), uHorizonte, 0.08 * (1.0 - cercania));
+// El color de una nube en p: más oscura abajo, como las de verdad; las lejanas se pierden en el cielo.
+vec3 colorDeLaNube(vec2 p, vec4 nube) {
+  float sombra = 0.82 + 0.18 * clamp((nube.y - p.y) / nube.z + 0.5, 0.0, 1.0);
+  return mix(iluminar(vec3(1.0), sombra * 1.04), cieloEn(p), nube.w * 0.6);
 }
 
 void main() {
   vec2 p = aPosicion;
-  float azar = aDatos.x, pendiente = aDatos.y, nieve = aDatos.z, cercania = aDatos.w;
-  bool miraAlSol = (pendiente > 0.0) == (uSolALaDerecha < 0.5);
-  vec3 color;
-  float oscuridadDelFondo = 0.62;
+  float azar = aDatos.x;
+  vec3 color = vec3(0.0);
+  bool seVe = true;
 
-  if (aCapa > 4.5) {
+  if (aTipo > 3.5) {
+    // Una brizna de pasto: el viento la inclina más cuanto más arriba.
+    float base = aPosicion.x, alturaSobreElSuelo = aPosicion.y, t = aDatos.y, tono = aDatos.z;
+    float viento = sin(uSegundos * 1.7 - base * 0.017) + 0.45 * sin(uSegundos * 2.9 - base * 0.043);
+    p = vec2(base + viento * 7.0 * t * t, uTamano.y - alturaSobreElSuelo);
+    vec3 verde = t > 0.8 ? vec3(134.0, 196.0, 82.0) : (tono > 0.5 ? vec3(86.0, 152.0, 58.0) : vec3(64.0, 124.0, 44.0));
+    color = iluminar(verde / 255.0, 1.0);
+  } else if (aTipo > 2.5) {
+    vec4 nube = uNubes[int(aDatos.y)];
+    p = nube.xy + aPosicion;
+    seVe = !detrasDeLaCordillera(p);
+    color = colorDeLaNube(p, nube);
+  } else if (aTipo > 1.5) {
+    p = uLuna + aPosicion;
+    seVe = uAlturaDeLaLuna > -0.2 && !detrasDeLaCordillera(p);
+    color = azar < 0.22 ? vec3(0.75, 0.76, 0.82) : vec3(0.93, 0.93, 0.97);
+  } else if (aTipo > 0.5) {
+    p = uSol + aPosicion;
+    seVe = uAlturaDelSol > -0.2 && !detrasDeLaCordillera(p);
+    color = uColorDelSol * (0.94 + azar * 0.1);
+  } else if (aCapa > 3.5) {
     vec3 tierra = azar < 0.18 ? vec3(84.0, 60.0, 44.0) : (azar > 0.85 ? vec3(146.0, 110.0, 82.0) : vec3(118.0, 87.0, 64.0));
     color = iluminar(tierra / 255.0, 1.0);
-  } else if (aCapa > 3.5) {
-    vec2 brizna = briznaEn(p);
-    if (brizna.x < 0.0) color = colorDelPrado(1.0);
-    else {
-      vec3 verde = brizna.x > 0.75 ? vec3(134.0, 196.0, 82.0) : (brizna.y > 0.5 ? vec3(86.0, 152.0, 58.0) : vec3(64.0, 124.0, 44.0));
-      color = iluminar(verde / 255.0, 1.0);
-    }
   } else if (aCapa > 2.5) {
-    color = colorDelPrado(cercania);
-  } else if (aCapa > 1.5) {
-    vec3 roca = nieve > 0.5 ? vec3(236.0, 240.0, 248.0) : vec3(82.0, 94.0, 112.0);
-    color = mix(iluminar(roca / 255.0, miraAlSol ? 1.05 : 0.78), uHorizonte, 0.16);
-    oscuridadDelFondo = 0.7;
+    float cercania = aDatos.w;
+    vec3 pasto = mix(vec3(96.0, 148.0, 74.0), vec3(62.0, 114.0, 46.0), cercania) / 255.0;
+    color = mix(iluminar(pasto, 1.0), uHorizonte, 0.08 * (1.0 - cercania));
   } else if (aCapa > 0.5) {
-    vec3 roca = nieve > 0.5 ? vec3(240.0, 243.0, 250.0) : vec3(110.0, 124.0, 152.0);
-    color = mix(iluminar(roca / 255.0, miraAlSol ? 1.05 : 0.8), uHorizonte, 0.34);
-    oscuridadDelFondo = 0.78;
+    // La cordillera: la ladera que mira al sol, más iluminada; la lejana, más perdida en la bruma.
+    bool esLaCercana = aCapa > 1.5;
+    bool miraAlSol = (aDatos.y > 0.0) == (uSolALaDerecha < 0.5);
+    vec3 roca = aDatos.z > 0.5 ? vec3(238.0, 241.0, 249.0) : (esLaCercana ? vec3(82.0, 94.0, 112.0) : vec3(110.0, 124.0, 152.0));
+    color = mix(iluminar(roca / 255.0, miraAlSol ? 1.05 : 0.79), uHorizonte, esLaCercana ? 0.16 : 0.34);
   } else {
-    oscuridadDelFondo = 0.8;
-    vec3 cielo = cieloEn(p);
-    color = cielo;
-    bool hayNube = false;
+    // El cielo. Detrás del sol, la luna o una nube, el punto se esconde (en el fondo suave toma
+    // su color, para que entre los puntos de la nube no se vea el cielo).
+    color = cieloEn(p);
     for (int i = 0; i < 5; i++) {
-      if (!hayNube && enLaNube(p, uNubes[i])) {
-        hayNube = true;
-        float s = uNubes[i].z;
-        // Más oscura abajo, como las nubes de verdad; las lejanas se pierden en el cielo.
-        float sombra = 0.82 + 0.18 * clamp((uNubes[i].y - p.y) / s + 0.5, 0.0, 1.0);
-        color = mix(iluminar(vec3(1.0), sombra * 1.04), cielo, uNubes[i].w * 0.6);
-      }
+      if (seVe && enLaNube(p, uNubes[i])) { seVe = false; color = colorDeLaNube(p, uNubes[i]); }
     }
-    if (!hayNube) {
-      if (uAlturaDelSol > -0.2 && length(p - uSol) < uRadioDelSol) {
-        color = uColorDelSol;
-      } else if (uAlturaDeLaLuna > -0.2 && length(p - uLuna) < uRadioDelSol * 0.75) {
-        // Luna llena, con algunos cráteres un poco más oscuros; el fondo es el cielo.
-        color = uEsElFondo > 0.5 ? cielo : (azar < 0.22 ? vec3(0.75, 0.76, 0.82) : vec3(0.93, 0.93, 0.97));
-      } else if (uNoche > 0.0 && azar < 0.012 && p.y / uTamano.y < 0.72 && uEsElFondo < 0.5) {
-        float brillo = uNoche * (0.55 + 0.45 * sin(uSegundos * 2.4 + azar * 9000.0));
-        color = mix(cielo, vec3(1.0, 1.0, 0.96), brillo);
-      }
+    if (seVe && uAlturaDelSol > -0.2 && length(p - uSol) < uRadioDelSol) { seVe = false; color = uColorDelSol; }
+    if (seVe && uAlturaDeLaLuna > -0.2 && length(p - uLuna) < uRadioDelSol * 0.75) { seVe = false; color = vec3(0.9, 0.9, 0.95); }
+    if (seVe && uNoche > 0.0 && azar < 0.015 && p.y / uTamano.y < 0.72 && uEsElFondo < 0.5) {
+      float brillo = uNoche * (0.55 + 0.45 * sin(uSegundos * 2.4 + azar * 9000.0));
+      color = mix(color, vec3(1.0, 1.0, 0.96), brillo);
     }
+    if (uEsElFondo > 0.5) seVe = true;
   }
 
-  vColor = uEsElFondo > 0.5 ? color * oscuridadDelFondo : color;
-  // El fondo: el mismo punto, más grande, para llenar el espacio entre los puntos.
-  float diametro = uEsElFondo > 0.5 ? aRadio * 2.0 * 1.9 : aRadio * 2.0 + 0.5;
-  gl_PointSize = diametro * uDensidad;
+  if (!seVe) {
+    gl_PointSize = 0.0;
+    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+    vColor = vec3(0.0);
+    vDiametro = 0.0;
+    return;
+  }
+  // El fondo: el mismo punto agrandado (cubre el aire entre los puntos), un poco más oscuro.
+  vColor = uEsElFondo > 0.5 ? color * 0.74 : color;
+  vDiametro = (uEsElFondo > 0.5 ? aRadio * 2.0 * 2.6 : aRadio * 2.0) * uDensidad;
+  gl_PointSize = vDiametro;
   gl_Position = vec4(p.x / uTamano.x * 2.0 - 1.0, 1.0 - p.y / uTamano.y * 2.0, 0.0, 1.0);
 }
 `;
 
-/** El sombreador de fragmentos: cada punto redondo, con el borde suave (el fondo, más suave aún). */
+/** El sombreador de fragmentos: cada punto redondo y nítido (sin borde), o una mancha casi opaca de borde suave para el fondo. */
 const SOMBREADOR_DEL_PUNTO_REDONDO = `
 precision mediump float;
 varying vec3 vColor;
+varying float vDiametro;
 uniform mediump float uEsElFondo;
-uniform mediump float uDensidad;
 void main() {
   float distancia = length(gl_PointCoord - 0.5) * 2.0;
-  float borde = uEsElFondo > 0.5 ? 0.5 : 1.0 - 1.6 / max(1.0, uDensidad * 4.0);
-  float opacidad = 1.0 - smoothstep(borde, 1.0, distancia);
+  float opacidad = uEsElFondo > 0.5
+    ? 1.0 - smoothstep(0.7, 1.0, distancia)
+    : 1.0 - smoothstep(1.0 - 2.0 / max(vDiametro, 2.0), 1.0, distancia);
   if (opacidad <= 0.0) discard;
   gl_FragColor = vec4(vColor * opacidad, opacidad);
 }
 `;
 
 /**
- * Arma el dibujo de afuera en `lienzo`, o devuelve `null` si el navegador no tiene WebGL (entonces
- * queda el cielo liso del CSS). `redimensionar` vuelve a repartir los puntos (al cambiar el
- * tamaño de la ventana) y `dibujar` pinta el momento `fase` del ciclo (de 0 a 1), con el viento y
- * las nubes en `segundos`; devuelve si el cielo está oscuro (para poner el título en claro).
+ * Arma el dibujo de afuera en `lienzo`, o devuelve `null` si el navegador no tiene WebGL o no
+ * puede con los sombreadores (entonces queda el cielo liso del CSS). `redimensionar` vuelve a
+ * repartir los puntos (al cambiar el tamaño de la ventana) y `dibujar` pinta el momento `fase`
+ * del ciclo (de 0 a 1), con el viento y las nubes en `segundos`; devuelve si el cielo está
+ * oscuro (para poner el título en claro).
  */
 export function crearAfueraDePuntos(lienzo: HTMLCanvasElement) {
   try {
@@ -448,12 +488,14 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
 
   const uniformes = Object.fromEntries([
     'uTamano', 'uDensidad', 'uSegundos', 'uEsElFondo', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
-    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uSolALaDerecha', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes',
+    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uSolALaDerecha', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uSilueta',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
-  const atributos = { aPosicion: 2, aRadio: 1, aCapa: 1, aDatos: 4 };
-  const FLOTANTES_POR_PUNTO = 8;
-  let cantidadDePuntos = 0, ancho = 0, alto = 0;
+  const atributos = { aPosicion: 2, aRadio: 1, aTipo: 1, aCapa: 1, aDatos: 4 };
+  const FLOTANTES_POR_PUNTO = 9;
+  let ancho = 0, alto = 0;
+  /** Dónde empieza y cuántos son los puntos de cada grupo en el búfer (en el orden en que se pintan). */
+  let tramos = { cielo: [0, 0], cosasDelCielo: [0, 0], suelo: [0, 0], pasto: [0, 0] };
 
   const redimensionar = () => {
     const densidad = window.devicePixelRatio || 1;
@@ -466,16 +508,71 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
 
     const mapa = crearMapaDeAfuera(ancho, alto);
     const azar = crearAzar(4242);
-    const puntos = sembrarPuntos(ancho, alto, (x, y) => RADIO_DE_LA_CAPA[mapa.queHayEn(x, y).capa] * (0.85 + azar() * 0.3), azar);
-    cantidadDePuntos = puntos.length / 3;
-    const datos = new Float32Array(cantidadDePuntos * FLOTANTES_POR_PUNTO);
-    for (let i = 0; i < cantidadDePuntos; i++) {
-      const x = puntos[i * 3], y = puntos[i * 3 + 1];
-      const lugarDelPunto = mapa.queHayEn(x, y);
-      datos.set([x, y, puntos[i * 3 + 2], lugarDelPunto.capa, azar(), lugarDelPunto.pendiente, lugarDelPunto.nieve, lugarDelPunto.cercania], i * FLOTANTES_POR_PUNTO);
+    const filas: number[] = [];
+    const sumar = (x: number, y: number, radio: number, tipo: number, capa: number, datos: [number, number, number, number]) => {
+      filas.push(x, y, radio, tipo, capa, ...datos);
+    };
+
+    // Lo quieto: cielo, cordillera, prado y montículo, repartidos todos juntos (así se acomodan
+    // también en los bordes entre una cosa y otra), y después separados en cielo y suelo.
+    const radiosQuietos = { minimo: Math.min(...RADIO_DE_LA_CAPA) * 0.72, maximo: (Math.max(...RADIO_DE_LA_CAPA) + 0.6) * 1.72 };
+    const quietos = sembrarPuntos({ izquierda: 0, arriba: 0, ancho, alto },
+      (x, y) => {
+        const lugar = mapa.queHayEn(x, y);
+        return variarRadio(RADIO_DE_LA_CAPA[lugar.capa] + (lugar.capa === CAPA.prado ? lugar.cercania * 0.6 : 0), azar);
+      }, radiosQuietos, azar, [ancho / 2, alto / 2]);
+    const delSuelo: number[] = [];
+    for (let i = 0; i < quietos.length; i += 3) {
+      const lugar = mapa.queHayEn(quietos[i], quietos[i + 1]);
+      const datos: [number, number, number, number] = [azar(), lugar.pendiente, lugar.nieve, lugar.cercania];
+      if (lugar.capa === CAPA.cielo) sumar(quietos[i], quietos[i + 1], quietos[i + 2], TIPO.quieto, lugar.capa, datos);
+      else delSuelo.push(quietos[i], quietos[i + 1], quietos[i + 2], TIPO.quieto, lugar.capa, ...datos);
     }
+    const finDelCielo = filas.length / FLOTANTES_POR_PUNTO;
+
+    // El sol y la luna: un disco de puntos alrededor de su centro.
+    const radioDelSol = radioDelDiscoDelSol(alto);
+    const sembrarDisco = (radioDelDisco: number, radioDeLosPuntos: number, tipo: number) => {
+      const disco = sembrarPuntos({ izquierda: -radioDelDisco, arriba: -radioDelDisco, ancho: radioDelDisco * 2, alto: radioDelDisco * 2 },
+        () => variarRadio(radioDeLosPuntos, azar), { minimo: radioDeLosPuntos * 0.72, maximo: radioDeLosPuntos * 1.72 }, azar, [0, 0],
+        (x, y) => x * x + y * y <= radioDelDisco * radioDelDisco);
+      for (let i = 0; i < disco.length; i += 3) sumar(disco[i], disco[i + 1], disco[i + 2], tipo, 0, [azar(), 0, 0, 0]);
+    };
+    sembrarDisco(radioDelSol, RADIO_DEL_SOL, TIPO.sol);
+    sembrarDisco(radioDelSol * 0.75, RADIO_DE_LA_LUNA, TIPO.luna);
+
+    // Cada nube: sus puntos alrededor de su centro (más finos en las lejanas).
+    NUBES.forEach((nube, indice) => {
+      const tamano = tamanoDeLaNube(nube, alto);
+      const radioDeLosPuntos = 2.8 - nube.lejania * 1.6;
+      const puntos = sembrarPuntos({ izquierda: -1.9 * tamano, arriba: -1.0 * tamano, ancho: 3.8 * tamano, alto: 1.35 * tamano },
+        () => variarRadio(radioDeLosPuntos, azar), { minimo: radioDeLosPuntos * 0.72, maximo: radioDeLosPuntos * 1.72 }, azar, [0, 0],
+        (x, y) => estaEnLaNube(x, y, tamano));
+      for (let i = 0; i < puntos.length; i += 3) sumar(puntos[i], puntos[i + 1], puntos[i + 2], TIPO.nube, 0, [azar(), indice, 0, 0]);
+    });
+    const finDeLasCosasDelCielo = filas.length / FLOTANTES_POR_PUNTO;
+
+    filas.push(...delSuelo);
+    const finDelSuelo = filas.length / FLOTANTES_POR_PUNTO;
+
+    // El pasto: briznas cada pocos píxeles, cada una una columna de puntos desde el suelo.
+    for (let base = 2; base < ancho; base += 5.5 + azar() * 2) {
+      const altoDeLaBrizna = 9 + azar() * 17;
+      const tono = azar();
+      for (let alturaSobreElSuelo = 2; alturaSobreElSuelo < altoDeLaBrizna; alturaSobreElSuelo += RADIO_DEL_PASTO * 2 * SEPARACION) {
+        sumar(base, alturaSobreElSuelo, variarRadio(RADIO_DEL_PASTO, azar), TIPO.pasto, 0, [azar(), alturaSobreElSuelo / altoDeLaBrizna, tono, 0]);
+      }
+    }
+    const finDelPasto = filas.length / FLOTANTES_POR_PUNTO;
+    tramos = {
+      cielo: [0, finDelCielo],
+      cosasDelCielo: [finDelCielo, finDeLasCosasDelCielo - finDelCielo],
+      suelo: [finDeLasCosasDelCielo, finDelSuelo - finDeLasCosasDelCielo],
+      pasto: [finDelSuelo, finDelPasto - finDelSuelo],
+    };
+
     gl.bindBuffer(gl.ARRAY_BUFFER, bufer);
-    gl.bufferData(gl.ARRAY_BUFFER, datos, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(filas), gl.STATIC_DRAW);
     let desplazamiento = 0;
     for (const [nombre, tamano] of Object.entries(atributos)) {
       const indice = gl.getAttribLocation(programa, nombre);
@@ -485,10 +582,12 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     }
     gl.uniform2f(uniformes.uTamano, ancho, alto);
     gl.uniform1f(uniformes.uDensidad, densidad);
+    gl.uniform1f(uniformes.uRadioDelSol, radioDelSol);
+    gl.uniform4fv(uniformes.uSilueta, mapa.silueta);
   };
 
   const dibujar = (fase: number, segundos: number): boolean => {
-    if (cantidadDePuntos === 0) return false;
+    if (ancho === 0) return false;
     const { alturaDelSol, avanceDelSol, alturaDeLaLuna, avanceDeLaLuna, paleta, cuantoEsDeNoche } = momentoDelDia(fase);
     const solBajo = 1 - limitar(alturaDelSol / 0.35, 0, 1);
     const enUnidades = (color: Color): [number, number, number] => [color[0] / 255, color[1] / 255, color[2] / 255];
@@ -500,7 +599,6 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     // El sol (o la luna) recorre un arco: sale y se pone detrás de la cordillera.
     const solX = ancho * (0.08 + 0.84 * avanceDelSol);
     gl.uniform2f(uniformes.uSol, solX, alto * (HORIZONTE - alturaDelSol * 0.7));
-    gl.uniform1f(uniformes.uRadioDelSol, Math.max(16, alto * 0.06));
     gl.uniform3f(uniformes.uColorDelSol, ...enUnidades(mezclar(COLOR_DEL_SOL, COLOR_DEL_SOL_BAJO, solBajo)));
     gl.uniform1f(uniformes.uAlturaDelSol, alturaDelSol);
     gl.uniform1f(uniformes.uSolBajo, solBajo);
@@ -513,17 +611,21 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     const nubes = new Float32Array(NUBES.length * 4);
     NUBES.forEach((nube, i) => {
       const x = ((((nube.inicio * recorrido + nube.velocidad * segundos * (ancho / 1000)) % recorrido) + recorrido) % recorrido) - margen;
-      nubes.set([x, nube.altura * alto, nube.tamano * alto * 0.085, nube.lejania], i * 4);
+      nubes.set([x, nube.altura * alto, tamanoDeLaNube(nube, alto), nube.lejania], i * 4);
     });
     gl.uniform4fv(uniformes.uNubes, nubes);
 
     const [rojo, verde, azul] = enUnidades(paleta.horizonte);
-    gl.clearColor(rojo * 0.5, verde * 0.5, azul * 0.5, 1);
+    // Lo que asome entre los puntos (donde el fondo suave no alcanza) se ve como una sombra.
+    gl.clearColor(rojo * 0.32, verde * 0.32, azul * 0.32, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    // El fondo suave, con lo quieto (que cubre toda la pantalla).
     gl.uniform1f(uniformes.uEsElFondo, 1);
-    gl.drawArrays(gl.POINTS, 0, cantidadDePuntos);
+    gl.drawArrays(gl.POINTS, tramos.cielo[0], tramos.cielo[1]);
+    gl.drawArrays(gl.POINTS, tramos.suelo[0], tramos.suelo[1]);
+    // Los puntos, de atrás hacia adelante.
     gl.uniform1f(uniformes.uEsElFondo, 0);
-    gl.drawArrays(gl.POINTS, 0, cantidadDePuntos);
+    gl.drawArrays(gl.POINTS, 0, tramos.pasto[0] + tramos.pasto[1]);
     return alturaDelSol < 0.12;
   };
 

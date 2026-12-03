@@ -1,7 +1,7 @@
 ---
 // Afuera del hormiguero: la portada empieza en la superficie. Todo lo de afuera (cielo, sol o
 // luna, nubes, una cordillera nevada, el prado, el pasto y el montículo con el agujero) está
-// dibujado con puntos finos apretujados (`lib/afueraDePuntos.ts`, con WebGL) y se mueve: pasa
+// dibujado con puntos de distintos tamaños (`lib/afueraDePuntos.ts`, con WebGL) y se mueve: pasa
 // un día entero en dos minutos, con sus colores, las nubes avanzan y el pasto se mece. Sobre el
 // montículo, «Enter the nest» y un botón redondo como los chevrons del ramal. Bajo el suelo, una franja de tierra con el túnel que baja del agujero: mide lo que
 // haga falta para que, mirando desde afuera, no se vea ninguna cámara (la colonia empieza justo
@@ -171,10 +171,7 @@ const t = traductor(idioma);
     font: 700 clamp(40px, 7.4vw, 104px)/1.05 var(--mono);
     letter-spacing: -0.03em;
     white-space: nowrap;
-    /* Un halo para que se lea sobre la cordillera. */
-    text-shadow: 0 0 3px rgba(255, 255, 255, 0.6), 0 0 18px rgba(255, 255, 255, 0.65);
   }
-  .cielo-oscuro .exterior-titulo { text-shadow: 0 0 3px rgba(0, 0, 0, 0.6), 0 0 18px rgba(0, 0, 0, 0.7); }
   .entrar-a-la-colonia {
     width: 64px; height: 64px; padding: 0;
     display: grid; place-items: center;
