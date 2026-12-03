@@ -21,6 +21,11 @@
 // calcula una vez por punto al armar la grilla (`crearMapaDeAfuera`); el pasto, que se mueve, lo
 // decide el sombreador para cualquier punto.
 //
+// Se ve como por un lente gran angular (`alLente`): el centro del lente está en el suelo, junto al
+// montículo, y cuanto más lejos de ahí, más se junta lo que se ve. Así el horizonte se curva como
+// una cúpula, las briznas de los costados se abren hacia afuera y entra más paisaje. El montículo
+// casi no cambia, así que el agujero, el título y el túnel (que son HTML) siguen calzando.
+//
 // Pasa un día entero en `SEGUNDOS_DEL_CICLO`: el sol sale detrás de la cordillera, cruza el cielo
 // y se pone; después una noche corta con estrellas y luna. Los colores del cielo y la luz sobre
 // todo (rosada al alba y al atardecer, azulada de noche) siguen a la altura del sol. El ciclo
@@ -40,6 +45,18 @@ const PASO_DE_LA_GRILLA = 7;
 const DIAMETRO_DEL_PUNTO = 0.92;
 /** Lo que se ve entre punto y punto (de 0 a 1): casi negro, el mismo tono de las cámaras. */
 const COLOR_ENTRE_LOS_PUNTOS = [0.07, 0.07, 0.08] as const;
+
+/**
+ * Cuánto curva el lente gran angular: en un lugar a `r` altos del cielo del centro del lente (el
+ * suelo, al medio), se ve lo que hay a `r · (1 + GRAN_ANGULAR · r²)`. 0 sería una vista sin lente.
+ */
+const GRAN_ANGULAR = 0.42;
+/** Lo que se ve en (x, y) de la pantalla a través del lente: el lugar del paisaje que cae ahí. */
+const alLente = (x: number, y: number, ancho: number, alto: number): [number, number] => {
+  const dx = x - ancho / 2, dy = y - alto;
+  const cuanto = 1 + GRAN_ANGULAR * ((dx * dx + dy * dy) / (alto * alto));
+  return [ancho / 2 + dx * cuanto, alto + dy * cuanto];
+};
 
 /** Qué hay en cada punto (los mismos números en el sombreador). El pasto lo decide el sombreador. */
 const CAPA = { cielo: 0, cordilleraLejana: 1, cordilleraCercana: 2, prado: 3, monticulo: 5 } as const;
@@ -196,17 +213,20 @@ const tamanoDeLaMantis = (alto: number, altoDelMonticulo: number) => {
 /** Lo que el dibujo sabe del cielo de un tamaño: qué hay en cada lugar que no se mueve. */
 function crearMapaDeAfuera(ancho: number, alto: number) {
   const azar = crearAzar(1907);
-  const extension = ancho / alto;
+  // Por el lente se ve más paisaje que el ancho de la pantalla: el mapa se extiende a los lados
+  // hasta lo que cae en las esquinas de arriba.
+  const margen = Math.ceil(alLente(0, 0, ancho, alto)[0] * -1) + 4;
+  const extension = (ancho + 2 * margen) / alto;
   // Muy a lo lejos: cerros bajos (están lejos) y anchos, junto al horizonte.
   const lejana = crearCordillera(azar, extension, 9, 0.05, 0.13, 0.08, 0.17);
   const cercana = crearCordillera(azar, extension, 7, 0.02, 0.065, 0.07, 0.14);
-  const columnas = Math.ceil(ancho) + 2;
+  const columnas = Math.ceil(ancho) + 2 * margen + 2;
   const crestaLejana = new Float32Array(columnas), crestaCercana = new Float32Array(columnas);
   const pendienteLejana = new Float32Array(columnas), pendienteCercana = new Float32Array(columnas);
   const lineaDelPrado = new Float32Array(columnas);
   const BASE_DE_LA_CERCANA = HORIZONTE + 0.022;
   for (let x = 0; x < columnas; x++) {
-    const u = x / ancho, distancia = u * extension, paso = 0.005;
+    const u = (x - margen) / ancho, distancia = x / alto, paso = 0.005;
     crestaLejana[x] = HORIZONTE - lejana(distancia);
     crestaCercana[x] = BASE_DE_LA_CERCANA - cercana(distancia);
     pendienteLejana[x] = lejana(distancia + paso, false) - lejana(distancia - paso, false);
@@ -216,12 +236,13 @@ function crearMapaDeAfuera(ancho: number, alto: number) {
   const monticulo = medidasDelMonticulo(ancho, alto);
 
   /**
-   * Qué hay en (x, y) y los datos que necesita su color: pendiente (hacia dónde mira la ladera),
-   * si es nieve, y cuán cerca está (en el prado, de 0 en el horizonte a 1 al pie; en la
+   * Qué hay en (x, y) del paisaje (que puede quedar fuera de la pantalla, ver `alLente`) y los
+   * datos que necesita su color: pendiente (hacia dónde mira la ladera), si es nieve, y cuán
+   * cerca está (en el prado, de 0 en el horizonte a 1 al pie; en la
    * cordillera, de 0 en la cresta a 1 en la base, para la bruma de los valles).
    */
   const queHayEn = (x: number, y: number): { capa: number; pendiente: number; nieve: number; cercania: number } => {
-    const columna = limitar(Math.round(x), 0, columnas - 1);
+    const columna = limitar(Math.round(x + margen), 0, columnas - 1);
     const v = y / alto, u = x / ancho;
     const alturaSobreElSuelo = alto - y;
     const distanciaAlCentro = Math.abs(x - monticulo.centro);
@@ -251,6 +272,7 @@ function crearMapaDeAfuera(ancho: number, alto: number) {
  */
 const SOMBREADOR_DE_LOS_PUNTOS = `
 precision highp float;
+#define GRAN_ANGULAR ${GRAN_ANGULAR.toFixed(3)}
 attribute vec2 aPosicion;
 attribute float aCapa;
 attribute vec4 aDatos; // azar, pendiente, nieve, cercania
@@ -458,7 +480,9 @@ vec3 colorDeLaBrizna(vec4 brizna, bool esDeAdelante) {
 }
 
 void main() {
-  vec2 p = aPosicion;
+  // El lugar del paisaje que se ve en este punto a través del lente (como \`alLente\`).
+  vec2 desdeElCentro = aPosicion - vec2(uTamano.x * 0.5, uTamano.y);
+  vec2 p = vec2(uTamano.x * 0.5, uTamano.y) + desdeElCentro * (1.0 + GRAN_ANGULAR * dot(desdeElCentro, desdeElCentro) / (uTamano.y * uTamano.y));
   float azar = aDatos.x, pendiente = aDatos.y, nieve = aDatos.z, cercania = aDatos.w;
   bool miraAlSol = pendiente * uLadoDelSol < 0.0;
   vec3 color;
@@ -582,9 +606,12 @@ void main() {
   }
 
   // Cada punto, apenas más claro u oscuro que sus vecinos: textura.
+  // Como en un lente gran angular, las esquinas quedan un poco más oscuras.
+  vec2 alBorde = (aPosicion - uTamano * 0.5) / (uTamano * 0.5);
+  color *= 1.0 - 0.22 * smoothstep(0.55, 1.45, length(alBorde));
   vColor = color * (0.95 + 0.1 * azar);
   gl_PointSize = uDiametro;
-  gl_Position = vec4(p.x / uTamano.x * 2.0 - 1.0, 1.0 - p.y / uTamano.y * 2.0, 0.0, 1.0);
+  gl_Position = vec4(aPosicion.x / uTamano.x * 2.0 - 1.0, 1.0 - aPosicion.y / uTamano.y * 2.0, 0.0, 1.0);
 }
 `;
 
@@ -676,7 +703,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     for (let fila = 0; fila < filas; fila++) {
       for (let columna = 0; columna < columnas; columna++) {
         const x = origenX + columna * PASO_DE_LA_GRILLA, y = origenY + fila * PASO_DE_LA_GRILLA;
-        const lugar = mapa.queHayEn(x, y);
+        const lugar = mapa.queHayEn(...alLente(x, y, ancho, alto));
         datos[indice++] = x; datos[indice++] = y; datos[indice++] = lugar.capa;
         datos[indice++] = azar(); datos[indice++] = lugar.pendiente; datos[indice++] = lugar.nieve; datos[indice++] = lugar.cercania;
       }
