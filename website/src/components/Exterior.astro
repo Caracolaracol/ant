@@ -1,10 +1,9 @@
 ---
 // Afuera del hormiguero: la portada empieza en la superficie. Todo lo de afuera (cielo, sol o
 // luna, nubes, una cordillera nevada, el prado, el pasto y el montículo con el agujero) está
-// dibujado con puntos en un `<canvas>` (`lib/afueraDePuntos.ts`), como la cabeza de la hormiga de
-// la primera cámara, y se mueve: pasa un día entero en dos minutos, con sus colores, las nubes
-// avanzan y el pasto se mece. Encima, «Enter the colony» y un botón redondo como los chevrons
-// del ramal. Bajo el suelo, una franja de tierra con el túnel que baja del agujero: mide lo que
+// dibujado con puntos finos apretujados (`lib/afueraDePuntos.ts`, con WebGL) y se mueve: pasa
+// un día entero en dos minutos, con sus colores, las nubes avanzan y el pasto se mece. Sobre el
+// montículo, «Enter the nest» y un botón redondo como los chevrons del ramal. Bajo el suelo, una franja de tierra con el túnel que baja del agujero: mide lo que
 // haga falta para que, mirando desde afuera, no se vea ninguna cámara (la colonia empieza justo
 // debajo de ella). Mientras se está afuera no se ven la superficie de arriba (marca y navegación)
 // ni el recorrido de abajo.
@@ -25,11 +24,13 @@ const t = traductor(idioma);
   <div class="exterior-cielo">
     <canvas class="exterior-puntos" aria-hidden="true"></canvas>
     <div class="exterior-entrada">
-      <p class="exterior-titulo">{t('Enter the colony', 'Entra a la colonia')}</p>
-      <button type="button" class="entrar-a-la-colonia" aria-label={t('Enter the colony', 'Entrar a la colonia')}>
+      <p class="exterior-titulo">{t('Enter the nest', 'Entra al nido')}</p>
+      <button type="button" class="entrar-a-la-colonia" aria-label={t('Enter the nest', 'Entrar al nido')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
     </div>
+    <!-- El agujero del montículo (el montículo es parte del dibujo): liso y del ancho de la boca del túnel que sigue abajo. -->
+    <svg class="exterior-agujero" viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path d="M15 20Q42 -4 69 20L84 100H0Z" /></svg>
   </div>
   <!-- La tierra bajo el suelo, con el túnel que baja del agujero del montículo (del ancho de la boca del túnel de lib/cavar.ts) hasta la colonia. -->
   <div class="exterior-tierra" aria-hidden="true">
@@ -73,26 +74,33 @@ const t = traductor(idioma);
   if (lienzo && exterior && (estaAfuera() || raiz.classList.contains('entrando'))) {
     const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
     const escena = crearAfueraDePuntos(lienzo);
+    // Sin WebGL queda el cielo liso del CSS.
+    if (!escena) lienzo.hidden = true;
     const faseInicial = faseSegunLaHora(new Date());
     const inicio = performance.now();
     let ultimoCuadro = -Infinity;
     const dibujarCuadro = (ahora: number) => {
       const seVe = estaAfuera() || raiz.classList.contains('entrando');
-      if (!seVe) return;
+      if (!seVe || !escena) return;
       if (ahora - ultimoCuadro >= 1000 / 12) {
         ultimoCuadro = ahora;
         const segundos = sinMovimiento.matches ? 0 : (ahora - inicio) / 1000;
-        const luminosidad = escena.dibujar(faseInicial + segundos / SEGUNDOS_DEL_CICLO, segundos);
-        // Letras oscuras sobre un cielo claro y claras sobre uno oscuro (al atardecer o de noche).
-        exterior.classList.toggle('cielo-oscuro', luminosidad < 0.5);
+        const estaOscuro = escena.dibujar(faseInicial + segundos / SEGUNDOS_DEL_CICLO, segundos);
+        // Letras oscuras de día y claras al atardecer y de noche.
+        exterior.classList.toggle('cielo-oscuro', estaOscuro);
       }
       if (!sinMovimiento.matches) requestAnimationFrame(dibujarCuadro);
     };
     requestAnimationFrame(dibujarCuadro);
+    // Al cambiar el tamaño, los puntos se vuelven a repartir cuando la ventana se queda quieta.
+    let redimensionPendiente = 0;
     window.addEventListener('resize', () => {
-      escena.redimensionar();
-      ultimoCuadro = -Infinity;
-      if (sinMovimiento.matches) requestAnimationFrame(dibujarCuadro);
+      clearTimeout(redimensionPendiente);
+      redimensionPendiente = window.setTimeout(() => {
+        escena?.redimensionar();
+        ultimoCuadro = -Infinity;
+        if (sinMovimiento.matches) requestAnimationFrame(dibujarCuadro);
+      }, 200);
     });
   }
 
@@ -135,13 +143,24 @@ const t = traductor(idioma);
 <style>
   .exterior { background: var(--hueco); }
 
-  /* Lo de arriba del suelo: el dibujo de puntos y, encima, el título y el botón. */
-  .exterior-cielo { position: relative; flex: 1; min-height: 0; }
+  /* Lo de arriba del suelo: el dibujo de puntos (sin WebGL, un cielo liso) y, sobre el montículo,
+     el título y el botón. El montículo mide lo mismo que en lib/afueraDePuntos.ts. */
+  .exterior-cielo {
+    --alto-del-monticulo: min(84px, calc((100vh - var(--alto-de-la-tierra-de-afuera)) * 0.11));
+    position: relative; flex: 1; min-height: 0;
+    background: linear-gradient(to top, #d6eef8, #6db5e3);
+  }
   .exterior-puntos { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .exterior-agujero {
+    position: absolute; left: 50%; bottom: 0;
+    width: 84px; height: calc(var(--alto-del-monticulo) * 0.98);
+    transform: translateX(-50%);
+  }
+  .exterior-agujero path { fill: var(--hueco); }
   .exterior-entrada {
-    position: absolute; left: 50%; top: 37%;
-    display: grid; justify-items: center; gap: 18px;
-    transform: translate(-50%, -50%);
+    position: absolute; left: 50%; bottom: calc(var(--alto-del-monticulo) + 16px);
+    display: grid; justify-items: center; gap: 14px;
+    transform: translateX(-50%);
     text-align: center;
     color: var(--hueco);
     transition: color 1.5s;
@@ -152,9 +171,10 @@ const t = traductor(idioma);
     font: 700 clamp(40px, 7.4vw, 104px)/1.05 var(--mono);
     letter-spacing: -0.03em;
     white-space: nowrap;
-    text-shadow: 0 2px 14px rgba(255, 255, 255, 0.35);
+    /* Un halo para que se lea sobre la cordillera. */
+    text-shadow: 0 0 3px rgba(255, 255, 255, 0.6), 0 0 18px rgba(255, 255, 255, 0.65);
   }
-  .cielo-oscuro .exterior-titulo { text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5); }
+  .cielo-oscuro .exterior-titulo { text-shadow: 0 0 3px rgba(0, 0, 0, 0.6), 0 0 18px rgba(0, 0, 0, 0.7); }
   .entrar-a-la-colonia {
     width: 64px; height: 64px; padding: 0;
     display: grid; place-items: center;
