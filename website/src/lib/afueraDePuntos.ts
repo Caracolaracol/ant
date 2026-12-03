@@ -552,7 +552,8 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     });
     const finDeLasCosasDelCielo = filas.length / FLOTANTES_POR_PUNTO;
 
-    filas.push(...delSuelo);
+    // Uno por uno: con `push(...delSuelo)` una lista tan larga desborda la pila en algunos navegadores.
+    for (const valor of delSuelo) filas.push(valor);
     const finDelSuelo = filas.length / FLOTANTES_POR_PUNTO;
 
     // El pasto: briznas cada pocos píxeles, cada una una columna de puntos desde el suelo.
