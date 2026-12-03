@@ -427,6 +427,10 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     sacarla con Chrome sin ventana: `--headless=new --force-device-scale-factor=2
     --window-size=540,600 --default-background-color=00000000 --screenshot=…` sobre
     `http://localhost:1420/prueba/barra.html?ajustes&captura` (y `&es`), con `pnpm dev` corriendo.
+  - La primera cámara de la portada muestra la cabeza del icono hecha de puntos de texto (`•` y
+    `·`), animada: `lib/cabezaDePuntos.ts` la calcula con las mismas formas de
+    `marca/ant-icono.svg` (si cambia el icono, cambiarlas allá también); el cuadro quieto sale al
+    compilar y el script de `Portada.astro` la anima a 12 cuadros por segundo mientras se ve.
   - La tierra de fondo es `src/assets/tierra.svg`: granos y piedritas al azar (semilla fija) que
     genera `website/scripts/tierra.mjs`; para cambiarla, editar el script y correrlo con node.
 

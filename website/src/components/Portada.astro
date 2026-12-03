@@ -10,7 +10,8 @@
 import Nido from '../layouts/Nido.astro';
 import VentanaAnt from './VentanaAnt.astro';
 import { Image } from 'astro:assets';
-import { ruta, rutaDe, sitio, traductor, type Idioma } from '../lib/sitio';
+import { rutaDe, sitio, traductor, type Idioma } from '../lib/sitio';
+import { COLUMNAS_DE_LA_CABEZA, POSTURA_DEL_ICONO, dibujarCabezaConPuntos } from '../lib/cabezaDePuntos';
 import capturaDeLasCamarasEnIngles from '../assets/ajustes-camaras-en.png';
 import capturaDeLasCamarasEnEspanol from '../assets/ajustes-camaras-es.png';
 
@@ -24,6 +25,10 @@ const instalar = `${docs}#${t('install', 'instalar')}`;
 // hormiguero». Sale de `prueba/barra.html?ajustes&captura` (con `&es` en español), a 2x con Chrome
 // sin ventana; ver el comentario de `?captura` en `prueba/barra.tsx` para volver a sacarla.
 const capturaDeLasCamaras = idioma === 'es' ? capturaDeLasCamarasEnEspanol : capturaDeLasCamarasEnIngles;
+
+// La cabeza de la hormiga del icono, hecha de puntos de texto (ver `lib/cabezaDePuntos.ts`). Sale
+// quieta al compilar; el script de abajo la anima en el navegador.
+const cabezaQuieta = dibujarCabezaConPuntos(POSTURA_DEL_ICONO);
 ---
 <Nido
   idioma={idioma}
@@ -37,7 +42,7 @@ const capturaDeLasCamaras = idioma === 'es' ? capturaDeLasCamarasEnEspanol : cap
 
   <section class="camara portada" id={t('home', 'inicio')} data-nombre={t('Home', 'Inicio')}>
     <div class="hueco">
-      <img class="portada-icono" src={ruta('ant-icono.svg')} width="220" height="220" alt={t('Ant icon: the face of a yellow ant', 'Icono de Ant: la cara de una hormiga amarilla')} />
+      <pre class="portada-icono cabeza-de-puntos" style={`--columnas: ${COLUMNAS_DE_LA_CABEZA}`} role="img" aria-label={t('The face of a yellow ant, drawn with dots, moving its antennae', 'La cara de una hormiga amarilla, dibujada con puntos, moviendo las antenas')}>{cabezaQuieta}</pre>
       <div>
         <h1>Ant<span>.</span></h1>
         <p class="lema">{t('Write without distractions.', 'Escribe sin distracciones.')}</p>
@@ -189,3 +194,41 @@ const capturaDeLasCamaras = idioma === 'es' ? capturaDeLasCamarasEnEspanol : cap
   </section>
 
 </Nido>
+
+<script>
+  // Anima la cabeza de puntos de la primera cámara: unos 12 cuadros por segundo (como una
+  // animación de texto de antes), solo mientras se ve en pantalla y si el sistema no pide menos
+  // movimiento. Cada cuadro vuelve a dibujar la cabeza en su postura de ese momento.
+  import { dibujarCabezaConPuntos, posturaEn } from '../lib/cabezaDePuntos';
+
+  const cabeza = document.querySelector<HTMLPreElement>('.cabeza-de-puntos');
+  const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const MILISEGUNDOS_POR_CUADRO = 1000 / 12;
+
+  if (cabeza) {
+    let seVe = false;
+    let pedidoDeCuadro = 0;
+    let ultimoCuadro = 0;
+    const inicio = performance.now();
+
+    /** Dibuja el cuadro que toca (si ya pasó su tiempo) y pide el siguiente mientras se vea. */
+    const dibujarCuadro = (ahora: number) => {
+      pedidoDeCuadro = 0;
+      if (!seVe || sinMovimiento.matches) return;
+      if (ahora - ultimoCuadro >= MILISEGUNDOS_POR_CUADRO) {
+        ultimoCuadro = ahora;
+        const dibujo = dibujarCabezaConPuntos(posturaEn((ahora - inicio) / 1000));
+        if (cabeza.textContent !== dibujo) cabeza.textContent = dibujo;
+      }
+      pedidoDeCuadro = requestAnimationFrame(dibujarCuadro);
+    };
+
+    new IntersectionObserver(([entrada]) => {
+      seVe = entrada.isIntersecting;
+      if (seVe && !pedidoDeCuadro) pedidoDeCuadro = requestAnimationFrame(dibujarCuadro);
+    }).observe(cabeza);
+    sinMovimiento.addEventListener('change', () => {
+      if (!pedidoDeCuadro) pedidoDeCuadro = requestAnimationFrame(dibujarCuadro);
+    });
+  }
+</script>
