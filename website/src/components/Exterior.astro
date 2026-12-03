@@ -85,9 +85,7 @@ const t = traductor(idioma);
       if (ahora - ultimoCuadro >= 1000 / 12) {
         ultimoCuadro = ahora;
         const segundos = sinMovimiento.matches ? 0 : (ahora - inicio) / 1000;
-        const estaOscuro = escena.dibujar(faseInicial + segundos / SEGUNDOS_DEL_CICLO, segundos);
-        // Letras oscuras de día y claras al atardecer y de noche.
-        exterior.classList.toggle('cielo-oscuro', estaOscuro);
+        escena.dibujar(faseInicial + segundos / SEGUNDOS_DEL_CICLO, segundos);
       }
       if (!sinMovimiento.matches) requestAnimationFrame(dibujarCuadro);
     };
@@ -162,10 +160,9 @@ const t = traductor(idioma);
     display: grid; justify-items: center; gap: 14px;
     transform: translateX(-50%);
     text-align: center;
-    color: var(--hueco);
-    transition: color 1.5s;
+    /* Claro siempre: entre los puntos de afuera la pantalla es oscura. */
+    color: #f4f1ea;
   }
-  .cielo-oscuro .exterior-entrada { color: #f4f1ea; }
   .exterior-titulo {
     margin: 0;
     font: 700 clamp(40px, 7.4vw, 104px)/1.05 var(--mono);

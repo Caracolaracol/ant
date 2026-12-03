@@ -10,10 +10,9 @@
 // luna o una nube se esconden. Las estrellas son puntos del cielo que brillan de noche.
 //
 // Son decenas de miles de puntos, así que su lugar y su color en cada momento los calcula la
-// tarjeta gráfica (WebGL, `SOMBREADOR_DE_LOS_PUNTOS`). Primero se pinta un fondo suave con los
-// mismos puntos quietos muy agrandados y difusos (para que entre punto y punto se vea un tono
-// más oscuro de lo que hay ahí, sin bordes), y encima los puntos, de adelante hacia atrás en el
-// orden del búfer: cielo, sol, luna, nubes, cordillera / prado / montículo y pasto.
+// tarjeta gráfica (WebGL, `SOMBREADOR_DE_LOS_PUNTOS`). No hay fondo de color: todo es puntos,
+// como luces sobre una pantalla oscura (`COLOR_ENTRE_LOS_PUNTOS`), con el borde suave. Se pintan
+// en el orden del búfer: cielo, sol, luna, nubes, cordillera / prado / montículo y pasto.
 //
 // Pasa un día entero en `SEGUNDOS_DEL_CICLO`: el sol sale detrás de la cordillera, cruza el cielo
 // y se pone; después una noche corta con estrellas y luna. Los colores del cielo y la luz sobre
@@ -29,7 +28,7 @@ const PARTE_CON_SOL = 0.8;
 /** Altura del horizonte (la base de la cordillera lejana), de 0 (arriba) a 1 (el suelo): ahí sale y se pone el sol. */
 const HORIZONTE = 0.8;
 /** Lo que se aparta un punto de otro, por encima de la suma de sus radios: el aire entre viñeta y viñeta. */
-const SEPARACION = 1.22;
+const SEPARACION = 1.08;
 /** Muestras de la silueta de la cordillera que recibe el sombreador (de a cuatro por `vec4`). */
 const MUESTRAS_DE_LA_SILUETA = 256;
 
@@ -57,6 +56,8 @@ const PALETA_DEL_DIA: Paleta = { cielo: [64, 146, 214], horizonte: [192, 229, 24
 const PALETA_DEL_ALBA: Paleta = { cielo: [78, 88, 160], horizonte: [247, 168, 122], luz: [255, 186, 140], ambiente: 0.78 };
 const PALETA_DE_LA_NOCHE: Paleta = { cielo: [9, 13, 36], horizonte: [32, 42, 86], luz: [130, 150, 210], ambiente: 0.34 };
 const COLOR_DEL_SOL: Color = [229, 234, 21];
+/** Lo que se ve entre punto y punto (de 0 a 1): casi negro, el mismo tono de las cámaras. */
+const COLOR_ENTRE_LOS_PUNTOS = [0.07, 0.07, 0.08] as const;
 const COLOR_DEL_SOL_BAJO: Color = [255, 142, 52];
 
 const mezclar = (desde: Color, hasta: Color, cuanto: number): Color => [
@@ -390,7 +391,7 @@ void main() {
     seVe = uAlturaDelSol > -0.2 && !detrasDeLaCordillera(p);
     color = uColorDelSol * (0.94 + azar * 0.1);
   } else if (aCapa > 3.5) {
-    vec3 tierra = azar < 0.18 ? vec3(84.0, 60.0, 44.0) : (azar > 0.85 ? vec3(146.0, 110.0, 82.0) : vec3(118.0, 87.0, 64.0));
+    vec3 tierra = azar < 0.18 ? vec3(120.0, 86.0, 60.0) : (azar > 0.85 ? vec3(196.0, 150.0, 108.0) : vec3(164.0, 120.0, 84.0));
     color = iluminar(tierra / 255.0, 1.0);
   } else if (aCapa > 2.5) {
     float cercania = aDatos.w;
@@ -427,13 +428,14 @@ void main() {
   }
   // El fondo: el mismo punto agrandado (cubre el aire entre los puntos), un poco más oscuro.
   vColor = uEsElFondo > 0.5 ? color * 0.74 : color;
-  vDiametro = (uEsElFondo > 0.5 ? aRadio * 2.0 * 2.6 : aRadio * 2.0) * uDensidad;
+  // Un poco más grande que su radio: el borde se difumina como la luz de un led.
+  vDiametro = (uEsElFondo > 0.5 ? aRadio * 2.0 * 2.6 : aRadio * 2.0 * 1.3) * uDensidad;
   gl_PointSize = vDiametro;
   gl_Position = vec4(p.x / uTamano.x * 2.0 - 1.0, 1.0 - p.y / uTamano.y * 2.0, 0.0, 1.0);
 }
 `;
 
-/** El sombreador de fragmentos: cada punto redondo y nítido (sin borde), o una mancha casi opaca de borde suave para el fondo. */
+/** El sombreador de fragmentos: cada punto redondo, con el borde suave como una luz (o, si se usa, una mancha casi opaca para un fondo). */
 const SOMBREADOR_DEL_PUNTO_REDONDO = `
 precision mediump float;
 varying vec3 vColor;
@@ -443,7 +445,7 @@ void main() {
   float distancia = length(gl_PointCoord - 0.5) * 2.0;
   float opacidad = uEsElFondo > 0.5
     ? 1.0 - smoothstep(0.7, 1.0, distancia)
-    : 1.0 - smoothstep(1.0 - 2.0 / max(vDiametro, 2.0), 1.0, distancia);
+    : 1.0 - smoothstep(0.5, 1.0, distancia);
   if (opacidad <= 0.0) discard;
   gl_FragColor = vec4(vColor * opacidad, opacidad);
 }
@@ -453,8 +455,7 @@ void main() {
  * Arma el dibujo de afuera en `lienzo`, o devuelve `null` si el navegador no tiene WebGL o no
  * puede con los sombreadores (entonces queda el cielo liso del CSS). `redimensionar` vuelve a
  * repartir los puntos (al cambiar el tamaño de la ventana) y `dibujar` pinta el momento `fase`
- * del ciclo (de 0 a 1), con el viento y las nubes en `segundos`; devuelve si el cielo está
- * oscuro (para poner el título en claro).
+ * del ciclo (de 0 a 1), con el viento y las nubes en `segundos`.
  */
 export function crearAfueraDePuntos(lienzo: HTMLCanvasElement) {
   try {
@@ -587,8 +588,8 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     gl.uniform4fv(uniformes.uSilueta, mapa.silueta);
   };
 
-  const dibujar = (fase: number, segundos: number): boolean => {
-    if (ancho === 0) return false;
+  const dibujar = (fase: number, segundos: number) => {
+    if (ancho === 0) return;
     const { alturaDelSol, avanceDelSol, alturaDeLaLuna, avanceDeLaLuna, paleta, cuantoEsDeNoche } = momentoDelDia(fase);
     const solBajo = 1 - limitar(alturaDelSol / 0.35, 0, 1);
     const enUnidades = (color: Color): [number, number, number] => [color[0] / 255, color[1] / 255, color[2] / 255];
@@ -616,18 +617,12 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     });
     gl.uniform4fv(uniformes.uNubes, nubes);
 
-    const [rojo, verde, azul] = enUnidades(paleta.horizonte);
-    // Lo que asome entre los puntos (donde el fondo suave no alcanza) se ve como una sombra.
-    gl.clearColor(rojo * 0.32, verde * 0.32, azul * 0.32, 1);
+    // Sin fondo de color: entre los puntos queda oscuro, como una pantalla de luces apagadas.
+    gl.clearColor(COLOR_ENTRE_LOS_PUNTOS[0], COLOR_ENTRE_LOS_PUNTOS[1], COLOR_ENTRE_LOS_PUNTOS[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    // El fondo suave, con lo quieto (que cubre toda la pantalla).
-    gl.uniform1f(uniformes.uEsElFondo, 1);
-    gl.drawArrays(gl.POINTS, tramos.cielo[0], tramos.cielo[1]);
-    gl.drawArrays(gl.POINTS, tramos.suelo[0], tramos.suelo[1]);
     // Los puntos, de atrás hacia adelante.
     gl.uniform1f(uniformes.uEsElFondo, 0);
     gl.drawArrays(gl.POINTS, 0, tramos.pasto[0] + tramos.pasto[1]);
-    return alturaDelSol < 0.12;
   };
 
   redimensionar();
