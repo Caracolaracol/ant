@@ -431,8 +431,9 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     nest» y un botón para bajar sobre el montículo, sin la superficie de arriba ni el recorrido.
     Lo de afuera es una pantalla de puntos (`lib/afueraDePuntos.ts`): una grilla pareja de puntos
     iguales y quietos sobre fondo oscuro, con un borde sutil de su mismo color; solo cambia el
-    color de cada uno, y WebGL lo calcula (cielo, sol o luna, nubes, cordillera nevada, prado,
-    pasto que se mece y el montículo);
+    color de cada uno, y WebGL lo calcula. La vista es a ras del suelo: pasto gigante que se mece
+    adelante, el montículo, un prado hasta el horizonte y la cordillera nevada muy a lo lejos, con
+    ruido de luz y matiz en cada zona (ninguna de un solo color);
     pasa un día en dos minutos (con sus colores; empieza en la hora de quien visita) y el título
     cambia de color según el cielo. Sin WebGL queda un cielo liso. Bajo el suelo va una franja de
     tierra con el túnel y la colonia queda justo debajo, fuera de la vista; el túnel de la colonia

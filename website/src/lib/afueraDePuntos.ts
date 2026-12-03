@@ -1,18 +1,23 @@
 // La superficie de afuera del hormiguero (la entrada de la portada, `components/Exterior.astro`)
 // dibujada como una pantalla de puntos: una grilla pareja de puntos redondos, todos del mismo
-// tamaño y quietos, sobre fondo oscuro. Lo único que cambia es el color de cada punto: así se
-// dibujan el cielo, el sol o la luna, las nubes que pasan, las estrellas, una cordillera nevada,
-// el prado, el pasto que se mece con el viento y el montículo con el agujero del hormiguero.
-// Cada punto tiene un borde muy sutil, un poco más oscuro, del mismo color del punto.
+// tamaño y quietos, sobre fondo oscuro. Lo único que cambia es el color de cada punto. Cada punto
+// tiene un borde muy sutil, un poco más oscuro, del mismo color del punto.
+//
+// La vista está a ras del suelo, junto a la entrada del hormiguero: adelante, pasto gigante que el
+// viento mece (más bajo frente al montículo, para que se vea el agujero) y detrás otra capa de
+// pasto más chico; el montículo; un prado que se aleja hasta el horizonte; y muy a lo lejos, dos
+// cordilleras nevadas perdidas en la bruma. Arriba, el cielo con el sol o la luna, nubes que pasan
+// (y sus sombras recorriendo el prado) y estrellas de noche.
+//
+// Ninguna zona es de un solo color: cada una lleva ruido suave de luz y de matiz (`ruido`,
+// `ruidoEnCapas`), la luz del sol ilumina un lado de las briznas, de los cerros y del montículo, la
+// nieve en sombra es azulada, los valles tienen bruma y cada punto varía un poco su tono.
 //
 // Son decenas de miles de puntos y cambian en cada cuadro, así que el color de cada uno lo
 // calcula la tarjeta gráfica (WebGL, `SOMBREADOR_DE_LOS_PUNTOS`). Lo que no cambia con el tiempo
-// (qué hay en cada lugar: cielo, cordillera lejana o cercana y su nieve, prado, pasto o
-// montículo) se calcula una vez por punto al armar la grilla (`crearMapaDeAfuera`).
-//
-// La profundidad sale de la bruma (lo lejano se mezcla con el color del horizonte) y de la luz:
-// la ladera de los cerros que mira al sol está más iluminada. Las nubes y el sol pasan por detrás
-// de la cordillera, porque los puntos de la cordillera nunca muestran el cielo.
+// (qué hay en cada lugar: cielo, cordillera lejana o cercana y su nieve, prado o montículo) se
+// calcula una vez por punto al armar la grilla (`crearMapaDeAfuera`); el pasto, que se mueve, lo
+// decide el sombreador para cualquier punto.
 //
 // Pasa un día entero en `SEGUNDOS_DEL_CICLO`: el sol sale detrás de la cordillera, cruza el cielo
 // y se pone; después una noche corta con estrellas y luna. Los colores del cielo y la luz sobre
@@ -26,18 +31,16 @@ export const SEGUNDOS_DEL_CICLO = 120;
 /** Parte del ciclo con el sol arriba; el resto es noche. */
 const PARTE_CON_SOL = 0.8;
 /** Altura del horizonte (la base de la cordillera lejana), de 0 (arriba) a 1 (el suelo): ahí sale y se pone el sol. */
-const HORIZONTE = 0.8;
+const HORIZONTE = 0.62;
 /** Distancia entre un punto y el siguiente de la grilla, en píxeles. */
 const PASO_DE_LA_GRILLA = 7;
 /** Diámetro de cada punto, en fracciones del paso: casi se tocan, y entre ellos se ve oscuro. */
 const DIAMETRO_DEL_PUNTO = 0.92;
-/** Alto de la franja del pasto, sobre el suelo, en píxeles. */
-const ALTO_DEL_PASTO = 24;
 /** Lo que se ve entre punto y punto (de 0 a 1): casi negro, el mismo tono de las cámaras. */
 const COLOR_ENTRE_LOS_PUNTOS = [0.07, 0.07, 0.08] as const;
 
-/** Qué hay en cada punto (los mismos números en el sombreador). */
-const CAPA = { cielo: 0, cordilleraLejana: 1, cordilleraCercana: 2, prado: 3, pasto: 4, monticulo: 5 } as const;
+/** Qué hay en cada punto (los mismos números en el sombreador). El pasto lo decide el sombreador. */
+const CAPA = { cielo: 0, cordilleraLejana: 1, cordilleraCercana: 2, prado: 3, monticulo: 5 } as const;
 
 /** Colores del cielo y de la luz en un momento del día. */
 interface Paleta {
@@ -47,9 +50,9 @@ interface Paleta {
   /** Cuánta luz hay: 1 a mediodía, poca de noche. */
   ambiente: number;
 }
-const PALETA_DEL_DIA: Paleta = { cielo: [64, 146, 214], horizonte: [192, 229, 246], luz: [255, 251, 240], ambiente: 1 };
-const PALETA_DEL_ALBA: Paleta = { cielo: [78, 88, 160], horizonte: [247, 168, 122], luz: [255, 186, 140], ambiente: 0.78 };
-const PALETA_DE_LA_NOCHE: Paleta = { cielo: [9, 13, 36], horizonte: [32, 42, 86], luz: [130, 150, 210], ambiente: 0.34 };
+const PALETA_DEL_DIA: Paleta = { cielo: [52, 128, 204], horizonte: [196, 228, 244], luz: [255, 250, 236], ambiente: 1 };
+const PALETA_DEL_ALBA: Paleta = { cielo: [70, 80, 152], horizonte: [247, 168, 122], luz: [255, 184, 136], ambiente: 0.78 };
+const PALETA_DE_LA_NOCHE: Paleta = { cielo: [8, 12, 34], horizonte: [30, 40, 82], luz: [130, 150, 210], ambiente: 0.34 };
 const COLOR_DEL_SOL: Color = [229, 234, 21];
 const COLOR_DEL_SOL_BAJO: Color = [255, 142, 52];
 
@@ -131,65 +134,72 @@ function crearCordillera(azar: () => number, extension: number, picosPorUnidad: 
     let altura = 0;
     for (const pico of picos) altura = Math.max(altura, pico.altura * (1 - Math.abs(distancia - pico.centro) / pico.ancho));
     if (!conMellado) return altura;
-    return altura + 0.012 * Math.sin(distancia * 46 + desfase) + 0.007 * Math.sin(distancia * 106 + desfase * 2);
+    return altura + 0.004 * Math.sin(distancia * 90 + desfase) + 0.0025 * Math.sin(distancia * 210 + desfase * 2);
   };
 }
 
 /** Nubes: cada una con su altura, tamaño y velocidad; las lejanas son más chicas, lentas y brumosas. */
 const NUBES = [
-  { inicio: 0.08, altura: 0.2, tamano: 1.15, velocidad: 9, lejania: 0.1 },
-  { inicio: 0.62, altura: 0.13, tamano: 0.9, velocidad: 7, lejania: 0.2 },
-  { inicio: 0.36, altura: 0.36, tamano: 0.6, velocidad: 4.5, lejania: 0.45 },
-  { inicio: 0.86, altura: 0.42, tamano: 0.5, velocidad: 3.5, lejania: 0.55 },
-  { inicio: 0.22, altura: 0.5, tamano: 0.42, velocidad: 2.5, lejania: 0.65 },
+  { inicio: 0.08, altura: 0.16, tamano: 1.15, velocidad: 9, lejania: 0.1 },
+  { inicio: 0.62, altura: 0.1, tamano: 0.9, velocidad: 7, lejania: 0.2 },
+  { inicio: 0.36, altura: 0.3, tamano: 0.6, velocidad: 4.5, lejania: 0.45 },
+  { inicio: 0.86, altura: 0.38, tamano: 0.45, velocidad: 3.5, lejania: 0.55 },
+  { inicio: 0.22, altura: 0.46, tamano: 0.36, velocidad: 2.5, lejania: 0.65 },
 ];
 
-/** El montículo: medio ancho y alto en píxeles para un cielo de `ancho` × `alto` (el CSS del agujero y del título usa las mismas medidas). */
-const medidasDelMonticulo = (ancho: number, alto: number) => ({ medioAncho: Math.min(170, ancho * 0.24), alto: Math.min(84, alto * 0.11) });
+/** El montículo: centro, medio ancho y alto en píxeles para un cielo de `ancho` × `alto` (el CSS del agujero y del título usa las mismas medidas). */
+const medidasDelMonticulo = (ancho: number, alto: number) => ({ centro: ancho / 2, medioAncho: Math.min(170, ancho * 0.24), alto: Math.min(84, alto * 0.11) });
 
-/** Lo que el dibujo sabe del cielo de un tamaño: qué hay en cada lugar. */
+/** Lo que el dibujo sabe del cielo de un tamaño: qué hay en cada lugar que no se mueve. */
 function crearMapaDeAfuera(ancho: number, alto: number) {
   const azar = crearAzar(1907);
   const extension = ancho / alto;
-  const lejana = crearCordillera(azar, extension, 7, 0.17, 0.33, 0.14, 0.27);
-  const cercana = crearCordillera(azar, extension, 5.5, 0.08, 0.17, 0.11, 0.21);
+  // Muy a lo lejos: cerros bajos (están lejos) y anchos, junto al horizonte.
+  const lejana = crearCordillera(azar, extension, 9, 0.05, 0.13, 0.08, 0.17);
+  const cercana = crearCordillera(azar, extension, 7, 0.02, 0.065, 0.07, 0.14);
   const columnas = Math.ceil(ancho) + 2;
   const crestaLejana = new Float32Array(columnas), crestaCercana = new Float32Array(columnas);
   const pendienteLejana = new Float32Array(columnas), pendienteCercana = new Float32Array(columnas);
   const lineaDelPrado = new Float32Array(columnas);
+  const BASE_DE_LA_CERCANA = HORIZONTE + 0.022;
   for (let x = 0; x < columnas; x++) {
-    const u = x / ancho, distancia = u * extension, paso = 0.007;
+    const u = x / ancho, distancia = u * extension, paso = 0.005;
     crestaLejana[x] = HORIZONTE - lejana(distancia);
-    crestaCercana[x] = 0.84 - cercana(distancia);
+    crestaCercana[x] = BASE_DE_LA_CERCANA - cercana(distancia);
     pendienteLejana[x] = lejana(distancia + paso, false) - lejana(distancia - paso, false);
     pendienteCercana[x] = cercana(distancia + paso, false) - cercana(distancia - paso, false);
-    lineaDelPrado[x] = 0.86 + 0.022 * Math.sin(u * 6.3 + 0.5) + 0.014 * Math.sin(u * 15 + 2);
+    lineaDelPrado[x] = BASE_DE_LA_CERCANA + 0.006 + 0.004 * Math.sin(u * 7 + 0.5);
   }
   const monticulo = medidasDelMonticulo(ancho, alto);
 
-  /** Qué hay en (x, y) y los datos que necesita su color: pendiente (hacia dónde mira la ladera), si es nieve y cuán cerca está (en el prado). */
+  /**
+   * Qué hay en (x, y) y los datos que necesita su color: pendiente (hacia dónde mira la ladera),
+   * si es nieve, y cuán cerca está (en el prado, de 0 en el horizonte a 1 al pie; en la
+   * cordillera, de 0 en la cresta a 1 en la base, para la bruma de los valles).
+   */
   const queHayEn = (x: number, y: number): { capa: number; pendiente: number; nieve: number; cercania: number } => {
     const columna = limitar(Math.round(x), 0, columnas - 1);
     const v = y / alto, u = x / ancho;
     const alturaSobreElSuelo = alto - y;
-    const distanciaAlCentro = Math.abs(x - ancho / 2);
+    const distanciaAlCentro = Math.abs(x - monticulo.centro);
     if (distanciaAlCentro < monticulo.medioAncho
       && alturaSobreElSuelo < monticulo.alto * Math.pow(1 - (distanciaAlCentro / monticulo.medioAncho) ** 2, 0.9)) {
       return { capa: CAPA.monticulo, pendiente: 0, nieve: 0, cercania: 1 };
     }
-    if (alturaSobreElSuelo < ALTO_DEL_PASTO) return { capa: CAPA.pasto, pendiente: 0, nieve: 0, cercania: 1 };
     if (v > lineaDelPrado[columna]) return { capa: CAPA.prado, pendiente: 0, nieve: 0, cercania: (v - lineaDelPrado[columna]) / (1 - lineaDelPrado[columna]) };
     if (v > crestaCercana[columna]) {
-      const nieve = v < 0.715 + 0.012 * Math.sin(u * 73 + 1) ? 1 : 0;
-      return { capa: CAPA.cordilleraCercana, pendiente: Math.sign(pendienteCercana[columna]), nieve, cercania: 0 };
+      const nieve = v < BASE_DE_LA_CERCANA - 0.05 + 0.006 * Math.sin(u * 90 + 1) ? 1 : 0;
+      const hondura = (v - crestaCercana[columna]) / Math.max(0.001, BASE_DE_LA_CERCANA - crestaCercana[columna]);
+      return { capa: CAPA.cordilleraCercana, pendiente: Math.sign(pendienteCercana[columna]), nieve, cercania: hondura };
     }
     if (v > crestaLejana[columna]) {
-      const nieve = v < 0.6 + 0.018 * Math.sin(u * 61) + 0.01 * Math.sin(u * 147) ? 1 : 0;
-      return { capa: CAPA.cordilleraLejana, pendiente: Math.sign(pendienteLejana[columna]), nieve, cercania: 0 };
+      const nieve = v < HORIZONTE - 0.085 + 0.008 * Math.sin(u * 70) + 0.005 * Math.sin(u * 170) ? 1 : 0;
+      const hondura = (v - crestaLejana[columna]) / Math.max(0.001, HORIZONTE - crestaLejana[columna]);
+      return { capa: CAPA.cordilleraLejana, pendiente: Math.sign(pendienteLejana[columna]), nieve, cercania: hondura };
     }
     return { capa: CAPA.cielo, pendiente: 0, nieve: 0, cercania: 0 };
   };
-  return { queHayEn };
+  return { queHayEn, monticulo };
 }
 
 /**
@@ -213,18 +223,33 @@ uniform float uRadioDelSol;
 uniform vec3 uColorDelSol;
 uniform float uAlturaDelSol;
 uniform float uSolBajo;
-uniform float uSolALaDerecha;
+uniform float uLadoDelSol;
 uniform vec2 uLuna;
 uniform float uAlturaDeLaLuna;
 uniform float uNoche;
 uniform vec4 uNubes[5];
+uniform vec3 uMonticulo; // centro, medio ancho, alto
 varying vec3 vColor;
 
 vec3 iluminar(vec3 color, float intensidad) { return color * uLuz * uAmbiente * intensidad; }
 float azarDe(float valor) { return fract(sin(valor * 127.1) * 43758.5453); }
+float azarDe2(vec2 valor) { return fract(sin(dot(valor, vec2(127.1, 311.7))) * 43758.5453); }
+// Ruido suave (de valor): manchas de 0 a 1 que cambian de a poco.
+float ruido(vec2 p) {
+  vec2 celda = floor(p), dentro = fract(p);
+  vec2 curva = dentro * dentro * (3.0 - 2.0 * dentro);
+  return mix(mix(azarDe2(celda), azarDe2(celda + vec2(1.0, 0.0)), curva.x),
+             mix(azarDe2(celda + vec2(0.0, 1.0)), azarDe2(celda + vec2(1.0, 1.0)), curva.x), curva.y);
+}
+// Tres capas de ruido, de manchas grandes a chicas.
+float ruidoEnCapas(vec2 p) { return 0.55 * ruido(p) + 0.3 * ruido(p * 2.1 + 7.3) + 0.15 * ruido(p * 4.3 + 1.7); }
+// Del verde amarillento al verde azulado, para que el pasto no sea de un solo verde.
+vec3 verdeVariado(vec3 verde, float matiz) { return mix(verde * vec3(1.12, 1.04, 0.72), verde * vec3(0.82, 1.0, 1.12), matiz); }
 
 vec3 cieloEn(vec2 p) {
-  vec3 color = mix(uCielo, uHorizonte, pow(clamp(p.y / uTamano.y / ${HORIZONTE.toFixed(2)}, 0.0, 1.0), 1.4));
+  vec3 color = mix(uCielo, uHorizonte, pow(clamp(p.y / uTamano.y / ${HORIZONTE.toFixed(2)}, 0.0, 1.0), 1.5));
+  // Un velo apenas visible, para que el cielo no sea un degradado liso.
+  color *= 0.97 + 0.06 * ruidoEnCapas(p / vec2(320.0, 110.0) + vec2(uSegundos * 0.01, 0.0));
   if (uAlturaDelSol > -0.25) {
     float distancia = length(p - uSol) / (uTamano.y * (0.32 + 0.2 * uSolBajo));
     float resplandor = exp(-distancia * distancia) * (0.25 + 0.45 * uSolBajo) * clamp((uAlturaDelSol + 0.25) / 0.3, 0.0, 1.0);
@@ -246,81 +271,124 @@ bool enLaNube(vec2 p, vec4 nube) {
     || enLaElipse(p, c + vec2(1.45, 0.0) * s, vec2(0.42, 0.34) * s);
 }
 
-// El pasto: briznas cada pocos píxeles, de alturas distintas, que el viento inclina más arriba.
-// Devuelve la altura relativa en la brizna (0 abajo, 1 en la punta) y su tono, o -1 si no hay brizna.
-vec2 briznaEn(vec2 p) {
+// Briznas de pasto paradas en el suelo, una cada \`separacion\` píxeles (corridas un poco al azar),
+// de alturas, anchos e inclinaciones distintas, que el viento mece más cuanto más arriba. Las de
+// adelante son más bajas frente al montículo. Devuelve (altura relativa en la brizna, tono, de qué
+// lado de la brizna está el punto de -1 a 1, 1 si hay brizna).
+vec4 briznaEn(vec2 p, float separacion, float altoMinimo, float altoMaximo, float anchoDeLaBase, float semilla, float bajaFrenteAlMonticulo) {
   float alturaSobreElSuelo = uTamano.y - p.y;
-  float separacion = 7.0;
+  if (alturaSobreElSuelo > altoMaximo * 1.05) return vec4(0.0);
   float columna = floor(p.x / separacion);
-  for (int i = -3; i <= 3; i++) {
+  for (int i = -7; i <= 7; i++) {
     float c = columna + float(i);
-    float altoDeLaBrizna = 8.0 + azarDe(c) * ${(ALTO_DEL_PASTO - 8).toFixed(1)};
-    if (alturaSobreElSuelo > altoDeLaBrizna) continue;
-    float viento = sin(uSegundos * 1.7 - c * 0.12) + 0.45 * sin(uSegundos * 2.9 - c * 0.3);
-    float t = alturaSobreElSuelo / altoDeLaBrizna;
-    float xDeLaBrizna = (c + 0.5) * separacion + viento * 8.0 * t * t;
-    if (abs(p.x - xDeLaBrizna) < 3.2) return vec2(t, azarDe(c + 31.0));
+    float base = (c + 0.5 + (azarDe(c * 1.31 + semilla + 9.1) - 0.5) * 0.9) * separacion;
+    float altura = mix(altoMinimo, altoMaximo, pow(azarDe(c + semilla), 1.6));
+    float distanciaAlMonticulo = abs(base - uMonticulo.x) / uMonticulo.y;
+    altura *= mix(1.0, mix(0.06, 1.0, smoothstep(0.7, 2.0, distanciaAlMonticulo)), bajaFrenteAlMonticulo);
+    if (alturaSobreElSuelo > altura) continue;
+    float t = alturaSobreElSuelo / altura;
+    float inclinacion = (azarDe(c * 1.7 + semilla) - 0.5) * 0.55 * altura;
+    float viento = (sin(uSegundos * 1.3 - base * 0.006) + 0.4 * sin(uSegundos * 2.3 - base * 0.017 + c)) * 0.09 * altura;
+    float x = base + (inclinacion + viento) * t * t;
+    float medioAncho = 0.5 * anchoDeLaBase * (0.6 + 0.8 * azarDe(c * 3.3 + semilla)) * (1.0 - 0.88 * t);
+    float lado = (p.x - x) / medioAncho;
+    if (abs(lado) < 1.0) return vec4(t, azarDe(c * 5.7 + semilla), lado, 1.0);
   }
-  return vec2(-1.0, 0.0);
+  return vec4(0.0);
 }
 
-vec3 colorDelPrado(float cercania) {
-  vec3 pasto = mix(vec3(96.0, 148.0, 74.0), vec3(62.0, 114.0, 46.0), cercania) / 255.0;
-  return mix(iluminar(pasto, 1.0), uHorizonte, 0.08 * (1.0 - cercania));
+// El color de una brizna: oscura en la base y clara en la punta, del verde de su tono, con el
+// lado que mira al sol más iluminado; las de atrás, más oscuras y apagadas.
+vec3 colorDeLaBrizna(vec4 brizna, bool esDeAdelante) {
+  float t = brizna.x;
+  vec3 verde = t < 0.45 ? mix(vec3(26.0, 66.0, 22.0), vec3(78.0, 150.0, 46.0), t / 0.45)
+                        : mix(vec3(78.0, 150.0, 46.0), vec3(186.0, 220.0, 100.0), (t - 0.45) / 0.55);
+  verde = verdeVariado(verde / 255.0, brizna.y);
+  // El lado que mira al sol, bastante más claro; la vena del centro, un poco más clara.
+  float luzDelLado = 0.68 + 0.55 * clamp(brizna.z * uLadoDelSol * 0.5 + 0.5, 0.0, 1.0);
+  luzDelLado += 0.08 * (1.0 - abs(brizna.z));
+  vec3 color = iluminar(verde, luzDelLado);
+  return esDeAdelante ? color : mix(color * 0.85, uHorizonte * uAmbiente, 0.18);
 }
 
 void main() {
   vec2 p = aPosicion;
   float azar = aDatos.x, pendiente = aDatos.y, nieve = aDatos.z, cercania = aDatos.w;
-  bool miraAlSol = (pendiente > 0.0) == (uSolALaDerecha < 0.5);
+  bool miraAlSol = pendiente * uLadoDelSol < 0.0;
   vec3 color;
 
-  if (aCapa > 4.5) {
-    vec3 tierra = azar < 0.18 ? vec3(120.0, 86.0, 60.0) : (azar > 0.85 ? vec3(196.0, 150.0, 108.0) : vec3(164.0, 120.0, 84.0));
-    color = iluminar(tierra / 255.0, 1.0);
-  } else if (aCapa > 3.5) {
-    vec2 brizna = briznaEn(p);
-    if (brizna.x < 0.0) color = colorDelPrado(1.0);
-    else {
-      vec3 verde = brizna.x > 0.75 ? vec3(134.0, 196.0, 82.0) : (brizna.y > 0.5 ? vec3(86.0, 152.0, 58.0) : vec3(64.0, 124.0, 44.0));
-      color = iluminar(verde / 255.0, 1.0);
-    }
-  } else if (aCapa > 2.5) {
-    color = colorDelPrado(cercania);
-  } else if (aCapa > 1.5) {
-    vec3 roca = nieve > 0.5 ? vec3(236.0, 240.0, 248.0) : vec3(82.0, 94.0, 112.0);
-    color = mix(iluminar(roca / 255.0, miraAlSol ? 1.05 : 0.78), uHorizonte, 0.16);
-  } else if (aCapa > 0.5) {
-    vec3 roca = nieve > 0.5 ? vec3(240.0, 243.0, 250.0) : vec3(110.0, 124.0, 152.0);
-    color = mix(iluminar(roca / 255.0, miraAlSol ? 1.05 : 0.8), uHorizonte, 0.34);
+  vec4 pastoDeAdelante = briznaEn(p, 18.0, uTamano.y * 0.1, uTamano.y * 0.38, 30.0, 3.0, 1.0);
+  if (pastoDeAdelante.w > 0.5) {
+    color = colorDeLaBrizna(pastoDeAdelante, true);
+  } else if (aCapa > 4.5) {
+    // El montículo: más claro del lado del sol y arriba, más oscuro hacia el agujero y al pie, con granos.
+    float lado = (p.x - uMonticulo.x) / uMonticulo.y;
+    float arriba = clamp((uTamano.y - p.y) / uMonticulo.z, 0.0, 1.0);
+    float luz = 0.78 + 0.3 * clamp(lado * uLadoDelSol * 0.5 + 0.5, 0.0, 1.0) + 0.12 * arriba;
+    luz *= mix(0.7, 1.0, smoothstep(0.08, 0.35, abs(lado)));
+    vec3 tierra = mix(vec3(118.0, 84.0, 58.0), vec3(176.0, 130.0, 90.0), ruidoEnCapas(p / 9.0));
+    if (azar < 0.12) tierra *= 0.7;
+    if (azar > 0.9) tierra *= 1.2;
+    color = iluminar(tierra / 255.0, luz);
   } else {
-    // El cielo: lo que pase por delante (una nube, el sol, la luna) cambia el color del punto.
-    vec3 cielo = cieloEn(p);
-    color = cielo;
-    bool hayNube = false;
-    for (int i = 0; i < 5; i++) {
-      if (!hayNube && enLaNube(p, uNubes[i])) {
-        hayNube = true;
-        float s = uNubes[i].z;
-        // Más oscura abajo, como las nubes de verdad; las lejanas se pierden en el cielo.
-        float sombra = 0.82 + 0.18 * clamp((uNubes[i].y - p.y) / s + 0.5, 0.0, 1.0);
-        color = mix(iluminar(vec3(1.0), sombra * 1.04), cielo, uNubes[i].w * 0.6);
+    vec4 pastoDeAtras = briznaEn(p, 8.0, 18.0, uTamano.y * 0.13, 11.0, 11.0, 0.4);
+    if (pastoDeAtras.w > 0.5 && aCapa > 2.5) {
+      color = colorDeLaBrizna(pastoDeAtras, false);
+    } else if (aCapa > 2.5) {
+      // El prado: brumoso y claro a lo lejos, verde intenso cerca, con manchas de luz y sombras de
+      // nubes que pasan.
+      vec2 lugar = vec2(p.x / mix(60.0, 140.0, cercania), cercania * mix(14.0, 5.0, cercania));
+      float manchas = ruidoEnCapas(lugar);
+      vec3 pasto = mix(vec3(150.0, 184.0, 116.0), vec3(104.0, 148.0, 64.0), pow(cercania, 0.8)) / 255.0;
+      pasto = verdeVariado(pasto, ruido(lugar * 0.6 + 4.0)) * (0.8 + 0.4 * manchas);
+      float sombraDeNube = smoothstep(0.55, 0.72, ruidoEnCapas(vec2(p.x / 260.0 - uSegundos * 0.035, cercania * 2.5 + 3.0)));
+      color = iluminar(pasto, 1.0 - 0.32 * sombraDeNube);
+      color = mix(color, uHorizonte * uAmbiente, 0.45 * pow(1.0 - cercania, 3.0));
+    } else if (aCapa > 0.5) {
+      // La cordillera, a lo lejos: roca con textura, la ladera que mira al sol más clara, nieve
+      // azulada en la sombra, y bruma (más en la lejana y en los valles).
+      bool esLaCercana = aCapa > 1.5;
+      float textura = ruidoEnCapas(p / vec2(18.0, 12.0));
+      vec3 roca = (esLaCercana ? vec3(78.0, 92.0, 104.0) : vec3(104.0, 120.0, 150.0)) / 255.0 * (0.82 + 0.36 * textura);
+      vec3 nieveEnSombra = vec3(0.66, 0.74, 0.88), nieveAlSol = vec3(1.0, 0.98, 0.95);
+      vec3 material = nieve > 0.5 ? (miraAlSol ? nieveAlSol : nieveEnSombra) * (0.94 + 0.08 * textura) : roca;
+      color = iluminar(material, miraAlSol ? 1.06 : 0.76);
+      float bruma = (esLaCercana ? 0.34 : 0.55) + 0.25 * cercania;
+      color = mix(color, uHorizonte * mix(1.0, uAmbiente, 0.5), clamp(bruma, 0.0, 0.9));
+    } else {
+      // El cielo: lo que pase por delante (una nube, el sol, la luna) cambia el color del punto.
+      vec3 cielo = cieloEn(p);
+      color = cielo;
+      bool hayNube = false;
+      for (int i = 0; i < 5; i++) {
+        if (!hayNube && enLaNube(p, uNubes[i])) {
+          hayNube = true;
+          vec4 nube = uNubes[i];
+          // Clara arriba y gris abajo, con bultos más claros y oscuros; las lejanas se pierden en el cielo.
+          float arriba = clamp((nube.y - p.y) / nube.z + 0.5, 0.0, 1.0);
+          float bultos = ruidoEnCapas((p - nube.xy) / (nube.z * 0.35));
+          float luz = 0.7 + 0.22 * arriba + 0.16 * bultos;
+          vec3 blanco = mix(vec3(0.86, 0.88, 0.94), vec3(1.0, 0.99, 0.96), arriba);
+          color = mix(iluminar(blanco, luz * 1.04), cielo, nube.w * 0.6);
+        }
       }
-    }
-    if (!hayNube) {
-      if (uAlturaDelSol > -0.2 && length(p - uSol) < uRadioDelSol) {
-        color = uColorDelSol;
-      } else if (uAlturaDeLaLuna > -0.2 && length(p - uLuna) < uRadioDelSol * 0.75) {
-        // Luna llena, con algunos cráteres un poco más oscuros.
-        color = azar < 0.22 ? vec3(0.75, 0.76, 0.82) : vec3(0.93, 0.93, 0.97);
-      } else if (uNoche > 0.0 && azar < 0.015 && p.y / uTamano.y < 0.72) {
-        float brillo = uNoche * (0.55 + 0.45 * sin(uSegundos * 2.4 + azar * 9000.0));
-        color = mix(cielo, vec3(1.0, 1.0, 0.96), brillo);
+      if (!hayNube) {
+        if (uAlturaDelSol > -0.2 && length(p - uSol) < uRadioDelSol) {
+          float alBorde = length(p - uSol) / uRadioDelSol;
+          color = uColorDelSol * (1.06 - 0.16 * alBorde * alBorde);
+        } else if (uAlturaDeLaLuna > -0.2 && length(p - uLuna) < uRadioDelSol * 0.75) {
+          float crateres = ruidoEnCapas((p - uLuna) / 9.0);
+          color = mix(vec3(0.95, 0.95, 0.98), vec3(0.7, 0.72, 0.8), smoothstep(0.45, 0.7, crateres));
+        } else if (uNoche > 0.0 && azar < 0.015 && p.y / uTamano.y < 0.58) {
+          float brillo = uNoche * (0.55 + 0.45 * sin(uSegundos * 2.4 + azar * 9000.0));
+          color = mix(cielo, vec3(1.0, 1.0, 0.96), brillo);
+        }
       }
     }
   }
 
-  vColor = color;
+  // Cada punto, apenas más claro u oscuro que sus vecinos: textura.
+  vColor = color * (0.95 + 0.1 * azar);
   gl_PointSize = uDiametro;
   gl_Position = vec4(p.x / uTamano.x * 2.0 - 1.0, 1.0 - p.y / uTamano.y * 2.0, 0.0, 1.0);
 }
@@ -383,7 +451,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
 
   const uniformes = Object.fromEntries([
     'uTamano', 'uDiametro', 'uSegundos', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
-    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uSolALaDerecha', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes',
+    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uLadoDelSol', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
   const atributos = { aPosicion: 2, aCapa: 1, aDatos: 4 };
@@ -428,7 +496,8 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     }
     gl.uniform2f(uniformes.uTamano, ancho, alto);
     gl.uniform1f(uniformes.uDiametro, PASO_DE_LA_GRILLA * DIAMETRO_DEL_PUNTO * densidad);
-    gl.uniform1f(uniformes.uRadioDelSol, Math.max(16, alto * 0.06));
+    gl.uniform1f(uniformes.uRadioDelSol, Math.max(16, alto * 0.055));
+    gl.uniform3f(uniformes.uMonticulo, mapa.monticulo.centro, mapa.monticulo.medioAncho, mapa.monticulo.alto);
   };
 
   const dibujar = (fase: number, segundos: number) => {
@@ -443,12 +512,14 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     gl.uniform1f(uniformes.uAmbiente, paleta.ambiente);
     // El sol (o la luna) recorre un arco: sale y se pone detrás de la cordillera.
     const solX = ancho * (0.08 + 0.84 * avanceDelSol);
-    gl.uniform2f(uniformes.uSol, solX, alto * (HORIZONTE - alturaDelSol * 0.7));
+    gl.uniform2f(uniformes.uSol, solX, alto * (HORIZONTE - alturaDelSol * 0.52));
     gl.uniform3f(uniformes.uColorDelSol, ...enUnidades(mezclar(COLOR_DEL_SOL, COLOR_DEL_SOL_BAJO, solBajo)));
     gl.uniform1f(uniformes.uAlturaDelSol, alturaDelSol);
     gl.uniform1f(uniformes.uSolBajo, solBajo);
-    gl.uniform1f(uniformes.uSolALaDerecha, solX > ancho / 2 ? 1 : 0);
-    gl.uniform2f(uniformes.uLuna, ancho * (0.08 + 0.84 * avanceDeLaLuna), alto * (HORIZONTE - alturaDeLaLuna * 0.7));
+    // De qué lado viene la luz (-1 izquierda, 1 derecha), según dónde está el sol (o la luna, de noche).
+    const xDeLaLuz = cuantoEsDeNoche > 0.5 ? ancho * (0.08 + 0.84 * avanceDeLaLuna) : solX;
+    gl.uniform1f(uniformes.uLadoDelSol, limitar((xDeLaLuz - ancho / 2) / (ancho * 0.3), -1, 1));
+    gl.uniform2f(uniformes.uLuna, ancho * (0.08 + 0.84 * avanceDeLaLuna), alto * (HORIZONTE - alturaDeLaLuna * 0.52));
     gl.uniform1f(uniformes.uAlturaDeLaLuna, alturaDeLaLuna);
     gl.uniform1f(uniformes.uNoche, cuantoEsDeNoche);
     // Dónde está cada nube ahora (avanzan con el viento y vuelven a entrar por la izquierda).
