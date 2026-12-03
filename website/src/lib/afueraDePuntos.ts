@@ -5,7 +5,8 @@
 //
 // La vista está a ras del suelo, junto a la entrada del hormiguero: adelante, pasto gigante que el
 // viento mece (más bajo frente al montículo, para que se vea el agujero) y detrás otra capa de
-// pasto más chico; el montículo; un prado que se aleja hasta el horizonte; y muy a lo lejos, dos
+// pasto más chico; el montículo con la boca del hormiguero al pie (oscura hacia adentro, con
+// el borde de tierra removida) y hormigas chiquitas que entran y salen; un prado que se aleja hasta el horizonte; y muy a lo lejos, dos
 // cordilleras nevadas perdidas en la bruma, con algunas nubes bajas pegadas a los cerros. Arriba, el
 // cielo con el sol o la luna (que también alumbra, con un halo tenue y blanquecino), nubes que
 // pasan (y sus sombras recorriendo el prado) y estrellas de noche. Una sola vez, poco después de
@@ -225,7 +226,11 @@ const MANTIS = { aparece: 4, duracion: 24, pasos: 9 };
  */
 const medidasDelMonticulo = (ancho: number, alto: number) => {
   const escala = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala')) || 1;
-  return { centro: ancho / 2, medioAncho: Math.min(170 * escala, ancho * 0.24), alto: Math.min(84 * escala, alto * 0.11) };
+  return {
+    centro: ancho / 2, medioAncho: Math.min(170 * escala, ancho * 0.24), alto: Math.min(84 * escala, alto * 0.11),
+    // La boca del hormiguero: del ancho del túnel que sigue bajo tierra (`--ancho-del-agujero`, 84 px).
+    medioAnchoDeLaBoca: 42 * escala,
+  };
 };
 
 /**
@@ -331,6 +336,7 @@ uniform float uAlturaDeLaLuna;
 uniform float uNoche;
 uniform vec4 uNubes[5];
 uniform vec3 uMonticulo; // centro, medio ancho, alto
+uniform float uMedioAnchoDeLaBoca; // la boca del hormiguero, en el montículo
 uniform vec4 uNubesDeLaCordillera[4]; // x, y, tamaño, 1 si queda detrás de la cordillera cercana
 uniform vec4 uMantis; // x del medio, y del suelo, tamaño, sentido (-1 o 1; 0 si no está)
 uniform float uPasoDeLaMantis; // en qué parte del paso van sus patas, en radianes
@@ -393,6 +399,35 @@ vec3 cieloEn(vec2 p) {
 // medido casi en la pantalla: así el lente casi no estira el disco (\`DEFORMACION_DE_LOS_DISCOS\`).
 vec2 desdeElDisco(vec3 enPantalla, vec2 centroEnElPaisaje, vec2 p) {
   return mix((aPosicion - enPantalla.xy) * enPantalla.z, p - centroEnElPaisaje, DEFORMACION_DE_LOS_DISCOS);
+}
+
+// La boca del hormiguero, al pie del montículo: un arco (media elipse sobre el suelo) del ancho del
+// túnel que sigue bajo tierra. Devuelve cuán lejos de su centro está \`p\`: menos de 1 es adentro.
+float enLaBoca(vec2 p) {
+  return length(vec2((p.x - uMonticulo.x) / uMedioAnchoDeLaBoca, (uTamano.y - p.y) / (uMonticulo.z * 0.82)));
+}
+
+// Hormigas chiquitas que van y vienen al pie del montículo: unas entran a la boca y otras salen.
+// Cada una es un cuerpo alargado con la cabeza adelante, y camina con un leve vaivén.
+bool hayUnaHormiga(vec2 p) {
+  if (uTamano.y - p.y > 22.0) return false;
+  for (int i = 0; i < 6; i++) {
+    float numero = float(i);
+    float lado = mod(numero, 2.0) < 0.5 ? -1.0 : 1.0;
+    float avance = fract(uSegundos / (6.0 + numero * 0.7) + numero * 0.29);
+    // Las primeras entran (de afuera hacia la boca); las otras salen.
+    bool entra = numero < 2.5;
+    if (!entra) avance = 1.0 - avance;
+    float desde = uMonticulo.y * 1.2, hasta = uMedioAnchoDeLaBoca * 0.85;
+    float x = uMonticulo.x + lado * mix(desde, hasta, avance);
+    float hacia = (entra ? -lado : lado);
+    vec2 cuerpo = vec2(x, uTamano.y - 9.0 - 1.5 * sin(uSegundos * 9.0 + numero * 2.0));
+    vec2 d = p - cuerpo;
+    if (dot(d / vec2(9.0, 5.0), d / vec2(9.0, 5.0)) <= 1.0) return true;
+    vec2 cabeza = d - vec2(hacia * 12.0, -1.0);
+    if (dot(cabeza / vec2(4.5, 4.2), cabeza / vec2(4.5, 4.2)) <= 1.0) return true;
+  }
+  return false;
 }
 
 bool enLaElipse(vec2 p, vec2 centro, vec2 radio) { vec2 d = (p - centro) / radio; return dot(d, d) <= 1.0; }
@@ -559,19 +594,37 @@ void main() {
   // Una de cada tres briznas de adelante le queda por delante y las otras por detrás: pasa entre
   // el pasto, y se alcanza a ver qué es.
   bool laTapaElPasto = pastoDeAdelante.w > 0.5 && (mantis < 0.5 || pastoDeAdelante.y > 0.66);
+  // Delante de la boca del hormiguero no crece pasto: así se ve entera y sigue en el túnel de abajo.
+  if (aCapa > 4.5 && enLaBoca(p) < 1.2) pastoDeAdelante.w = 0.0;
   if (mantis > 0.5 && !laTapaElPasto) pastoDeAdelante.w = 0.0;
   if (pastoDeAdelante.w > 0.5) {
     color = colorDeLaBrizna(pastoDeAdelante, true, p);
   } else if (aCapa > 4.5) {
-    // El montículo: más claro del lado de la luz y arriba, más oscuro hacia el agujero y al pie, con granos.
+    // El montículo: más claro del lado de la luz y arriba, con granos.
     float lado = (p.x - uMonticulo.x) / uMonticulo.y;
     float arriba = clamp((uTamano.y - p.y) / uMonticulo.z, 0.0, 1.0);
     float luz = 0.92 + 0.12 * arriba;
-    luz *= mix(0.7, 1.0, smoothstep(0.08, 0.35, abs(lado)));
     vec3 tierra = mix(vec3(118.0, 84.0, 58.0), vec3(176.0, 130.0, 90.0), ruidoEnCapas(p / 9.0));
     if (azar < 0.12) tierra *= 0.7;
     if (azar > 0.9) tierra *= 1.2;
     color = iluminarDesde(tierra / 255.0, luz, deFrenteALaLuz(clamp(lado, -1.0, 1.0), p));
+    // La boca del hormiguero: adentro, oscuro hacia el fondo, pero junto al borde (más arriba, en
+    // el techo) se alcanza a ver la pared de tierra en sombra, y algo más clara la que mira a la
+    // luz que entra. Afuera, el borde levantado de tierra removida, claro arriba, con una raya de
+    // sombra justo donde empieza el hoyo.
+    float boca = enLaBoca(p);
+    float alturaEnLaBoca = clamp((uTamano.y - p.y) / (uMonticulo.z * 0.82), 0.0, 1.0);
+    if (boca < 1.0) {
+      float pared = smoothstep(0.78, 1.0, boca) * smoothstep(0.2, 0.7, alturaEnLaBoca);
+      float luzQueEntra = deFrenteALaLuz(-sign(p.x - uMonticulo.x), p);
+      vec3 paredEnSombra = iluminar(tierra / 255.0, 0.3 + 0.2 * luzQueEntra);
+      color = mix(vec3(0.02, 0.017, 0.015), paredEnSombra, pared);
+    } else if (boca < 1.55) {
+      // El borde: tierra recién sacada, más clara y anaranjada, levantada alrededor de la boca.
+      vec3 removida = mix(vec3(196.0, 142.0, 92.0), vec3(226.0, 176.0, 118.0), ruidoEnCapas(p / 6.0)) / 255.0;
+      float cuanto = smoothstep(1.55, 1.2, boca) * smoothstep(0.0, 0.25, alturaEnLaBoca);
+      color = mix(color, iluminarDesde(removida, 1.05 + 0.1 * azar, deFrenteALaLuz(sign(p.x - uMonticulo.x), p)), cuanto);
+    }
   } else if (mantis > 0.5) {
     // La mantis, detrás del pasto de adelante y del montículo pero delante de todo lo demás, con un
     // borde oscuro para que se distinga del prado.
@@ -654,6 +707,11 @@ void main() {
         }
       }
     }
+  }
+
+  // Las hormigas, al pie del montículo (fuera de la boca: adentro ya no se ven).
+  if (pastoDeAdelante.w < 0.5 && mantis < 0.5 && hayUnaHormiga(p) && enLaBoca(p) > 1.0) {
+    color = iluminar(vec3(0.08, 0.045, 0.03), 0.9 + 0.2 * azar);
   }
 
   // Las nubes bajas de la cordillera, por delante del cielo y de los cerros (las de entre las
@@ -742,7 +800,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
 
   const uniformes = Object.fromEntries([
     'uTamano', 'uDiametro', 'uSegundos', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
-    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uFuenteDeLuz', 'uColorDeLaFuente', 'uFuerzaDeLaLuz', 'uLuna', 'uSolEnPantalla', 'uLunaEnPantalla', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
+    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uFuenteDeLuz', 'uColorDeLaFuente', 'uFuerzaDeLaLuz', 'uLuna', 'uSolEnPantalla', 'uLunaEnPantalla', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo', 'uMedioAnchoDeLaBoca',
     'uNubesDeLaCordillera', 'uMantis', 'uPasoDeLaMantis',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
@@ -791,6 +849,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     gl.uniform1f(uniformes.uDiametro, PASO_DE_LA_GRILLA * DIAMETRO_DEL_PUNTO * densidad);
     gl.uniform1f(uniformes.uRadioDelSol, Math.max(18, alto * 0.062));
     gl.uniform3f(uniformes.uMonticulo, mapa.monticulo.centro, mapa.monticulo.medioAncho, mapa.monticulo.alto);
+    gl.uniform1f(uniformes.uMedioAnchoDeLaBoca, mapa.monticulo.medioAnchoDeLaBoca);
   };
 
   const dibujar = (fase: number, segundos: number) => {

@@ -435,7 +435,9 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     (`alLente` y `GRAN_ANGULAR`, también en el sombreador: el centro del lente está en el suelo junto
     al montículo, así lo de HTML sigue calzando; el horizonte se curva en cúpula; el sol y la luna
     se miden casi en la pantalla, `desdeElLente` y `DEFORMACION_DE_LOS_DISCOS`, para que no queden ovalados): pasto gigante que se mece
-    adelante, el montículo, un prado hasta el horizonte y la cordillera nevada muy a lo lejos (con
+    adelante, el montículo, un prado hasta el horizonte (la boca del hormiguero también es
+    de puntos: `enLaBoca`, del ancho del túnel, con borde de tierra removida y hormigas que entran y
+    salen, `hayUnaHormiga`; el SVG `.exterior-agujero` queda solo sin WebGL) y la cordillera nevada muy a lo lejos (con
     algunas nubes bajas pegadas a los cerros), con ruido de luz y matiz en cada zona (ninguna de un solo
     color); el sol con núcleo casi blanco, borde anaranjado y corona, la luna con un halo tenue,
     luz direccional desde el sol o la luna (`uFuenteDeLuz`, `iluminarDesde`: cada cosa se aclara del

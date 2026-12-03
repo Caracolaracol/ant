@@ -31,7 +31,7 @@ const t = traductor(idioma);
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
     </div>
-    <!-- El agujero del montículo (el montículo es parte del dibujo): liso y del ancho de la boca del túnel que sigue abajo. -->
+    <!-- El agujero del montículo si no hay WebGL (con WebGL, la boca está en el dibujo de puntos): liso y del ancho de la boca del túnel que sigue abajo. -->
     <svg class="exterior-agujero" viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path d="M15 20Q42 -4 69 20L84 100H0Z" /></svg>
   </div>
   <!-- La tierra bajo el suelo, con el túnel que baja del agujero del montículo (del ancho de la boca del túnel de lib/cavar.ts) hasta la colonia. -->
@@ -126,7 +126,9 @@ const t = traductor(idioma);
     if (escena === undefined) {
       escena = crearAfueraDePuntos(lienzo);
       // Sin WebGL queda el cielo liso del CSS.
+      // Con WebGL, la boca del hormiguero la dibujan los puntos.
       if (!escena) lienzo.hidden = true;
+      else exterior?.classList.add('con-puntos');
     }
     ultimoCuadro = -Infinity;
     if (estaDibujando || !escena) return;
@@ -202,6 +204,7 @@ const t = traductor(idioma);
     transform: translateX(-50%);
   }
   .exterior-agujero path { fill: var(--hueco); }
+  .exterior.con-puntos .exterior-agujero { display: none; }
   .exterior-entrada {
     position: absolute; left: 50%; bottom: calc(var(--alto-del-monticulo) + 16px);
     display: grid; justify-items: center; gap: 14px;
