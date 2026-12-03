@@ -12,8 +12,14 @@
 // llegar, una mantis verde cruza caminando de un lado al otro detrás del pasto de adelante.
 //
 // Ninguna zona es de un solo color: cada una lleva ruido suave de luz y de matiz (`ruido`,
-// `ruidoEnCapas`), la luz del sol ilumina un lado de las briznas, de los cerros y del montículo, la
-// nieve en sombra es azulada, los valles tienen bruma y cada punto varía un poco su tono.
+// `ruidoEnCapas`), la nieve en sombra es azulada, los valles tienen bruma y cada punto varía un
+// poco su tono.
+//
+// La luz viene de donde está el sol (de día) o la luna (de noche, más tenue y plateada): cada cosa
+// se ilumina del lado que mira hacia ella (las briznas, las laderas, el montículo, las nubes) y
+// queda en sombra del otro, según dónde esté la fuente respecto de ese punto (`ladoDeLaLuz`). Bajo
+// la fuente, el prado y las puntas del pasto brillan en un rastro de luz (el de la luna es la luz de
+// luna sobre el campo).
 //
 // Son decenas de miles de puntos y cambian en cada cuadro, así que el color de cada uno lo
 // calcula la tarjeta gráfica (WebGL, `SOMBREADOR_DE_LOS_PUNTOS`). Lo que no cambia con el tiempo
@@ -50,7 +56,7 @@ const COLOR_ENTRE_LOS_PUNTOS = [0.07, 0.07, 0.08] as const;
  * Cuánto curva el lente gran angular: en un lugar a `r` altos del cielo del centro del lente (el
  * suelo, al medio), se ve lo que hay a `r · (1 + GRAN_ANGULAR · r²)`. 0 sería una vista sin lente.
  */
-const GRAN_ANGULAR = 0.42;
+const GRAN_ANGULAR = 0.34;
 /** Lo que se ve en (x, y) de la pantalla a través del lente: el lugar del paisaje que cae ahí. */
 const alLente = (x: number, y: number, ancho: number, alto: number): [number, number] => {
   const dx = x - ancho / 2, dy = y - alto;
@@ -69,12 +75,16 @@ interface Paleta {
   /** Cuánta luz hay: 1 a mediodía, poca de noche. */
   ambiente: number;
 }
-const PALETA_DEL_DIA: Paleta = { cielo: [52, 128, 204], horizonte: [196, 228, 244], luz: [255, 250, 236], ambiente: 1 };
-const PALETA_DEL_ALBA: Paleta = { cielo: [70, 80, 152], horizonte: [247, 168, 122], luz: [255, 184, 136], ambiente: 0.78 };
+const PALETA_DEL_DIA: Paleta = { cielo: [56, 134, 210], horizonte: [204, 234, 248], luz: [255, 250, 236], ambiente: 1.1 };
+const PALETA_DEL_ALBA: Paleta = { cielo: [70, 80, 152], horizonte: [247, 168, 122], luz: [255, 184, 136], ambiente: 0.86 };
 const PALETA_DE_LA_NOCHE: Paleta = { cielo: [8, 12, 34], horizonte: [30, 40, 82], luz: [130, 150, 210], ambiente: 0.34 };
 /** El color del sol en el borde de su disco (el centro es casi blanco) y en el halo: dorado arriba, naranjo rojizo al salir y ponerse. */
 const COLOR_DEL_SOL: Color = [255, 208, 96];
 const COLOR_DEL_SOL_BAJO: Color = [255, 112, 38];
+/** El color de la luz directa: la del sol, blanca cálida arriba y anaranjada al salir y ponerse; la de la luna, plateada. */
+const LUZ_DEL_SOL: Color = [255, 242, 214];
+const LUZ_DEL_SOL_BAJO: Color = [255, 150, 82];
+const LUZ_DE_LA_LUNA: Color = [196, 212, 255];
 
 const mezclar = (desde: Color, hasta: Color, cuanto: number): Color => [
   desde[0] + (hasta[0] - desde[0]) * cuanto,
@@ -288,7 +298,9 @@ uniform float uRadioDelSol;
 uniform vec3 uColorDelSol;
 uniform float uAlturaDelSol;
 uniform float uSolBajo;
-uniform float uLadoDelSol;
+uniform vec2 uFuenteDeLuz; // dónde está lo que alumbra: el sol de día, la luna de noche
+uniform vec3 uColorDeLaFuente; // el color de su luz directa
+uniform float uFuerzaDeLaLuz; // cuánto alumbra de lado (0 sin sol ni luna, 1 a pleno sol)
 uniform vec2 uLuna;
 uniform float uAlturaDeLaLuna;
 uniform float uNoche;
@@ -300,6 +312,23 @@ uniform float uPasoDeLaMantis; // en qué parte del paso van sus patas, en radia
 varying vec3 vColor;
 
 vec3 iluminar(vec3 color, float intensidad) { return color * uLuz * uAmbiente * intensidad; }
+// Hacia qué lado está la luz vista desde \`p\`: -1 a la izquierda, 1 a la derecha y 0 justo debajo.
+float ladoDeLaLuz(vec2 p) { return clamp((uFuenteDeLuz.x - p.x) / (uTamano.y * 0.4), -1.0, 1.0); }
+// Cuánto mira hacia la luz algo que mira hacia \`lado\` (-1 izquierda, 1 derecha): 0 de espaldas, 1 de frente.
+float deFrenteALaLuz(float lado, vec2 p) { return clamp(lado * ladoDeLaLuz(p) * 0.5 + 0.5, 0.0, 1.0); }
+// Un color con la luz de siempre (\`iluminar\`) más la directa del sol o la luna: lo que le da de
+// frente se aclara y toma el tono de la fuente, y lo de espaldas queda en sombra.
+vec3 iluminarDesde(vec3 color, float intensidad, float deFrente) {
+  vec3 base = iluminar(color, intensidad) * (1.0 - 0.28 * uFuerzaDeLaLuz);
+  return base + color * uColorDeLaFuente * uFuerzaDeLaLuz * intensidad * (0.7 * deFrente - 0.05);
+}
+// El rastro de luz bajo el sol o la luna: una franja que brilla en el prado y en las puntas del
+// pasto, más fuerte a lo lejos (como el brillo del sol en el pasto, o la luz de luna en el campo).
+vec3 rastroDeLuz(vec2 p, float lejania) {
+  float franja = exp(-pow((p.x - uFuenteDeLuz.x) / (uTamano.y * (0.22 + 0.25 * lejania)), 2.0));
+  // De noche se nota más: sobre el campo oscuro, el rastro plateado de la luna es lo que más brilla.
+  return uColorDeLaFuente * uFuerzaDeLaLuz * franja * (0.1 + 0.32 * lejania) * (1.0 + 0.9 * uNoche);
+}
 float azarDe(float valor) { return fract(sin(valor * 127.1) * 43758.5453); }
 float azarDe2(vec2 valor) { return fract(sin(dot(valor, vec2(127.1, 311.7))) * 43758.5453); }
 // Ruido suave (de valor): manchas de 0 a 1 que cambian de a poco.
@@ -319,9 +348,12 @@ vec3 cieloEn(vec2 p) {
   // Un velo apenas visible, para que el cielo no sea un degradado liso.
   color *= 0.97 + 0.06 * ruidoEnCapas(p / vec2(320.0, 110.0) + vec2(uSegundos * 0.01, 0.0));
   if (uAlturaDelSol > -0.25) {
-    float distancia = length(p - uSol) / (uTamano.y * (0.32 + 0.2 * uSolBajo));
-    float resplandor = exp(-distancia * distancia) * (0.25 + 0.45 * uSolBajo) * clamp((uAlturaDelSol + 0.25) / 0.3, 0.0, 1.0);
-    color = mix(color, uColorDelSol, resplandor);
+    float distancia = length(p - uSol) / (uTamano.y * (0.4 + 0.2 * uSolBajo));
+    float alto = clamp((uAlturaDelSol + 0.25) / 0.3, 0.0, 1.0);
+    float resplandor = exp(-distancia * distancia) * (0.42 + 0.4 * uSolBajo) * alto;
+    color = mix(color, mix(vec3(1.0, 0.98, 0.9), uColorDelSol, 0.4 + 0.5 * uSolBajo), resplandor);
+    // Y un brillo más amplio que aclara todo el cielo de ese lado.
+    color += vec3(0.1, 0.09, 0.06) * exp(-distancia * 0.9) * alto;
   }
   // La luna también alumbra: un halo blanquecino, mucho más chico y tenue que el del sol.
   if (uAlturaDeLaLuna > -0.2) {
@@ -466,16 +498,17 @@ vec4 briznaEn(vec2 p, float separacion, float altoMinimo, float altoMaximo, floa
 }
 
 // El color de una brizna: oscura en la base y clara en la punta, del verde de su tono, con el
-// lado que mira al sol más iluminado; las de atrás, más oscuras y apagadas.
-vec3 colorDeLaBrizna(vec4 brizna, bool esDeAdelante) {
+// lado que mira a la luz más iluminado y la punta brillando en el rastro de luz; las de atrás, más
+// oscuras y apagadas.
+vec3 colorDeLaBrizna(vec4 brizna, bool esDeAdelante, vec2 p) {
   float t = brizna.x;
   vec3 verde = t < 0.45 ? mix(vec3(26.0, 66.0, 22.0), vec3(78.0, 150.0, 46.0), t / 0.45)
                         : mix(vec3(78.0, 150.0, 46.0), vec3(186.0, 220.0, 100.0), (t - 0.45) / 0.55);
   verde = verdeVariado(verde / 255.0, brizna.y);
-  // El lado que mira al sol, bastante más claro; la vena del centro, un poco más clara.
-  float luzDelLado = 0.68 + 0.55 * clamp(brizna.z * uLadoDelSol * 0.5 + 0.5, 0.0, 1.0);
-  luzDelLado += 0.08 * (1.0 - abs(brizna.z));
-  vec3 color = iluminar(verde, luzDelLado);
+  // El lado que mira a la luz, bastante más claro; la vena del centro, un poco más clara.
+  float luz = 0.95 + 0.08 * (1.0 - abs(brizna.z));
+  vec3 color = iluminarDesde(verde, luz, deFrenteALaLuz(brizna.z, p));
+  color += rastroDeLuz(p, 0.3) * smoothstep(0.4, 1.0, t);
   return esDeAdelante ? color : mix(color * 0.85, uHorizonte * uAmbiente, 0.18);
 }
 
@@ -484,7 +517,8 @@ void main() {
   vec2 desdeElCentro = aPosicion - vec2(uTamano.x * 0.5, uTamano.y);
   vec2 p = vec2(uTamano.x * 0.5, uTamano.y) + desdeElCentro * (1.0 + GRAN_ANGULAR * dot(desdeElCentro, desdeElCentro) / (uTamano.y * uTamano.y));
   float azar = aDatos.x, pendiente = aDatos.y, nieve = aDatos.z, cercania = aDatos.w;
-  bool miraAlSol = pendiente * uLadoDelSol < 0.0;
+  // Cuánto mira a la luz una ladera de la cordillera (\`pendiente\`: hacia dónde sube).
+  float laderaDeFrente = clamp(0.5 - pendiente * ladoDeLaLuz(p), 0.0, 1.0);
   vec3 color;
 
   vec4 pastoDeAdelante = briznaEn(p, 18.0, uTamano.y * 0.1, uTamano.y * 0.38, 30.0, 3.0, 1.0);
@@ -496,17 +530,17 @@ void main() {
   bool laTapaElPasto = pastoDeAdelante.w > 0.5 && (mantis < 0.5 || pastoDeAdelante.y > 0.66);
   if (mantis > 0.5 && !laTapaElPasto) pastoDeAdelante.w = 0.0;
   if (pastoDeAdelante.w > 0.5) {
-    color = colorDeLaBrizna(pastoDeAdelante, true);
+    color = colorDeLaBrizna(pastoDeAdelante, true, p);
   } else if (aCapa > 4.5) {
-    // El montículo: más claro del lado del sol y arriba, más oscuro hacia el agujero y al pie, con granos.
+    // El montículo: más claro del lado de la luz y arriba, más oscuro hacia el agujero y al pie, con granos.
     float lado = (p.x - uMonticulo.x) / uMonticulo.y;
     float arriba = clamp((uTamano.y - p.y) / uMonticulo.z, 0.0, 1.0);
-    float luz = 0.78 + 0.3 * clamp(lado * uLadoDelSol * 0.5 + 0.5, 0.0, 1.0) + 0.12 * arriba;
+    float luz = 0.92 + 0.12 * arriba;
     luz *= mix(0.7, 1.0, smoothstep(0.08, 0.35, abs(lado)));
     vec3 tierra = mix(vec3(118.0, 84.0, 58.0), vec3(176.0, 130.0, 90.0), ruidoEnCapas(p / 9.0));
     if (azar < 0.12) tierra *= 0.7;
     if (azar > 0.9) tierra *= 1.2;
-    color = iluminar(tierra / 255.0, luz);
+    color = iluminarDesde(tierra / 255.0, luz, deFrenteALaLuz(clamp(lado, -1.0, 1.0), p));
   } else if (mantis > 0.5) {
     // La mantis, detrás del pasto de adelante y del montículo pero delante de todo lo demás, con un
     // borde oscuro para que se distinga del prado.
@@ -514,7 +548,7 @@ void main() {
   } else {
     vec4 pastoDeAtras = briznaEn(p, 8.0, 18.0, uTamano.y * 0.13, 11.0, 11.0, 0.4);
     if (pastoDeAtras.w > 0.5 && aCapa > 2.5) {
-      color = colorDeLaBrizna(pastoDeAtras, false);
+      color = colorDeLaBrizna(pastoDeAtras, false, p);
     } else if (aCapa > 2.5) {
       // El prado: brumoso y claro a lo lejos, verde intenso cerca, con manchas de luz y sombras de
       // nubes que pasan.
@@ -523,7 +557,8 @@ void main() {
       vec3 pasto = mix(vec3(150.0, 184.0, 116.0), vec3(104.0, 148.0, 64.0), pow(cercania, 0.8)) / 255.0;
       pasto = verdeVariado(pasto, ruido(lugar * 0.6 + 4.0)) * (0.8 + 0.4 * manchas);
       float sombraDeNube = smoothstep(0.55, 0.72, ruidoEnCapas(vec2(p.x / 260.0 - uSegundos * 0.035, cercania * 2.5 + 3.0)));
-      color = iluminar(pasto, 1.0 - 0.32 * sombraDeNube);
+      color = iluminarDesde(pasto, 1.0 - 0.32 * sombraDeNube, 0.6);
+      color += rastroDeLuz(p, 1.0 - cercania) * (0.7 + 0.6 * manchas) * (1.0 - 0.6 * sombraDeNube);
       color = mix(color, uHorizonte * uAmbiente, 0.45 * pow(1.0 - cercania, 3.0));
     } else if (aCapa > 0.5) {
       // La cordillera, a lo lejos: roca con textura, la ladera que mira al sol más clara, nieve
@@ -532,9 +567,10 @@ void main() {
       float textura = ruidoEnCapas(p / vec2(18.0, 12.0));
       vec3 roca = (esLaCercana ? vec3(78.0, 92.0, 104.0) : vec3(104.0, 120.0, 150.0)) / 255.0 * (0.82 + 0.36 * textura);
       vec3 nieveEnSombra = vec3(0.66, 0.74, 0.88), nieveAlSol = vec3(1.0, 0.98, 0.95);
-      vec3 material = nieve > 0.5 ? (miraAlSol ? nieveAlSol : nieveEnSombra) * (0.94 + 0.08 * textura) : roca;
-      color = iluminar(material, miraAlSol ? 1.06 : 0.76);
-      float bruma = (esLaCercana ? 0.34 : 0.55) + 0.25 * cercania;
+      vec3 material = nieve > 0.5 ? mix(nieveEnSombra, nieveAlSol, laderaDeFrente) * (0.94 + 0.08 * textura) : roca;
+      color = iluminarDesde(material, mix(0.8, 1.0, laderaDeFrente), laderaDeFrente);
+      // De noche la bruma se ve oscura: con luna, se aclara para que la nieve alumbrada se vea.
+      float bruma = ((esLaCercana ? 0.34 : 0.55) + 0.25 * cercania) * (1.0 - 0.4 * uNoche * uFuerzaDeLaLuz);
       color = mix(color, uHorizonte * mix(1.0, uAmbiente, 0.5), clamp(bruma, 0.0, 0.9));
     } else {
       // El cielo: lo que pase por delante (una nube, el sol, la luna) cambia el color del punto.
@@ -545,12 +581,14 @@ void main() {
         if (!hayNube && enLaNube(p, uNubes[i])) {
           hayNube = true;
           vec4 nube = uNubes[i];
-          // Clara arriba y gris abajo, con bultos más claros y oscuros; las lejanas se pierden en el cielo.
+          // Clara arriba y gris abajo, con bultos más claros y oscuros, y más clara del lado de la
+          // luz; las lejanas se pierden en el cielo.
           float arriba = clamp((nube.y - p.y) / nube.z + 0.5, 0.0, 1.0);
           float bultos = ruidoEnCapas((p - nube.xy) / (nube.z * 0.35));
-          float luz = 0.7 + 0.22 * arriba + 0.16 * bultos;
+          float luz = 0.72 + 0.22 * arriba + 0.16 * bultos;
           vec3 blanco = mix(vec3(0.86, 0.88, 0.94), vec3(1.0, 0.99, 0.96), arriba);
-          color = mix(iluminar(blanco, luz * 1.04), cielo, nube.w * 0.6);
+          float deFrente = deFrenteALaLuz(clamp((p.x - nube.x) / (nube.z * 1.6), -1.0, 1.0), nube.xy);
+          color = mix(iluminarDesde(blanco, luz, deFrente), cielo, nube.w * 0.6);
         }
       }
       if (!hayNube) {
@@ -559,17 +597,17 @@ void main() {
           // El disco: casi blanco y encandilante al centro, amarillo cálido hacia afuera y más
           // oscuro y anaranjado en el borde (como el sol de verdad), con una granulación apenas
           // visible que hierve despacio. Al salir y ponerse, todo más naranjo.
-          vec3 centro = mix(vec3(1.0, 0.99, 0.9), vec3(1.0, 0.86, 0.6), uSolBajo);
-          vec3 borde = uColorDelSol * vec3(1.0, 0.82, 0.62);
-          color = mix(centro, uColorDelSol, smoothstep(0.15, 0.75, alBordeDelSol));
-          color = mix(color, borde, smoothstep(0.7, 1.0, alBordeDelSol));
-          color *= 0.97 + 0.06 * ruido((p - uSol) / 5.0 + uSegundos * 0.6);
-        } else if (uAlturaDelSol > -0.2 && alBordeDelSol < 2.6) {
+          vec3 centro = mix(vec3(1.0, 1.0, 0.96), vec3(1.0, 0.9, 0.68), uSolBajo);
+          vec3 borde = uColorDelSol * vec3(1.0, 0.9, 0.76);
+          color = mix(centro, mix(uColorDelSol, vec3(1.0), 0.2), smoothstep(0.2, 0.65, alBordeDelSol));
+          color = mix(color, borde, smoothstep(0.8, 1.0, alBordeDelSol));
+          color *= 0.98 + 0.05 * ruido((p - uSol) / 5.0 + uSegundos * 0.6);
+        } else if (uAlturaDelSol > -0.2 && alBordeDelSol < 3.4) {
           // La corona: un brillo cálido junto al disco que se apaga rápido, con rayos suaves que giran.
           float angulo = atan(p.y - uSol.y, p.x - uSol.x);
           float rayos = 0.75 + 0.25 * sin(angulo * 9.0 + uSegundos * 0.15) * sin(angulo * 5.0 - uSegundos * 0.1);
-          float corona = exp(-(alBordeDelSol - 1.0) * 2.6) * 0.75 * rayos * clamp((uAlturaDelSol + 0.2) / 0.25, 0.0, 1.0);
-          color = mix(color, mix(vec3(1.0, 0.97, 0.86), uColorDelSol, 0.45), clamp(corona, 0.0, 1.0));
+          float corona = exp(-(alBordeDelSol - 1.0) * 1.8) * 0.85 * rayos * clamp((uAlturaDelSol + 0.2) / 0.25, 0.0, 1.0);
+          color = mix(color, mix(vec3(1.0, 0.95, 0.8), uColorDelSol, 0.55), clamp(corona, 0.0, 1.0));
         }
         // Donde está el disco del sol no se ven la luna ni las estrellas.
         bool enElDiscoDelSol = uAlturaDelSol > -0.2 && alBordeDelSol < 1.0;
@@ -596,7 +634,7 @@ void main() {
       float cubre = enLaNubeDeLaCordillera(p, nube);
       if (cubre > 0.0) {
         float arriba = clamp(0.5 - (p.y - nube.y) / nube.z, 0.0, 1.0);
-        float luzDelLado = 0.5 + 0.5 * clamp((p.x - nube.x) / (nube.z * 4.0) * uLadoDelSol, -1.0, 1.0);
+        float luzDelLado = deFrenteALaLuz(clamp((p.x - nube.x) / (nube.z * 4.0), -1.0, 1.0), nube.xy);
         float bultos = ruidoEnCapas((p - nube.xy) / (nube.z * 0.5));
         vec3 blanco = mix(vec3(0.58, 0.62, 0.7), vec3(1.0, 0.99, 0.96), clamp(arriba * 0.75 + luzDelLado * 0.25 + 0.25 * (bultos - 0.5), 0.0, 1.0));
         vec3 deLaNube = mix(iluminar(blanco, 1.0 + 0.08 * azar), uHorizonte * mix(1.0, uAmbiente, 0.5), nube.w > 0.5 ? 0.18 : 0.1);
@@ -672,7 +710,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
 
   const uniformes = Object.fromEntries([
     'uTamano', 'uDiametro', 'uSegundos', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
-    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uLadoDelSol', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
+    'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uFuenteDeLuz', 'uColorDeLaFuente', 'uFuerzaDeLaLuz', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
     'uNubesDeLaCordillera', 'uMantis', 'uPasoDeLaMantis',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
@@ -719,7 +757,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     }
     gl.uniform2f(uniformes.uTamano, ancho, alto);
     gl.uniform1f(uniformes.uDiametro, PASO_DE_LA_GRILLA * DIAMETRO_DEL_PUNTO * densidad);
-    gl.uniform1f(uniformes.uRadioDelSol, Math.max(16, alto * 0.055));
+    gl.uniform1f(uniformes.uRadioDelSol, Math.max(18, alto * 0.062));
     gl.uniform3f(uniformes.uMonticulo, mapa.monticulo.centro, mapa.monticulo.medioAncho, mapa.monticulo.alto);
   };
 
@@ -731,20 +769,26 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     gl.uniform1f(uniformes.uSegundos, segundos);
     gl.uniform3f(uniformes.uCielo, ...enUnidades(paleta.cielo));
     gl.uniform3f(uniformes.uHorizonte, ...enUnidades(paleta.horizonte));
-    // De noche, con la luna arriba, la luz es un poco más blanca y más fuerte: la luna alumbra.
+    // De noche, con la luna arriba, la luz es más blanca y más fuerte: la luna alumbra.
     const luzDeLaLuna = cuantoEsDeNoche * limitar(alturaDeLaLuna / 0.3, 0, 1);
-    gl.uniform3f(uniformes.uLuz, ...enUnidades(mezclar(paleta.luz, [215, 222, 238], 0.45 * luzDeLaLuna)));
-    gl.uniform1f(uniformes.uAmbiente, paleta.ambiente + 0.12 * luzDeLaLuna);
+    gl.uniform3f(uniformes.uLuz, ...enUnidades(mezclar(paleta.luz, [215, 222, 238], 0.55 * luzDeLaLuna)));
+    gl.uniform1f(uniformes.uAmbiente, paleta.ambiente + 0.2 * luzDeLaLuna);
     // El sol (o la luna) recorre un arco: sale y se pone detrás de la cordillera.
     const solX = ancho * (0.08 + 0.84 * avanceDelSol);
     gl.uniform2f(uniformes.uSol, solX, alto * (HORIZONTE - alturaDelSol * 0.52));
     gl.uniform3f(uniformes.uColorDelSol, ...enUnidades(mezclar(COLOR_DEL_SOL, COLOR_DEL_SOL_BAJO, solBajo)));
     gl.uniform1f(uniformes.uAlturaDelSol, alturaDelSol);
     gl.uniform1f(uniformes.uSolBajo, solBajo);
-    // De qué lado viene la luz (-1 izquierda, 1 derecha), según dónde está el sol (o la luna, de noche).
-    const xDeLaLuz = cuantoEsDeNoche > 0.5 ? ancho * (0.08 + 0.84 * avanceDeLaLuna) : solX;
-    gl.uniform1f(uniformes.uLadoDelSol, limitar((xDeLaLuz - ancho / 2) / (ancho * 0.3), -1, 1));
-    gl.uniform2f(uniformes.uLuna, ancho * (0.08 + 0.84 * avanceDeLaLuna), alto * (HORIZONTE - alturaDeLaLuna * 0.52));
+    const lunaX = ancho * (0.08 + 0.84 * avanceDeLaLuna), lunaY = alto * (HORIZONTE - alturaDeLaLuna * 0.52);
+    gl.uniform2f(uniformes.uLuna, lunaX, lunaY);
+    // La luz directa viene de la fuente que más alumbra: el sol (con todo apenas sale) o, de noche,
+    // la luna, más tenue y plateada.
+    const fuerzaDelSol = limitar((alturaDelSol + 0.04) / 0.2, 0, 1);
+    const fuerzaDeLaLuna = 0.85 * luzDeLaLuna;
+    const alumbraLaLuna = fuerzaDeLaLuna > fuerzaDelSol;
+    gl.uniform2f(uniformes.uFuenteDeLuz, alumbraLaLuna ? lunaX : solX, alumbraLaLuna ? lunaY : alto * (HORIZONTE - alturaDelSol * 0.52));
+    gl.uniform3f(uniformes.uColorDeLaFuente, ...enUnidades(alumbraLaLuna ? LUZ_DE_LA_LUNA : mezclar(LUZ_DEL_SOL, LUZ_DEL_SOL_BAJO, solBajo)));
+    gl.uniform1f(uniformes.uFuerzaDeLaLuz, alumbraLaLuna ? fuerzaDeLaLuna : fuerzaDelSol);
     gl.uniform1f(uniformes.uAlturaDeLaLuna, alturaDeLaLuna);
     gl.uniform1f(uniformes.uNoche, cuantoEsDeNoche);
     // Dónde está cada nube ahora (avanzan con el viento y vuelven a entrar por la izquierda).

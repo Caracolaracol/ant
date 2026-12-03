@@ -436,8 +436,10 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     al montículo, así lo de HTML sigue calzando; el horizonte se curva en cúpula): pasto gigante que se mece
     adelante, el montículo, un prado hasta el horizonte y la cordillera nevada muy a lo lejos (con
     algunas nubes bajas pegadas a los cerros), con ruido de luz y matiz en cada zona (ninguna de un solo
-    color); el sol con núcleo casi blanco, borde anaranjado y corona, la luna con un halo tenue que
-    alumbra la noche, y una sola vez, al llegar, una mantis verde que cruza caminando a tirones
+    color); el sol con núcleo casi blanco, borde anaranjado y corona, la luna con un halo tenue,
+    luz direccional desde el sol o la luna (`uFuenteDeLuz`, `iluminarDesde`: cada cosa se aclara del
+    lado que mira a la fuente) y un rastro de luz bajo ella en el prado (`rastroDeLuz`; de noche, la
+    luz de luna plateada), y una sola vez, al llegar, una mantis verde que cruza caminando a tirones
     entre el pasto de adelante (algunas briznas le quedan delante; su tamaño la deja bajo el título);
     pasa un día en dos minutos (con sus colores; empieza en la hora de quien visita) y el título
     cambia de color según el cielo. Sin WebGL queda un cielo liso. Bajo el suelo va una franja de
