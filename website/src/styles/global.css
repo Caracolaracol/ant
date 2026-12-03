@@ -140,11 +140,16 @@ a:hover { text-decoration-thickness: 2px; }
 .fila.doblada { display: block; padding: 0; }
 .fila.doblada > .camara { position: absolute; }
 
-/* ── Afuera: la portada empieza en la superficie, de día (components/Exterior.astro). Con `afuera`
-   en <html>, el nido baja hasta que solo asoma su franja de arriba (con la boca del túnel), la
-   escena de afuera queda encima, pegada al nido, y la superficie y el recorrido se esconden. Al
-   entrar (`entrando`) todo vuelve a su lugar con la misma bajada. ── */
-:root { --bajada-desde-afuera: calc(74vh - var(--alto-superficie)); }
+/* ── Afuera: la portada empieza en la superficie (components/Exterior.astro). Con `afuera` en
+   <html>, la escena de afuera ocupa la pantalla (el cielo y, abajo, una franja de tierra con el
+   túnel), el nido queda justo debajo, fuera de la vista, y la superficie y el recorrido se
+   esconden. Al entrar (`entrando`) todo sube junto hasta su lugar. ── */
+:root {
+  /* La tierra que se ve bajo el suelo de afuera, con el túnel. */
+  --alto-de-la-tierra-de-afuera: clamp(56px, 12vh, 120px);
+  /* Afuera, el nido queda justo debajo de la pantalla: no se ve ninguna cámara. */
+  --bajada-desde-afuera: calc(100vh - var(--alto-superficie));
+}
 .exterior {
   position: fixed; left: 0; right: 0; z-index: 6;
   /* Su borde de abajo es el borde de arriba del nido: el suelo. */
@@ -152,7 +157,7 @@ a:hover { text-decoration-thickness: 2px; }
   height: 100vh;
   display: none;
 }
-html.afuera .exterior, html.entrando .exterior { display: block; }
+html.afuera .exterior, html.entrando .exterior { display: flex; flex-direction: column; }
 html.afuera .exterior, html.afuera .nido { transform: translateY(var(--bajada-desde-afuera)); }
 html.afuera .superficie { transform: translateY(-100%); }
 html.afuera .recorrido { transform: translateY(100%); }
