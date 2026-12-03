@@ -32,6 +32,8 @@ export interface OpcionesDelRecorrido {
   /** Chevron para tomar el ramal y chevron para volver de él (opcionales). */
   botonHaciaElRamal: HTMLButtonElement | null;
   botonDeVuelta: HTMLButtonElement | null;
+  /** Chevron para volver a la superficie (afuera, `components/Exterior.astro`): flota en el túnel que baja a la primera cámara. */
+  botonParaSubir?: HTMLButtonElement | null;
 }
 
 /** Arma el recorrido del nido de la portada y lo mantiene al día al cambiar el tamaño de la ventana. */
@@ -42,7 +44,7 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
   const camarasDelCamino = camaras.filter((camara) => camara !== camaraDelRamal);
   const pantallaAngosta = window.matchMedia(CONSULTA_DE_PANTALLA_ANGOSTA);
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const { botonHaciaElRamal, botonDeVuelta } = opciones;
+  const { botonHaciaElRamal, botonDeVuelta, botonParaSubir = null } = opciones;
 
   // Estado del nido doblado en pisos (pantallas anchas).
   let estaDoblado = false;
@@ -69,6 +71,18 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
   const centroDelHueco = (camara: HTMLElement): Punto => {
     const hueco = camara.querySelector<HTMLElement>('.hueco') ?? camara;
     return [camara.offsetLeft + hueco.offsetLeft + hueco.offsetWidth / 2, camara.offsetTop + hueco.offsetTop + hueco.offsetHeight / 2];
+  };
+
+  /**
+   * Pone el chevron para subir en el túnel que baja de la superficie, a medio camino entre el
+   * borde de arriba del plano y el hueco de la primera cámara (en píxeles de `fila`).
+   */
+  const ponerElBotonParaSubir = (x: number, primeraCamara: HTMLElement) => {
+    if (!botonParaSubir) return;
+    const hueco = primeraCamara.querySelector<HTMLElement>('.hueco') ?? primeraCamara;
+    botonParaSubir.style.left = `${x}px`;
+    botonParaSubir.style.top = `${(primeraCamara.offsetTop + hueco.offsetTop) / 2}px`;
+    botonParaSubir.hidden = false;
   };
 
   /** Deja las cámaras como las pone el CSS (fila horizontal o columna), sin posiciones propias. */
@@ -196,7 +210,8 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
       largoDelEnsanche: centroYDeLaPrimera * 0.6,
     }];
     if (camaraDelRamal && camaraDeLaBifurcacion) tramosDelTunel.push({ vertices: [centroDelHueco(camaraDeLaBifurcacion), centroDelHueco(camaraDelRamal)] });
-    dibujarTunel(fila, tramosDelTunel, anchoDelPlano, altoDelPlano);
+    dibujarTunel(fila, tramosDelTunel, anchoDelPlano, altoDelPlano, { conLasCamaras: true });
+    ponerElBotonParaSubir(inicioDelTunel[0], paradas[0]);
 
     opciones.alCambiarLasParadas(paradas, irALaParada);
     avanceEnElCamino = distanciasDeLasParadas[limitar(indiceQueSeMostraba, 0, paradas.length - 1)];
@@ -363,10 +378,17 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
     paradas = camaras;
     const centros = paradas.map(centroDelHueco);
     // Nace arriba al centro, bajo el agujero del montículo de afuera, como en las pantallas anchas.
-    dibujarTunel(fila, [{ vertices: [[fila.offsetWidth / 2, -24], ...centros], ensancheAlInicio: 16, largoDelEnsanche: centros[0][1] * 0.6 }], fila.offsetWidth, fila.offsetHeight);
+    dibujarTunel(fila, [{ vertices: [[fila.offsetWidth / 2, -24], ...centros], ensancheAlInicio: 16, largoDelEnsanche: centros[0][1] * 0.6 }], fila.offsetWidth, fila.offsetHeight, { conLasCamaras: true });
+    ponerElBotonParaSubir(fila.offsetWidth / 2, paradas[0]);
     opciones.alCambiarLasParadas(paradas, irALaParada);
-    nido.scrollTop = paradas[limitar(indiceQueSeMostraba, 0, paradas.length - 1)].offsetTop;
+    nido.scrollTop = scrollDeLaParadaEnColumna(indiceQueSeMostraba);
     avisarEnColumna();
+  };
+
+  /** Scroll que muestra una parada en columna; la primera, desde arriba del todo (con el túnel que baja de la superficie y su chevron). */
+  const scrollDeLaParadaEnColumna = (indice: number) => {
+    const indiceValido = limitar(indice, 0, paradas.length - 1);
+    return indiceValido === 0 ? 0 : paradas[indiceValido].offsetTop;
   };
 
   /** Parada actual y avance según el scroll vertical (en columna). */
@@ -382,7 +404,7 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
   /** Lleva la vista a una parada, en el modo que esté. */
   function irALaParada(indice: number) {
     if (estaDoblado) irALaParadaDoblado(indice);
-    else nido.scrollTo({ top: paradas[limitar(indice, 0, paradas.length - 1)].offsetTop, behavior: sinMovimiento.matches ? 'auto' : 'smooth' });
+    else nido.scrollTo({ top: scrollDeLaParadaEnColumna(indice), behavior: sinMovimiento.matches ? 'auto' : 'smooth' });
   }
 
   /** Índice (en `camaras`, el orden de la página) de la cámara que se está mostrando. */

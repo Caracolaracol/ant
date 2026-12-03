@@ -13,8 +13,15 @@
   --linea: #3b3631;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --alto-superficie: 64px;
-  --alto-recorrido: 64px;
+  /* En pantallas grandes (más de ~1500 × 940) todo crece: `--escala` la pone un script en línea de
+     `layouts/Nido.astro` según el tamaño de la ventana (1 en las demás, hasta 2), y la portada,
+     la primera cámara, crece un poco más que el resto (`--escala-de-la-portada`). Lo de adentro de
+     las cámaras, la superficie y el recorrido crece con `zoom`; los altos y márgenes que mide el
+     recorrido del nido se multiplican aquí. */
+  --escala: 1;
+  --escala-de-la-portada: 1;
+  --alto-superficie: calc(64px * var(--escala));
+  --alto-recorrido: calc(64px * var(--escala));
   color-scheme: dark;
 }
 
@@ -50,10 +57,11 @@ a:hover { text-decoration-thickness: 2px; }
   position: fixed; inset: 0 0 auto 0; z-index: 10;
   height: var(--alto-superficie);
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 0 24px;
+  padding: 0 calc(24px * var(--escala));
   background: var(--hueco);
   border-bottom: 2px solid var(--tierra-clara);
 }
+.superficie > *, .recorrido > * { zoom: var(--escala); }
 .marca {
   display: flex; align-items: center; gap: 10px;
   color: var(--texto); text-decoration: none;
@@ -113,12 +121,16 @@ a:hover { text-decoration-thickness: 2px; }
 .hueco {
   position: relative;
   max-height: 100%;
-  padding: clamp(28px, 5vh, 56px) clamp(28px, 4vw, 64px);
+  padding: calc(clamp(28px, 5vh, 56px) * var(--escala)) calc(clamp(28px, 4vw, 64px) * var(--escala));
   background: var(--hueco);
   border-radius: 46% 54% 44% 56% / 12% 16% 14% 18%;
   box-shadow: inset 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 .camara:nth-child(even) .hueco { border-radius: 52% 48% 57% 43% / 16% 12% 18% 13%; }
+/* En pantallas grandes lo de adentro de cada cámara de la portada crece (el hueco no: así el
+   recorrido lo mide en píxeles de la pantalla y su borde cavado sigue siendo del tamaño real). */
+.nido.horizontal .hueco > :not(.hueco-forma) { zoom: var(--escala); }
+.nido.horizontal .portada .hueco > :not(.hueco-forma) { zoom: var(--escala-de-la-portada); }
 
 /* Con JavaScript, el borde lo dibuja un SVG irregular (lib/cavar.ts) detrás del contenido, que
    sobresale 14 px por lado; el fondo y la sombra del CSS se quitan para que no se vean dos bordes. */
@@ -127,7 +139,10 @@ a:hover { text-decoration-thickness: 2px; }
   position: absolute; left: -14px; top: -14px; z-index: -1;
   overflow: visible; pointer-events: none;
 }
-.hueco-forma path, .tunel path { fill: var(--hueco); }
+.hueco-forma path, .tunel path, .tunel use { fill: var(--hueco); }
+/* En la portada los contornos de las cámaras se dibujan junto con el túnel, bajo una sola sombra
+   (`dibujarTunel` con `conLasCamaras`): los de cada hueco sobran. */
+.fila.con-camaras-en-el-tunel .hueco-forma { visibility: hidden; }
 .fila.con-tunel::before { display: none; }
 .tunel {
   position: absolute; left: 0; top: 0;
@@ -157,11 +172,11 @@ a:hover { text-decoration-thickness: 2px; }
   height: 100vh;
   display: none;
 }
-html.afuera .exterior, html.entrando .exterior { display: flex; flex-direction: column; }
+html.afuera .exterior, html.entrando .exterior, html.saliendo .exterior { display: flex; flex-direction: column; }
 html.afuera .exterior, html.afuera .nido { transform: translateY(var(--bajada-desde-afuera)); }
 html.afuera .superficie { transform: translateY(-100%); }
 html.afuera .recorrido { transform: translateY(100%); }
-html.entrando :is(.exterior, .nido, .superficie, .recorrido) { transition: transform 1.4s cubic-bezier(0.65, 0, 0.35, 1); }
+html:is(.entrando, .saliendo) :is(.exterior, .nido, .superficie, .recorrido) { transition: transform 1.4s cubic-bezier(0.65, 0, 0.35, 1); }
 
 /* Chevrons del ramal: flotan dentro del túnel del ramal, entre las dos cámaras (el recorrido los
    ubica en la pantalla), y solo se ven cerca de la cámara de la que sale el ramal (adelante) o en
@@ -184,6 +199,25 @@ html.entrando :is(.exterior, .nido, .superficie, .recorrido) { transition: trans
 .desvio.visible { opacity: 1; pointer-events: auto; }
 .desvio:hover { background: var(--amarillo); color: var(--hueco); }
 @keyframes flotar-adelante { 50% { translate: 7px 0; } }
+.desvio, .subir-a-la-superficie { scale: var(--escala); }
+
+/* Chevron para volver a la superficie (afuera): flota en el túnel que baja a la primera cámara,
+   donde lo pone el recorrido. Sin JavaScript (o fuera de la portada) no aparece. */
+.subir-a-la-superficie {
+  position: absolute; z-index: 2;
+  width: 58px; height: 58px; padding: 0;
+  display: grid; place-items: center;
+  border: 2px solid var(--amarillo); border-radius: 50%;
+  background: var(--hueco); color: var(--amarillo);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  animation: flotar-arriba 1.8s ease-in-out infinite;
+}
+.subir-a-la-superficie[hidden] { display: none; }
+.subir-a-la-superficie svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.subir-a-la-superficie:hover { background: var(--amarillo); color: var(--hueco); }
+@keyframes flotar-arriba { 50% { translate: 0 -7px; } }
 @keyframes flotar-atras { 50% { translate: -7px 0; } }
 
 .etiqueta {
@@ -199,8 +233,8 @@ p { margin: 0 0 12px; }
 .tenue { color: var(--tenue); }
 
 /* ── Portada ── */
-.portada { width: min(100vw, 1100px); }
-.portada .hueco { display: flex; align-items: center; gap: clamp(24px, 4vw, 56px); }
+.portada { width: min(100vw, calc(1100px * var(--escala-de-la-portada))); }
+.portada .hueco { display: flex; align-items: center; gap: calc(clamp(24px, 4vw, 56px) * var(--escala-de-la-portada)); }
 /* La cabeza de la hormiga hecha de puntos (`lib/cabezaDePuntos.ts`): cada carácter es una celda
    cuadrada (los de una letra monoespaciada miden 0,6 em de ancho, y el alto de línea es ese mismo),
    así que el tamaño de la letra sale del ancho que se le da y de las columnas de la grilla. */
@@ -243,13 +277,14 @@ p { margin: 0 0 12px; }
 @keyframes empuja { 50% { transform: translateX(6px); } }
 
 /* Bloques de texto que van uno al lado del otro dentro de una cámara. */
-.bloques { display: flex; gap: clamp(24px, 3vw, 48px); align-items: flex-start; }
+.bloques { display: flex; gap: calc(clamp(24px, 3vw, 48px) * var(--escala)); align-items: flex-start; }
 .bloque { width: min(340px, 78vw); flex: none; }
 .bloque.ancho { width: min(460px, 82vw); }
-/* Captura de la app (los Ajustes con las cámaras): cabe en la cámara sin pasarse de alto. */
-.captura { flex: none; width: auto; height: auto; max-width: min(400px, 82vw); max-height: calc(100dvh - var(--alto-superficie) - var(--alto-recorrido) - 14vh); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
+/* Captura de la app (los Ajustes con las cámaras): cabe en la cámara sin pasarse de alto (adentro
+   de la cámara todo va multiplicado por `--escala`, así que el alto disponible se divide por ella). */
+.captura { flex: none; width: auto; height: auto; max-width: min(400px, 82vw); max-height: calc((100dvh - var(--alto-superficie) - var(--alto-recorrido) - 14vh) / var(--escala)); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
 /* En pantallas muy bajas un bloque puede tener su propio scroll vertical (la rueda lo respeta). */
-.desborda { max-height: calc(100dvh - var(--alto-superficie) - var(--alto-recorrido) - 14vh); overflow-y: auto; scrollbar-width: thin; }
+.desborda { max-height: calc((100dvh - var(--alto-superficie) - var(--alto-recorrido) - 14vh) / var(--escala)); overflow-y: auto; scrollbar-width: thin; }
 
 /* Tarjetas de características: cada una es una mini cámara. */
 .tarjetas { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: min(250px, 70vw); gap: 20px; }
@@ -324,8 +359,8 @@ li::marker { color: var(--amarillo); }
 .recorrido {
   position: fixed; inset: auto 0 0 0; z-index: 10;
   height: var(--alto-recorrido);
-  display: flex; align-items: center; gap: 24px;
-  padding: 0 24px;
+  display: flex; align-items: center; gap: calc(24px * var(--escala));
+  padding: 0 calc(24px * var(--escala));
   background: var(--hueco);
   border-top: 2px solid var(--tierra-clara);
 }
@@ -336,9 +371,10 @@ li::marker { color: var(--amarillo); }
 .recorrido-hormiga {
   position: absolute; left: 0; top: 0;
   width: 46px; height: 28px; color: var(--amarillo);
-  transform: translateX(var(--x, 0px));
+  /* `--avance` (de 0 a 1) lo pone el script de layouts/Nido.astro: la hormiga va del principio de la pista al final. */
+  left: calc(var(--avance, 0) * (100% - 46px));
 }
-.recorrido-hormiga.atras { transform: translateX(var(--x, 0px)) scaleX(-1); }
+.recorrido-hormiga.atras { transform: scaleX(-1); }
 .hormiga .pata-a, .hormiga .pata-b { transform-origin: 34px 20px; transform-box: view-box; }
 .caminando .pata-a { animation: paso 0.22s ease-in-out infinite alternate; }
 .caminando .pata-b { animation: paso 0.22s ease-in-out infinite alternate-reverse; }
@@ -387,7 +423,8 @@ li::marker { color: var(--amarillo); }
   /* En pantallas angostas la portada es una columna que se recorre con el scroll vertical, con el
      túnel bajando por el centro. */
   .nido.horizontal { overflow-x: hidden; overflow-y: auto; }
-  .nido.horizontal .fila { flex-direction: column; align-items: stretch; width: 100%; height: auto; padding: 0 0 6vh; }
+  /* Arriba, el túnel que baja de la superficie, con espacio para el chevron que sube a ella. */
+  .nido.horizontal .fila { flex-direction: column; align-items: stretch; width: 100%; height: auto; padding: 84px 0 6vh; }
   .nido.horizontal .fila::before { left: 50%; right: auto; top: 0; bottom: 6vh; width: 56px; height: auto; transform: translateX(-50%); }
   .nido.horizontal .camara { height: auto; padding: 5vh 26px; justify-content: center; }
   .nido.horizontal .portada { width: 100%; }
@@ -409,7 +446,7 @@ li::marker { color: var(--amarillo); }
 .nido.vertical { overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--tierra-clara) transparent; }
 .nido.vertical::-webkit-scrollbar { display: initial; width: 8px; }
 .nido.vertical::-webkit-scrollbar-thumb { background: var(--tierra-clara); border-radius: 4px; }
-.nido.vertical .fila { display: block; width: auto; height: auto; padding: 22px 22px 30px; }
+.nido.vertical .fila { display: block; width: auto; height: auto; padding: 22px 22px 30px; zoom: var(--escala); }
 .nido.vertical .fila::before { display: none; }
 .gigante {
   max-height: none;

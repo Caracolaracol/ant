@@ -128,7 +128,7 @@ function contornoRectangular(ancho: number, alto: number, semilla: number): stri
   return curva(puntos, true);
 }
 
-/** Mitad del ancho del túnel, sin contar las ondas de sus bordes. */
+/** Mitad del ancho del túnel, sin contar las ondas de sus bordes (en pantallas grandes se agranda con `--escala`). */
 const MEDIO_ANCHO_DEL_TUNEL = 26;
 
 /** Un tramo del túnel: la línea que sigue y, si se abre como una boca al empezar, cuánto. */
@@ -146,10 +146,11 @@ export interface TramoDelTunel {
  * camino (así un tramo vertical ondula igual que uno horizontal) y un temblor fino. Si el tramo
  * tiene ensanche, empieza más ancho y se angosta suavemente.
  */
-function contornoDelTunel({ vertices, ensancheAlInicio = 0, largoDelEnsanche = 1 }: TramoDelTunel, azarDelTunel: () => number): string {
+function contornoDelTunel({ vertices, ensancheAlInicio = 0, largoDelEnsanche = 1 }: TramoDelTunel, azarDelTunel: () => number, medioAncho = MEDIO_ANCHO_DEL_TUNEL): string {
   const centro = muestrearLinea(vertices, 160, 24);
   /** Ancho extra en un punto del recorrido: todo el ensanche al inicio, nada al final de su largo. */
-  const ensancheEn = (recorrido: number) => ensancheAlInicio * Math.pow(Math.max(0, 1 - recorrido / largoDelEnsanche), 1.6);
+  // La boca crece con el túnel (en pantallas grandes es más ancho).
+  const ensancheEn = (recorrido: number) => ensancheAlInicio * (medioAncho / MEDIO_ANCHO_DEL_TUNEL) * Math.pow(Math.max(0, 1 - recorrido / largoDelEnsanche), 1.6);
   if (centro.length < 2) return '';
   const fasesDeUnLado = [azarDelTunel(), azarDelTunel(), azarDelTunel()].map((fase) => fase * Math.PI * 2);
   const fasesDelOtroLado = [azarDelTunel(), azarDelTunel(), azarDelTunel()].map((fase) => fase * Math.PI * 2);
@@ -163,8 +164,8 @@ function contornoDelTunel({ vertices, ensancheAlInicio = 0, largoDelEnsanche = 1
     const largo = Math.hypot(siguiente[0] - anterior[0], siguiente[1] - anterior[1]) || 1;
     // Perpendicular a la línea en este punto.
     const normalX = -(siguiente[1] - anterior[1]) / largo, normalY = (siguiente[0] - anterior[0]) / largo;
-    const apartadoDeUnLado = MEDIO_ANCHO_DEL_TUNEL + ensancheEn(recorrido) + ondaDelBorde(recorrido, fasesDeUnLado) + (azarDelTunel() - 0.5) * 2;
-    const apartadoDelOtroLado = MEDIO_ANCHO_DEL_TUNEL + ensancheEn(recorrido) + ondaDelBorde(recorrido, fasesDelOtroLado) + (azarDelTunel() - 0.5) * 2;
+    const apartadoDeUnLado = medioAncho + ensancheEn(recorrido) + ondaDelBorde(recorrido, fasesDeUnLado) + (azarDelTunel() - 0.5) * 2;
+    const apartadoDelOtroLado = medioAncho + ensancheEn(recorrido) + ondaDelBorde(recorrido, fasesDelOtroLado) + (azarDelTunel() - 0.5) * 2;
     unLado.push([punto[0] + normalX * apartadoDeUnLado, punto[1] + normalY * apartadoDeUnLado]);
     otroLado.push([punto[0] - normalX * apartadoDelOtroLado, punto[1] - normalY * apartadoDelOtroLado]);
   });
@@ -191,16 +192,26 @@ function crearFiltro() {
   document.body.append(svg);
 }
 
-/** Crea (o reutiliza) el SVG de forma dentro de un elemento y devuelve su `<path>`. */
+/** Para dar a cada contorno de hueco un id propio (el túnel los reusa con `<use>`). */
+let huecosConId = 0;
+
+/**
+ * Crea (o reutiliza) el SVG de forma dentro de un elemento y devuelve su `<path>`. La sombra va en
+ * un `<g>` que envuelve al contorno, no en el contorno mismo: así el túnel puede reusar el
+ * contorno de un hueco sin traerse su sombra (ver `dibujarTunel`).
+ */
 function forma(contenedor: HTMLElement, clase: string): SVGPathElement {
   let svg = contenedor.querySelector<SVGSVGElement>(`:scope > svg.${clase}`);
   if (!svg) {
     svg = document.createElementNS(NS, 'svg');
     svg.classList.add(clase);
     svg.setAttribute('aria-hidden', 'true');
+    const grupoConSombra = document.createElementNS(NS, 'g');
+    grupoConSombra.setAttribute('filter', 'url(#sombra-cavada)');
     const path = document.createElementNS(NS, 'path');
-    path.setAttribute('filter', 'url(#sombra-cavada)');
-    svg.append(path);
+    if (clase === 'hueco-forma') path.id = `contorno-del-hueco-${++huecosConId}`;
+    grupoConSombra.append(path);
+    svg.append(grupoConSombra);
     contenedor.prepend(svg);
   }
   return svg.querySelector('path')!;
@@ -244,18 +255,53 @@ export function cavarHuecos(fila: HTMLElement) {
   };
 }
 
+/** Posición de `elemento` en píxeles desde la esquina de `contenedor` (sumando los `offsetLeft`/`offsetTop`). */
+function posicionDentroDe(elemento: HTMLElement, contenedor: HTMLElement): Punto {
+  let x = 0, y = 0;
+  for (let actual: HTMLElement | null = elemento; actual && actual !== contenedor; actual = actual.offsetParent as HTMLElement | null) {
+    x += actual.offsetLeft;
+    y += actual.offsetTop;
+  }
+  return [x, y];
+}
+
+/** Mitad del ancho del túnel en esta pantalla: crece con la escala del sitio (`--escala`, pantallas grandes). */
+function medioAnchoDelTunel() {
+  const escala = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala'));
+  return MEDIO_ANCHO_DEL_TUNEL * (escala > 0 ? escala : 1);
+}
+
 /**
  * Dibuja el túnel detrás de las cámaras de `fila`: un contorno por cada tramo (puntos en píxeles
  * desde la esquina de arriba a la izquierda de `fila`), en un SVG del tamaño del plano. Siempre
  * con la misma semilla, así no cambia de forma al redibujarlo.
+ *
+ * Con `conLasCamaras`, los contornos de las cámaras de la fila van en el mismo SVG que el túnel,
+ * bajo una sola sombra (cada uno con `<use>`, así siguen al contorno si el hueco se redibuja), y
+ * los de cada hueco se esconden. Si cada uno tuviera su sombra, la del borde de la cámara
+ * cruzaría la boca del túnel como una raya: así el túnel entra a la cámara sin corte.
  */
-export function dibujarTunel(fila: HTMLElement, tramos: TramoDelTunel[], anchoDelPlano: number, altoDelPlano: number) {
+export function dibujarTunel(fila: HTMLElement, tramos: TramoDelTunel[], anchoDelPlano: number, altoDelPlano: number, { conLasCamaras = false } = {}) {
   crearFiltro();
   const path = forma(fila, 'tunel');
   const svg = path.ownerSVGElement!;
   svg.setAttribute('width', String(Math.ceil(anchoDelPlano)));
   svg.setAttribute('height', String(Math.ceil(altoDelPlano)));
   const azarDelTunel = azar(424242);
-  path.setAttribute('d', tramos.map((tramo) => contornoDelTunel(tramo, azarDelTunel)).join(''));
+  const medioAncho = medioAnchoDelTunel();
+  path.setAttribute('d', tramos.map((tramo) => contornoDelTunel(tramo, azarDelTunel, medioAncho)).join(''));
+  const grupoConSombra = path.parentNode as SVGGElement;
+  grupoConSombra.querySelectorAll('use').forEach((camara) => camara.remove());
+  if (conLasCamaras) {
+    fila.querySelectorAll<HTMLElement>('.hueco').forEach((hueco) => {
+      const contorno = forma(hueco, 'hueco-forma');
+      const [x, y] = posicionDentroDe(hueco, fila);
+      const camara = document.createElementNS(NS, 'use');
+      camara.setAttribute('href', `#${contorno.id}`);
+      camara.setAttribute('transform', `translate(${x - MARGEN} ${y - MARGEN})`);
+      grupoConSombra.append(camara);
+    });
+  }
+  fila.classList.toggle('con-camaras-en-el-tunel', conLasCamaras);
   fila.classList.add('con-tunel');
 }

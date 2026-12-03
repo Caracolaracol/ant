@@ -53,6 +53,21 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
     <link rel="alternate" hreflang="x-default" href={new URL(rutaDe('en', seccion), Astro.site)} />
     <link rel="icon" type="image/svg+xml" href={ruta('ant-icono.svg')} />
     <title>{titulo}</title>
+    <script is:inline>
+      // En pantallas grandes todo crece (`--escala`, ver styles/global.css): de 1 hasta 2 según
+      // cuánto pasa la ventana de unos 1500 × 940, y la primera cámara de la portada un poco más.
+      // Va aquí, antes de dibujar, y se pone al día al cambiar el tamaño (antes que el recorrido).
+      (() => {
+        const raiz = document.documentElement;
+        const medirLaEscala = () => {
+          const escala = Math.min(2, Math.max(1, Math.min(innerWidth / 1500, innerHeight / 940)));
+          raiz.style.setProperty('--escala', escala.toFixed(3));
+          raiz.style.setProperty('--escala-de-la-portada', (escala * (1 + (escala - 1) * 0.25)).toFixed(3));
+        };
+        medirLaEscala();
+        addEventListener('resize', medirLaEscala);
+      })();
+    </script>
     {modo === 'horizontal' && (
       // La portada empieza afuera del hormiguero (`components/Exterior.astro`), salvo si se llega
       // con un #ancla a una cámara. Va aquí, antes de dibujar, para que no se vea la colonia un instante.
@@ -80,6 +95,12 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
     <main id="nido" class:list={['nido', modo]} data-modo={modo} tabindex="-1" aria-label={modo === 'horizontal' ? t('Content; scroll to follow the tunnel', 'Contenido; se recorre siguiendo el túnel') : t('Content', 'Contenido')}>
       <div class="fila">
         <slot />
+        {modo === 'horizontal' && (
+          // Para volver a la superficie (afuera): el recorrido lo pone en el túnel que baja a la primera cámara.
+          <button type="button" class="subir-a-la-superficie" hidden aria-label={t('Back to the surface', 'Volver a la superficie')} title={t('Back to the surface', 'Volver a la superficie')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
+          </button>
+        )}
       </div>
     </main>
 
@@ -115,7 +136,6 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
       const esLaDocumentacion = nido.dataset.modo === 'vertical';
       const hoyos = document.querySelector<HTMLOListElement>('.recorrido-hoyos')!;
       const hormiga = document.querySelector<SVGElement>('.recorrido-hormiga')!;
-      const pista = document.querySelector<HTMLElement>('.recorrido-pista')!;
       const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
       const enlacesDelIndice = [...document.querySelectorAll<HTMLAnchorElement>('.gigante-indice a')];
       // Bordes imperfectos de las cámaras (el túnel lo dibuja el recorrido de la portada).
@@ -146,8 +166,7 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
       let avanceAnterior = 0;
       let hormigaQuieta: ReturnType<typeof setTimeout> | undefined;
       const mostrarRecorrido = (indiceDeLaParada: number, avance: number) => {
-        const espacioDeLaPista = pista.clientWidth - hormiga.getBoundingClientRect().width;
-        hormiga.style.setProperty('--x', `${avance * espacioDeLaPista}px`);
+        hormiga.style.setProperty('--avance', String(avance));
         if (avance !== avanceAnterior) {
           hormiga.classList.toggle('atras', avance < avanceAnterior);
           hormiga.classList.add('caminando');
@@ -165,6 +184,7 @@ const canonica = new URL(Astro.url.pathname, Astro.site);
           alMoverse: mostrarRecorrido,
           botonHaciaElRamal: document.querySelector<HTMLButtonElement>('.desvio.adelante'),
           botonDeVuelta: document.querySelector<HTMLButtonElement>('.desvio.atras'),
+          botonParaSubir: document.querySelector<HTMLButtonElement>('.subir-a-la-superficie'),
         });
       } else {
         /** Posición de una sección dentro del nido, con un respiro antes del borde. */

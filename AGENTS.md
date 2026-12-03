@@ -432,15 +432,27 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     Lo de afuera es una pantalla de puntos (`lib/afueraDePuntos.ts`): una grilla pareja de puntos
     iguales y quietos sobre fondo oscuro, con un borde sutil de su mismo color; solo cambia el
     color de cada uno, y WebGL lo calcula. La vista es a ras del suelo: pasto gigante que se mece
-    adelante, el montículo, un prado hasta el horizonte y la cordillera nevada muy a lo lejos, con
-    ruido de luz y matiz en cada zona (ninguna de un solo color);
+    adelante, el montículo, un prado hasta el horizonte y la cordillera nevada muy a lo lejos (con
+    un cumulonimbo enorme detrás), con ruido de luz y matiz en cada zona (ninguna de un solo
+    color); el sol con núcleo casi blanco, borde anaranjado y corona, la luna con un halo tenue que
+    alumbra la noche, y de vez en cuando un cóndor que cruza el cielo;
     pasa un día en dos minutos (con sus colores; empieza en la hora de quien visita) y el título
     cambia de color según el cielo. Sin WebGL queda un cielo liso. Bajo el suelo va una franja de
     tierra con el túnel y la colonia queda justo debajo, fuera de la vista; el túnel de la colonia
     nace arriba al centro (`lib/hormiguero.ts`) para seguir al de afuera. El estado es la clase
-    `afuera` en `<html>` (la pone un script en línea de `Nido.astro`, salvo con #ancla) y
-    `entrando` durante la bajada; los estilos de los estados están en `global.css`. Sin
-    JavaScript se empieza adentro.
+    `afuera` en `<html>` (la pone un script en línea de `Nido.astro`, salvo con #ancla),
+    `entrando` durante la bajada y `saliendo` durante la subida: un chevron en el túnel que baja a
+    la primera cámara (`.subir-a-la-superficie`, lo ubica `lib/hormiguero.ts`) vuelve afuera. Los
+    estilos de los estados están en `global.css`. Sin JavaScript se empieza adentro.
+  - **Pantallas grandes**: pasando de unos 1500 × 940 todo crece. Un script en línea de
+    `Nido.astro` pone `--escala` (de 1 a 2) y `--escala-de-la-portada` (la primera cámara, un poco
+    más) en `<html>`; el contenido de cada cámara, la superficie y el recorrido crecen con `zoom`
+    (en los hijos del hueco, no en el hueco: así el recorrido sigue midiendo en píxeles reales con
+    `offsetWidth`), y el túnel (`cavar.ts`), el montículo y el agujero de afuera se agrandan con la
+    misma escala. Un `zoom` nuevo en un elemento que el recorrido mide lo descuadra.
+  - En la portada, los contornos de las cámaras se dibujan en el mismo SVG que el túnel, bajo una
+    sola sombra (`dibujarTunel` con `conLasCamaras`, con `<use>`): así el túnel entra a cada cámara
+    sin la raya de la sombra del borde. La bienvenida de la app no lo usa.
   - La primera cámara de la portada muestra la cabeza del icono hecha de puntos de texto (`•` y
     `·`), animada: `lib/cabezaDePuntos.ts` la calcula con las mismas formas de
     `marca/ant-icono.svg` (si cambia el icono, cambiarlas allá también); el cuadro quieto sale al

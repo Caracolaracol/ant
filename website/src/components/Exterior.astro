@@ -1,7 +1,7 @@
 ---
 // Afuera del hormiguero: la portada empieza en la superficie. Todo lo de afuera (cielo, sol o
 // luna, nubes, una cordillera nevada, el prado, el pasto y el montículo con el agujero) está
-// dibujado con puntos de distintos tamaños (`lib/afueraDePuntos.ts`, con WebGL) y se mueve: pasa
+// dibujado en una grilla de puntos iguales y quietos que cambian de color (`lib/afueraDePuntos.ts`, con WebGL): pasa
 // un día entero en dos minutos, con sus colores, las nubes avanzan y el pasto se mece. Sobre el
 // montículo, «Enter the nest» y un botón redondo como los chevrons del ramal. Bajo el suelo, una franja de tierra con el túnel que baja del agujero: mide lo que
 // haga falta para que, mirando desde afuera, no se vea ninguna cámara (la colonia empieza justo
@@ -10,9 +10,11 @@
 //
 // Al tocar el botón (o deslizar hacia abajo, o Enter, Espacio o ↓) la vista baja a la colonia:
 // el nido y la escena de afuera suben juntos, y aparecen la superficie y el recorrido. Desde ahí
-// todo sigue igual que antes. Los estados son clases en `<html>`: `afuera` (la pone un script en
-// línea de `Nido.astro` antes de dibujar, solo en la portada y sin #ancla en la dirección, así no
-// se ve el nido un instante) y `entrando` (durante la bajada). Sin JavaScript no hay `afuera` y la
+// todo sigue igual que antes. Un chevron en el túnel que baja a la primera cámara
+// (`.subir-a-la-superficie`, en `Nido.astro`) hace el viaje al revés. Los estados son clases en
+// `<html>`: `afuera` (la pone un script en línea de `Nido.astro` antes de dibujar, solo en la
+// portada y sin #ancla en la dirección, así no se ve el nido un instante), `entrando` (durante la
+// bajada) y `saliendo` (durante la subida). Sin JavaScript no hay `afuera` y la
 // portada empieza en la colonia, como siempre. Los estilos de los estados están en `global.css`.
 import { traductor, type Idioma } from '../lib/sitio';
 
@@ -41,66 +43,108 @@ const t = traductor(idioma);
 <script>
   import { crearAfueraDePuntos, faseSegunLaHora, SEGUNDOS_DEL_CICLO } from '../lib/afueraDePuntos';
 
-  // Entrar a la colonia: quita `afuera`, deja `entrando` mientras dura la bajada y después
-  // devuelve el foco al nido. Mientras se está afuera (y durante la bajada) la rueda, el dedo y
-  // las teclas no llegan al recorrido del nido: se atrapan antes, en la ventana, para que la
-  // inercia del trackpad no siga avanzando por el túnel apenas se entra.
+  // Entrar a la colonia y volver a subir. Mientras se está afuera (y durante la bajada o la
+  // subida) la rueda, el dedo y las teclas no llegan al recorrido del nido: se atrapan antes, en
+  // la ventana, para que la inercia del trackpad no siga avanzando por el túnel apenas se entra.
   const raiz = document.documentElement;
   const DURACION_DE_LA_BAJADA = 1400;
   const partesDeLaColonia = [...document.querySelectorAll<HTMLElement>('.superficie, .recorrido, #nido')];
   const botonDeEntrar = document.querySelector<HTMLButtonElement>('.entrar-a-la-colonia');
+  const botonParaSubir = document.querySelector<HTMLButtonElement>('.subir-a-la-superficie');
   let ignorarHasta = 0;
+  let finDelViajePendiente = 0;
 
   const estaAfuera = () => raiz.classList.contains('afuera');
+  const estaViajando = () => raiz.classList.contains('entrando') || raiz.classList.contains('saliendo');
   const estaBloqueado = () => estaAfuera() || performance.now() < ignorarHasta;
+  const afueraSeVe = () => estaAfuera() || estaViajando();
 
   /** Baja a la colonia: el nido sube a su lugar y aparecen la superficie y el recorrido. */
   const entrarALaColonia = () => {
-    if (!estaAfuera()) return;
+    if (!estaAfuera() || estaViajando()) return;
     ignorarHasta = performance.now() + DURACION_DE_LA_BAJADA + 300;
     raiz.classList.add('entrando');
     raiz.classList.remove('afuera');
     partesDeLaColonia.forEach((parte) => { parte.inert = false; });
-    setTimeout(() => {
+    clearTimeout(finDelViajePendiente);
+    finDelViajePendiente = window.setTimeout(() => {
       raiz.classList.remove('entrando');
       document.querySelector<HTMLElement>('#nido')?.focus({ preventScroll: true });
     }, DURACION_DE_LA_BAJADA);
   };
 
-  // El dibujo de afuera: unos 12 cuadros por segundo mientras se ve (afuera o bajando); con
-  // «reducir movimiento», un solo cuadro quieto en el momento del día de quien visita.
+  /**
+   * Vuelve a la superficie: lo contrario de entrar. Con `saliendo` la escena de afuera se muestra
+   * (todavía arriba, fuera de la vista) y, en el cuadro siguiente, `afuera` la baja junto con el
+   * nido mientras la superficie y el recorrido se esconden.
+   */
+  const subirALaSuperficie = () => {
+    if (estaAfuera() || estaViajando()) return;
+    ignorarHasta = performance.now() + DURACION_DE_LA_BAJADA + 300;
+    raiz.classList.add('saliendo');
+    empezarADibujar();
+    // Se fuerza el estilo de ahora para que la transición parta desde aquí y no desde «afuera».
+    void exterior?.offsetHeight;
+    raiz.classList.add('afuera');
+    partesDeLaColonia.forEach((parte) => { parte.inert = true; });
+    clearTimeout(finDelViajePendiente);
+    finDelViajePendiente = window.setTimeout(() => {
+      raiz.classList.remove('saliendo');
+      botonDeEntrar?.focus({ preventScroll: true });
+    }, DURACION_DE_LA_BAJADA);
+  };
+
+  // El dibujo de afuera: unos 12 cuadros por segundo mientras se ve (afuera, bajando o subiendo);
+  // con «reducir movimiento», un solo cuadro quieto en el momento del día de quien visita. La
+  // escena se arma la primera vez que se ve (si se llegó con un #ancla, recién al subir).
   const lienzo = document.querySelector<HTMLCanvasElement>('.exterior-puntos');
   const exterior = document.querySelector<HTMLElement>('.exterior');
-  if (lienzo && exterior && (estaAfuera() || raiz.classList.contains('entrando'))) {
-    const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const escena = crearAfueraDePuntos(lienzo);
-    // Sin WebGL queda el cielo liso del CSS.
-    if (!escena) lienzo.hidden = true;
-    const faseInicial = faseSegunLaHora(new Date());
-    const inicio = performance.now();
-    let ultimoCuadro = -Infinity;
-    const dibujarCuadro = (ahora: number) => {
-      const seVe = estaAfuera() || raiz.classList.contains('entrando');
-      if (!seVe || !escena) return;
-      if (ahora - ultimoCuadro >= 1000 / 12) {
-        ultimoCuadro = ahora;
-        const segundos = sinMovimiento.matches ? 0 : (ahora - inicio) / 1000;
-        escena.dibujar(faseInicial + segundos / SEGUNDOS_DEL_CICLO, segundos);
-      }
-      if (!sinMovimiento.matches) requestAnimationFrame(dibujarCuadro);
-    };
+  const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const faseInicial = faseSegunLaHora(new Date());
+  const inicio = performance.now();
+  let escena: ReturnType<typeof crearAfueraDePuntos> | undefined;
+  let ultimoCuadro = -Infinity;
+  let estaDibujando = false;
+
+  const dibujarCuadro = (ahora: number) => {
+    if (!afueraSeVe() || !escena) {
+      estaDibujando = false;
+      return;
+    }
+    if (ahora - ultimoCuadro >= 1000 / 12) {
+      ultimoCuadro = ahora;
+      const segundos = sinMovimiento.matches ? 0 : (ahora - inicio) / 1000;
+      escena.dibujar(faseInicial + segundos / SEGUNDOS_DEL_CICLO, segundos);
+    }
+    if (sinMovimiento.matches) estaDibujando = false;
+    else requestAnimationFrame(dibujarCuadro);
+  };
+
+  /** Arma la escena si falta y empieza a dibujarla, si no se está dibujando ya. */
+  function empezarADibujar() {
+    if (!lienzo) return;
+    if (escena === undefined) {
+      escena = crearAfueraDePuntos(lienzo);
+      // Sin WebGL queda el cielo liso del CSS.
+      if (!escena) lienzo.hidden = true;
+    }
+    ultimoCuadro = -Infinity;
+    if (estaDibujando || !escena) return;
+    estaDibujando = true;
     requestAnimationFrame(dibujarCuadro);
-    // Al cambiar el tamaño, los puntos se vuelven a repartir cuando la ventana se queda quieta.
-    let redimensionPendiente = 0;
-    window.addEventListener('resize', () => {
-      clearTimeout(redimensionPendiente);
-      redimensionPendiente = window.setTimeout(() => {
-        escena?.redimensionar();
-        ultimoCuadro = -Infinity;
-        if (sinMovimiento.matches) requestAnimationFrame(dibujarCuadro);
-      }, 200);
-    });
   }
+
+  if (afueraSeVe()) empezarADibujar();
+  // Al cambiar el tamaño, los puntos se vuelven a repartir cuando la ventana se queda quieta.
+  let redimensionPendiente = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(redimensionPendiente);
+    redimensionPendiente = window.setTimeout(() => {
+      if (!escena) return;
+      escena.redimensionar();
+      if (afueraSeVe()) empezarADibujar();
+    }, 200);
+  });
 
   if (estaAfuera()) {
     // Afuera no se puede llegar con Tab a lo que está escondido.
@@ -108,6 +152,7 @@ const t = traductor(idioma);
     setTimeout(() => botonDeEntrar?.focus({ preventScroll: true }));
   }
   botonDeEntrar?.addEventListener('click', entrarALaColonia);
+  botonParaSubir?.addEventListener('click', subirALaSuperficie);
 
   window.addEventListener('wheel', (evento) => {
     if (!estaBloqueado()) return;
@@ -144,14 +189,16 @@ const t = traductor(idioma);
   /* Lo de arriba del suelo: el dibujo de puntos (sin WebGL, un cielo liso) y, sobre el montículo,
      el título y el botón. El montículo mide lo mismo que en lib/afueraDePuntos.ts. */
   .exterior-cielo {
-    --alto-del-monticulo: min(84px, calc((100vh - var(--alto-de-la-tierra-de-afuera)) * 0.11));
+    --alto-del-monticulo: min(calc(84px * var(--escala, 1)), calc((100vh - var(--alto-de-la-tierra-de-afuera)) * 0.11));
+    /* El ancho del agujero y del túnel de afuera: el de la boca del túnel del nido (lib/cavar.ts). */
+    --ancho-del-agujero: calc(84px * var(--escala, 1));
     position: relative; flex: 1; min-height: 0;
     background: linear-gradient(to top, #d6eef8, #6db5e3);
   }
   .exterior-puntos { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .exterior-agujero {
     position: absolute; left: 50%; bottom: 0;
-    width: 84px; height: calc(var(--alto-del-monticulo) * 0.98);
+    width: var(--ancho-del-agujero); height: calc(var(--alto-del-monticulo) * 0.98);
     transform: translateX(-50%);
   }
   .exterior-agujero path { fill: var(--hueco); }
@@ -163,6 +210,8 @@ const t = traductor(idioma);
     /* Claro siempre: entre los puntos de afuera la pantalla es oscura. */
     color: #f4f1ea;
   }
+  /* En pantallas grandes el título y el botón crecen con el resto del sitio (`--escala`). */
+  .exterior-entrada > * { zoom: var(--escala, 1); }
   .exterior-titulo {
     margin: 0;
     font: 700 clamp(40px, 7.4vw, 104px)/1.05 var(--mono);
@@ -184,6 +233,7 @@ const t = traductor(idioma);
 
   /* Bajo el suelo: la tierra (la misma del nido) y el túnel bajando al centro. */
   .exterior-tierra {
+    --ancho-del-agujero: calc(84px * var(--escala, 1));
     position: relative; flex: none;
     height: var(--alto-de-la-tierra-de-afuera);
     background: var(--tierra) url('../assets/tierra.svg');
@@ -191,7 +241,7 @@ const t = traductor(idioma);
   }
   .exterior-tunel {
     position: absolute; left: 50%; top: 0;
-    width: 84px; height: 100%;
+    width: var(--ancho-del-agujero); height: 100%;
     transform: translateX(-50%);
     overflow: visible;
   }

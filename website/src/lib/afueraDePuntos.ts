@@ -6,8 +6,10 @@
 // La vista está a ras del suelo, junto a la entrada del hormiguero: adelante, pasto gigante que el
 // viento mece (más bajo frente al montículo, para que se vea el agujero) y detrás otra capa de
 // pasto más chico; el montículo; un prado que se aleja hasta el horizonte; y muy a lo lejos, dos
-// cordilleras nevadas perdidas en la bruma. Arriba, el cielo con el sol o la luna, nubes que pasan
-// (y sus sombras recorriendo el prado) y estrellas de noche.
+// cordilleras nevadas perdidas en la bruma, con un cumulonimbo enorme creciendo detrás. Arriba, el
+// cielo con el sol o la luna (que también alumbra, con un halo tenue y blanquecino), nubes que
+// pasan (y sus sombras recorriendo el prado), estrellas de noche y, de vez en cuando, un cóndor
+// que cruza de repente.
 //
 // Ninguna zona es de un solo color: cada una lleva ruido suave de luz y de matiz (`ruido`,
 // `ruidoEnCapas`), la luz del sol ilumina un lado de las briznas, de los cerros y del montículo, la
@@ -53,8 +55,9 @@ interface Paleta {
 const PALETA_DEL_DIA: Paleta = { cielo: [52, 128, 204], horizonte: [196, 228, 244], luz: [255, 250, 236], ambiente: 1 };
 const PALETA_DEL_ALBA: Paleta = { cielo: [70, 80, 152], horizonte: [247, 168, 122], luz: [255, 184, 136], ambiente: 0.78 };
 const PALETA_DE_LA_NOCHE: Paleta = { cielo: [8, 12, 34], horizonte: [30, 40, 82], luz: [130, 150, 210], ambiente: 0.34 };
-const COLOR_DEL_SOL: Color = [229, 234, 21];
-const COLOR_DEL_SOL_BAJO: Color = [255, 142, 52];
+/** El color del sol en el borde de su disco (el centro es casi blanco) y en el halo: dorado arriba, naranjo rojizo al salir y ponerse. */
+const COLOR_DEL_SOL: Color = [255, 208, 96];
+const COLOR_DEL_SOL_BAJO: Color = [255, 112, 38];
 
 const mezclar = (desde: Color, hasta: Color, cuanto: number): Color => [
   desde[0] + (hasta[0] - desde[0]) * cuanto,
@@ -147,8 +150,28 @@ const NUBES = [
   { inicio: 0.22, altura: 0.46, tamano: 0.36, velocidad: 2.5, lejania: 0.65 },
 ];
 
-/** El montículo: centro, medio ancho y alto en píxeles para un cielo de `ancho` × `alto` (el CSS del agujero y del título usa las mismas medidas). */
-const medidasDelMonticulo = (ancho: number, alto: number) => ({ centro: ancho / 2, medioAncho: Math.min(170, ancho * 0.24), alto: Math.min(84, alto * 0.11) });
+/**
+ * El cumulonimbo: una nube de tormenta enorme y lejana que crece detrás de la cordillera, con su
+ * yunque arriba. Se corre muy despacio. `centro` es su lugar al empezar (en anchos del cielo),
+ * `alto` su altura (en altos del cielo) y `velocidad`, en píxeles por segundo por cada 1000 de ancho.
+ */
+const CUMULONIMBO = { centro: 0.2, alto: 0.44, ancho: 0.26, velocidad: 0.6 };
+
+/**
+ * El cóndor: pasa de repente cada `cadaCuantos` segundos, cruzando el cielo en `duracion`
+ * segundos, cada vez en el sentido contrario. La primera vez, a los `primeraVez` segundos.
+ */
+const CONDOR = { cadaCuantos: 40, duracion: 9, primeraVez: 7 };
+
+/**
+ * El montículo: centro, medio ancho y alto en píxeles para un cielo de `ancho` × `alto` (el CSS del
+ * agujero y del título usa las mismas medidas). En pantallas grandes crece con la escala del sitio
+ * (`--escala`), como el túnel que baja de él.
+ */
+const medidasDelMonticulo = (ancho: number, alto: number) => {
+  const escala = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala')) || 1;
+  return { centro: ancho / 2, medioAncho: Math.min(170 * escala, ancho * 0.24), alto: Math.min(84 * escala, alto * 0.11) };
+};
 
 /** Lo que el dibujo sabe del cielo de un tamaño: qué hay en cada lugar que no se mueve. */
 function crearMapaDeAfuera(ancho: number, alto: number) {
@@ -229,6 +252,8 @@ uniform float uAlturaDeLaLuna;
 uniform float uNoche;
 uniform vec4 uNubes[5];
 uniform vec3 uMonticulo; // centro, medio ancho, alto
+uniform vec4 uCumulonimbo; // centro x, base (y del horizonte), alto, medio ancho
+uniform vec4 uCondor; // x, y, medio largo de las alas, sentido (-1 o 1; 0 si no está)
 varying vec3 vColor;
 
 vec3 iluminar(vec3 color, float intensidad) { return color * uLuz * uAmbiente * intensidad; }
@@ -255,6 +280,12 @@ vec3 cieloEn(vec2 p) {
     float resplandor = exp(-distancia * distancia) * (0.25 + 0.45 * uSolBajo) * clamp((uAlturaDelSol + 0.25) / 0.3, 0.0, 1.0);
     color = mix(color, uColorDelSol, resplandor);
   }
+  // La luna también alumbra: un halo blanquecino, mucho más chico y tenue que el del sol.
+  if (uAlturaDeLaLuna > -0.2) {
+    float distancia = length(p - uLuna) / (uTamano.y * 0.16);
+    float halo = exp(-distancia * distancia) * 0.32 * clamp((uAlturaDeLaLuna + 0.2) / 0.3, 0.0, 1.0);
+    color = mix(color, vec3(0.86, 0.89, 0.96), halo);
+  }
   return color;
 }
 
@@ -269,6 +300,79 @@ bool enLaNube(vec2 p, vec4 nube) {
     || enLaElipse(p, c + vec2(0.25, -0.42) * s, vec2(0.85, 0.62) * s)
     || enLaElipse(p, c + vec2(0.95, -0.22) * s, vec2(0.6, 0.56) * s)
     || enLaElipse(p, c + vec2(1.45, 0.0) * s, vec2(0.42, 0.34) * s);
+}
+
+// El cumulonimbo: una torre de bultos redondos (como coliflor) que sube desde el horizonte y se
+// abre arriba en un yunque de techo plano que el viento estira hacia un lado. Se mide en medios
+// anchos de la nube (así los bultos son redondos en cualquier pantalla). Devuelve (altura relativa
+// de 0 a 1, cuánta luz recibe ese bulto del lado del sol, 1 si está en la nube).
+vec3 enElCumulonimbo(vec2 p) {
+  float medioAncho = uCumulonimbo.w;
+  vec2 q = vec2(p.x - uCumulonimbo.x, uCumulonimbo.y - p.y) / medioAncho;
+  float techo = uCumulonimbo.z / medioAncho;
+  if (q.y < -0.2 || q.y > techo || q.x < -1.3 || q.x > 2.4) return vec3(0.0);
+  // De dónde viene la luz: del lado del sol, de arriba y un poco de frente.
+  vec3 haciaLaLuz = normalize(vec3(uLadoDelSol * 0.9, 0.9, 0.6));
+  float luz = -1.0;
+  // El yunque: techo casi plano, más grueso sobre la torre y afinándose en cuña hacia donde lo
+  // lleva el viento, con el borde de abajo ondulado.
+  float largoDelYunque = 2.2 - 1.6 * (techo - q.y);
+  float baseDelYunque = techo - (0.05 + 0.24 * (1.0 - smoothstep(-0.7, 2.2, q.x))) - 0.03 * sin(q.x * 7.0 + 1.3);
+  float puntaIzquierda = -0.9 + 0.5 * (techo - q.y);
+  if (q.y > baseDelYunque && q.x > puntaIzquierda && q.x < largoDelYunque) {
+    // Más claro arriba (le da el sol de lleno) y más gris en su panza.
+    luz = 0.5 + 0.5 * smoothstep(baseDelYunque, techo, q.y);
+  }
+  // La torre: bultos que se apilan, cada vez un poco más anchos, unos al centro y otros a los costados.
+  float topeDeLaTorre = techo * 0.86;
+  for (int i = 0; i < 14; i++) {
+    float k = float(i);
+    float t = k / 13.0;
+    float costado = mod(k, 3.0) - 1.0;
+    vec2 centro = vec2(costado * (0.3 + 0.12 * t) + 0.08 * sin(k * 2.1), t * topeDeLaTorre);
+    float radio = (0.3 + 0.12 * azarDe(k * 3.7 + 1.0)) * (0.85 + 0.45 * t);
+    vec2 desde = q - centro;
+    if (dot(desde, desde) < radio * radio) {
+      // El bulto de más arriba que cubre el punto es el que se ve, iluminado como una esfera: su
+      // lado hacia la luz, claro; el otro, en sombra; y su borde de abajo, oscuro sobre el bulto
+      // de abajo (eso dibuja la coliflor).
+      vec2 plano = desde / radio;
+      vec3 normal = vec3(plano, sqrt(max(0.0, 1.0 - dot(plano, plano))));
+      luz = clamp(dot(normal, haciaLaLuz) * 0.8 + 0.4, 0.0, 1.0);
+      luz *= mix(1.0, 0.7, smoothstep(0.55, 1.0, -plano.y) * (k > 0.0 ? 1.0 : 0.0));
+    }
+  }
+  if (luz < 0.0) return vec3(0.0);
+  return vec3(clamp(q.y / techo, 0.0, 1.0), luz, 1.0);
+}
+
+// El cóndor planeando, visto de frente y un poco de abajo: alas largas y anchas un poco levantadas
+// en V, con las plumas de la punta abiertas como dedos, el cuerpo y la cola cortos al centro y el
+// collar blanco bajo la cabeza. Casi no aletea: se mece, y se ladea hacia donde va.
+// Devuelve 0 si no hay cóndor ahí, 1 si es negro y 2 si es el collar.
+float enElCondor(vec2 p) {
+  if (uCondor.w == 0.0) return 0.0;
+  vec2 d = (p - uCondor.xy) / uCondor.z;
+  // Ladeado hacia donde va.
+  float ladeo = 0.05 * uCondor.w;
+  d = vec2(d.x * cos(ladeo) + d.y * sin(ladeo), -d.x * sin(ladeo) + d.y * cos(ladeo));
+  if (abs(d.x) > 1.1 || abs(d.y) > 0.5) return 0.0;
+  float vaiven = 0.05 * sin(uSegundos * 2.2);
+  // La cabeza con su collar blanco, el cuerpo y la cola en abanico, al centro.
+  if (length((d - vec2(0.0, -0.07)) / vec2(0.06, 0.05)) < 1.0) return 1.0;
+  if (length((d - vec2(0.0, -0.02)) / vec2(0.09, 0.035)) < 1.0) return 2.0;
+  if (length((d - vec2(0.0, 0.06)) / vec2(0.1, 0.12)) < 1.0) return 1.0;
+  if (d.y > 0.1 && d.y < 0.26 && abs(d.x) < 0.05 + (d.y - 0.1) * 0.35) return 1.0;
+  // Las alas: largas y anchas, levantadas en V suave hacia la punta, y abiertas en dedos al final.
+  float a = abs(d.x);
+  float centroDelAla = -(0.16 + vaiven) * a * a - 0.04 * a + 0.02;
+  // Ancha junto al cuerpo (las plumas del borde de atrás forman una panza) y angostándose afuera.
+  float grosor = 0.15 * (1.0 - 0.3 * a) + 0.05 * smoothstep(0.75, 0.2, a);
+  float atras = d.y - centroDelAla;
+  if (a < 0.06 || a > 1.0 || abs(atras) > grosor) return 0.0;
+  // Los dedos: plumas separadas en la punta, que se abren como una mano.
+  if (a > 0.78 && fract((atras / grosor + 1.0) * 2.5 + (a - 0.78) * 4.0) < 0.38) return 0.0;
+  return 1.0;
 }
 
 // Briznas de pasto paradas en el suelo, una cada \`separacion\` píxeles (corridas un poco al azar),
@@ -356,10 +460,17 @@ void main() {
       float bruma = (esLaCercana ? 0.34 : 0.55) + 0.25 * cercania;
       color = mix(color, uHorizonte * mix(1.0, uAmbiente, 0.5), clamp(bruma, 0.0, 0.9));
     } else {
-      // El cielo: lo que pase por delante (una nube, el sol, la luna) cambia el color del punto.
+      // El cielo: lo que pase por delante (el cóndor, una nube, el cumulonimbo, el sol, la luna)
+      // cambia el color del punto.
       vec3 cielo = cieloEn(p);
       color = cielo;
       bool hayNube = false;
+      float condor = enElCondor(p);
+      if (condor > 0.5) {
+        hayNube = true;
+        vec3 plumas = condor > 1.5 ? vec3(0.8, 0.8, 0.82) : vec3(0.09, 0.08, 0.1);
+        color = mix(iluminar(plumas, 0.9 + 0.2 * azar), cielo, 0.12);
+      }
       for (int i = 0; i < 5; i++) {
         if (!hayNube && enLaNube(p, uNubes[i])) {
           hayNube = true;
@@ -373,9 +484,42 @@ void main() {
         }
       }
       if (!hayNube) {
-        if (uAlturaDelSol > -0.2 && length(p - uSol) < uRadioDelSol) {
-          float alBorde = length(p - uSol) / uRadioDelSol;
-          color = uColorDelSol * (1.06 - 0.16 * alBorde * alBorde);
+        vec3 tormenta = enElCumulonimbo(p);
+        if (tormenta.z > 0.5) {
+          hayNube = true;
+          // Cada bulto, claro del lado del sol y gris azulado en su sombra; la base, gris oscura de
+          // lluvia; con una textura suave que hierve despacio. Lejana: algo de bruma.
+          float y = tormenta.x, luzDelBulto = tormenta.y;
+          float textura = ruidoEnCapas((p - uCumulonimbo.xy) / (uCumulonimbo.w * 0.12) + vec2(0.0, uSegundos * 0.01));
+          vec3 sombra = vec3(0.56, 0.6, 0.7), alSol = vec3(1.0, 0.98, 0.94);
+          vec3 blanco = mix(sombra, alSol, luzDelBulto) * (0.92 + 0.14 * textura);
+          blanco = mix(vec3(0.42, 0.44, 0.5), blanco, smoothstep(0.0, 0.25, y));
+          color = iluminar(blanco, 1.0);
+          color = mix(color, cielo, 0.22 + 0.15 * (1.0 - y));
+        }
+      }
+      if (!hayNube) {
+        float alBordeDelSol = length(p - uSol) / uRadioDelSol;
+        if (uAlturaDelSol > -0.2 && alBordeDelSol < 1.0) {
+          // El disco: casi blanco y encandilante al centro, amarillo cálido hacia afuera y más
+          // oscuro y anaranjado en el borde (como el sol de verdad), con una granulación apenas
+          // visible que hierve despacio. Al salir y ponerse, todo más naranjo.
+          vec3 centro = mix(vec3(1.0, 0.99, 0.9), vec3(1.0, 0.86, 0.6), uSolBajo);
+          vec3 borde = uColorDelSol * vec3(1.0, 0.82, 0.62);
+          color = mix(centro, uColorDelSol, smoothstep(0.15, 0.75, alBordeDelSol));
+          color = mix(color, borde, smoothstep(0.7, 1.0, alBordeDelSol));
+          color *= 0.97 + 0.06 * ruido((p - uSol) / 5.0 + uSegundos * 0.6);
+        } else if (uAlturaDelSol > -0.2 && alBordeDelSol < 2.6) {
+          // La corona: un brillo cálido junto al disco que se apaga rápido, con rayos suaves que giran.
+          float angulo = atan(p.y - uSol.y, p.x - uSol.x);
+          float rayos = 0.75 + 0.25 * sin(angulo * 9.0 + uSegundos * 0.15) * sin(angulo * 5.0 - uSegundos * 0.1);
+          float corona = exp(-(alBordeDelSol - 1.0) * 2.6) * 0.75 * rayos * clamp((uAlturaDelSol + 0.2) / 0.25, 0.0, 1.0);
+          color = mix(color, mix(vec3(1.0, 0.97, 0.86), uColorDelSol, 0.45), clamp(corona, 0.0, 1.0));
+        }
+        // Donde está el disco del sol no se ven la luna ni las estrellas.
+        bool enElDiscoDelSol = uAlturaDelSol > -0.2 && alBordeDelSol < 1.0;
+        if (enElDiscoDelSol) {
+          // (ya pintado arriba)
         } else if (uAlturaDeLaLuna > -0.2 && length(p - uLuna) < uRadioDelSol * 0.75) {
           float crateres = ruidoEnCapas((p - uLuna) / 9.0);
           color = mix(vec3(0.95, 0.95, 0.98), vec3(0.7, 0.72, 0.8), smoothstep(0.45, 0.7, crateres));
@@ -452,6 +596,7 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
   const uniformes = Object.fromEntries([
     'uTamano', 'uDiametro', 'uSegundos', 'uCielo', 'uHorizonte', 'uLuz', 'uAmbiente', 'uSol', 'uRadioDelSol',
     'uColorDelSol', 'uAlturaDelSol', 'uSolBajo', 'uLadoDelSol', 'uLuna', 'uAlturaDeLaLuna', 'uNoche', 'uNubes', 'uMonticulo',
+    'uCumulonimbo', 'uCondor',
   ].map((nombre) => [nombre, gl.getUniformLocation(programa, nombre)]));
   const bufer = gl.createBuffer();
   const atributos = { aPosicion: 2, aCapa: 1, aDatos: 4 };
@@ -508,8 +653,10 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
     gl.uniform1f(uniformes.uSegundos, segundos);
     gl.uniform3f(uniformes.uCielo, ...enUnidades(paleta.cielo));
     gl.uniform3f(uniformes.uHorizonte, ...enUnidades(paleta.horizonte));
-    gl.uniform3f(uniformes.uLuz, ...enUnidades(paleta.luz));
-    gl.uniform1f(uniformes.uAmbiente, paleta.ambiente);
+    // De noche, con la luna arriba, la luz es un poco más blanca y más fuerte: la luna alumbra.
+    const luzDeLaLuna = cuantoEsDeNoche * limitar(alturaDeLaLuna / 0.3, 0, 1);
+    gl.uniform3f(uniformes.uLuz, ...enUnidades(mezclar(paleta.luz, [215, 222, 238], 0.45 * luzDeLaLuna)));
+    gl.uniform1f(uniformes.uAmbiente, paleta.ambiente + 0.12 * luzDeLaLuna);
     // El sol (o la luna) recorre un arco: sale y se pone detrás de la cordillera.
     const solX = ancho * (0.08 + 0.84 * avanceDelSol);
     gl.uniform2f(uniformes.uSol, solX, alto * (HORIZONTE - alturaDelSol * 0.52));
@@ -530,6 +677,26 @@ function armarAfueraDePuntos(lienzo: HTMLCanvasElement) {
       nubes.set([x, nube.altura * alto, nube.tamano * alto * 0.085, nube.lejania], i * 4);
     });
     gl.uniform4fv(uniformes.uNubes, nubes);
+    // El cumulonimbo se corre muy despacio y da la vuelta como las nubes.
+    const medioAnchoDelCumulonimbo = CUMULONIMBO.ancho * ancho * 0.5;
+    const recorridoDelCumulonimbo = ancho + 4 * medioAnchoDelCumulonimbo;
+    const xDelCumulonimbo = ((CUMULONIMBO.centro * ancho + medioAnchoDelCumulonimbo * 2 + CUMULONIMBO.velocidad * segundos * (ancho / 1000)) % recorridoDelCumulonimbo) - medioAnchoDelCumulonimbo * 2;
+    gl.uniform4f(uniformes.uCumulonimbo, xDelCumulonimbo, alto * HORIZONTE, alto * CUMULONIMBO.alto, medioAnchoDelCumulonimbo);
+    // El cóndor: cruza el cielo de repente, una vez de izquierda a derecha y la siguiente al revés.
+    const tiempoDelCondor = segundos - CONDOR.primeraVez;
+    const vuelta = Math.floor(tiempoDelCondor / CONDOR.cadaCuantos);
+    const enLaVuelta = tiempoDelCondor - vuelta * CONDOR.cadaCuantos;
+    if (tiempoDelCondor >= 0 && enLaVuelta < CONDOR.duracion) {
+      const sentido = vuelta % 2 === 0 ? 1 : -1;
+      const medioLargo = Math.max(42, alto * 0.11);
+      const avance = enLaVuelta / CONDOR.duracion;
+      const x = sentido > 0 ? -medioLargo + avance * (ancho + 2 * medioLargo) : ancho + medioLargo - avance * (ancho + 2 * medioLargo);
+      // Baja un poco al cruzar, con ondulaciones suaves, y cada vuelta a otra altura.
+      const y = alto * (0.14 + 0.08 * ((vuelta * 0.37) % 1) + 0.05 * avance + 0.012 * Math.sin(enLaVuelta * 1.3));
+      gl.uniform4f(uniformes.uCondor, x, y, medioLargo, sentido);
+    } else {
+      gl.uniform4f(uniformes.uCondor, 0, 0, 1, 0);
+    }
 
     // Sin fondo de color: entre los puntos queda oscuro, como una pantalla de luces apagadas.
     gl.clearColor(COLOR_ENTRE_LOS_PUNTOS[0], COLOR_ENTRE_LOS_PUNTOS[1], COLOR_ENTRE_LOS_PUNTOS[2], 1);
