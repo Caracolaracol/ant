@@ -1,6 +1,6 @@
 [package]
 name = "ant"
-version = "0.5.3"
+version = "0.5.4"
 description = "App de escritorio para tomar notas"
 authors = ["Agustin Rojas"]
 license = "MIT"

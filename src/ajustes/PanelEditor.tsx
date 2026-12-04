@@ -3,7 +3,7 @@
 // tierra, como en el sitio: `HuecoCavado`), con todo lo suyo adentro, para que se entienda que lo
 // que se cambia ahí es de esa cámara: su nombre (empieza en la abierta; se puede elegir otra sin
 // abrirla, ver `useOpcionesDeLaCamaraElegida`), los presets como chips («Empezar como») y las
-// opciones en pestañas (Diario, Escritura, Página, Markdown, Código), cada una con cuántas tiene
+// opciones en pestañas (Diario, Tareas, Escritura, Página, Markdown, Código), cada una con cuántas tiene
 // activas. Cada opción es una fila con su nombre, una línea de ayuda o un ejemplo (lo que se
 // escribe → cómo queda) y un interruptor. El buscador filtra entre todas las pestañas a la vez.
 // Fuera de la cámara, aparte, lo que es de este computador: el ancho del texto (`AnchoDelTexto.tsx`)
@@ -21,9 +21,10 @@ import { MenuContextual } from "../MenuContextual";
 import { AnchoDelTexto } from "./AnchoDelTexto";
 import { ES_MAC, textoDelAtajo } from "../atajos";
 import { useOpcionesDeLaCamaraElegida, type OpcionesDeUnaCamara } from "./useOpcionesDeLaCamaraElegida";
+import type { OpcionesDeLasTareas } from "../tareas/opcionesDeLasTareas";
 
 const PRESETS: PresetDelEditor[] = ["escritor", "programador", "simple"];
-const PESTANAS = ["diario", "escritura", "pagina", "markdown", "codigo"] as const;
+const PESTANAS = ["diario", "tareas", "escritura", "pagina", "markdown", "codigo"] as const;
 type Pestana = (typeof PESTANAS)[number];
 
 /** Opciones del editor que se prenden o apagan (todas menos el estilo de comillas). */
@@ -32,7 +33,7 @@ type OpcionQueSePrende = Exclude<keyof OpcionesDelEditor, "estilo_de_comillas">;
 /** Una fila del panel: su opción, en qué pestaña va, su nombre y su ayuda o su ejemplo. */
 interface FilaDeOpcion {
   opcion: OpcionQueSePrende;
-  pestana: Exclude<Pestana, "diario">;
+  pestana: Exclude<Pestana, "diario" | "tareas">;
   nombre: string;
   ayuda?: string;
   /** Lo que se escribe y cómo queda. */
@@ -50,10 +51,12 @@ interface Props {
   camarasCifradas: string[];
   /** Lo de la cámara abierta, que maneja App (sus datos de `.ant/` en memoria). */
   deLaCamaraAbierta: OpcionesDeUnaCamara;
+  /** Las opciones de la lista de tareas de todo el hormiguero (`.ant/hormiguero.json`). */
+  tareasDelHormiguero: { opciones: OpcionesDeLasTareas; cambiar(cambios: Partial<OpcionesDeLasTareas>): void };
   mostrarError(error: unknown): void;
 }
 
-export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, camarasCifradas, deLaCamaraAbierta, mostrarError }: Props) {
+export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, camarasCifradas, deLaCamaraAbierta, tareasDelHormiguero, mostrarError }: Props) {
   const textosDeLaInterfaz = useTextos();
   const [camaraElegida, setCamaraElegida] = useState(ajustes.camara_abierta);
   const [pestanaElegida, setPestanaElegida] = useState<Pestana>("escritura");
@@ -61,7 +64,7 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
   const [posicionDelMenu, setPosicionDelMenu] = useState<{ x: number; y: number } | null>(null);
 
   const hayCamara = camaraElegida !== null && Boolean(ajustes.hormiguero);
-  const { opcionesDelEditor, cambiarOpcionesDelEditor, modoDiario, cambiarModoDiario } = useOpcionesDeLaCamaraElegida({
+  const { opcionesDelEditor, cambiarOpcionesDelEditor, modoDiario, cambiarModoDiario, modoTareas, cambiarModoTareas, opcionesDeTareas, cambiarOpcionesDeTareas } = useOpcionesDeLaCamaraElegida({
     ajustes,
     cambiarAjustes,
     camaraElegida,
@@ -123,6 +126,7 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
   /** Cuántas opciones de una pestaña están activas, como «3/5» (el diario: sí o no). */
   const cuentaDeLaPestana = (pestana: Pestana) => {
     if (pestana === "diario") return diarioActivo ? textosDeLaInterfaz.si : textosDeLaInterfaz.no;
+    if (pestana === "tareas") return ajustes.tareas_para_todo_el_hormiguero || modoTareas ? textosDeLaInterfaz.si : textosDeLaInterfaz.no;
     const deLaPestana = filas.filter((fila) => fila.pestana === pestana);
     return `${deLaPestana.filter((fila) => opcionesDelEditor[fila.opcion]).length}/${deLaPestana.length}`;
   };
@@ -254,6 +258,18 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
               />
             )}
 
+            {!hayBusqueda && pestanaElegida === "tareas" && (
+              <PestanaDeLasTareas
+                ajustes={ajustes}
+                cambiarAjustes={cambiarAjustes}
+                nombreDeLaCamara={nombreVisible(camaraElegida)}
+                modoTareas={modoTareas}
+                cambiarModoTareas={cambiarModoTareas}
+                opcionesDeLaLista={ajustes.tareas_para_todo_el_hormiguero ? tareasDelHormiguero.opciones : opcionesDeTareas}
+                cambiarOpcionesDeLaLista={ajustes.tareas_para_todo_el_hormiguero ? tareasDelHormiguero.cambiar : cambiarOpcionesDeTareas}
+              />
+            )}
+
             {filasVisibles.length > 0 && (
               <div className="editor-lista">
                 {filasVisibles.map((fila) => (
@@ -381,6 +397,86 @@ function PestanaDelDiario({ ajustes, cambiarAjustes, nombreDeLaCamara, modoDiari
         ))}
       </div>
       <div className="editor-lista">{filaDeAbajo}</div>
+    </>
+  );
+}
+
+/**
+ * Pestaña «Tareas»: una lista por cámara o una para todo el hormiguero (dos tarjetas que se
+ * eligen, como en el diario); con una por cámara, el interruptor de la cámara elegida (la
+ * «Entrada» no puede tener); y, si hay lista, si suma las casillas (`- [ ]`) de las notas.
+ */
+function PestanaDeLasTareas(props: {
+  ajustes: Ajustes;
+  cambiarAjustes(cambios: Partial<Ajustes>): void;
+  nombreDeLaCamara: string;
+  modoTareas: boolean | null;
+  cambiarModoTareas(estaActivo: boolean): void;
+  opcionesDeLaLista: OpcionesDeLasTareas;
+  cambiarOpcionesDeLaLista(cambios: Partial<OpcionesDeLasTareas>): void;
+}) {
+  const textosDeLaInterfaz = useTextos();
+  const sonParaTodo = props.ajustes.tareas_para_todo_el_hormiguero;
+  const alcances: { paraTodo: boolean; nombre: string; ayuda: string }[] = [
+    { paraTodo: false, nombre: textosDeLaInterfaz.tareasPorCamara, ayuda: textosDeLaInterfaz.tareasPorCamaraAyuda },
+    { paraTodo: true, nombre: textosDeLaInterfaz.tareasParaTodo, ayuda: textosDeLaInterfaz.tareasParaTodoCorto },
+  ];
+  const hayLista = sonParaTodo || props.modoTareas === true;
+  let filaDelAlcance: ReactNode;
+  if (sonParaTodo) {
+    filaDelAlcance = (
+      <div className="editor-fila">
+        <Icono nombreDelIcono="list-todo" tamanoEnPixeles={18} />
+        <small className="editor-fila-texto">{textosDeLaInterfaz.tareasParaTodoAyuda(<code>Queen's chamber/Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
+      </div>
+    );
+  } else if (props.modoTareas === null) {
+    filaDelAlcance = <div className="editor-fila"><small className="editor-fila-texto">{textosDeLaInterfaz.entradaSinTareas}</small></div>;
+  } else {
+    filaDelAlcance = (
+      <div className="editor-fila">
+        <div className="editor-fila-texto">
+          <span>{textosDeLaInterfaz.tareasEnLaCamara(props.nombreDeLaCamara)}</span>
+          <small>{textosDeLaInterfaz.tareasAyuda(<code>Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
+        </div>
+        <Interruptor estaActivo={props.modoTareas} nombre={textosDeLaInterfaz.tareasEnLaCamara(props.nombreDeLaCamara)} alCambiar={props.cambiarModoTareas} />
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="editor-alcances" role="radiogroup" aria-label={textosDeLaInterfaz.tareas.titulo}>
+        {alcances.map((alcance) => (
+          <button
+            key={String(alcance.paraTodo)}
+            type="button"
+            role="radio"
+            aria-checked={alcance.paraTodo === sonParaTodo}
+            className={`editor-alcance${alcance.paraTodo === sonParaTodo ? " elegido" : ""}`}
+            onClick={() => props.cambiarAjustes({ tareas_para_todo_el_hormiguero: alcance.paraTodo })}
+          >
+            <b>{alcance.nombre}</b>
+            <small>{alcance.ayuda}</small>
+          </button>
+        ))}
+      </div>
+      <div className="editor-lista">
+        {filaDelAlcance}
+        {hayLista && (
+          <div className="editor-fila">
+            <div className="editor-fila-texto">
+              <span>{textosDeLaInterfaz.tareas.tareasDeLasNotas}</span>
+              <small>{textosDeLaInterfaz.tareas.tareasDeLasNotasAyuda}</small>
+            </div>
+            <code className="editor-ejemplo">- [ ] {textosDeLaInterfaz.ejemploTarea}</code>
+            <Interruptor
+              estaActivo={props.opcionesDeLaLista.tareas_de_las_notas}
+              nombre={textosDeLaInterfaz.tareas.tareasDeLasNotas}
+              alCambiar={(estaActivo) => props.cambiarOpcionesDeLaLista({ tareas_de_las_notas: estaActivo })}
+            />
+          </div>
+        )}
+      </div>
     </>
   );
 }

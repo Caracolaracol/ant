@@ -1,5 +1,5 @@
 // Datos de la cámara abierta guardados en `.ant/` del hormiguero (fijados, sus iconos, las
-// opciones de «Compilar y exportar», las del editor y el modo diario; ver `datosDeLaCamara.ts`). Se leen al abrir la cámara y cada
+// opciones de «Compilar y exportar», las del editor, el modo diario y las tareas; ver `datosDeLaCamara.ts`). Se leen al abrir la cámara y cada
 // vez que la ventana recupera el foco (por si llegaron cambios de otro computador por una
 // sincronización), y se guardan apenas cambian.
 //

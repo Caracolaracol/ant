@@ -1,6 +1,8 @@
 // Barra lateral de la ventana principal (el «panel»). Simple a propósito: no tiene líneas
 // separadoras, las secciones se separan solo con espacio. De arriba hacia abajo:
-//   0. El selector de cámaras (`SelectorDeCamara.tsx`): el nombre de la cámara abierta, que al
+//   0. En una fila, el selector de cámaras, «Tareas» si hay lista de tareas (la de la cámara o la
+//      de todo el hormiguero; cambia el editor por la lista, y su carpeta `Tasks` no aparece en el
+//      árbol) y el engranaje de los Ajustes (`BotonesDeArriba.tsx`). El selector de cámaras (`SelectorDeCamara.tsx`): el nombre de la cámara abierta, que al
 //      tocarlo despliega las otras para cambiar de cámara (y «Cámara nueva…»). Si la cámara es
 //      cifrada y está bloqueada, la barra muestra solo esto.
 //   1. El calendario del modo diario si la cámara lo tiene, o siempre si el diario es uno para
@@ -36,6 +38,7 @@ import { ContextoDeLaBarraLateral, DatosDeLaBarraLateral } from "./contextoDeLaB
 import { EntradasDelArbol } from "./FilasDelArbol";
 import { Fijados } from "./Fijados";
 import { SelectorDeCamara } from "./SelectorDeCamara";
+import { BotonDeAjustes, BotonDeTareas, type EstadoDeLasTareas } from "./BotonesDeArriba";
 import { interpretarClaveDeFijado } from "./clavesDeFijados";
 import { useArrastreDelBorde } from "./useArrastreDelBorde";
 
@@ -96,6 +99,12 @@ interface Props {
   alPedirCrear(queSeCrea: QueSeCrea, carpetaDondeCrearla: string): void;
   /** Carpeta recién creada: se despliega (y las que la contienen) para que se vea. */
   carpetaRecienCreada: string | null;
+  /**
+   * Las tareas de la cámara abierta (si tiene lista): si se ven ahora, cuántas quedan abiertas y
+   * qué hacer al tocar su botón; `null` si no tiene. Sus archivos no se muestran en el árbol.
+   */
+  tareas: (EstadoDeLasTareas & { rutasQueNoSeMuestran: string[] }) | null;
+  alAbrirAjustes(): void;
 }
 
 export function BarraLateral(props: Props) {
@@ -174,7 +183,9 @@ export function BarraLateral(props: Props) {
     : props.modoDiarioActivo && carpetaDeLaCamara && !laCamaraEsLaEntrada
       ? (buscarCarpetaDelDiario(arbolDeLaCamara)?.ruta ?? rutaDeLaCarpetaDelDiario(carpetaDeLaCamara))
       : null;
-  const arbolSinElDiario = carpetaDelDiario ? arbolDeLaCamara.filter((entrada) => entrada.ruta !== carpetaDelDiario) : arbolDeLaCamara;
+  // Con lista de tareas, su `todo.txt` y `done.txt` tampoco aparecen: se ven con el botón Tareas.
+  const rutasEscondidas = new Set([...(carpetaDelDiario ? [carpetaDelDiario] : []), ...(props.tareas?.rutasQueNoSeMuestran ?? [])]);
+  const arbolSinLoEscondido = rutasEscondidas.size ? arbolDeLaCamara.filter((entrada) => !rutasEscondidas.has(entrada.ruta)) : arbolDeLaCamara;
   // La nota diaria del editor (también la del diario para todo, que no es de la cámara abierta).
   const rutaDelEditor = props.notaVisible?.rutaDelArchivo ?? null;
   const rutaDeLaNotaDiariaVisible = carpetaDelDiario && rutaDelEditor && estaDentroDe(rutaDelEditor, carpetaDelDiario)
@@ -241,17 +252,22 @@ export function BarraLateral(props: Props) {
             carpetaDeLaCamara && !props.laCamaraEstaBloqueada && datosCompartidos.abrirMenuContextual(evento, opcionesParaCrearEn(carpetaDeLaCamara))
           }
         >
-          {carpetaDeLaCamara && props.nombreDeLaCamaraAbierta && (
-            <SelectorDeCamara
-              nombreDeLaCamaraAbierta={props.nombreDeLaCamaraAbierta}
-              carpetaDeLaCamara={carpetaDeLaCamara}
-              camarasDelHormiguero={props.camarasDelHormiguero}
-              camarasCifradas={props.camarasCifradas}
-              alAbrirCamara={props.alAbrirCamara}
-              alPedirCamaraNueva={props.alPedirCamaraNueva}
-              alBloquearLaCamara={props.alBloquearLaCamara}
-            />
-          )}
+          {/* En una fila: el selector de cámaras, el botón Tareas (si hay lista) y el engranaje. */}
+          <div className="barra-cabecera">
+            {carpetaDeLaCamara && props.nombreDeLaCamaraAbierta && (
+              <SelectorDeCamara
+                nombreDeLaCamaraAbierta={props.nombreDeLaCamaraAbierta}
+                carpetaDeLaCamara={carpetaDeLaCamara}
+                camarasDelHormiguero={props.camarasDelHormiguero}
+                camarasCifradas={props.camarasCifradas}
+                alAbrirCamara={props.alAbrirCamara}
+                alPedirCamaraNueva={props.alPedirCamaraNueva}
+                alBloquearLaCamara={props.alBloquearLaCamara}
+              />
+            )}
+            {props.tareas && <BotonDeTareas tareas={props.tareas} />}
+            <BotonDeAjustes alAbrirAjustes={props.alAbrirAjustes} />
+          </div>
           {!props.laCamaraEstaBloqueada && (
           <>
           {/* El calendario se pliega al cambiar a una cámara sin modo diario (y se despliega al
@@ -278,8 +294,8 @@ export function BarraLateral(props: Props) {
           {carpetaDeLaCamara && (
             // Sin encabezado: el nombre de la cámara ya está arriba, en el selector.
             <section className="barra-seccion">
-              {arbolSinElDiario.length ? (
-                <EntradasDelArbol entradas={arbolSinElDiario} nivelDeProfundidad={0} />
+              {arbolSinLoEscondido.length ? (
+                <EntradasDelArbol entradas={arbolSinLoEscondido} nivelDeProfundidad={0} />
               ) : (
                 <div className="barra-vacia">{textosDeLaInterfaz.carpetaVacia}</div>
               )}

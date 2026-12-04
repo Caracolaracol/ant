@@ -71,6 +71,16 @@ Anthill/
 - **Notes in tabs** (optional), to keep several open at once.
 - **Diary** with a calendar: one note per day, per chamber or for the whole anthill.
 
+### ✅ Tasks, in plain text
+
+Turn on a **task list** in Settings → Editor → Tasks, one per chamber or one for the whole
+anthill: a `todo.txt` with priorities, due dates, recurring tasks, subtasks, projects and people,
+in the format of [Tuxedo Task](https://github.com/Caracolaracol/tuxedo-task), so you can open it
+with either app. The Tasks button next to the chamber selector (<kbd>⌘</kbd> <kbd>T</kbd>) shows it
+where the text is, with Tuxedo's keyboard shortcuts. Add a task by writing it as you'd say it
+("pay rent every month on the 5th, project home"), and, if you want, the list also gathers the
+`- [ ]` checkboxes you write in your notes.
+
 ### 📚 From notes to a book
 
 **Compile and Export** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>) joins the notes of a folder as the
@@ -132,6 +142,7 @@ These are the defaults: change them in Settings → Shortcuts. On Windows and Li
 | <kbd>⌘</kbd> <kbd>S</kbd> | Save now | | <kbd>⌘</kbd> <kbd>F</kbd> | Find and replace |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>S</kbd> | Save as | | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd> | Compile and export |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Settings | | <kbd>⌘</kbd> <kbd>Z</kbd> / <kbd>⇧</kbd> <kbd>Z</kbd> | Undo / redo |
+| <kbd>⌘</kbd> <kbd>T</kbd> | Show or hide the tasks | | | |
 
 ## Development
 

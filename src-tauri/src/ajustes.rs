@@ -57,6 +57,10 @@ pub struct Ajustes {
     /// raíz del hormiguero, aparte de las cámaras. Si no, cada cámara decide si tiene diario.
     #[serde(default)]
     pub diario_para_todo_el_hormiguero: bool,
+    /// Una lista de tareas para todo el hormiguero (en su carpeta `Tasks`, visible en todas las
+    /// cámaras). Si no, cada cámara decide si tiene la suya (`modo_tareas` en `.ant/`).
+    #[serde(default)]
+    pub tareas_para_todo_el_hormiguero: bool,
     /// Colores del tema que el usuario eligió, por nombre de variable CSS sin `--` (por ejemplo
     /// `"acento": "#e5ea15"`). Las variables que no están aquí usan el color por defecto.
     #[serde(default, alias = "colores")]
@@ -173,6 +177,7 @@ impl Default for Ajustes {
             iconos_de_fijados: BTreeMap::new(),
             modo_diario: false,
             diario_para_todo_el_hormiguero: false,
+            tareas_para_todo_el_hormiguero: false,
             colores_elegidos: BTreeMap::new(),
             fondo_propio: None,
             colores_fijos: Vec::new(),

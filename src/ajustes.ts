@@ -56,6 +56,11 @@ export interface Ajustes {
    * tiene diario (el suyo, en su `Daily`).
    */
   diario_para_todo_el_hormiguero: boolean;
+  /**
+   * Una lista de tareas para todo el hormiguero (en su carpeta `Tasks`, visible en todas las
+   * cámaras), o una por cámara que cada una activa (`modo_tareas` de sus datos en `.ant/`).
+   */
+  tareas_para_todo_el_hormiguero: boolean;
   /** Colores que eligió el usuario, por nombre de variable CSS sin `--` (ver `colores.ts`). */
   colores_elegidos: Record<string, string>;
   /**
@@ -278,6 +283,7 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   iconos_de_fijados: {},
   modo_diario: false,
   diario_para_todo_el_hormiguero: false,
+  tareas_para_todo_el_hormiguero: false,
   colores_elegidos: {},
   fondo_propio: null,
   colores_fijos: [],

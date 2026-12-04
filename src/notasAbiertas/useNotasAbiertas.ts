@@ -89,9 +89,9 @@ export function useNotasAbiertas({
   const cantidadDeCambiosPorNota = useRef(new Map<string, number>());
   // Temporizador para poner al día el último texto conocido tras una pausa.
   const temporizadorDelConteo = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Título al que hay que llevar el cursor apenas se muestre la nota que se está abriendo
-  // (al abrir un capítulo fijado).
-  const tituloAlQueIrAlMostrar = useRef<string | null>(null);
+  // Adónde llevar el cursor apenas se muestre la nota que se está abriendo: a un título (al abrir
+  // un capítulo fijado) o a una línea, contando desde 0 (al abrir una tarea de la lista de tareas).
+  const lugarAlQueIrAlMostrar = useRef<{ titulo: string } | { linea: number } | null>(null);
 
   /** Cambia algunos datos de una nota abierta. */
   const cambiarDatosDeNota = useCallback((idNota: string, cambios: Partial<NotaAbierta>) => {
@@ -219,15 +219,28 @@ export function useNotasAbiertas({
     if (titulo) controlDelEditor.current?.llevarCursorA(titulo.posicion);
   }, [controlDelEditor]);
 
+  /** Lleva el cursor al principio de una línea de la nota visible (contando desde 0). */
+  const llevarCursorALinea = useCallback((textoDeLaNota: string, numeroDeLinea: number) => {
+    const lineas = textoDeLaNota.split("\n");
+    const posicion = lineas.slice(0, Math.min(numeroDeLinea, lineas.length)).reduce((suma, linea) => suma + linea.length + 1, 0);
+    controlDelEditor.current?.llevarCursorA(Math.min(posicion, textoDeLaNota.length));
+  }, [controlDelEditor]);
+
+  /** Lleva el cursor al lugar pedido (un título o una línea) de la nota visible. */
+  const llevarCursorAlLugar = useCallback((textoDeLaNota: string, lugar: { titulo: string } | { linea: number }) => {
+    if ("titulo" in lugar) llevarCursorATitulo(textoDeLaNota, lugar.titulo);
+    else llevarCursorALinea(textoDeLaNota, lugar.linea);
+  }, [llevarCursorATitulo, llevarCursorALinea]);
+
   // Al cambiar la nota visible, el editor la muestra (o la crea con su texto la primera vez) y, si
-  // se abrió desde un capítulo fijado, lleva el cursor a ese título.
+  // se abrió desde un capítulo fijado o una tarea, lleva el cursor a ese título o línea.
   useEffect(() => {
     const notaParaMostrar = notasAbiertasVigentes.current.find((nota) => nota.id === idNotaVisible);
     if (!notaParaMostrar) return;
     controlDelEditor.current?.mostrarNota(notaParaMostrar.id, notaParaMostrar.ultimoTextoConocido);
-    if (tituloAlQueIrAlMostrar.current) llevarCursorATitulo(notaParaMostrar.ultimoTextoConocido, tituloAlQueIrAlMostrar.current);
-    tituloAlQueIrAlMostrar.current = null;
-  }, [idNotaVisible, controlDelEditor, llevarCursorATitulo]);
+    if (lugarAlQueIrAlMostrar.current) llevarCursorAlLugar(notaParaMostrar.ultimoTextoConocido, lugarAlQueIrAlMostrar.current);
+    lugarAlQueIrAlMostrar.current = null;
+  }, [idNotaVisible, controlDelEditor, llevarCursorAlLugar]);
 
   /**
    * Cada tecla en el editor: la nota visible queda con cambios (eso vuelve a dibujar la ventana
@@ -317,19 +330,32 @@ export function useNotasAbiertas({
   }, [controlDelEditor, mostrarNotaQueSeAbre]);
 
   /** Abre la nota de un capítulo fijado y lleva el cursor a su título. */
-  const abrirCapitulo = useCallback(async (rutaDelArchivo: string, tituloDelCapitulo: string) => {
+  /** Abre una nota y lleva el cursor a un lugar (un título o una línea); si ya se ve, solo mueve el cursor. */
+  const abrirNotaEnElLugar = useCallback(async (rutaDelArchivo: string, lugar: { titulo: string } | { linea: number }) => {
     const yaAbierta = notasAbiertasVigentes.current.find((nota) => nota.rutaDelArchivo === rutaDelArchivo);
     if (yaAbierta && yaAbierta.id === idNotaVisibleVigente.current) {
-      return llevarCursorATitulo(textoActualDeNota(yaAbierta), tituloDelCapitulo);
+      return llevarCursorAlLugar(textoActualDeNota(yaAbierta), lugar);
     }
-    tituloAlQueIrAlMostrar.current = tituloDelCapitulo;
+    lugarAlQueIrAlMostrar.current = lugar;
     try {
       await abrirNotaDeArchivo(rutaDelArchivo);
     } catch (error) {
-      tituloAlQueIrAlMostrar.current = null;
+      lugarAlQueIrAlMostrar.current = null;
       throw error;
     }
-  }, [abrirNotaDeArchivo, llevarCursorATitulo, textoActualDeNota]);
+  }, [abrirNotaDeArchivo, llevarCursorAlLugar, textoActualDeNota]);
+
+  /** Abre una nota en un título (un capítulo fijado). */
+  const abrirCapitulo = useCallback(
+    (rutaDelArchivo: string, tituloDelCapitulo: string) => abrirNotaEnElLugar(rutaDelArchivo, { titulo: tituloDelCapitulo }),
+    [abrirNotaEnElLugar],
+  );
+
+  /** Abre una nota en una línea (contando desde 0): la de una tarea escrita como casilla. */
+  const abrirNotaEnLaLinea = useCallback(
+    (rutaDelArchivo: string, numeroDeLinea: number) => abrirNotaEnElLugar(rutaDelArchivo, { linea: numeroDeLinea }),
+    [abrirNotaEnElLugar],
+  );
 
   /**
    * Modo diario: abre la nota del día elegido en el calendario (`Daily/AAAA-MM-DD.md`). El diario
@@ -479,6 +505,7 @@ export function useNotasAbiertas({
     dejarSoloLaNotaVisible,
     abrirNotaDeArchivo,
     abrirCapitulo,
+    abrirNotaEnLaLinea,
     abrirNotaDelDia,
     abrirNotaConElDialogo,
     abrirNotaEnBlanco,
@@ -487,5 +514,7 @@ export function useNotasAbiertas({
     pasarANotaVecina,
     alCambiarTextoEnElEditor,
     textoDeNotaAbiertaPorRuta,
+    guardarTodasLasNotasConCambios,
+    recargarNotasCambiadasFueraDeAnt,
   };
 }

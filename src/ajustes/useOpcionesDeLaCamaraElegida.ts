@@ -1,9 +1,9 @@
-// Opciones del editor, modo diario y apariencia de la cámara que se configura en Ajustes → Editor
+// Opciones del editor, modo diario, lista de tareas y apariencia de la cámara que se configura en Ajustes → Editor
 // o Ajustes → Apariencia, que puede no ser la abierta. La abierta usa lo que ya maneja App (sus datos de `.ant/` en memoria, así el
 // editor cambia al instante); otra cámara se lee y se guarda aquí, directo en su archivo de
 // `.ant/camaras/`, y App la lee de nuevo al abrirla.
 //
-// Las opciones del editor, el modo diario y la apariencia no tienen rutas, así que el archivo de otra cámara se
+// Las opciones del editor, el modo diario, las tareas y la apariencia no tienen rutas, así que el archivo de otra cámara se
 // cambia tal cual se leyó (con sus rutas relativas), sin convertirlo. Si esa cámara todavía no
 // tiene archivo, antes se pasa a él lo que tenía en `ajustes.json` (como hace `useDatosDeLaCamara`
 // al abrirla), para que no se pierda.
@@ -17,10 +17,12 @@ import {
   guardarDatosDeLaCamara,
   leerDatosDeLaCamara,
   modoDiarioDeLaCamara,
+  modoTareasDeLaCamara,
   type DatosDeLaCamara,
 } from "../hormigueros/datosDeLaCamara";
 import { esLaEntrada, rutaDeLaCamara } from "../hormigueros/hormigueros";
 import { aparienciaCompleta, type Apariencia } from "../apariencia";
+import { opcionesCompletas, type OpcionesDeLasTareas } from "../tareas/opcionesDeLasTareas";
 
 /** Lo que el área Editor necesita de una cámara. */
 export interface OpcionesDeUnaCamara {
@@ -29,6 +31,12 @@ export interface OpcionesDeUnaCamara {
   /** Si tiene diario propio, o `null` si no puede tenerlo (la «Entrada»: su `Daily` sería otra cámara). */
   modoDiario: boolean | null;
   cambiarModoDiario(estaActivo: boolean): void;
+  /** Si tiene lista de tareas, o `null` si no puede tenerla (la «Entrada»: su `todo.txt` sería una nota suelta). */
+  modoTareas: boolean | null;
+  cambiarModoTareas(estaActivo: boolean): void;
+  /** Cómo se ve su lista de tareas (aquí importa si suma las casillas de las notas). */
+  opcionesDeTareas: OpcionesDeLasTareas;
+  cambiarOpcionesDeTareas(cambios: Partial<OpcionesDeLasTareas>): void;
   /** Su apariencia propia, o `null` si usa la de todo el hormiguero. */
   apariencia: Apariencia | null;
   /** Le da una apariencia propia (o `null`: vuelve a usar la del hormiguero). */
@@ -109,6 +117,11 @@ export function useOpcionesDeLaCamaraElegida({ ajustes, cambiarAjustes, camaraEl
       })),
     modoDiario: camaraElegida && esLaEntrada(camaraElegida) ? null : modoDiarioDeLaCamara(datos, ajustes),
     cambiarModoDiario: (estaActivo) => cambiarDatosDeLaOtra(() => ({ modo_diario: estaActivo })),
+    modoTareas: camaraElegida && esLaEntrada(camaraElegida) ? null : modoTareasDeLaCamara(datos),
+    cambiarModoTareas: (estaActivo) => cambiarDatosDeLaOtra(() => ({ modo_tareas: estaActivo })),
+    opcionesDeTareas: opcionesCompletas(datos.opciones_de_tareas),
+    cambiarOpcionesDeTareas: (cambios) =>
+      cambiarDatosDeLaOtra((datosDeAhora) => ({ opciones_de_tareas: { ...opcionesCompletas(datosDeAhora.opciones_de_tareas), ...cambios } })),
     apariencia: datos.apariencia ? aparienciaCompleta(datos.apariencia) : null,
     cambiarApariencia: (apariencia) => cambiarDatosDeLaOtra(() => ({ apariencia })),
   };

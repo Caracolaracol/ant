@@ -9,6 +9,7 @@
 // elige otro. Para agregar un área nueva: sumarla a `AREAS_DE_AJUSTES` (y su nombre a `areas` en
 // `idioma.tsx`), crear su panel y mostrarlo en `ModalAjustes`.
 
+import type { OpcionesDeLasTareas } from "../tareas/opcionesDeLasTareas";
 import { useEffect, useState } from "react";
 import { Ajustes, OpcionesDelEditor } from "../ajustes";
 import type { Apariencia } from "../apariencia";
@@ -214,6 +215,15 @@ interface Props {
    */
   modoDiarioDeLaCamara: boolean | null;
   cambiarModoDiario(estaActivo: boolean): void;
+  /** Si la cámara abierta tiene lista de tareas (en sus datos de `.ant/`), o `null` si no puede tenerla (sin cámara o en la «Entrada»). */
+  modoTareasDeLaCamara: boolean | null;
+  cambiarModoTareas(estaActivo: boolean): void;
+  /** Cómo se ve la lista de tareas de la cámara abierta, y cómo cambiarlo (en sus datos de `.ant/`). */
+  opcionesDeTareasDeLaCamara: OpcionesDeLasTareas;
+  cambiarOpcionesDeTareasDeLaCamara(cambios: Partial<OpcionesDeLasTareas>): void;
+  /** Lo mismo de la lista de todo el hormiguero (en `.ant/hormiguero.json`). */
+  opcionesDeTareasDelHormiguero: OpcionesDeLasTareas;
+  cambiarOpcionesDeTareasDelHormiguero(cambios: Partial<OpcionesDeLasTareas>): void;
   /** Apariencia propia de la cámara abierta (en sus datos de `.ant/`), o `null` si usa la del hormiguero. */
   aparienciaDeLaCamara: Apariencia | null;
   cambiarAparienciaDeLaCamara(apariencia: Apariencia | null): void;
@@ -242,6 +252,12 @@ export function ModalAjustes({
   cambiarOpcionesDelEditor,
   modoDiarioDeLaCamara,
   cambiarModoDiario,
+  modoTareasDeLaCamara,
+  cambiarModoTareas,
+  opcionesDeTareasDeLaCamara,
+  cambiarOpcionesDeTareasDeLaCamara,
+  opcionesDeTareasDelHormiguero,
+  cambiarOpcionesDeTareasDelHormiguero,
   aparienciaDeLaCamara,
   cambiarAparienciaDeLaCamara,
   mostrarError,
@@ -255,6 +271,10 @@ export function ModalAjustes({
     cambiarOpcionesDelEditor,
     modoDiario: modoDiarioDeLaCamara,
     cambiarModoDiario,
+    modoTareas: modoTareasDeLaCamara,
+    cambiarModoTareas,
+    opcionesDeTareas: opcionesDeTareasDeLaCamara,
+    cambiarOpcionesDeTareas: cambiarOpcionesDeTareasDeLaCamara,
     apariencia: aparienciaDeLaCamara,
     cambiarApariencia: cambiarAparienciaDeLaCamara,
   };
@@ -319,6 +339,7 @@ export function ModalAjustes({
               camarasDelHormiguero={camarasDelHormiguero}
               camarasCifradas={camarasCifradas}
               deLaCamaraAbierta={deLaCamaraAbierta}
+              tareasDelHormiguero={{ opciones: opcionesDeTareasDelHormiguero, cambiar: cambiarOpcionesDeTareasDelHormiguero }}
               mostrarError={mostrarError}
             />
           )}

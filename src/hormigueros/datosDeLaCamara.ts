@@ -1,7 +1,8 @@
 // Datos de cada cámara guardados en el hormiguero, en su carpeta oculta `.ant/` (ver
 // `src-tauri/src/datos_del_hormiguero.rs`): los fijados, sus iconos, las opciones de «Compilar y
-// exportar», las opciones de su editor (tipografía, página y código; ver `OpcionesDelEditor`) y si
-// tiene el modo diario. Así viajan con las notas al mover o sincronizar el hormiguero.
+// exportar», las opciones de su editor (tipografía, página y código; ver `OpcionesDelEditor`), si
+// tiene el modo diario y si tiene lista de tareas (con cómo se ve, ver `src/tareas/`). Así viajan
+// con las notas al mover o sincronizar el hormiguero.
 //
 // En el archivo las rutas son relativas a la cámara y con `/` («Libro I/01.md#Inicio»; `.` es la
 // cámara misma), para que sirvan en otro computador o sistema. En la app se usan completas, como
@@ -11,6 +12,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Ajustes, OpcionesDeCompilacion, OpcionesDelEditor, OpcionesDelModoEscritor } from "../ajustes";
 import type { Apariencia } from "../apariencia.ts";
+import type { OpcionesDeLasTareas } from "../tareas/opcionesDeLasTareas.ts";
 import { estaEnLaCamara } from "../arbolDeCarpetas.ts";
 import { claveDeCapitulo, interpretarClaveDeFijado } from "../barraLateral/clavesDeFijados.ts";
 
@@ -30,7 +32,14 @@ export interface DatosDeLaCamara {
   modo_diario?: boolean | null;
   /** Apariencia propia de la cámara, o nada si usa la de los ajustes (ver `apariencia.ts`). */
   apariencia?: Apariencia | null;
+  /** Si la cámara tiene lista de tareas (el `todo.txt` de su raíz y el botón Tareas de la barra lateral). */
+  modo_tareas?: boolean | null;
+  /** Cómo se ve su lista de tareas (ver `opcionesDeLasTareas.ts`); las que falten, las de por defecto. */
+  opciones_de_tareas?: Partial<OpcionesDeLasTareas> | null;
 }
+
+/** Si la cámara tiene lista de tareas (la «Entrada» no: su `todo.txt` sería una nota suelta más). */
+export const modoTareasDeLaCamara = (datos: DatosDeLaCamara) => datos.modo_tareas === true;
 
 /** Si la cámara tiene el modo diario: el suyo, o el de los ajustes generales si nunca lo eligió. */
 export const modoDiarioDeLaCamara = (datos: DatosDeLaCamara, ajustes: Pick<Ajustes, "modo_diario">) =>
@@ -80,6 +89,8 @@ function convertirRutasDeLosDatos(datos: DatosDeLaCamara, convertirRuta: (ruta: 
     ...(datos.editor ? { editor: datos.editor } : {}),
     ...(typeof datos.modo_diario === "boolean" ? { modo_diario: datos.modo_diario } : {}),
     ...(datos.apariencia ? { apariencia: datos.apariencia } : {}),
+    ...(typeof datos.modo_tareas === "boolean" ? { modo_tareas: datos.modo_tareas } : {}),
+    ...(datos.opciones_de_tareas ? { opciones_de_tareas: datos.opciones_de_tareas } : {}),
     fijados: (datos.fijados ?? []).map(convertirClave),
     iconos_de_fijados: Object.fromEntries(Object.entries(datos.iconos_de_fijados ?? {}).map(([clave, icono]) => [convertirClave(clave), icono])),
     opciones_de_compilacion_por_carpeta: Object.fromEntries(

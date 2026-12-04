@@ -424,6 +424,87 @@ body {
   margin-top: 16px;
 }
 
+/* Arriba de la barra, en una fila: el selector de cámaras y, a su derecha, «Tareas» con su cuenta
+   y el engranaje de los Ajustes (BotonesDeArriba.tsx). Cajitas como las de los fijados. */
+.barra-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 16px 12px 2px;
+}
+
+.barra-cabecera .selector-de-camara-hueco {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* El borde cavado del selector se sale unos 14 px del hueco: el primer botón queda más lejos. */
+.barra-cabecera > button:first-of-type {
+  margin-left: 14px;
+}
+
+.barra-boton-de-arriba {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--fondo-bajo);
+  color: var(--tenue);
+  font: inherit;
+  cursor: pointer;
+}
+
+.barra-boton-de-arriba:hover {
+  color: var(--texto);
+  border-color: var(--seleccion);
+}
+
+.barra-boton-tareas {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  padding: 0;
+}
+
+.barra-boton-tareas.activo {
+  color: var(--acento);
+  border-color: var(--acento);
+}
+
+.barra-boton-ajustes {
+  width: 36px;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+/* Cuántas tareas quedan abiertas, en una pastilla en la esquina del botón (con el acento
+   mientras la lista se ve). */
+.barra-boton-cuenta {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--fondo);
+  border-radius: 999px;
+  background: var(--seleccion);
+  color: var(--texto);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.barra-boton-tareas.activo .barra-boton-cuenta {
+  background: var(--acento);
+  color: var(--fondo);
+}
+
 /* Selector de cámaras, arriba de la barra: una cámara cavada (HuecoCavado, como en el sitio) con
    el nombre de la abierta en negrita y las flechitas que dicen que se puede desplegar. */
 .selector-de-camara-hueco {

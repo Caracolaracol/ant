@@ -1,7 +1,8 @@
 // Atajos de teclado de la ventana principal que no están en el menú de la app: nota nueva (la
 // ventanita «Nota nueva»), abrir, guardar, guardar como, nota abierta siguiente y anterior, y
-// mostrar u ocultar la barra lateral; con pestañas, Cmd+W cierra la nota visible. Las teclas son las de `atajos.ts` (por defecto Cmd+N, Cmd+O,
-// Cmd+S, Cmd+Shift+S, Cmd+Shift+] / [ y Cmd+\), o las que el usuario eligió en Ajustes → Atajos.
+// mostrar u ocultar la barra lateral y la lista de tareas; con pestañas, Cmd+W cierra la nota
+// visible. Las teclas son las de `atajos.ts` (por defecto Cmd+N, Cmd+O, Cmd+S, Cmd+Shift+S,
+// Cmd+Shift+] / [, Cmd+\ y Cmd+T), o las que el usuario eligió en Ajustes → Atajos.
 // (Ajustes, cámara nueva y compilar los maneja el menú, en Rust.) Los errores de cada acción
 // (permisos, disco lleno…) van a la barra de estado.
 
@@ -15,6 +16,8 @@ export interface AccionesDeLosAtajos {
   guardarNotaVisible(enOtroArchivo: boolean): Promise<void> | void;
   pasarANotaVecina(paso: 1 | -1): void;
   mostrarUOcultarBarraLateral(): void;
+  /** Cambia entre las notas y la lista de tareas de la cámara (si no tiene lista, nada). */
+  mostrarUOcultarTareas(): void;
   /** Cmd+W (fijo, no se cambia en Ajustes → Atajos): cierra la nota visible, o nada si es `null` (sin pestañas). */
   cerrarNotaVisible: (() => Promise<void>) | null;
 }
@@ -50,6 +53,7 @@ export function useAtajosDeTeclado(
         ["nota_siguiente", () => accionesDeAhora.pasarANotaVecina(1)],
         ["nota_anterior", () => accionesDeAhora.pasarANotaVecina(-1)],
         ["mostrar_panel", accionesDeAhora.mostrarUOcultarBarraLateral],
+        ["mostrar_tareas", accionesDeAhora.mostrarUOcultarTareas],
       ];
       const accionDelAtajo = accionDeCadaAtajo.find(([id]) => esElAtajo(evento, atajoDeLaAccion(atajos, id), ES_MAC))?.[1];
       if (!accionDelAtajo) return;

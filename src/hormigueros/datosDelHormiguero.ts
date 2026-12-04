@@ -1,14 +1,18 @@
 // Lo que se guarda de todo el hormiguero (no de una cámara) en `.ant/hormiguero.json`, así viaja
-// con las notas: por ahora, las carpetas de primer nivel que el usuario dijo que no son cámaras
-// (Ajustes → General → Cámaras → ojo tachado). Rust: `src-tauri/src/datos_del_hormiguero.rs`.
+// con las notas: las carpetas de primer nivel que el usuario dijo que no son cámaras (Ajustes →
+// General → Cámaras → ojo tachado) y cómo se ve la lista de tareas de todo el hormiguero, si se
+// eligió una para todo. Rust: `src-tauri/src/datos_del_hormiguero.rs`.
 
 import { invoke } from "@tauri-apps/api/core";
+import type { OpcionesDeLasTareas } from "../tareas/opcionesDeLasTareas.ts";
 
 /** Igual a `DatosDelHormiguero` de Rust. */
 export interface DatosDelHormiguero {
   version?: number;
   /** Carpetas de primer nivel que no son cámaras: no se ofrecen en la app. */
   carpetas_ignoradas: string[];
+  /** Cómo se ve la lista de tareas de todo el hormiguero (ver `opcionesDeLasTareas.ts`). */
+  opciones_de_tareas?: Partial<OpcionesDeLasTareas> | null;
 }
 
 export const DATOS_VACIOS_DEL_HORMIGUERO: DatosDelHormiguero = { carpetas_ignoradas: [] };

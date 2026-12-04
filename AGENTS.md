@@ -149,13 +149,15 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     de este computador, para que viaje con el hormiguero. Un archivo por cámara,
     `.ant/camaras/<nombre>.json` (`.entrada.json` para la Entrada), con fijados, iconos y opciones
     de compilación, las opciones de su editor (`opciones_del_editor`), si tiene modo diario
-    (`modo_diario`; sin elegir, vale el de `ajustes.json`, de cuando era uno para todas), su
+    (`modo_diario`; sin elegir, vale el de `ajustes.json`, de cuando era uno para todas), si tiene
+    lista de tareas y cómo se ve (`modo_tareas`, `opciones_de_tareas`, ver `src/tareas/`), su
     apariencia propia (`apariencia`, ver `src/apariencia.ts`), y rutas **relativas a la cámara con `/`** (`.` es la cámara). En la app se usan
     completas: `src/hormigueros/datosDeLaCamara.ts` convierte en los dos sentidos y pasa al archivo
     lo que cada cámara tenía en `ajustes.json` la primera vez que se abre (y lo quita de ahí). En
     `ajustes.json` queda solo lo de este computador. Lo de todo el hormiguero va en
-    `.ant/hormiguero.json` (`src/hormigueros/datosDelHormiguero.ts`): por ahora, las carpetas que
-    el usuario ocultó porque no son cámaras (`carpetas_ignoradas`, Ajustes → General, ojo tachado). Rust: `src-tauri/src/datos_del_hormiguero.rs`
+    `.ant/hormiguero.json` (`src/hormigueros/datosDelHormiguero.ts`): las carpetas que el usuario
+    ocultó porque no son cámaras (`carpetas_ignoradas`, Ajustes → General, ojo tachado) y las
+    opciones de la lista de tareas de todo el hormiguero (`opciones_de_tareas`). Rust: `src-tauri/src/datos_del_hormiguero.rs`
     (un archivo dañado se deja a un lado como `….ilegible.json`). Lo nuevo que sea de una cámara
     (por ejemplo, su contraseña) va ahí, no en los ajustes.
   - `src/HuecoCavado.tsx` — una cámara cavada como las del sitio (`cavarHuecos` de
@@ -177,7 +179,8 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   allá, revisar también la bienvenida. Por eso compilar la app necesita las dependencias del sitio
   (`website/tsconfig.json` extiende la de Astro); el workflow de publicación las instala. `prueba/bienvenida.html` la muestra fuera de Tauri.
 - `src/barraLateral/` — la barra lateral (el «panel»), minimalista a propósito y sin líneas
-  separadoras. De arriba abajo: el selector de cámaras (`SelectorDeCamara.tsx`, el nombre de la
+  separadoras. De arriba abajo: en una fila, el selector de cámaras y, a su derecha, «Tareas» con
+  la cuenta de abiertas si hay lista y el engranaje de los Ajustes (`BotonesDeArriba.tsx`); el selector de cámaras (`SelectorDeCamara.tsx`, el nombre de la
   abierta dentro de una cámara cavada, `HuecoCavado`; al tocarlo, la lista para cambiar y «Cámara nueva…», con `MenuContextual`), el
   calendario si hay modo diario, los fijados y el árbol de la cámara. Solo se muestra contenido de
   la cámara abierta, sin lista de «Abiertas» ni botones de cerrar. La nota visible lleva al final un botoncito que despliega o pliega sus títulos debajo (empiezan plegados; `notasConTitulosDesplegados`). Clic derecho en una
@@ -208,6 +211,49 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   `prueba/barra.html` la muestra con fijados de ejemplo (con `?diario`, el calendario; la tecla D
   lo pliega y despliega; y los Ajustes, `?ajustes`; con
   `&captura`, solo los Ajustes a todo su alto: de ahí sale la captura del sitio).
+- `src/tareas/` — **lista de tareas** de cada cámara, hecha a partir de Tuxedo Task
+  (`~/Code/tuxedo`, la app de tareas del usuario, TUI y web): el mismo formato y las mismas
+  teclas, para que el `todo.txt` se pueda abrir con las dos. En Ajustes → Editor → Tareas se
+  elige, como con el diario, una por cámara (cada una la activa: `modo_tareas` en sus datos de
+  `.ant/`; la Entrada no puede) o una para todo el hormiguero
+  (`Ajustes.tareas_para_todo_el_hormiguero`, sus opciones en `.ant/hormiguero.json`,
+  `useCamarasDelHormiguero`). El `todo.txt`, el `done.txt` y las notas de las tareas van en una
+  carpeta `Tasks` dentro de la cámara o de la «Queen's chamber» (una cámara más, visible); la
+  crea Rust al activar la lista (`preparar_carpeta_de_tareas`: usa la `Tasks` que ya exista, nunca
+  pisa sus archivos, muda el `todo.txt` de donde iba antes) y no se muestra en el árbol.
+  Desactivar la lista nunca borra carpetas ni archivos. El botón Tareas de la barra o Cmd+T
+  (`mostrar_tareas`) la ponen en el lugar del editor, a todo su ancho; abrir una nota (cambia
+  `notaVisible.id`) o `q` vuelven a las notas. Con `tareas_de_las_notas`, la lista suma las
+  casillas `- [ ]` de las notas (de la cámara o del hormiguero): `tareasDeLasNotas.ts` las vuelve
+  tareas (van después de las de `todo.txt`) y Rust las busca y marca
+  (`src-tauri/src/tareas_en_las_notas.rs`, comprobando que la línea no cambió); desde la lista
+  solo se marcan o se abren en su línea (`abrirNotaEnLaLinea` de `useNotasAbiertas`), guardando
+  antes las notas con cambios y recargándolas después.
+  - `todoTxt.ts` — leer y escribir líneas de todo.txt con las extensiones de Tuxedo (`::persona`,
+    `rec:`, `t:`, `note:`, subtareas con dos espacios de sangría), fechas en UTC y los cambios
+    sobre la lista (completar con su familia y la vez siguiente de una recurrente, borrar, meter
+    y sacar, reemplazar una familia, archivar). Lógica pura.
+  - `vistaDeLaLista.ts` — filtros (la raíz de la familia decide; la persona puede estar en una
+    subtarea), los cuatro órdenes con sus grupos y las etiquetas con su cuenta.
+  - `lenguajeNatural.ts` — «escribirla como se dice», portado del `nl.rs` de Tuxedo y ampliado al
+    español (hoy, mañana, el viernes, el 20, cada mes, todos los días, mostrar 3 días antes,
+    proyecto X, prioridad alta…).
+  - `useListaDeTareas.ts` — el disco: lee con `leer_texto_si_existe` y guarda con
+    `guardar_nota_en_el_disco` (las dos entienden las cámaras cifradas); antes de escribir vuelve a
+    leer y, si cambió fuera, no escribe (`cambio_fuera`). Deshacer guarda 50 textos. Recibe un
+    `AlmacenDeTareas` para que la página de prueba use la memoria.
+  - `VistaDeTareas.tsx` (+ `.css`) — la vista: cabecera, tres cámaras cavadas (filtros, lista,
+    detalles), el pie con el modo, y el teclado de Tuxedo (atajos de dos teclas con 600 ms).
+    `BorradorDeTarea.tsx` es el borrador de una familia (modos Insertar y Normal, sugerencias de
+    `+ @ ::`, menú `/`, vista previa del lenguaje natural) y `VentanitasDeTareas.tsx` las
+    ventanitas (fecha con el `Calendario` del diario, recurrencia, prioridad, etiqueta, filtros,
+    paleta, ayuda, opciones). Cómo se ve la lista (orden, filtros, paneles, búsquedas guardadas)
+    se guarda en `opciones_de_tareas` de la cámara (`opcionesDeLasTareas.ts`).
+  - `useCuantasTareasAbiertas.ts` — la cuenta del botón de la barra.
+  - Las notas enlazadas (`O`) se crean en `Tasks/` de la cámara con `crear_archivo_si_no_existe`.
+  - Probado en `prueba/automaticas/tareas.prueba.ts`; `prueba/barra.html?tareas` la muestra con un
+    `todo.txt` de ejemplo en memoria (`?tareas=borrador`, `?tareas=ayuda`). Si Tuxedo cambia su
+    formato o sus teclas, revisar aquí.
 - `src/iconos.ts` — iconos que se pueden elegir para los fijados: una selección de Lucide
   (ISC) copiada aquí, por grupos, más los de los menús (fuera de los grupos);
   `src/Icono.tsx` los dibuja.
@@ -329,7 +375,9 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/archivosDeNotas.ts` — diálogos de abrir/guardar y llamadas a `leer_nota_del_disco`,
   `guardar_nota_en_el_disco`, `guardar_archivo_binario` y `mostrar_archivo_en_su_carpeta`.
 - `src-tauri/src/lib.rs` — arma la app: plugin de diálogos, menú (cada ítem propio emite su
-  evento a la ventana principal), comandos `leer_nota_del_disco`, `guardar_nota_en_el_disco`
+  evento a la ventana principal), comandos `leer_nota_del_disco`, `leer_texto_si_existe` (`None`
+  si falta; el `todo.txt`), `crear_archivo_si_no_existe` (con sus carpetas; las notas de las
+  tareas), `guardar_nota_en_el_disco`
   (guardado atómico con archivo temporal + renombrar), `guardar_archivo_binario` (bytes crudos en
   el cuerpo y la ruta en el encabezado `ruta`), `mostrar_archivo_en_su_carpeta` y `salir`. Los
   argumentos de los comandos van en snake_case en Rust y en camelCase desde la interfaz
@@ -478,9 +526,11 @@ Mantener esta sección al día cuando se agreguen carpetas o módulos.
 - Simple y minimalista: la ventana principal es para escribir. Lo que no es escribir (cambiar
   de hormiguero, opciones, modos) va en Ajustes o en el menú, no como botones en la barra
   lateral, el editor o la barra de estado. No agregar barras de herramientas.
-- Excepción pedida a propósito: el selector de cámaras arriba de la barra lateral. Los botones
-  que se probaron en la franja de arriba se quitaron a pedido: crear notas y carpetas va con
-  Cmd+N y el clic derecho. No sumar botones sin pedirlo.
+- Excepción pedida a propósito: el selector de cámaras arriba de la barra lateral, con el
+  botón Tareas (solo si hay lista de tareas) y el engranaje de los Ajustes a su derecha, en la misma fila. Los
+  botones que se probaron en la franja de arriba se quitaron a pedido: crear notas y carpetas va
+  con Cmd+N y el clic derecho. No sumar botones sin pedirlo. La lista de tareas sí tiene su
+  barra de botones (como Tuxedo), dentro de su vista.
 
 ## Nombres en el código
 

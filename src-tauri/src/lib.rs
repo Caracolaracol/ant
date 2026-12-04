@@ -11,6 +11,7 @@ mod datos_del_hormiguero;
 mod diario;
 mod imagenes;
 mod menu;
+mod tareas_en_las_notas;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -53,6 +54,85 @@ async fn leer_nota_del_disco(app: tauri::AppHandle, ruta_del_archivo: String) ->
     en_segundo_plano(move || {
         let bytes = camaras_cifradas::leer_archivo(&llaves, Path::new(&ruta_del_archivo))?;
         String::from_utf8(bytes).map_err(|_| format!("{ruta_del_archivo} is not a text file"))
+    })
+    .await
+}
+
+/// Lee un archivo de texto que puede no existir todavía (el `todo.txt` y el `done.txt` de las
+/// tareas de una cámara): devuelve `None` si no está, ni tal cual ni cifrado. En una cámara cifrada
+/// lo descifra, como `leer_nota_del_disco`.
+#[tauri::command]
+async fn leer_texto_si_existe(app: tauri::AppHandle, ruta_del_archivo: String) -> Result<Option<String>, String> {
+    let llaves = camaras_cifradas::llaves_de(&app);
+    en_segundo_plano(move || {
+        let ruta = Path::new(&ruta_del_archivo);
+        if !camaras_cifradas::existe(ruta) {
+            return Ok(None);
+        }
+        let bytes = camaras_cifradas::leer_archivo(&llaves, ruta)?;
+        String::from_utf8(bytes).map(Some).map_err(|_| format!("{ruta_del_archivo} is not a text file"))
+    })
+    .await
+}
+
+/// Archivos de la lista de tareas, que se mudan a la carpeta `Tasks` si estaban en otro lugar.
+const ARCHIVOS_DE_TAREAS: [&str; 2] = ["todo.txt", "done.txt"];
+
+/// Deja lista la carpeta de las tareas: crea `carpeta_base` si falta (la cámara, o la
+/// `Queen's chamber` del hormiguero) y, dentro, la carpeta `Tasks` (usa la que ya exista, sin
+/// importar mayúsculas). Si `carpeta_anterior` tiene un `todo.txt` o `done.txt` (tal cual o
+/// cifrado) que todavía no está en la nueva, lo muda ahí: es donde iban antes. Devuelve la ruta de
+/// la carpeta `Tasks`. Nunca borra nada: desactivar la lista después deja las carpetas y los
+/// archivos donde están.
+fn preparar_carpeta(carpeta_base: &Path, carpeta_anterior: Option<&Path>) -> Result<PathBuf, String> {
+    fs::create_dir_all(carpeta_base).map_err(|error| format!("Could not create {}: {error}", carpeta_base.display()))?;
+    let existente = fs::read_dir(carpeta_base)
+        .map_err(|error| format!("Could not read {}: {error}", carpeta_base.display()))?
+        .filter_map(Result::ok)
+        .map(|elemento| elemento.path())
+        .find(|ruta| ruta.is_dir() && ruta.file_name().is_some_and(|nombre| nombre.to_string_lossy().eq_ignore_ascii_case("tasks")));
+    let carpeta_de_tareas = existente.unwrap_or_else(|| carpeta_base.join("Tasks"));
+    fs::create_dir_all(&carpeta_de_tareas).map_err(|error| format!("Could not create {}: {error}", carpeta_de_tareas.display()))?;
+    if let Some(anterior) = carpeta_anterior {
+        for nombre in ARCHIVOS_DE_TAREAS {
+            let destino = carpeta_de_tareas.join(nombre);
+            if anterior == carpeta_de_tareas || camaras_cifradas::existe(&destino) {
+                continue;
+            }
+            for (origen, destino) in [(anterior.join(nombre), destino.clone()), (camaras_cifradas::ruta_cifrada(&anterior.join(nombre)), camaras_cifradas::ruta_cifrada(&destino))] {
+                if origen.is_file() {
+                    fs::rename(&origen, &destino).map_err(|error| format!("Could not move {}: {error}", origen.display()))?;
+                }
+            }
+        }
+    }
+    Ok(carpeta_de_tareas)
+}
+
+/// Prepara la carpeta de las tareas (ver `preparar_carpeta`), fuera del hilo principal.
+#[tauri::command]
+async fn preparar_carpeta_de_tareas(carpeta_base: String, carpeta_anterior: Option<String>) -> Result<String, String> {
+    en_segundo_plano(move || {
+        preparar_carpeta(Path::new(&carpeta_base), carpeta_anterior.as_deref().map(Path::new)).map(|ruta| ruta.to_string_lossy().into_owned())
+    })
+    .await
+}
+
+/// Crea un archivo de texto con `texto` (y las carpetas que le falten) solo si todavía no existe,
+/// ni tal cual ni cifrado: la nota enlazada de una tarea (`Tasks/….md`). Devuelve si lo creó.
+#[tauri::command]
+async fn crear_archivo_si_no_existe(app: tauri::AppHandle, ruta_del_archivo: String, texto: String) -> Result<bool, String> {
+    let llaves = camaras_cifradas::llaves_de(&app);
+    en_segundo_plano(move || {
+        let ruta = Path::new(&ruta_del_archivo);
+        if camaras_cifradas::existe(ruta) {
+            return Ok(false);
+        }
+        if let Some(carpeta) = ruta.parent() {
+            fs::create_dir_all(carpeta).map_err(|error| format!("Could not create {}: {error}", carpeta.display()))?;
+        }
+        camaras_cifradas::escribir_archivo(&llaves, ruta, texto.as_bytes())?;
+        Ok(true)
     })
     .await
 }
@@ -125,6 +205,24 @@ mod pruebas {
             "/Users/yo/Baúl/La colonia.pdf"
         );
     }
+
+    #[test]
+    fn prepara_la_carpeta_de_tareas_y_muda_el_todo_de_antes() {
+        let raiz = std::env::temp_dir().join(format!("ant-tareas-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        let camara = raiz.join("Novela");
+        std::fs::create_dir_all(&camara).unwrap();
+        std::fs::write(camara.join("todo.txt"), "Una tarea\n").unwrap();
+        let tareas = super::preparar_carpeta(&camara, Some(&camara)).unwrap();
+        assert_eq!(tareas, camara.join("Tasks"));
+        assert_eq!(std::fs::read_to_string(tareas.join("todo.txt")).unwrap(), "Una tarea\n");
+        assert!(!camara.join("todo.txt").exists());
+        // Una carpeta «tasks» que ya existe se usa tal cual, y se crea la de la reina si falta.
+        std::fs::create_dir_all(raiz.join("Queen's chamber/tasks")).unwrap();
+        assert_eq!(super::preparar_carpeta(&raiz.join("Queen's chamber"), None).unwrap(), raiz.join("Queen's chamber/tasks"));
+        assert!(super::preparar_carpeta(&raiz.join("Otra/Queen's chamber"), None).unwrap().is_dir());
+        std::fs::remove_dir_all(&raiz).unwrap();
+    }
 }
 
 /// Muestra un archivo en el Finder (o en el explorador de archivos en Windows y Linux).
@@ -163,6 +261,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             leer_nota_del_disco,
+            leer_texto_si_existe,
+            crear_archivo_si_no_existe,
+            preparar_carpeta_de_tareas,
+            tareas_en_las_notas::buscar_casillas_en_las_notas,
+            tareas_en_las_notas::marcar_casilla_en_la_nota,
             guardar_nota_en_el_disco,
             guardar_archivo_binario,
             mostrar_archivo_en_su_carpeta,

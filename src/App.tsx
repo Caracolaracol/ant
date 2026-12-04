@@ -8,6 +8,7 @@
 //   · atajos de teclado: `useAtajosDeTeclado.ts`
 //   · imágenes arrastradas o pegadas en la nota: `editor/useImagenesEnLaNota.ts`
 //   · barra lateral: `barraLateral/` · barra de estado: `BarraDeEstado.tsx`
+//   · lista de tareas de la cámara (el botón Tareas o Cmd+T la pone en el lugar del editor): `tareas/`
 // Encima se abren, cuando toca: la bienvenida (sin hormiguero o sin cámara, o desde el menú), los
 // Ajustes (Cmd+,), «Nota nueva» (Cmd+N) o «Carpeta nueva» (clic derecho en la barra lateral),
 // «Cámara nueva» (Cmd+Shift+N) y «Compilar y exportar»
@@ -34,7 +35,12 @@ import { useCamarasDelHormiguero } from "./hormigueros/useCamarasDelHormiguero";
 import { camarasSinLasIgnoradas } from "./hormigueros/datosDelHormiguero";
 import { aparienciaCompleta, aparienciaQueSeVe, aplicarApariencia, type Apariencia } from "./apariencia";
 import { useDatosDeLaCamara } from "./hormigueros/useDatosDeLaCamara";
-import { modoDiarioDeLaCamara } from "./hormigueros/datosDeLaCamara";
+import { modoDiarioDeLaCamara, modoTareasDeLaCamara } from "./hormigueros/datosDeLaCamara";
+import { CARPETA_DE_LAS_NOTAS_DE_TAREAS, nombreDeLaCamaraDeLaReina } from "./tareas/todoTxt";
+import { VistaDeTareas } from "./tareas/VistaDeTareas";
+import { ALMACEN_DEL_DISCO, prepararCarpetaDeTareas } from "./tareas/useListaDeTareas";
+import { useCuantasTareasAbiertas } from "./tareas/useCuantasTareasAbiertas";
+import { opcionesCompletas, type OpcionesDeLasTareas } from "./tareas/opcionesDeLasTareas";
 import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO, nombreDeLaCarpetaDelDiarioEnElHormiguero } from "./diario";
 import { useCifradoDeLaCamara } from "./hormigueros/useCifradoDeLaCamara";
 import { esErrorDeCamaraBloqueada, textoDelError } from "./hormigueros/camarasCifradas";
@@ -78,7 +84,14 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
 
   const { ajustes, ajustesVigentes, cambiarAjustes } = useAjustesGuardados(ajustesIniciales, mostrarError);
   const carpetaDelHormiguero = ajustes.hormiguero;
-  const { camarasDelHormiguero, releerCamarasDelHormiguero, carpetasIgnoradas, ignorarCarpeta } = useCamarasDelHormiguero(carpetaDelHormiguero, mostrarError);
+  const {
+    camarasDelHormiguero,
+    releerCamarasDelHormiguero,
+    carpetasIgnoradas,
+    ignorarCarpeta,
+    opcionesDeTareasDelHormiguero,
+    cambiarOpcionesDeTareasDelHormiguero,
+  } = useCamarasDelHormiguero(carpetaDelHormiguero, mostrarError);
   const carpetaDeLaCamara = carpetaDeLaCamaraAbierta(ajustes, camarasDelHormiguero);
 
   // Diario para todo el hormiguero: su carpeta `Daily` está en la raíz, aparte de las cámaras (no
@@ -89,6 +102,9 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   const carpetaDelDiarioParaTodo = elDiarioEsParaTodo && carpetaDelHormiguero
     ? rutaDeLaCamara(carpetaDelHormiguero, nombreDelDiarioEnElHormiguero ?? NOMBRE_DE_LA_CARPETA_DEL_DIARIO)
     : null;
+  // Tareas para todo el hormiguero: su `todo.txt` va en la carpeta `Tasks` de la «Queen's chamber»
+  // (una cámara más, que se crea si no existe); el botón Tareas está en todas las cámaras.
+  const lasTareasSonParaTodo = ajustes.tareas_para_todo_el_hormiguero && carpetaDelHormiguero !== null;
   const { arbolDeLaCamara: entradasDelDiarioParaTodo, releerArbolDeLaCamara: releerDiarioParaTodo } = useArbolDeLaCamara(
     nombreDelDiarioEnElHormiguero ? carpetaDelDiarioParaTodo : null,
     false,
@@ -217,6 +233,7 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
       // Cmd+W cierra la nota que se ve solo con pestañas (sin ellas no hace nada: no cierra la ventana).
       cerrarNotaVisible: ajustes.notas_en_pestanas ? notas.cerrarNotaVisible : null,
       mostrarUOcultarBarraLateral: () => setBarraLateralVisible((visible) => !visible),
+      mostrarUOcultarTareas: () => (tareasVisibles ? cerrarTareas() : carpetaDeLasTareas !== null && setTareasPedidas(true)),
     },
     ajustes.atajos_de_teclado,
     () => setMensajeDeError(null),
@@ -356,6 +373,64 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   /** Activa o apaga el modo diario de la cámara abierta (se guarda en sus datos de `.ant/`). */
   const cambiarModoDiario = (estaActivo: boolean) => cambiarDatosDeLaCamara(() => ({ modo_diario: estaActivo }));
 
+  // Lista de tareas (ver `tareas/`): una para todo el hormiguero o la de la cámara abierta, si la
+  // tiene (la «Entrada» no puede). Va en una carpeta `Tasks` dentro de la cámara de la reina o de la
+  // cámara, que se crea al activarla (y nunca se borra al desactivarla). Como el diario, mientras
+  // se leen los datos de otra cámara se mantiene lo de antes.
+  const modoTareasMostrado = useRef(false);
+  if (sonDeLaCamaraAbierta) modoTareasMostrado.current = !laCamaraEsLaEntrada && modoTareasDeLaCamara(datosDeLaCamara);
+  const carpetaBaseDeLasTareas = lasTareasSonParaTodo && carpetaDelHormiguero
+    ? rutaDeLaCamara(carpetaDelHormiguero, nombreDeLaCamaraDeLaReina(camarasDelHormiguero ?? []))
+    : modoTareasMostrado.current && carpetaDeLaCamara !== null && laCamaraSeVe ? carpetaDeLaCamara : null;
+  // La carpeta `Tasks` ya creada (Rust devuelve su ruta, que puede ser una «tasks» que ya existía).
+  const [carpetaPreparada, setCarpetaPreparada] = useState<{ base: string; tareas: string } | null>(null);
+  useEffect(() => {
+    // Sin lista no se prepara nada (y no se borra nada); al volver a activarla se busca de nuevo la
+    // carpeta `Tasks` que exista y se usa tal cual, con sus archivos.
+    if (!carpetaBaseDeLasTareas) return setCarpetaPreparada(null);
+    if (carpetaPreparada?.base === carpetaBaseDeLasTareas) return;
+    let sigueVigente = true;
+    // Antes, el `todo.txt` iba en la raíz de la cámara, o en una `Tasks` de la raíz del hormiguero: se muda.
+    const carpetaAnterior = lasTareasSonParaTodo && carpetaDelHormiguero ? rutaDeLaCamara(carpetaDelHormiguero, CARPETA_DE_LAS_NOTAS_DE_TAREAS) : carpetaBaseDeLasTareas;
+    prepararCarpetaDeTareas(carpetaBaseDeLasTareas, carpetaAnterior).then((carpetaDeTareas) => {
+      if (!sigueVigente) return;
+      setCarpetaPreparada({ base: carpetaBaseDeLasTareas, tareas: carpetaDeTareas });
+      // La cámara de la reina puede ser nueva, y la carpeta `Tasks` no tiene que verse en el árbol.
+      void releerCamarasDelHormiguero();
+      releerArbolDeLaCamara();
+    }, mostrarError);
+    return () => {
+      sigueVigente = false;
+    };
+  }, [carpetaBaseDeLasTareas]);
+  const carpetaDeLasTareas = carpetaPreparada && carpetaPreparada.base === carpetaBaseDeLasTareas ? carpetaPreparada.tareas : null;
+  const [tareasPedidas, setTareasPedidas] = useState(false);
+  const tareasVisibles = tareasPedidas && carpetaDeLasTareas !== null;
+  /** Cambia cómo se ve la lista de tareas de la cámara abierta (en sus datos de `.ant/`). */
+  const cambiarOpcionesDeLasTareasDeLaCamara = useCallback(
+    (cambios: Partial<OpcionesDeLasTareas>) => cambiarDatosDeLaCamara((datos) => ({ opciones_de_tareas: { ...opcionesCompletas(datos.opciones_de_tareas), ...cambios } })),
+    [cambiarDatosDeLaCamara],
+  );
+  // Cómo se ve la lista: la del hormiguero (en `.ant/hormiguero.json`) o la de la cámara.
+  const opcionesDeLasTareas = lasTareasSonParaTodo ? opcionesDeTareasDelHormiguero : opcionesCompletas(datosDeLaCamara.opciones_de_tareas);
+  const cambiarOpcionesDeLasTareas = lasTareasSonParaTodo ? cambiarOpcionesDeTareasDelHormiguero : cambiarOpcionesDeLasTareasDeLaCamara;
+  // Dónde se buscan las casillas de las notas: en todo el hormiguero, o en la cámara de la lista.
+  const notasConCasillas = { carpeta: (lasTareasSonParaTodo ? carpetaDelHormiguero : carpetaBaseDeLasTareas) ?? "", soloNotasSueltas: false };
+  const { cuantasAbiertas, cambiarCuenta, releerCuenta } = useCuantasTareasAbiertas(
+    carpetaDeLasTareas,
+    opcionesDeLasTareas.tareas_de_las_notas && notasConCasillas.carpeta ? notasConCasillas : null,
+  );
+  /** Activa o apaga la lista de tareas de la cámara abierta (se guarda en sus datos de `.ant/`). */
+  const cambiarModoTareas = (estaActivo: boolean) => cambiarDatosDeLaCamara(() => ({ modo_tareas: estaActivo }));
+  /** Vuelve a las notas desde la lista de tareas (y pone al día la cuenta del botón). */
+  const cerrarTareas = () => {
+    setTareasPedidas(false);
+    releerCuenta();
+  };
+  // Al pasar a otra nota (desde la barra, Cmd+O, la nota siguiente…), se vuelve a las notas.
+  const idDeLaNotaVisible = notaVisible?.id ?? null;
+  useEffect(() => setTareasPedidas(false), [idDeLaNotaVisible]);
+
   /** Cambia opciones del editor de la cámara abierta (se guardan en sus datos de `.ant/`, ya con la forma nueva). */
   const cambiarOpcionesDelEditor = (cambios: Partial<OpcionesDelEditor>) =>
     cambiarDatosDeLaCamara((datos) => ({
@@ -415,8 +490,10 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
   // El título de la ventana (visible en Mission Control y el Dock) muestra la nota y si está sin guardar.
   useEffect(() => {
     // Sin ninguna nota abierta, solo «Ant».
-    getCurrentWindow().setTitle(`${notaVisibleEsperaQueLaGuarden ? "• " : ""}${nombreDeLaNotaVisible ?? "Ant"}`).catch(() => {});
-  }, [nombreDeLaNotaVisible, notaVisibleEsperaQueLaGuarden]);
+    // Con la lista de tareas a la vista, «Tareas».
+    const titulo = tareasVisibles ? textosDeLaInterfaz.tareas.titulo : `${notaVisibleEsperaQueLaGuarden ? "• " : ""}${nombreDeLaNotaVisible ?? "Ant"}`;
+    getCurrentWindow().setTitle(titulo).catch(() => {});
+  }, [nombreDeLaNotaVisible, notaVisibleEsperaQueLaGuarden, tareasVisibles, textosDeLaInterfaz]);
 
   /** Ancho de la barra lateral (el panel) en píxeles. */
   const anchoDelPanel = ajustes.ancho_de_la_barra_lateral ?? ANCHO_DE_LA_BARRA_POR_DEFECTO;
@@ -475,9 +552,16 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
             indiceDelTituloConElCursor={indiceDelTituloEnLaPosicion(titulosDeLaNotaVisible, posicionDelCursor.current)}
             anchoEnPixeles={anchoDelPanel}
             alCambiarAncho={(anchoEnPixeles) => cambiarAjustes({ ancho_de_la_barra_lateral: anchoEnPixeles })}
-            alAbrirNotaDeArchivo={(rutaDelArchivo) => ejecutarMostrandoErrores(notas.abrirNotaDeArchivo(rutaDelArchivo))}
-            alAbrirCapitulo={(rutaDeLaNota, titulo) => ejecutarMostrandoErrores(notas.abrirCapitulo(rutaDeLaNota, titulo))}
-            alAbrirNotaDelDia={(diaElegido) =>
+            alAbrirNotaDeArchivo={(rutaDelArchivo) => {
+              setTareasPedidas(false);
+              ejecutarMostrandoErrores(notas.abrirNotaDeArchivo(rutaDelArchivo));
+            }}
+            alAbrirCapitulo={(rutaDeLaNota, titulo) => {
+              setTareasPedidas(false);
+              ejecutarMostrandoErrores(notas.abrirCapitulo(rutaDeLaNota, titulo));
+            }}
+            alAbrirNotaDelDia={(diaElegido) => {
+              setTareasPedidas(false);
               ejecutarMostrandoErrores(
                 notas.abrirNotaDelDia(diaElegido, elDiarioEsParaTodo ? carpetaDelHormiguero : null).then(() => {
                   // La nota nueva (y, la primera vez, la carpeta `Daily`) tiene que aparecer.
@@ -485,9 +569,12 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
                   releerDiarioParaTodo();
                   void releerCamarasDelHormiguero();
                 }),
-              )
-            }
-            alSaltarATitulo={(posicionDelTitulo) => controlDelEditor.current?.llevarCursorA(posicionDelTitulo)}
+              );
+            }}
+            alSaltarATitulo={(posicionDelTitulo) => {
+              setTareasPedidas(false);
+              controlDelEditor.current?.llevarCursorA(posicionDelTitulo);
+            }}
             alFijar={fijar}
             alQuitarFijado={quitarFijado}
             alCambiarIconoDeFijado={cambiarIconoDeFijado}
@@ -495,6 +582,14 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
             alPedirCamaraNueva={() => setCavandoCamaraNueva(true)}
             alPedirCrear={(queSeCrea, carpetaDondeCrearla) => setCreacionPedida({ queSeCrea, carpetaDondeCrearla })}
             carpetaRecienCreada={carpetaRecienCreada}
+            tareas={carpetaDeLasTareas !== null ? {
+              estanAbiertas: tareasVisibles,
+              cuantasAbiertas,
+              alTocar: () => (tareasVisibles ? cerrarTareas() : setTareasPedidas(true)),
+              // La carpeta `Tasks` no se muestra en el árbol de la cámara (ni en el de la cámara de la reina).
+              rutasQueNoSeMuestran: [carpetaDeLasTareas],
+            } : null}
+            alAbrirAjustes={() => setAjustesAbiertos(true)}
           />
         )}
         <Editor
@@ -506,16 +601,45 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
           rutaDeLaNotaVisible={rutaDeLaNotaVisible}
           carpetaDelHormiguero={carpetaDelHormiguero}
           alPegarImagenes={pegarImagenes}
-          estaOculto={!notaVisible || cifrado.laCamaraEstaBloqueada}
+          estaOculto={!notaVisible || cifrado.laCamaraEstaBloqueada || tareasVisibles}
         />
-        {cifrado.laCamaraEstaBloqueada && carpetaDeLaCamara && (
+        {tareasVisibles && carpetaDeLasTareas && (
+          <VistaDeTareas
+            key={carpetaDeLasTareas}
+            carpetaDeLasTareas={carpetaDeLasTareas}
+            carpetaDeLosEnlaces={carpetaPreparada?.base ?? carpetaDeLasTareas}
+            nombreDelLugar={lasTareasSonParaTodo && carpetaDelHormiguero ? nombreDelArchivo(carpetaDelHormiguero) : nombreVisibleDeLaCamara(ajustes.camara_abierta ?? "", textosDeLaInterfaz.entrada)}
+            subcarpetaDeLasNotasNuevas={nombreDelArchivo(carpetaDeLasTareas)}
+            notasConCasillas={notasConCasillas}
+            almacen={ALMACEN_DEL_DISCO}
+            opciones={opcionesDeLasTareas}
+            cambiarOpciones={cambiarOpcionesDeLasTareas}
+            alAbrirNota={(rutaDeLaNota, numeroDeLinea) => {
+              cerrarTareas();
+              // La nota puede ser nueva (Shift+O): que aparezca en el árbol.
+              releerArbolDeLaCamara();
+              ejecutarMostrandoErrores(numeroDeLinea === undefined ? notas.abrirNotaDeArchivo(rutaDeLaNota) : notas.abrirNotaEnLaLinea(rutaDeLaNota, numeroDeLinea));
+            }}
+            prepararCambioEnUnaNota={async () => {
+              await notas.guardarTodasLasNotasConCambios();
+            }}
+            alCambiarUnaNota={() => ejecutarMostrandoErrores(notas.recargarNotasCambiadasFueraDeAnt())}
+            alCerrar={() => {
+              cerrarTareas();
+              enfocarElEditor();
+            }}
+            alFallar={mostrarError}
+            alCambiarCuantasAbiertas={cambiarCuenta}
+          />
+        )}
+        {cifrado.laCamaraEstaBloqueada && carpetaDeLaCamara && !tareasVisibles && (
           <DesbloquearCamara
             key={carpetaDeLaCamara}
             nombreDeLaCamara={nombreVisibleDeLaCamara(ajustes.camara_abierta ?? "", textosDeLaInterfaz.entrada)}
             alDesbloquear={desbloquearLaCamara}
           />
         )}
-        {!notaVisible && carpetaDeLaCamara && laCamaraSeVe && (
+        {!notaVisible && carpetaDeLaCamara && laCamaraSeVe && !tareasVisibles && (
           <InvitacionANotaNueva
             nombreDeLaCamara={nombreVisibleDeLaCamara(ajustes.camara_abierta ?? "", textosDeLaInterfaz.entrada)}
             atajoDeNotaNueva={textoDelAtajo(atajoDeLaAccion(ajustes.atajos_de_teclado, "nota_nueva"), ES_MAC)}
@@ -560,6 +684,12 @@ function App({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
           cambiarOpcionesDelEditor={cambiarOpcionesDelEditor}
           modoDiarioDeLaCamara={laCamaraEsLaEntrada || !carpetaDeLaCamara ? null : modoDiarioActivo}
           cambiarModoDiario={cambiarModoDiario}
+          modoTareasDeLaCamara={laCamaraEsLaEntrada || !carpetaDeLaCamara ? null : modoTareasMostrado.current}
+          cambiarModoTareas={cambiarModoTareas}
+          opcionesDeTareasDeLaCamara={opcionesCompletas(datosDeLaCamara.opciones_de_tareas)}
+          cambiarOpcionesDeTareasDeLaCamara={cambiarOpcionesDeLasTareasDeLaCamara}
+          opcionesDeTareasDelHormiguero={opcionesDeTareasDelHormiguero}
+          cambiarOpcionesDeTareasDelHormiguero={cambiarOpcionesDeTareasDelHormiguero}
           aparienciaDeLaCamara={sonDeLaCamaraAbierta ? aparienciaDeLaCamaraAbierta : null}
           cambiarAparienciaDeLaCamara={cambiarAparienciaDeLaCamara}
           mostrarError={mostrarError}

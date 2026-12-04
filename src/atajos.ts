@@ -30,6 +30,7 @@ export type IdDeAccion =
   | "nota_siguiente"
   | "nota_anterior"
   | "mostrar_panel"
+  | "mostrar_tareas"
   | "camara_nueva"
   | "compilar"
   | "ajustes";
@@ -43,6 +44,7 @@ export const ACCIONES_CON_ATAJO: AccionConAtajo[] = [
   { id: "nota_siguiente", porDefecto: "CmdOrCtrl+Shift+BracketRight" },
   { id: "nota_anterior", porDefecto: "CmdOrCtrl+Shift+BracketLeft" },
   { id: "mostrar_panel", porDefecto: "CmdOrCtrl+Backslash" },
+  { id: "mostrar_tareas", porDefecto: "CmdOrCtrl+KeyT" },
   { id: "camara_nueva", porDefecto: "CmdOrCtrl+Shift+KeyN", esDelMenu: true },
   { id: "compilar", porDefecto: "CmdOrCtrl+Shift+KeyE", esDelMenu: true },
   { id: "ajustes", porDefecto: "CmdOrCtrl+Comma", esDelMenu: true },

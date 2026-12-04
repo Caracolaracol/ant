@@ -81,7 +81,7 @@ fn leer_arbol(carpeta: &Path, profundidad: usize) -> Vec<EntradaDelArbol> {
 
 /// Si una carpeta se ignora siempre: las ocultas (`.ant`, `.obsidian`, `.git`…) y las de
 /// dependencias de proyectos.
-fn es_carpeta_ignorada(nombre: &str) -> bool {
+pub(crate) fn es_carpeta_ignorada(nombre: &str) -> bool {
     nombre.starts_with('.') || CARPETAS_IGNORADAS.contains(&nombre)
 }
 

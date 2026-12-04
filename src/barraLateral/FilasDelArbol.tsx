@@ -13,6 +13,13 @@ import { claveDeCapitulo } from "./clavesDeFijados";
 /** Sangría en píxeles para un nivel de profundidad del árbol. */
 export const sangriaEnPixeles = (nivelDeProfundidad: number) => 4 + nivelDeProfundidad * 12;
 
+/**
+ * Lo que ocupan la flecha de una carpeta y su espacio (`.barra-flecha` de 10 px y 4 px de
+ * separación): las notas se corren eso, así su nombre empieza donde empieza el de las carpetas de
+ * su mismo nivel (una nota dentro de `_Knowledge` queda alineada con `Moodle`, no con la carpeta).
+ */
+const ANCHO_DE_LA_FLECHA = 14;
+
 /** Nombre de una nota sin su extensión, para mostrarlo en la barra. */
 export const nombreSinExtension = (nombreDelArchivo: string) => nombreDelArchivo.replace(/\.(md|markdown|txt)$/i, "");
 
@@ -26,7 +33,7 @@ function TitulosDeLaNotaVisible({ nivelDeProfundidad }: { nivelDeProfundidad: nu
         <div
           key={`${titulo.posicion}-${titulo.texto}`}
           className={`barra-marcador${indice === barra.indiceDelTituloConElCursor ? " actual" : ""}`}
-          style={{ paddingLeft: sangriaEnPixeles(nivelDeProfundidad) + (titulo.nivel - 1) * 10 }}
+          style={{ paddingLeft: sangriaEnPixeles(nivelDeProfundidad) + ANCHO_DE_LA_FLECHA + (titulo.nivel - 1) * 10 }}
           onClick={() => barra.alSaltarATitulo(titulo.posicion)}
           // Clic derecho: fijar el título como capítulo (si la nota está en la cámara).
           onContextMenu={
@@ -67,7 +74,7 @@ export function FilaDeNota({ nombreVisible, nivelDeProfundidad, rutaDelArchivo, 
     <>
       <div
         className={`barra-nota${esLaNotaVisible ? " activa" : ""}${estaEnUnaPestana ? " en-pestana" : ""}`}
-        style={{ paddingLeft: sangriaEnPixeles(nivelDeProfundidad) }}
+        style={{ paddingLeft: sangriaEnPixeles(nivelDeProfundidad) + ANCHO_DE_LA_FLECHA }}
         onClick={alHacerClic}
         onContextMenu={tieneMenuContextual ? (evento) => barra.abrirMenuContextual(evento, barra.opcionesDeUnaEntrada(rutaDelArchivo, false)) : undefined}
       >

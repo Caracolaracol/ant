@@ -11,7 +11,9 @@
 // cifrar una cámara, `?pestanas` notas abiertas en pestañas (y resaltadas en el árbol), `?texto` el
 // editor de verdad con un capítulo de ejemplo (de ahí sale la captura del README) y `?captura` (con
 // `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a todo su alto y solo con el hormiguero
-// y las cámaras de General, para sacar la captura del sitio.
+// y las cámaras de General, para sacar la captura del sitio. `?tareas` muestra la lista de tareas
+// (con un `todo.txt` de ejemplo en memoria: los cambios no se guardan) en el lugar del editor;
+// `?tareas=borrador` abre además el borrador de una tarea nueva y `?tareas=ayuda` la ayuda.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
@@ -33,6 +35,11 @@ import { ContextoDeTextos, textosDelIdioma } from "../src/idioma";
 import { extraerTitulosDeLaNota } from "../src/titulosDeLaNota";
 import { Editor, type ControlDelEditor } from "../src/editor/Editor";
 import { crearConfiguracionModoEscritor } from "../src/editor/escritor";
+import { VistaDeTareas } from "../src/tareas/VistaDeTareas";
+import { opcionesCompletas, type OpcionesDeLasTareas } from "../src/tareas/opcionesDeLasTareas";
+import { escribirFecha, fechaDeHoy, interpretarFecha, sumarDias } from "../src/tareas/todoTxt";
+import type { AlmacenDeTareas } from "../src/tareas/useListaDeTareas";
+import { casillasDelTexto } from "../src/tareas/tareasDeLasNotas";
 
 const parametrosDeLaDireccion = new URLSearchParams(location.search);
 const estaEnEspanol = parametrosDeLaDireccion.has("es");
@@ -92,6 +99,80 @@ const notasEnPestanas = [
   { ...notaVisible, id: "p4", rutaDelArchivo: null, tieneCambiosSinGuardar: true },
 ];
 const hayPestanas = parametrosDeLaDireccion.has("pestanas");
+const hayTareas = parametrosDeLaDireccion.has("tareas");
+
+/** Un día a `dias` de hoy, para que el ejemplo tenga tareas vencidas, de hoy y de la semana. */
+const diaDesdeHoy = (dias: number) => escribirFecha(sumarDias(interpretarFecha(fechaDeHoy())!, dias));
+const tareasDeEjemplo = (estaEnEspanol
+  ? [
+    `(A) ${diaDesdeHoy(-6)} Revisar el capítulo 3 +novela @escritorio due:${diaDesdeHoy(-1)}`,
+    `  ${diaDesdeHoy(-6)} Cortar la escena de la lluvia +novela`,
+    `  ${diaDesdeHoy(-6)} Leerlo en voz alta ::mira +novela`,
+    `(B) ${diaDesdeHoy(-3)} Mandar el manuscrito al concurso +novela due:${diaDesdeHoy(0)} note:Tasks/mandar-el-manuscrito.md`,
+    `${diaDesdeHoy(-10)} Pagar el arriendo +casa @banco due:${diaDesdeHoy(3)} rec:+1m t:-3d`,
+    `(C) ${diaDesdeHoy(-2)} Comprar cuadernos @almacen due:${diaDesdeHoy(9)}`,
+    `${diaDesdeHoy(-1)} Llamar a la editorial ::ana @teléfono`,
+    `${diaDesdeHoy(-1)} Preparar el taller de cuentos +taller due:${diaDesdeHoy(20)} t:${diaDesdeHoy(14)}`,
+    `x ${diaDesdeHoy(-1)} ${diaDesdeHoy(-5)} Ordenar las notas de personajes +novela`,
+  ]
+  : [
+    `(A) ${diaDesdeHoy(-6)} Revise chapter 3 +novel @desk due:${diaDesdeHoy(-1)}`,
+    `  ${diaDesdeHoy(-6)} Cut the rain scene +novel`,
+    `  ${diaDesdeHoy(-6)} Read it out loud ::mira +novel`,
+    `(B) ${diaDesdeHoy(-3)} Send the manuscript to the contest +novel due:${diaDesdeHoy(0)} note:Tasks/send-the-manuscript.md`,
+    `${diaDesdeHoy(-10)} Pay rent +home @bank due:${diaDesdeHoy(3)} rec:+1m t:-3d`,
+    `(C) ${diaDesdeHoy(-2)} Buy notebooks @store due:${diaDesdeHoy(9)}`,
+    `${diaDesdeHoy(-1)} Call the publisher ::ana @phone`,
+    `${diaDesdeHoy(-1)} Prepare the short story workshop +workshop due:${diaDesdeHoy(20)} t:${diaDesdeHoy(14)}`,
+    `x ${diaDesdeHoy(-1)} ${diaDesdeHoy(-5)} Sort the character notes +novel`,
+  ]).join("\n") + "\n";
+/** Los archivos de la página de prueba, en memoria (empiezan con el `todo.txt` de ejemplo). */
+const archivosEnMemoria = new Map<string, string>([
+  [`${base}/Tasks/todo.txt`, tareasDeEjemplo],
+  // Notas con casillas, para ver las tareas de las notas en la lista.
+  [`${base}/${capitulo2}`, estaEnEspanol
+    ? `# La lluvia\n\n- [ ] Revisar los diálogos de la reina +novela\n  - [ ] Cambiar el final de la escena\n- [x] Buscar un nombre para la cueva\n`
+    : `# The rain\n\n- [ ] Revise the queen's dialogue +novel\n  - [ ] Change the end of the scene\n- [x] Find a name for the cave\n`],
+  [`${base}/${ideas}`, estaEnEspanol ? `- [ ] Leer sobre hormigas cortadoras due:${diaDesdeHoy(2)}\n` : `- [ ] Read about leafcutter ants due:${diaDesdeHoy(2)}\n`],
+]);
+const almacenEnMemoria: AlmacenDeTareas = {
+  leer: async (ruta) => archivosEnMemoria.get(ruta) ?? null,
+  escribir: async (ruta, texto) => void archivosEnMemoria.set(ruta, texto),
+  crearSiNoExiste: async (ruta, texto) => !archivosEnMemoria.has(ruta) && Boolean(archivosEnMemoria.set(ruta, texto)),
+  buscarCasillas: async (carpeta) =>
+    [...archivosEnMemoria].filter(([ruta]) => ruta.startsWith(carpeta) && ruta.endsWith(".md")).flatMap(([ruta, texto]) => casillasDelTexto(ruta, texto)),
+  marcarCasilla: async (casilla, hecha) => {
+    const lineas = (archivosEnMemoria.get(casilla.ruta) ?? "").split("\n");
+    if (lineas[casilla.numeroDeLinea] !== casilla.linea) throw new Error("casilla-cambiada");
+    lineas[casilla.numeroDeLinea] = casilla.linea.replace(/\[[ xX]\]/, hecha ? "[x]" : "[ ]");
+    archivosEnMemoria.set(casilla.ruta, lineas.join("\n"));
+  },
+};
+
+/** La lista de tareas de ejemplo, con sus opciones en memoria. */
+function TareasDePrueba() {
+  const [opciones, setOpciones] = useState<OpcionesDeLasTareas>(opcionesCompletas({ tareas_de_las_notas: true }));
+  useEffect(() => {
+    const queAbrir = parametrosDeLaDireccion.get("tareas");
+    if (!queAbrir) return;
+    setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: queAbrir === "borrador" ? "n" : queAbrir === "ayuda" ? "?" : queAbrir })), 150);
+  }, []);
+  return (
+    <VistaDeTareas
+      carpetaDeLasTareas={`${base}/Tasks`}
+      carpetaDeLosEnlaces={base}
+      nombreDelLugar={camaraDeLaNovela}
+      subcarpetaDeLasNotasNuevas="Tasks"
+      notasConCasillas={{ carpeta: base, soloNotasSueltas: false }}
+      almacen={almacenEnMemoria}
+      opciones={opciones}
+      cambiarOpciones={(cambios) => setOpciones((anteriores) => ({ ...anteriores, ...cambios }))}
+      alAbrirNota={nada}
+      alCerrar={nada}
+      alFallar={(error) => console.error(error)}
+    />
+  );
+}
 
 /**
  * La barra lateral de ejemplo. La tecla D activa o apaga el modo diario, como al cambiar a una
@@ -141,6 +222,8 @@ function BarraDePrueba() {
       alPedirCamaraNueva={nada}
       alPedirCrear={nada}
       carpetaRecienCreada={null}
+      tareas={{ estanAbiertas: hayTareas, cuantasAbiertas: 7, alTocar: nada, rutasQueNoSeMuestran: [`${base}/Tasks`] }}
+      alAbrirAjustes={nada}
     />
   );
 }
@@ -220,7 +303,7 @@ function AjustesDePrueba() {
   const [ajustesDeLaPrueba, setAjustesDeLaPrueba] = useState(ajustes);
   const [aparienciaDeLaAbierta, setAparienciaDeLaAbierta] = useState<Apariencia | null>(null);
   useEffect(() => aplicarApariencia(aparienciaQueSeVe(ajustesDeLaPrueba, aparienciaDeLaAbierta)), [ajustesDeLaPrueba, aparienciaDeLaAbierta]);
-  return <ModalAjustes ajustes={ajustesDeLaPrueba} cambiarAjustes={(cambios) => setAjustesDeLaPrueba((anteriores) => ({ ...anteriores, ...cambios }))} camarasDelHormiguero={camaras} camarasIgnoradas={["Adjuntos"]} alIgnorarCamara={nada} alAbrirCamara={nada} alElegirHormiguero={nada} alRenombrarCamara={async () => {}} alPedirCamaraNueva={nada} camarasCifradas={[camaraCifrada]} alPedirCifrado={nada} opcionesDelEditor={opcionesDelEditorDeLaCamara({}, ajustes)} cambiarOpcionesDelEditor={nada} modoDiarioDeLaCamara={parametrosDeLaDireccion.has("diario")} cambiarModoDiario={nada} aparienciaDeLaCamara={aparienciaDeLaAbierta} cambiarAparienciaDeLaCamara={setAparienciaDeLaAbierta} mostrarError={nada} alCerrar={nada} areaInicial={parametrosDeLaDireccion.get("ajustes") ?? undefined} />;
+  return <ModalAjustes ajustes={ajustesDeLaPrueba} cambiarAjustes={(cambios) => setAjustesDeLaPrueba((anteriores) => ({ ...anteriores, ...cambios }))} camarasDelHormiguero={camaras} camarasIgnoradas={["Adjuntos"]} alIgnorarCamara={nada} alAbrirCamara={nada} alElegirHormiguero={nada} alRenombrarCamara={async () => {}} alPedirCamaraNueva={nada} camarasCifradas={[camaraCifrada]} alPedirCifrado={nada} opcionesDelEditor={opcionesDelEditorDeLaCamara({}, ajustes)} cambiarOpcionesDelEditor={nada} modoDiarioDeLaCamara={parametrosDeLaDireccion.has("diario")} cambiarModoDiario={nada} modoTareasDeLaCamara={hayTareas} cambiarModoTareas={nada} opcionesDeTareasDeLaCamara={opcionesCompletas({ tareas_de_las_notas: true })} cambiarOpcionesDeTareasDeLaCamara={nada} opcionesDeTareasDelHormiguero={opcionesCompletas(null)} cambiarOpcionesDeTareasDelHormiguero={nada} aparienciaDeLaCamara={aparienciaDeLaAbierta} cambiarAparienciaDeLaCamara={setAparienciaDeLaAbierta} mostrarError={nada} alCerrar={nada} areaInicial={parametrosDeLaDireccion.get("ajustes") ?? undefined} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -235,6 +318,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <DesbloquearCamara nombreDeLaCamara={camaraDeLaNovela} alDesbloquear={async () => {}} />
         ) : parametrosDeLaDireccion.has("sinnota") ? (
           <InvitacionANotaNueva nombreDeLaCamara={camaraDeLaNovela} atajoDeNotaNueva="⌘N" alCrearNotaNueva={nada} />
+        ) : hayTareas ? (
+          <TareasDePrueba />
         ) : parametrosDeLaDireccion.has("texto") ? (
           <EditorDePrueba />
         ) : (

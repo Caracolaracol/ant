@@ -129,7 +129,7 @@ dependencies = [
 
 [[package]]
 name = "ant"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "age",
  "serde",

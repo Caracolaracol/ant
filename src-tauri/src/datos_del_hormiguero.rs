@@ -57,6 +57,14 @@ pub struct DatosDeLaCamara {
     /// cámara usa `modo_diario` de los ajustes generales (de cuando era uno solo para todas).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modo_diario: Option<bool>,
+    /// Lista de tareas de la cámara (el `todo.txt` de su raíz, en el formato de Tuxedo Task): el
+    /// botón Tareas arriba de la barra lateral. Sin él, la cámara no tiene lista de tareas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub modo_tareas: Option<bool>,
+    /// Cómo se ve su lista de tareas (orden, filtros, paneles, búsquedas guardadas…). Su forma la
+    /// define la interfaz (`OpcionesDeLasTareas` en `src/tareas/opcionesDeLasTareas.ts`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opciones_de_tareas: Option<serde_json::Value>,
     /// Apariencia propia de la cámara (colores, fondo y tipografía), si el usuario le dio una. Su
     /// forma la define la interfaz (`Apariencia` en `src/apariencia.ts`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -73,6 +81,8 @@ impl Default for DatosDeLaCamara {
             opciones_del_editor: None,
             editor: None,
             modo_diario: None,
+            modo_tareas: None,
+            opciones_de_tareas: None,
             apariencia: None,
         }
     }
@@ -88,11 +98,15 @@ pub struct DatosDelHormiguero {
     /// Carpetas de primer nivel que el usuario dijo que no son cámaras (por ejemplo, una de
     /// adjuntos o plantillas): siguen en el disco, pero la app no las ofrece como cámaras.
     pub carpetas_ignoradas: Vec<String>,
+    /// Cómo se ve la lista de tareas de todo el hormiguero (si se eligió una para todo). Su forma
+    /// la define la interfaz (`OpcionesDeLasTareas` en `src/tareas/opcionesDeLasTareas.ts`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opciones_de_tareas: Option<serde_json::Value>,
 }
 
 impl Default for DatosDelHormiguero {
     fn default() -> Self {
-        DatosDelHormiguero { version: VERSION_DEL_FORMATO, carpetas_ignoradas: Vec::new() }
+        DatosDelHormiguero { version: VERSION_DEL_FORMATO, carpetas_ignoradas: Vec::new(), opciones_de_tareas: None }
     }
 }
 

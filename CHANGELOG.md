@@ -15,6 +15,39 @@ for the "What's new" page of the website (`website/src/lib/novedades.ts`).
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-04
+
+<!-- web
+en: Ant now has a task list, made after Tuxedo Task and using the same todo.txt file, with the same keyboard shortcuts. Turn it on per chamber or for the whole anthill in Settings → Editor → Tasks, and open it with the button next to the chamber selector or ⌘T.
+es: Ant ahora tiene una lista de tareas, hecha a partir de Tuxedo Task y con el mismo archivo todo.txt y los mismos atajos. Actívala por cámara o para todo el hormiguero en Ajustes → Editor → Tareas, y ábrela con el botón junto al selector de cámaras o ⌘T.
+
+en: The task list can also gather the checkboxes you write in your notes, and ticking one there ticks it in the note.
+es: La lista de tareas también puede juntar las casillas que escribes en tus notas, y al marcar una ahí se marca en la nota.
+
+en: A gear button next to the chamber selector opens Settings.
+es: Un botón con un engranaje junto al selector de cámaras abre los Ajustes.
+
+en: Notes in the sidebar line up with the names of the folders beside them.
+es: Las notas de la barra lateral quedan alineadas con los nombres de las carpetas de su mismo nivel.
+-->
+
+### Added
+
+- A task list, built after [Tuxedo Task](https://github.com/Caracolaracol/tuxedo-task) and stored in the same `todo.txt` format (archived tasks go to `done.txt`), so either app can open it. In Settings → Editor → Tasks choose one list per chamber (each chamber turns it on; its `todo.txt` goes in a `Tasks` folder inside the chamber, hidden from the sidebar) or one list for the whole anthill (shown in every chamber, kept in `Queen's chamber/Tasks`). The folders are created when the list is turned on (an existing `Tasks` folder and its files are used as they are) and are never deleted when it is turned off. The Tasks button next to the chamber selector (or ⌘T / Ctrl+T) shows it where the text is, across the whole width.
+  - Priorities, creation and due dates, `+projects`, `@contexts`, `::persona` assignments, recurrence (`rec:`, strict with `+`) that creates the next one on completion, and threshold dates (`t:`) that hide a task until its day.
+  - Subtasks with two spaces of indentation: a task and its subtasks are completed, deleted, indented and edited together.
+  - Three panels: filters with counts and saved searches, the list (sorted by priority, due date with Overdue / Today / This week groups, file order or project) and the details of the chosen task with its raw line and actions. An Archive view restores or permanently deletes archived tasks.
+  - Tuxedo's keyboard: `j`/`k`, `gg`/`G`, `n`, `e`/`i`, `x`, `dd`, `p`, `r`, `+`, `c`, `m`, `>`/`<`, `yy`/`yb`, `u`, `/`, `fp`/`fc`/`fm`/`ff`/`fs`, `S`, `v` and space, `a`/`A`, `H`/`F`, `[`/`]`, `D`, `L`, `o`/`O`, `:` (command palette), `?` (help) and `q`.
+  - The task editor has Insert and Normal modes like Tuxedo's, suggestions for `+`, `@` and `::`, a `/` menu for due date, recurrence, threshold, priority, project and context, and understands plain words in English and Spanish ("pay rent every month on the 5th, show 3 days before, project home").
+  - `O` creates a note for the task in the chamber's `Tasks/` folder and links it with `note:`; `o` opens it in the editor.
+  - Changes are saved at once; if the file changed in another app, Ant shows the new one instead of overwriting it. In an encrypted chamber the task files are encrypted too.
+  - Optionally, the list also gathers the tasks you write in your notes as checkboxes (`- [ ]`), from the chamber or the whole anthill, with the note's name. Ticking one in the list ticks it in the note, and `o` opens the note on that line.
+- A gear button next to the chamber selector opens Settings.
+
+### Changed
+
+- Notes in the sidebar tree are indented by the width of the folder arrow, so they line up with the names of the folders at their level instead of with the arrows.
+
 ## [0.5.3] - 2026-12-02
 
 <!-- web
