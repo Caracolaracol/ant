@@ -1,3 +1,5 @@
+/*! Ant: filtros y órdenes portados de Tuxedo (https://github.com/webstonehq/tuxedo), licencia MIT,
+ * © 2026 Webstone Technologies Inc. Texto completo en THIRD_PARTY_LICENSES.md. */
 // Qué tareas se ven en la lista y en qué orden, como en Tuxedo Task: filtros por proyecto,
 // contexto y persona, búsqueda, hechas y futuras a la vista o no, y cuatro órdenes (prioridad,
 // vencimiento con grupos «Vencidas, Hoy, Esta semana…», el del archivo y por proyecto, con un

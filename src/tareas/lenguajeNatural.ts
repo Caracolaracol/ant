@@ -1,3 +1,5 @@
+/*! Ant: lenguaje natural portado del `nl.rs` de Tuxedo (https://github.com/webstonehq/tuxedo), licencia MIT,
+ * © 2026 Webstone Technologies Inc. Texto completo en THIRD_PARTY_LICENSES.md. */
 // Agregar una tarea escribiendo como se habla, en inglés o en español (como el «natural-language
 // add» de Tuxedo Task, al que se le sumó el español): «Pagar el arriendo cada mes el 5, mostrar 3
 // días antes, proyecto casa» se vuelve `Pagar el arriendo +casa due:2026-01-05 rec:+1m t:-3d`.

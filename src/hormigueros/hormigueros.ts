@@ -11,6 +11,9 @@ import { documentDir, homeDir } from "@tauri-apps/api/path";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { Ajustes } from "../ajustes";
 import { estaDentroDe } from "../arbolDeCarpetas.ts";
+import { claveDelDia } from "../diario.ts";
+import { guardarDatosDeLaCamara, leerDatosDeLaCamara, rutaCompletaEnLaCamara } from "./datosDeLaCamara.ts";
+import { hormigueroDeEjemplo } from "./hormigueroDeEjemplo.ts";
 
 /**
  * Nombre con que se guarda y se lista la «Entrada», la cámara de las notas sueltas en la raíz del
@@ -100,3 +103,21 @@ export const cambiosParaElegirHormiguero = (carpetaDelHormiguero: string): Parti
   hormiguero: carpetaDelHormiguero,
   camara_abierta: null,
 });
+
+/**
+ * Escribe el hormiguero de ejemplo (`hormigueroDeEjemplo.ts`) en `carpetaDelHormiguero`, en el
+ * idioma de la interfaz: sus notas y los datos de `.ant/` de cada cámara (fijados con su icono,
+ * diario, lista de tareas). Nunca pisa nada: un archivo que ya existe o una cámara que ya tiene
+ * datos se dejan como están. Lo usa la bienvenida justo después de cavar un hormiguero nuevo.
+ */
+export async function llenarHormigueroDeEjemplo(carpetaDelHormiguero: string, idioma: "en" | "es") {
+  const ejemplo = hormigueroDeEjemplo(idioma, claveDelDia(new Date()));
+  for (const archivo of ejemplo.archivos) {
+    await invoke<boolean>("crear_archivo_si_no_existe", { rutaDelArchivo: rutaCompletaEnLaCamara(archivo.ruta, carpetaDelHormiguero), texto: archivo.texto });
+  }
+  for (const { nombreDeLaCamara, datos } of ejemplo.datosDeLasCamaras) {
+    if ((await leerDatosDeLaCamara(carpetaDelHormiguero, nombreDeLaCamara)) === null) {
+      await guardarDatosDeLaCamara(carpetaDelHormiguero, nombreDeLaCamara, datos);
+    }
+  }
+}

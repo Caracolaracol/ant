@@ -262,7 +262,7 @@ export function Bienvenida(props: Props) {
                   </button>
                 </>
               ) : (
-                <ElegirHormiguero alElegirCarpeta={elegirHormigueroYSeguir} />
+                <ElegirHormiguero idioma={idioma} alElegirCarpeta={elegirHormigueroYSeguir} />
               )}
             </div>
           </section>

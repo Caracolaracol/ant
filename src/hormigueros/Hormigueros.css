@@ -17,6 +17,29 @@
   gap: 12px;
 }
 
+/* Casilla para llenar el hormiguero nuevo con el ejemplo, con su explicación en tenue debajo. */
+.elegir-hormiguero-ejemplo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--texto);
+}
+
+.elegir-hormiguero-ejemplo input {
+  margin: 2px 0 0;
+  accent-color: var(--acento);
+}
+
+.elegir-hormiguero-ejemplo small {
+  display: block;
+  margin-top: 2px;
+  color: var(--tenue);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .elegir-hormiguero-campo {
   display: flex;
   flex-direction: column;

@@ -1,3 +1,5 @@
+/*! Ant: recurrencia y umbral portados de Tuxedo (https://github.com/webstonehq/tuxedo), licencia MIT,
+ * © 2026 Webstone Technologies Inc. Texto completo en THIRD_PARTY_LICENSES.md. */
 // Las tareas de una cámara en formato todo.txt (http://todotxt.org), con las extensiones de Tuxedo
 // Task (`~/Code/tuxedo`), así el mismo `todo.txt` se puede abrir con las dos apps:
 //   (A) 2026-04-28 Llamar al dentista @teléfono +salud ::ana due:2026-05-08 rec:+1m t:-3d

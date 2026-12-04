@@ -169,6 +169,11 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     la ruta de una cámara y la carpeta de la cámara abierta.
   - `src/hormigueros/ElegirHormiguero.tsx` — formulario: crear la carpeta del hormiguero (nombre y
     dónde, «Hormiguero» en Documentos por defecto) o usar una que existe. Lo usa la bienvenida.
+    Al crear uno nuevo, la casilla «Llenarlo con un ejemplo» (sin marcar) escribe el hormiguero de
+    ejemplo: `src/hormigueros/hormigueroDeEjemplo.ts` arma el contenido en inglés o español (tres
+    cámaras: Notas con diario y fijados, Novela con capítulos y un capítulo fijado, Trabajo con lista
+    de tareas) y `llenarHormigueroDeEjemplo` (`hormigueros.ts`) lo escribe sin pisar nada. Si se
+    cambia el formato de los datos de `.ant/` o del `todo.txt`, revisar el ejemplo (tiene su prueba).
   - `src/hormigueros/ElegirCamara.tsx` — formulario para cavar una cámara (nombre con ejemplos que
     se tocan) y, en la bienvenida, abrir una que ya existe. Lo usan la bienvenida y
     `NuevaCamara.tsx` (ventanita «Cámara nueva»). Estilos en `Hormigueros.css`.
@@ -497,7 +502,9 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     tierra con el túnel y la colonia queda justo debajo, fuera de la vista; el túnel de la colonia
     nace arriba al centro (`lib/hormiguero.ts`) para seguir al de afuera. El estado es la clase
     `afuera` en `<html>` (la pone un script en línea de `Nido.astro`, salvo con #ancla),
-    `entrando` durante la bajada y `saliendo` durante la subida: un chevron en el túnel que baja a
+    `entrando` durante la bajada y `saliendo` durante la subida (al bajar, el recorrido vuelve a la
+    primera cámara con el evento `entrar-a-la-colonia` y la rueda sigue bloqueada mientras dure el
+    gesto que hizo bajar, para que la inercia del trackpad no avance por el túnel): un chevron en el túnel que baja a
     la primera cámara (`.subir-a-la-superficie`, lo ubica `lib/hormiguero.ts`) vuelve afuera. Los
     estilos de los estados están en `global.css`. Sin JavaScript se empieza adentro.
   - **Pantallas grandes**: pasando de unos 1500 × 940 todo crece. Un script en línea de
@@ -561,6 +568,11 @@ Mantener esta sección al día cuando se agreguen carpetas o módulos.
 
 - MIT (`LICENSE`), © 2026 Agustin Rojas. También declarada en `package.json`,
   `website/package.json` y `src-tauri/Cargo.toml`.
+- Código de otros: su licencia va en `THIRD_PARTY_LICENSES.md` (hoy, Tuxedo de Webstone
+  Technologies Inc, MIT: `src/tareas/` porta parte de su código) y los archivos que lo portan
+  empiezan con un aviso `/*! … */` (Vite lo quita al compilar: por eso la licencia va como
+  archivo). `tauri.conf.json` copia
+  `LICENSE` y `THIRD_PARTY_LICENSES.md` dentro de la app (`bundle.resources`).
 
 ## Git
 

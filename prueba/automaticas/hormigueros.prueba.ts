@@ -1,6 +1,8 @@
 // Pruebas automáticas del hormiguero y sus cámaras, el árbol de carpetas, el modo diario y los colores. Se
 // corren con `pnpm test`.
 
+import { hormigueroDeEjemplo } from "../../src/hormigueros/hormigueroDeEjemplo.ts";
+import { interpretarArchivo } from "../../src/tareas/todoTxt.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { camarasSinLasIgnoradas, cambiarCarpetaIgnorada } from "../../src/hormigueros/datosDelHormiguero.ts";
@@ -266,4 +268,31 @@ test("las carpetas ocultas no se ofrecen como cámaras, salvo la abierta", () =>
   assert.deepEqual(cambiarCarpetaIgnorada(["Adjuntos"], "Plantillas", true), ["Adjuntos", "Plantillas"]);
   assert.deepEqual(cambiarCarpetaIgnorada(["Adjuntos", "Plantillas"], "Plantillas", true), ["Adjuntos", "Plantillas"], "sin repetir");
   assert.deepEqual(cambiarCarpetaIgnorada(["Adjuntos", "Plantillas"], "Adjuntos", false), ["Plantillas"]);
+});
+
+test("el hormiguero de ejemplo: cada fijado apunta a algo que existe y el todo.txt se lee", () => {
+  for (const idioma of ["en", "es"] as const) {
+    const ejemplo = hormigueroDeEjemplo(idioma, "2026-12-04");
+    const rutas = ejemplo.archivos.map((archivo) => archivo.ruta);
+    assert.equal(new Set(rutas).size, rutas.length, "sin rutas repetidas");
+    for (const { nombreDeLaCamara, datos } of ejemplo.datosDeLasCamaras) {
+      assert.ok(datos.fijados.length > 0);
+      for (const clave of datos.fijados) {
+        assert.ok(datos.iconos_de_fijados[clave], `icono de ${clave}`);
+        const [rutaEnLaCamara, tituloDelCapitulo] = clave.split("#");
+        const rutaCompleta = `${nombreDeLaCamara}/${rutaEnLaCamara}`;
+        const archivo = ejemplo.archivos.find((posible) => posible.ruta === rutaCompleta);
+        const esCarpeta = rutas.some((ruta) => ruta.startsWith(rutaCompleta + "/"));
+        assert.ok(archivo || esCarpeta, `${idioma}: el fijado ${rutaCompleta} existe`);
+        if (tituloDelCapitulo) assert.ok(archivo?.texto.includes(`# ${tituloDelCapitulo}\n`), `${idioma}: el capítulo ${tituloDelCapitulo} existe`);
+      }
+    }
+    assert.ok(rutas.some((ruta) => ruta.endsWith("/Daily/2026-12-04.md")), "nota del día de hoy");
+    const camaraConTareas = ejemplo.datosDeLasCamaras.find(({ datos }) => datos.modo_tareas)!;
+    const todo = ejemplo.archivos.find((archivo) => archivo.ruta === `${camaraConTareas.nombreDeLaCamara}/Tasks/todo.txt`)!;
+    const tareas = interpretarArchivo(todo.texto);
+    assert.equal(tareas.length, 7);
+    assert.equal(tareas.filter((tarea) => tarea.nivel > 0).length, 2, "dos subtareas");
+    assert.equal(tareas.filter((tarea) => tarea.hecha).length, 1);
+  }
 });

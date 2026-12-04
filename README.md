@@ -186,8 +186,11 @@ To publish a version, bump the number in `package.json`, `src-tauri/tauri.conf.j
 
 The idea of one window, the text and a sidebar comes from
 [Left](https://github.com/hundredrabbits/Left), by [Hundred Rabbits](https://100r.co). Ant is
-written from scratch and shares no code with Left. Icons are from [Lucide](https://lucide.dev),
-and encryption uses the [age](https://age-encryption.org) format.
+written from scratch and shares no code with Left. The task list follows
+[Tuxedo Task](https://github.com/Caracolaracol/tuxedo-task), a fork of
+[Tuxedo](https://github.com/webstonehq/tuxedo) by Webstone Technologies Inc, and ports part of its
+code (MIT; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)). Icons are from
+[Lucide](https://lucide.dev), and encryption uses the [age](https://age-encryption.org) format.
 
 ## License
 

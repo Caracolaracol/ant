@@ -15,6 +15,21 @@ for the "What's new" page of the website (`website/src/lib/novedades.ts`).
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-04
+
+<!-- web
+en: When you create your anthill you can fill it with an example: three chambers with notes, pinned items, a diary and a task list, to see how everything works.
+es: Al crear tu hormiguero puedes llenarlo con un ejemplo: tres cámaras con notas, fijados, un diario y una lista de tareas, para ver cómo funciona todo.
+
+en: Ant now credits Tuxedo, the app its task list is based on, and includes its license.
+es: Ant ahora da crédito a Tuxedo, la app en la que se basa su lista de tareas, e incluye su licencia.
+-->
+
+### Added
+
+- An example anthill: when you create a new anthill in the welcome screens, tick "Fill it with an example" to get three chambers to look around (notes with a diary, pinned notes and folders; a novel with chapters; work projects with a task list). Nothing is written in a folder you already have.
+- `THIRD_PARTY_LICENSES.md` with the MIT license of [Tuxedo](https://github.com/webstonehq/tuxedo) (Webstone Technologies Inc), whose code the task list partly ports, also included inside the app. The README credits it next to Tuxedo Task.
+
 ## [0.5.4] - 2026-12-04
 
 <!-- web

@@ -19,6 +19,9 @@
 import { crearCamino, direccionDelCamino, distanciaMasCercana, puntoDelCamino, type Camino, type Punto } from './camino';
 import { dibujarTunel, type TramoDelTunel } from './cavar';
 
+/** Evento que manda afuera (`components/Exterior.astro`) en `document` al empezar a bajar al nido. */
+export const EVENTO_AL_ENTRAR_A_LA_COLONIA = 'entrar-a-la-colonia';
+
 /** Cámaras en cada piso antes de que el túnel doble hacia abajo. */
 const CAMARAS_POR_PISO = 3;
 /** Pantallas donde las cámaras van en columna (igual que `@media (max-width: 720px)` del CSS). */
@@ -520,6 +523,22 @@ export function recorrerHormiguero(nido: HTMLElement, fila: HTMLElement, opcione
   // de nuevo (si no, una cámara podría quedar encima de otra).
   document.fonts?.ready.then(rearmar);
   fila.querySelectorAll('img').forEach((imagen) => { if (!imagen.complete) imagen.addEventListener('load', rearmar, { once: true }); });
+
+  // Al bajar desde afuera (`components/Exterior.astro` avisa con `EVENTO_AL_ENTRAR_A_LA_COLONIA`
+  // antes de empezar la bajada), la vista siempre llega a la primera cámara, sin animación: el nido
+  // todavía está fuera de la pantalla. Así no se llega a otra cámara si la vista quedó en otra parte
+  // (una recarga o una vuelta atrás que el navegador restauró, o la inercia de un gesto anterior).
+  document.addEventListener(EVENTO_AL_ENTRAR_A_LA_COLONIA, () => {
+    detenerAnimacion();
+    if (estaDoblado) {
+      estaEnElRamal = false;
+      avanceEnElRamal = 0;
+      avanceEnElCamino = 0;
+      mostrarDondeVa();
+    } else {
+      nido.scrollTop = 0;
+    }
+  });
 
   // Al llegar con un #ancla en la dirección, se abre en esa cámara (también la del ramal).
   const camaraDelAncla = location.hash ? camaras.find((camara) => camara.id === decodeURIComponent(location.hash.slice(1))) ?? null : null;

@@ -1,23 +1,27 @@
 // Formulario para cavar el hormiguero: crear una carpeta nueva (nombre y dónde, por defecto
 // «Hormiguero» en Documentos) o usar una carpeta que ya existe. Lo usa la cámara «Tu hormiguero»
 // de la bienvenida. Entrega la carpeta con `alElegirCarpeta`; guardarla en los ajustes le toca a
-// quien lo usa.
+// quien lo usa. Al crear uno nuevo, una casilla (sin marcar) lo llena con el hormiguero de ejemplo
+// (`hormigueroDeEjemplo.ts`); una carpeta que ya existe nunca se toca.
 
 import { FormEvent, useEffect, useState } from "react";
-import { useTextos } from "../idioma";
+import { type Idioma, useTextos } from "../idioma";
 import { marcarComoTextoDeIzquierdaADerecha } from "../arbolDeCarpetas";
-import { carpetaDondeProponerCrearElHormiguero, crearCarpetaNueva, elegirCarpetaConElDialogo } from "./hormigueros";
+import { carpetaDondeProponerCrearElHormiguero, crearCarpetaNueva, elegirCarpetaConElDialogo, llenarHormigueroDeEjemplo } from "./hormigueros";
 import "./Hormigueros.css";
 
 interface Props {
+  /** Idioma de la interfaz: el del hormiguero de ejemplo. */
+  idioma: Idioma;
   /** Recibe la carpeta del hormiguero, creada o elegida. */
   alElegirCarpeta(carpetaDelHormiguero: string): void | Promise<void>;
 }
 
-export function ElegirHormiguero({ alElegirCarpeta }: Props) {
+export function ElegirHormiguero({ idioma, alElegirCarpeta }: Props) {
   const textosDeLaInterfaz = useTextos();
   const [nombreDelHormiguero, setNombreDelHormiguero] = useState(textosDeLaInterfaz.hormigueroPorDefecto);
   const [carpetaDondeCrearlo, setCarpetaDondeCrearlo] = useState<string | null>(null);
+  const [llenarConElEjemplo, setLlenarConElEjemplo] = useState(false);
   const [estaTrabajando, setEstaTrabajando] = useState(false);
   const [mensajeDeError, setMensajeDeError] = useState<string | null>(null);
 
@@ -40,11 +44,15 @@ export function ElegirHormiguero({ alElegirCarpeta }: Props) {
     }
   }
 
-  /** Crea la carpeta nueva. */
+  /** Crea la carpeta nueva y, si se pidió, le escribe el hormiguero de ejemplo. */
   const cavarHormigueroNuevo = (evento: FormEvent) => {
     evento.preventDefault();
     if (carpetaDondeCrearlo && nombreDelHormiguero.trim()) {
-      obtenerCarpetaYEntregarla(() => crearCarpetaNueva(carpetaDondeCrearlo, nombreDelHormiguero));
+      obtenerCarpetaYEntregarla(async () => {
+        const carpetaCreada = await crearCarpetaNueva(carpetaDondeCrearlo, nombreDelHormiguero);
+        if (llenarConElEjemplo) await llenarHormigueroDeEjemplo(carpetaCreada, idioma);
+        return carpetaCreada;
+      });
     }
   };
 
@@ -78,6 +86,13 @@ export function ElegirHormiguero({ alElegirCarpeta }: Props) {
             </button>
           </div>
         </div>
+        <label className="elegir-hormiguero-ejemplo">
+          <input type="checkbox" checked={llenarConElEjemplo} onChange={(evento) => setLlenarConElEjemplo(evento.target.checked)} />
+          <span>
+            {textosDeLaInterfaz.llenarConEjemplo}
+            <small>{textosDeLaInterfaz.llenarConEjemploAyuda}</small>
+          </span>
+        </label>
         <button
           type="submit"
           className="elegir-hormiguero-cavar"

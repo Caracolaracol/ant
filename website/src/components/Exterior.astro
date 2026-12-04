@@ -42,6 +42,7 @@ const t = traductor(idioma);
 
 <script>
   import { crearAfueraDePuntos, faseSegunLaHora, SEGUNDOS_DEL_CICLO } from '../lib/afueraDePuntos';
+  import { EVENTO_AL_ENTRAR_A_LA_COLONIA } from '../lib/hormiguero';
 
   // Entrar a la colonia y volver a subir. Mientras se está afuera (y durante la bajada o la
   // subida) la rueda, el dedo y las teclas no llegan al recorrido del nido: se atrapan antes, en
@@ -63,6 +64,8 @@ const t = traductor(idioma);
   const entrarALaColonia = () => {
     if (!estaAfuera() || estaViajando()) return;
     ignorarHasta = performance.now() + DURACION_DE_LA_BAJADA + 300;
+    // El recorrido deja la vista en la primera cámara antes de que el nido suba.
+    document.dispatchEvent(new Event(EVENTO_AL_ENTRAR_A_LA_COLONIA));
     raiz.classList.add('entrando');
     raiz.classList.remove('afuera');
     partesDeLaColonia.forEach((parte) => { parte.inert = false; });
@@ -156,8 +159,17 @@ const t = traductor(idioma);
   botonDeEntrar?.addEventListener('click', entrarALaColonia);
   botonParaSubir?.addEventListener('click', subirALaSuperficie);
 
+  // La inercia del trackpad sigue mandando eventos de la rueda varios segundos después de un
+  // deslizamiento fuerte: si el gesto que hizo bajar todavía sigue cuando termina la bajada, el
+  // resto avanzaría por el túnel y se pasaría de la primera cámara. Por eso la rueda sigue
+  // bloqueada mientras sus eventos lleguen seguidos (sin una pausa de `PAUSA_QUE_TERMINA_EL_GESTO`):
+  // un gesto nuevo, después de la pausa, ya mueve el recorrido.
+  const PAUSA_QUE_TERMINA_EL_GESTO = 250;
+  let ruedaBloqueadaHasta = 0;
   window.addEventListener('wheel', (evento) => {
-    if (!estaBloqueado()) return;
+    const ahora = performance.now();
+    if (!estaBloqueado() && ahora >= ruedaBloqueadaHasta) return;
+    ruedaBloqueadaHasta = ahora + PAUSA_QUE_TERMINA_EL_GESTO;
     evento.preventDefault();
     evento.stopPropagation();
     if (estaAfuera() && evento.deltaY > 4) entrarALaColonia();
