@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem / Problema de seguridad
+    url: https://github.com/Caracolaracol/ant/security/advisories/new
+    about: Report it privately, not as a public issue. / Repórtalo en privado, no en un issue público.
+  - name: Documentation / Documentación
+    url: https://caracolaracol.github.io/ant/documentation/
+    about: How Ant works. / Cómo funciona Ant.

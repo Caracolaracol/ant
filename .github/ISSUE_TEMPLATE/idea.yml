@@ -1,0 +1,25 @@
+name: Idea or feature / Idea o funcionalidad
+description: Suggest something new or a change. / Propón algo nuevo o un cambio.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ant is minimal on purpose: the window is for writing, and options live in Settings or the menu. / Ant es minimalista a propósito: la ventana es para escribir y las opciones van en Ajustes o en el menú.
+  - type: textarea
+    id: problema
+    attributes:
+      label: What would you like to do? / ¿Qué te gustaría poder hacer?
+      description: The problem or the need, before the solution. / El problema o la necesidad, antes que la solución.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: How could it work? / ¿Cómo podría funcionar?
+  - type: checkboxes
+    id: ayuda
+    attributes:
+      label: Contributing / Contribuir
+      options:
+        - label: I'd like to work on this myself. / Me gustaría hacerlo yo.

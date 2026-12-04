@@ -146,13 +146,15 @@ These are the defaults: change them in Settings → Shortcuts. On Windows and Li
 
 ## Development
 
-You need stable [Rust](https://www.rust-lang.org/tools/install), Node.js 22 or newer and
-[pnpm](https://pnpm.io/installation).
+You need stable [Rust](https://www.rust-lang.org/tools/install), Node.js 22 or newer,
+[pnpm](https://pnpm.io/installation) and the [system libraries Tauri needs](https://v2.tauri.app/start/prerequisites/).
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```sh
 git clone https://github.com/Caracolaracol/ant.git
 cd ant
 pnpm install
+npm ci --prefix website   # the app reuses some of the website's code
 pnpm tauri dev      # opens the app with hot reload
 ```
 

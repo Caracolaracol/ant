@@ -1,0 +1,46 @@
+name: Bug report / Reportar un error
+description: Something in Ant doesn't work as it should. / Algo de Ant no funciona como debería.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! You can write in English or Spanish. / ¡Gracias por avisar! Puedes escribir en inglés o español.
+        For security problems, use private reporting instead (see SECURITY.md). / Si es un problema de seguridad, repórtalo en privado (ver SECURITY.md).
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: What happened? / ¿Qué pasó?
+      description: What you expected and what happened instead. / Lo que esperabas y lo que pasó.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Steps to reproduce / Pasos para reproducirlo
+      placeholder: |
+        1. Open…
+        2. Press…
+        3. See…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Ant version / Versión de Ant
+      description: Ant → About Ant
+      placeholder: "0.5.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Operating system / Sistema operativo
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else / Capturas u otra cosa
+      description: Don't paste the content of private notes. / No pegues el contenido de notas privadas.

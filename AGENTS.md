@@ -49,6 +49,11 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `pnpm test` — pruebas automáticas de la lógica de la interfaz (`prueba/automaticas/`, con
   `node --test`, sin dependencias). `cd src-tauri && cargo test` — las de Rust. Las dos corren en
   el workflow de publicación antes de compilar: si fallan, no se publica.
+- `.github/workflows/ci.yml` corre en cada pull request (y en `main`) las pruebas, `pnpm build` y
+  la compilación del sitio; la regla de `main` en GitHub lo pide para unir un PR (el dueño puede
+  saltársela). Para quien contribuye: `CONTRIBUTING.md`, `SECURITY.md` (reportes privados),
+  `CODE_OF_CONDUCT.md` y las plantillas de `.github/ISSUE_TEMPLATE/` y
+  `PULL_REQUEST_TEMPLATE.md`. Si cambian los comandos o las convenciones, ponerlos al día ahí.
 - `pnpm tauri build` — genera la app final (`.app` y `.dmg`) en `src-tauri/target/release/bundle/`.
 - Publicar una versión: subir la versión en `package.json`, `src-tauri/tauri.conf.json` y
   `src-tauri/Cargo.toml`, mover lo de «Unreleased» a una sección nueva en `CHANGELOG.md`,
