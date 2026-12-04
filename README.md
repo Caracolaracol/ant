@@ -161,7 +161,7 @@ pnpm tauri dev      # opens the app with hot reload
 | Command | What it does |
 |---|---|
 | `pnpm build` | Type-checks and builds only the interface (quick to check changes) |
-| `pnpm test` | Tests for the interface logic (`prueba/automaticas/`) |
+| `pnpm test` | Tests for the interface logic (`test/unit/`) |
 | `cd src-tauri && cargo test` | Tests for the Rust side |
 | `pnpm tauri build` | Builds the installers in `src-tauri/target/release/bundle/` |
 | `cd website && npm run dev` | The website (Astro), with its own `package-lock.json` |

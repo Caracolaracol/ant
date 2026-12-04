@@ -22,8 +22,8 @@ const docs = rutaDe(idioma, 'docs');
 const instalar = `${docs}#${t('install', 'instalar')}`;
 
 // Captura del hormiguero y las cámaras de Ajustes → General, con un hormiguero de ejemplo, para la cámara «El
-// hormiguero». Sale de `prueba/barra.html?ajustes&captura` (con `&es` en español), a 2x con Chrome
-// sin ventana; ver el comentario de `?captura` en `prueba/barra.tsx` para volver a sacarla.
+// hormiguero». Sale de `test/sidebar.html?ajustes&captura` (con `&es` en español), a 2x con Chrome
+// sin ventana; ver el comentario de `?captura` en `test/sidebar.tsx` para volver a sacarla.
 const capturaDeLasCamaras = idioma === 'es' ? capturaDeLasCamarasEnEspanol : capturaDeLasCamarasEnIngles;
 
 // La cabeza de la hormiga del icono, hecha de puntos de texto (ver `lib/cabezaDePuntos.ts`). Sale

@@ -5,7 +5,7 @@ whose licenses are reproduced here.
 
 ## Tuxedo
 
-Ant's task list (`src/tareas/`) follows the `todo.txt` format, extensions and keyboard of
+Ant's task list (`src/tasks/`) follows the `todo.txt` format, extensions and keyboard of
 [Tuxedo Task](https://github.com/Caracolaracol/tuxedo-task), a fork of
 [Tuxedo](https://github.com/webstonehq/tuxedo) by Webstone Technologies Inc. Some of its logic
 (natural-language task entry, recurrence and threshold dates, filters and sorting) is ported from

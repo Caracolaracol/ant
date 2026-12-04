@@ -1,0 +1,230 @@
+/* Formularios para cavar el hormiguero (ElegirHormiguero) y una cámara (ElegirCamara), y la
+   ventanita «Cámara nueva». Los dos formularios comparten las clases `elegir-hormiguero-…`.
+   Toma los colores de las variables que lo rodean: las de App.css en la ventana principal, y
+   las de la tierra en la bienvenida (Welcome.css las redefine). */
+
+.elegir-hormiguero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--fuente);
+  font-size: 13px;
+}
+
+.elegir-hormiguero-nuevo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Casilla para llenar el hormiguero nuevo con el ejemplo, con su explicación en tenue debajo. */
+.elegir-hormiguero-ejemplo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--texto);
+}
+
+.elegir-hormiguero-ejemplo input {
+  margin: 2px 0 0;
+  accent-color: var(--acento);
+}
+
+.elegir-hormiguero-ejemplo small {
+  display: block;
+  margin-top: 2px;
+  color: var(--tenue);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.elegir-hormiguero-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.elegir-hormiguero-campo > span {
+  color: var(--tenue);
+  font-size: 12px;
+}
+
+.elegir-hormiguero-campo input,
+.elegir-hormiguero-donde code {
+  padding: 8px 10px;
+  border: 1px solid var(--seleccion);
+  border-radius: 7px;
+  background: var(--fondo-bajo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.elegir-hormiguero-campo input:focus {
+  outline: none;
+  border-color: var(--acento);
+}
+
+.elegir-hormiguero-donde {
+  display: flex;
+  gap: 8px;
+}
+
+/* Ruta de la carpeta: si no cabe, se corta el principio y se ve el final. */
+.elegir-hormiguero-donde code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  color: var(--codigo);
+}
+
+.elegir-hormiguero-donde button,
+.elegir-hormiguero-existente,
+.elegir-camara-existentes button {
+  padding: 8px 12px;
+  border: 1px solid var(--seleccion);
+  border-radius: 7px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.elegir-hormiguero-donde button:hover,
+.elegir-hormiguero-existente:hover:not(:disabled),
+.elegir-camara-existentes button:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+.elegir-hormiguero-cavar {
+  padding: 9px 14px;
+  border: none;
+  border-radius: 7px;
+  background: var(--acento);
+  color: var(--fondo);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.elegir-hormiguero-cavar:disabled,
+.elegir-hormiguero-existente:disabled,
+.elegir-camara-existentes button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Ejemplos de nombres de cámaras: al tocar uno, pasa al campo del nombre. */
+.elegir-camara-ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.elegir-camara-ejemplos button {
+  padding: 3px 10px;
+  border: 1px dashed var(--seleccion);
+  border-radius: 999px;
+  background: none;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.elegir-camara-ejemplos button:hover {
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+/* Cámaras que ya tiene el hormiguero, para abrir una. */
+.elegir-camara-existentes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* «o», entre dos líneas. */
+.elegir-hormiguero-o {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tenue);
+  font-size: 12px;
+}
+
+.elegir-hormiguero-o::before,
+.elegir-hormiguero-o::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--seleccion);
+}
+
+.elegir-hormiguero-error {
+  margin: 0;
+  color: var(--acento);
+}
+
+/* Ventanita «Cámara nueva». */
+.nuevo-hormiguero {
+  width: min(420px, 100%);
+}
+
+.nuevo-hormiguero-ayuda {
+  margin: 0 0 18px;
+  color: var(--tenue);
+  line-height: 1.5;
+}
+
+/* Ventanita «Cifrar la cámara» (EncryptChamber.tsx): el aviso de que olvidar la contraseña es
+   perderlo todo va destacado, con el color de acento; la casilla de «Entiendo…», debajo. */
+.cifrar-camara {
+  max-width: 480px;
+}
+
+.cifrar-camara-advertencia {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--acento);
+  border-radius: 8px;
+  color: var(--titulo);
+  font-family: var(--fuente);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.cifrar-camara-advertencia .icono {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--acento);
+}
+
+.cifrar-camara-pista {
+  font-size: 12px;
+  color: var(--acento);
+}
+
+.cifrar-camara-entiendo {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.cifrar-camara-entiendo input {
+  margin-top: 3px;
+  accent-color: var(--acento);
+}

@@ -46,7 +46,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `pnpm tauri dev` — abre la app en desarrollo, con recarga en caliente de la interfaz.
 - `pnpm build` — revisa los tipos y compila solo la interfaz (rápido para verificar cambios).
 - `cd src-tauri && cargo check` — verifica que compile el lado Rust.
-- `pnpm test` — pruebas automáticas de la lógica de la interfaz (`prueba/automaticas/`, con
+- `pnpm test` — pruebas automáticas de la lógica de la interfaz (`test/unit/`, con
   `node --test`, sin dependencias). `cd src-tauri && cargo test` — las de Rust. Las dos corren en
   el workflow de publicación antes de compilar: si fallan, no se publica.
 - `.github/workflows/ci.yml` corre en cada pull request (y en `main`) las pruebas, `pnpm build` y
@@ -76,19 +76,19 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/App.tsx` — ventana principal. Solo junta las piezas: barra lateral, editor, barra de
   estado y, encima, la bienvenida (sin hormiguero o sin cámara, o con el evento
   `abrir-bienvenida`), los Ajustes, «Cámara nueva» y «Compilar y exportar» (eventos que manda Rust desde el menú,
-  `EVENTOS_DE_RUST` en `src/useEventoDeRust.ts`). Al entrar vuelve a abrir la última nota (`Ajustes.ultima_nota_abierta`, que se pone al día al
+  `EVENTOS_DE_RUST` en `src/useRustEvent.ts`). Al entrar vuelve a abrir la última nota (`Ajustes.ultima_nota_abierta`, que se pone al día al
   cambiar de nota). La lógica vive en hooks:
-  - `src/ajustes/useAjustesGuardados.ts` — los ajustes vigentes y `cambiarAjustes` (aplica y guarda).
-  - `src/hormigueros/useCamarasDelHormiguero.ts` — las cámaras del hormiguero (para la bienvenida,
+  - `src/settings/useSavedSettings.ts` — los ajustes vigentes y `cambiarAjustes` (aplica y guarda).
+  - `src/anthill/useAnthillChambers.ts` — las cámaras del hormiguero (para la bienvenida,
     Ajustes y saber si la abierta sigue existiendo) y las carpetas ocultas (`ignorarCarpeta`); se
     releen al cambiar de hormiguero y al volver el foco a la ventana. `App` ofrece solo
     `camarasVisibles` (sin las ocultas ni el `Daily` para todo, salvo la abierta).
-  - `src/hormigueros/useArbolDeLaCamara.ts` — árbol de la cámara abierta; se relee al cambiar de
+  - `src/anthill/useChamberTree.ts` — árbol de la cámara abierta; se relee al cambiar de
     cámara y al volver el foco a la ventana.
-  - `src/hormigueros/useDatosDeLaCamara.ts` — datos de la cámara abierta en `.ant/` (fijados,
+  - `src/anthill/useChamberData.ts` — datos de la cámara abierta en `.ant/` (fijados,
     iconos, compilaciones): se leen al abrirla y al volver el foco, y se guardan al cambiar.
-  - `src/notasAbiertas/useNotasAbiertas.ts` — las notas abiertas (`NotaAbierta`, en
-    `notaAbierta.ts`): puede no haber ninguna (así arranca y así queda al cambiar de cámara; nunca
+  - `src/openNotes/useOpenNotes.ts` — las notas abiertas (`NotaAbierta`, en
+    `openNote.ts`): puede no haber ninguna (así arranca y así queda al cambiar de cámara; nunca
     se crea una de la nada, y en lugar del editor va `notasAbiertas/InvitacionANotaNueva.tsx`, con
     un botón que crea una nota en la raíz de la cámara), una sola con archivo a la vez
     (`dejarComoUnicaNotaAbierta`) o, con `Ajustes.notas_en_pestanas`, varias en pestañas
@@ -101,26 +101,26 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     volver el foco se recargan las que cambiaron) y el último texto conocido para contar
     (`ultimoTextoConocido`, al día tras `PAUSA_ANTES_DE_CONTAR`). Las notas con archivo tienen
     id fijo por ruta (`idDeNotaConArchivo`), así el editor las reconoce al volver a abrirlas.
-  - `src/useAtajosDeTeclado.ts` — los atajos de la ventana (nota nueva, abrir, guardar, guardar
-    como, nota siguiente / anterior, panel), con las teclas de `src/atajos.ts`.
-- `src/atajos.ts` — atajos de teclado: acciones con su atajo por defecto (`ACCIONES_CON_ATAJO`),
+  - `src/useKeyboardShortcuts.ts` — los atajos de la ventana (nota nueva, abrir, guardar, guardar
+    como, nota siguiente / anterior, panel), con las teclas de `src/shortcuts.ts`.
+- `src/shortcuts.ts` — atajos de teclado: acciones con su atajo por defecto (`ACCIONES_CON_ATAJO`),
   los que el usuario cambió (`Ajustes.atajos_de_teclado`, solo los distintos), los reservados y
   los fijos del editor, leer una tecla pulsada, mostrarlos (`⇧⌘N` / `Ctrl+Shift+N`) y saber si uno
   está libre. Formato del menú de Tauri con la tecla física (`KeyboardEvent.code`):
   `CmdOrCtrl+Shift+KeyN`. Los del menú (ajustes, cámara nueva, compilar) los aplica Rust
   (`menu.rs`, con los mismos ids y valores por defecto: una prueba de Rust lo comprueba). Para
   agregar un atajo: la acción en `ACCIONES_CON_ATAJO`, su nombre en `accionesConAtajo`
-  (`idioma.tsx`) y su efecto en `useAtajosDeTeclado` (o en el menú). Probado en
-  `prueba/automaticas/atajos.prueba.ts`.
-- `src/hormigueros/NuevaNotaOCarpeta.tsx` — ventanita «Nota nueva» o «Carpeta nueva»: pide el
+  (`language.tsx`) y su efecto en `useAtajosDeTeclado` (o en el menú). Probado en
+  `test/unit/shortcuts.test.ts`.
+- `src/anthill/NewNoteOrFolder.tsx` — ventanita «Nota nueva» o «Carpeta nueva»: pide el
   nombre y crea la nota vacía (`crear_nota_nueva`) o la carpeta (`crear_carpeta_nueva`), sin pisar
   nada. La nota de Cmd+N va junto a la nota visible si es de la cámara, o en la
   cámara; con clic derecho, donde se pidió.
-- `src/hormigueros/RenombrarCamara.tsx` — lápiz en Ajustes → General → Cámaras. Renombra la
+- `src/anthill/RenameChamber.tsx` — lápiz en Ajustes → General → Cámaras. Renombra la
   carpeta y su archivo de `.ant/`, actualiza las rutas locales y vuelve a abrir la nota visible
   si se movió. Una cámara cifrada vuelve a quedar bloqueada. La Entrada no se renombra.
-- `src/BarraDeEstado.tsx` — nombre de la nota visible y conteo de palabras, líneas y caracteres
-  (o el último error); el conteo está en `src/conteoDelTexto.ts`.
+- `src/StatusBar.tsx` — nombre de la nota visible y conteo de palabras, líneas y caracteres
+  (o el último error); el conteo está en `src/textCount.ts`.
 - **Hormiguero y cámaras**: el hormiguero es una sola carpeta con todas las notas del usuario (lo
   que en Obsidian es la bóveda), en `Ajustes.hormiguero`. Sus carpetas de primer nivel son las
   **cámaras**: cada una un contexto (notas personales, una novela, el trabajo y sus proyectos). La
@@ -135,7 +135,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   página de cámaras. Los ajustes
   de antes (`carpeta`, o `hormiguero_abierto` con la lista `hormigueros`) pasan a ser el hormiguero.
   - **Cámaras cifradas** (para guardar contraseñas, por ejemplo): protegen contra quien use el
-    computador o entre a la nube. Rust (`src-tauri/src/camaras_cifradas.rs`) cifra cada archivo
+    computador o entre a la nube. Rust (`src-tauri/src/encrypted_chambers.rs`) cifra cada archivo
     con el formato estándar age (`Banco.md` → `Banco.md.age`) con una llave X25519 propia de la
     cámara, guardada en `<cámara>/.ant-llave.age` y protegida con la contraseña (scrypt). Para el
     resto de la app nada cambia de nombre: `leer_archivo` / `escribir_archivo` resuelven el
@@ -143,10 +143,10 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     nota y enlaces siguen sirviendo. La llave desbloqueada vive solo en memoria
     (`LlavesAbiertas`); bloqueada, leer o escribir da `camara-bloqueada`. Olvidar la contraseña es
     perder la cámara (sin recuperación, a pedido del usuario): la ventanita de cifrar
-    (`src/hormigueros/CifrarCamara.tsx`) lo avisa en grande y pide marcar que se entiende.
-    `useCifradoDeLaCamara.ts` sigue el estado y bloquea sola la cámara que se deja; al bloquear se
+    (`src/anthill/EncryptChamber.tsx`) lo avisa en grande y pide marcar que se entiende.
+    `useChamberEncryption.ts` sigue el estado y bloquea sola la cámara que se deja; al bloquear se
     cierran sus notas y el editor olvida su texto (`olvidarNotasDentroDe`). Bloqueada, la barra
-    muestra solo el selector y en lugar del editor va `DesbloquearCamara.tsx`. Las imágenes
+    muestra solo el selector y en lugar del editor va `UnlockChamber.tsx`. Las imágenes
     cifradas se muestran desde la memoria (`leer_imagen_cifrada`, `blob:`). Los nombres siguen
     visibles en el disco. Lo que se agregue y lea o escriba archivos de una cámara tiene que pasar
     por `leer_archivo` / `escribir_archivo`.
@@ -155,73 +155,73 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     `.ant/camaras/<nombre>.json` (`.entrada.json` para la Entrada), con fijados, iconos y opciones
     de compilación, las opciones de su editor (`opciones_del_editor`), si tiene modo diario
     (`modo_diario`; sin elegir, vale el de `ajustes.json`, de cuando era uno para todas), si tiene
-    lista de tareas y cómo se ve (`modo_tareas`, `opciones_de_tareas`, ver `src/tareas/`), su
-    apariencia propia (`apariencia`, ver `src/apariencia.ts`), y rutas **relativas a la cámara con `/`** (`.` es la cámara). En la app se usan
-    completas: `src/hormigueros/datosDeLaCamara.ts` convierte en los dos sentidos y pasa al archivo
+    lista de tareas y cómo se ve (`modo_tareas`, `opciones_de_tareas`, ver `src/tasks/`), su
+    apariencia propia (`apariencia`, ver `src/appearance.ts`), y rutas **relativas a la cámara con `/`** (`.` es la cámara). En la app se usan
+    completas: `src/anthill/chamberData.ts` convierte en los dos sentidos y pasa al archivo
     lo que cada cámara tenía en `ajustes.json` la primera vez que se abre (y lo quita de ahí). En
     `ajustes.json` queda solo lo de este computador. Lo de todo el hormiguero va en
-    `.ant/hormiguero.json` (`src/hormigueros/datosDelHormiguero.ts`): las carpetas que el usuario
+    `.ant/hormiguero.json` (`src/anthill/anthillData.ts`): las carpetas que el usuario
     ocultó porque no son cámaras (`carpetas_ignoradas`, Ajustes → General, ojo tachado) y las
-    opciones de la lista de tareas de todo el hormiguero (`opciones_de_tareas`). Rust: `src-tauri/src/datos_del_hormiguero.rs`
+    opciones de la lista de tareas de todo el hormiguero (`opciones_de_tareas`). Rust: `src-tauri/src/anthill_data.rs`
     (un archivo dañado se deja a un lado como `….ilegible.json`). Lo nuevo que sea de una cámara
     (por ejemplo, su contraseña) va ahí, no en los ajustes.
-  - `src/HuecoCavado.tsx` — una cámara cavada como las del sitio (`cavarHuecos` de
+  - `src/DugHollow.tsx` — una cámara cavada como las del sitio (`cavarHuecos` de
     `website/src/lib/cavar.ts`): el selector de cámaras de la barra, el de Ajustes → Apariencia y,
     en Ajustes → Editor, la cámara que se configura (sobre la tierra de `tierra.svg`). Con
     `irregularidad` (`data-irregularidad` en el hueco) los chicos tienen bordes más cavados.
-  - `src/hormigueros/hormigueros.ts` — crear carpetas (`crear_carpeta_nueva`), listar las cámaras
+  - `src/anthill/anthill.ts` — crear carpetas (`crear_carpeta_nueva`), listar las cámaras
     (`listar_camaras`), elegir una carpeta, la «Entrada» (`esLaEntrada`, `nombreVisibleDeLaCamara`),
     la ruta de una cámara y la carpeta de la cámara abierta.
-  - `src/hormigueros/ElegirHormiguero.tsx` — formulario: crear la carpeta del hormiguero (nombre y
+  - `src/anthill/ChooseAnthill.tsx` — formulario: crear la carpeta del hormiguero (nombre y
     dónde, «Hormiguero» en Documentos por defecto) o usar una que existe. Lo usa la bienvenida.
     Al crear uno nuevo, la casilla «Llenarlo con un ejemplo» (sin marcar) escribe el hormiguero de
-    ejemplo: `src/hormigueros/hormigueroDeEjemplo.ts` arma el contenido en inglés o español (tres
+    ejemplo: `src/anthill/exampleAnthill.ts` arma el contenido en inglés o español (tres
     cámaras: Notas con diario y fijados, Novela con capítulos y un capítulo fijado, Trabajo con lista
-    de tareas) y `llenarHormigueroDeEjemplo` (`hormigueros.ts`) lo escribe sin pisar nada. Si se
+    de tareas) y `llenarHormigueroDeEjemplo` (`anthill.ts`) lo escribe sin pisar nada. Si se
     cambia el formato de los datos de `.ant/` o del `todo.txt`, revisar el ejemplo (tiene su prueba).
-  - `src/hormigueros/ElegirCamara.tsx` — formulario para cavar una cámara (nombre con ejemplos que
+  - `src/anthill/ChooseChamber.tsx` — formulario para cavar una cámara (nombre con ejemplos que
     se tocan) y, en la bienvenida, abrir una que ya existe. Lo usan la bienvenida y
-    `NuevaCamara.tsx` (ventanita «Cámara nueva»). Estilos en `Hormigueros.css`.
-- `src/bienvenida/` — bienvenida (onboarding) con el diseño del sitio: cámaras unidas por un
+    `NewChamber.tsx` (ventanita «Cámara nueva»). Estilos en `Anthill.css`.
+- `src/welcome/` — bienvenida (onboarding) con el diseño del sitio: cámaras unidas por un
   túnel que se recorre en horizontal (una por página: Ant, archivos, el hormiguero y la primera
   cámara), la hormiga y los hoyos abajo, y EN / ES arriba. Reusa del sitio
   `website/src/lib/cavar.ts` (bordes cavados) y `website/src/assets/tierra.svg`: si se cambian
   allá, revisar también la bienvenida. Por eso compilar la app necesita las dependencias del sitio
-  (`website/tsconfig.json` extiende la de Astro); el workflow de publicación las instala. `prueba/bienvenida.html` la muestra fuera de Tauri.
-- `src/barraLateral/` — la barra lateral (el «panel»), minimalista a propósito y sin líneas
+  (`website/tsconfig.json` extiende la de Astro); el workflow de publicación las instala. `test/welcome.html` la muestra fuera de Tauri.
+- `src/sidebar/` — la barra lateral (el «panel»), minimalista a propósito y sin líneas
   separadoras. De arriba abajo: en una fila, el selector de cámaras y, a su derecha, «Tareas» con
-  la cuenta de abiertas si hay lista y el engranaje de los Ajustes (`BotonesDeArriba.tsx`); el selector de cámaras (`SelectorDeCamara.tsx`, el nombre de la
+  la cuenta de abiertas si hay lista y el engranaje de los Ajustes (`TopButtons.tsx`); el selector de cámaras (`ChamberSelector.tsx`, el nombre de la
   abierta dentro de una cámara cavada, `HuecoCavado`; al tocarlo, la lista para cambiar y «Cámara nueva…», con `MenuContextual`), el
   calendario si hay modo diario, los fijados y el árbol de la cámara. Solo se muestra contenido de
   la cámara abierta, sin lista de «Abiertas» ni botones de cerrar. La nota visible lleva al final un botoncito que despliega o pliega sus títulos debajo (empiezan plegados; `notasConTitulosDesplegados`). Clic derecho en una
   nota o carpeta: nota nueva y carpeta nueva (junto a ella o dentro), fijar y mostrar en su
   carpeta; en el espacio libre, crear en la cámara (en la Entrada no hay carpeta nueva).
-  - `BarraLateral.tsx` — junta las secciones y provee `ContextoDeLaBarraLateral`
-    (`contextoDeLaBarraLateral.ts`): nota visible, carpetas desplegadas, qué está fijado, menú de
+  - `Sidebar.tsx` — junta las secciones y provee `ContextoDeLaBarraLateral`
+    (`sidebarContext.ts`): nota visible, carpetas desplegadas, qué está fijado, menú de
     clic derecho… que leen las filas con `useBarraLateral()`.
-  - `FilasDelArbol.tsx` — `FilaDeNota` (con sus títulos si es la visible), las carpetas y
+  - `TreeRows.tsx` — `FilaDeNota` (con sus títulos si es la visible), las carpetas y
     `EntradasDelArbol` (recursivo, se salta lo fijado).
-  - `Fijados.tsx` — grilla de iconos sin texto, al estilo de Zen/Arc, con el nombre en un globo
-    (`src/GloboDeAyuda.tsx`); clic derecho → Cambiar icono… (`ElegirIconoDeFijado.tsx`). Una carpeta
+  - `Pinned.tsx` — grilla de iconos sin texto, al estilo de Zen/Arc, con el nombre en un globo
+    (`src/Tooltip.tsx`); clic derecho → Cambiar icono… (`ChoosePinIcon.tsx`). Una carpeta
     fijada se despliega bajo la grilla (sola, si contiene la nota visible). Se guardan con su icono
     en los datos de la cámara (`.ant/`; claves: ruta, o `ruta#título` para un capítulo, ver
-    `clavesDeFijados.ts`), y solo se muestran los de la cámara abierta.
-  - `Calendario.tsx` — calendario del modo diario: un mes, semana desde el lunes, punto en los
+    `pinKeys.ts`), y solo se muestran los de la cámara abierta.
+  - `Calendar.tsx` — calendario del modo diario: un mes, semana desde el lunes, punto en los
     días con nota. El diario es uno por cámara (cada una lo activa, Ajustes → Editor) o uno para
     todo el hormiguero (`Ajustes.diario_para_todo_el_hormiguero`): entonces el calendario está
     siempre y las notas van en `Daily` de la raíz del hormiguero, que `App` lee aparte
     (`useArbolDeLaCamara` sobre esa carpeta) y saca de las cámaras que se muestran
     (`camarasVisibles`; «Cámara nueva» sí la cuenta). Con él, `Daily/` no
     aparece en el árbol y la nota diaria abierta se ve como su día marcado en el calendario. Al cambiar a una cámara
-    sin diario, el calendario se pliega con una animación (`SeccionPlegable.tsx`: grilla de
+    sin diario, el calendario se pliega con una animación (`CollapsibleSection.tsx`: grilla de
     `0fr` a `1fr`) y lo de abajo sube suave; `App` mantiene el modo de antes mientras se leen los
     datos de la nueva cámara (`sonDeLaCamaraAbierta` de `useDatosDeLaCamara`).
-  - `useArrastreDelBorde.ts` — el ancho se cambia arrastrando el borde derecho (`.barra-tirador`,
+  - `useEdgeDrag.ts` — el ancho se cambia arrastrando el borde derecho (`.barra-tirador`,
     invisible, puntero `col-resize`); se guarda en `Ajustes.ancho_de_la_barra_lateral` al soltar.
-  `prueba/barra.html` la muestra con fijados de ejemplo (con `?diario`, el calendario; la tecla D
+  `test/sidebar.html` la muestra con fijados de ejemplo (con `?diario`, el calendario; la tecla D
   lo pliega y despliega; y los Ajustes, `?ajustes`; con
   `&captura`, solo los Ajustes a todo su alto: de ahí sale la captura del sitio).
-- `src/tareas/` — **lista de tareas** de cada cámara, hecha a partir de Tuxedo Task
+- `src/tasks/` — **lista de tareas** de cada cámara, hecha a partir de Tuxedo Task
   (`~/Code/tuxedo`, la app de tareas del usuario, TUI y web): el mismo formato y las mismas
   teclas, para que el `todo.txt` se pueda abrir con las dos. En Ajustes → Editor → Tareas se
   elige, como con el diario, una por cámara (cada una la activa: `modo_tareas` en sus datos de
@@ -234,86 +234,86 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   Desactivar la lista nunca borra carpetas ni archivos. El botón Tareas de la barra o Cmd+T
   (`mostrar_tareas`) la ponen en el lugar del editor, a todo su ancho; abrir una nota (cambia
   `notaVisible.id`) o `q` vuelven a las notas. Con `tareas_de_las_notas`, la lista suma las
-  casillas `- [ ]` de las notas (de la cámara o del hormiguero): `tareasDeLasNotas.ts` las vuelve
+  casillas `- [ ]` de las notas (de la cámara o del hormiguero): `noteTasks.ts` las vuelve
   tareas (van después de las de `todo.txt`) y Rust las busca y marca
-  (`src-tauri/src/tareas_en_las_notas.rs`, comprobando que la línea no cambió); desde la lista
+  (`src-tauri/src/note_checkboxes.rs`, comprobando que la línea no cambió); desde la lista
   solo se marcan o se abren en su línea (`abrirNotaEnLaLinea` de `useNotasAbiertas`), guardando
   antes las notas con cambios y recargándolas después.
   - `todoTxt.ts` — leer y escribir líneas de todo.txt con las extensiones de Tuxedo (`::persona`,
     `rec:`, `t:`, `note:`, subtareas con dos espacios de sangría), fechas en UTC y los cambios
     sobre la lista (completar con su familia y la vez siguiente de una recurrente, borrar, meter
     y sacar, reemplazar una familia, archivar). Lógica pura.
-  - `vistaDeLaLista.ts` — filtros (la raíz de la familia decide; la persona puede estar en una
+  - `listView.ts` — filtros (la raíz de la familia decide; la persona puede estar en una
     subtarea), los cuatro órdenes con sus grupos y las etiquetas con su cuenta.
-  - `lenguajeNatural.ts` — «escribirla como se dice», portado del `nl.rs` de Tuxedo y ampliado al
+  - `naturalLanguage.ts` — «escribirla como se dice», portado del `nl.rs` de Tuxedo y ampliado al
     español (hoy, mañana, el viernes, el 20, cada mes, todos los días, mostrar 3 días antes,
     proyecto X, prioridad alta…).
-  - `useListaDeTareas.ts` — el disco: lee con `leer_texto_si_existe` y guarda con
+  - `useTaskList.ts` — el disco: lee con `leer_texto_si_existe` y guarda con
     `guardar_nota_en_el_disco` (las dos entienden las cámaras cifradas); antes de escribir vuelve a
     leer y, si cambió fuera, no escribe (`cambio_fuera`). Deshacer guarda 50 textos. Recibe un
     `AlmacenDeTareas` para que la página de prueba use la memoria.
-  - `VistaDeTareas.tsx` (+ `.css`) — la vista: cabecera, tres cámaras cavadas (filtros, lista,
+  - `TasksView.tsx` (+ `.css`) — la vista: cabecera, tres cámaras cavadas (filtros, lista,
     detalles), el pie con el modo, y el teclado de Tuxedo (atajos de dos teclas con 600 ms).
-    `BorradorDeTarea.tsx` es el borrador de una familia (modos Insertar y Normal, sugerencias de
-    `+ @ ::`, menú `/`, vista previa del lenguaje natural) y `VentanitasDeTareas.tsx` las
+    `TaskDraft.tsx` es el borrador de una familia (modos Insertar y Normal, sugerencias de
+    `+ @ ::`, menú `/`, vista previa del lenguaje natural) y `TaskDialogs.tsx` las
     ventanitas (fecha con el `Calendario` del diario, recurrencia, prioridad, etiqueta, filtros,
     paleta, ayuda, opciones). Cómo se ve la lista (orden, filtros, paneles, búsquedas guardadas)
-    se guarda en `opciones_de_tareas` de la cámara (`opcionesDeLasTareas.ts`).
-  - `useCuantasTareasAbiertas.ts` — la cuenta del botón de la barra.
+    se guarda en `opciones_de_tareas` de la cámara (`taskOptions.ts`).
+  - `useOpenTaskCount.ts` — la cuenta del botón de la barra.
   - Las notas enlazadas (`O`) se crean en `Tasks/` de la cámara con `crear_archivo_si_no_existe`.
-  - Probado en `prueba/automaticas/tareas.prueba.ts`; `prueba/barra.html?tareas` la muestra con un
+  - Probado en `test/unit/tasks.test.ts`; `test/sidebar.html?tareas` la muestra con un
     `todo.txt` de ejemplo en memoria (`?tareas=borrador`, `?tareas=ayuda`). Si Tuxedo cambia su
     formato o sus teclas, revisar aquí.
-- `src/iconos.ts` — iconos que se pueden elegir para los fijados: una selección de Lucide
+- `src/icons.ts` — iconos que se pueden elegir para los fijados: una selección de Lucide
   (ISC) copiada aquí, por grupos, más los de los menús (fuera de los grupos);
-  `src/Icono.tsx` los dibuja.
-- `src/diario.ts` — fechas `AAAA-MM-DD`, título inicial de cada nota diaria, días con nota
+  `src/Icon.tsx` los dibuja.
+- `src/diary.ts` — fechas `AAAA-MM-DD`, título inicial de cada nota diaria, días con nota
   (desde el árbol) y llamada a `abrir_o_crear_nota_del_dia`. Las notas diarias van en `Daily/` de la cámara abierta.
-- `src/idioma.tsx` — textos de la interfaz en inglés (por defecto) y español. Los componentes
+- `src/language.tsx` — textos de la interfaz en inglés (por defecto) y español. Los componentes
   los leen con `useTextos()`; `main.tsx` provee `ContextoTextos` según `Ajustes.idioma`. Todo
   texto visible nuevo va aquí, en los dos idiomas (los comentarios del código siguen en español).
-- `src/apariencia.ts` — la apariencia (colores, fondo y tipografía) de todo el hormiguero
+- `src/appearance.ts` — la apariencia (colores, fondo y tipografía) de todo el hormiguero
   (`ajustes.json`: `colores_elegidos`, `fondo_propio`, `colores_fijos`, `tipografia`) o de una
   cámara (`apariencia` de sus datos en `.ant/`, si `Ajustes.apariencia_por_camara`). `App` aplica
   la que se ve (`aparienciaQueSeVe` → `aplicarApariencia`; `main.tsx` solo la del hormiguero al
   abrir). El fondo es sólido (`fondo` y `fondo-bajo`) o degradado (`fondo_propio`), nunca los
   dos; los colores del texto siguen al fondo salvo los de `colores_fijos`. La tipografía son
   variables CSS por parte (`--fuente-del-editor`, `--tamano-de-la-barra`…) que leen `App.css`,
-  `editor/tema.ts` y `editor/escritor.ts`. Probado en `prueba/automaticas/apariencia.prueba.ts`.
-  El panel es `src/ajustes/PanelApariencia.tsx` (diseño de Claude Design: de quién es, en una
+  `editor/tema.ts` y `editor/escritor.ts`. Probado en `test/unit/appearance.test.ts`.
+  El panel es `src/settings/AppearancePanel.tsx` (diseño de Claude Design: de quién es, en una
   cámara cavada, una vista previa y las pestañas Colores y Tipografía); lo de otra cámara se lee y
   guarda con `useOpcionesDeLaCamaraElegida`.
-- `src/colores.ts` — variables de color que se pueden cambiar, temas listos (`TEMAS`; el primero,
+- `src/colors.ts` — variables de color que se pueden cambiar, temas listos (`TEMAS`; el primero,
   «Ant», es el de por defecto y el de `App.css`) y
-  `aplicarColores` (la llama `aplicarApariencia` de `apariencia.ts`). También el
+  `aplicarColores` (la llama `aplicarApariencia` de `appearance.ts`). También el
   fondo propio (`Ajustes.fondo_propio`: uno a tres colores de la rueda y la dirección del
   degradado, en `--fondo-de-la-ventana` sobre `body`; el editor es transparente encima) y
   `paletaParaElFondo`, que ajusta texto, tenue, título, acento y código por contraste (WCAG)
-  al cambiar el fondo. La rueda es `src/ajustes/RuedaDeColores.tsx` (Ajustes → Apariencia); se
+  al cambiar el fondo. La rueda es `src/settings/ColorWheel.tsx` (Ajustes → Apariencia); se
   aplica al instante y se guarda tras una pausa.
-- `src/MenuContextual.tsx` — menú de clic derecho propio, con diseño de Ant: opciones con icono o
+- `src/ContextMenu.tsx` — menú de clic derecho propio, con diseño de Ant: opciones con icono o
   ✓, separadas en grupos, ↑ ↓ y Enter, sin salirse de la ventana; se cierra con clic fuera,
   scroll o Escape. También es la lista del selector de cámaras. `App` bloquea el menú del sistema
   salvo en el editor y los campos de texto (ahí trae cortar, copiar, pegar y el corrector).
-- `src/titulosDeLaNota.ts` — extrae los títulos `#`…`######` de una nota (ignorando bloques de
+- `src/noteHeadings.ts` — extrae los títulos `#`…`######` de una nota (ignorando bloques de
   código) y dice en qué título está el cursor.
-- `src/arbolDeCarpetas.ts` — tipo `EntradaDelArbol` y llamada a `leer_arbol_de_carpeta`;
+- `src/folderTree.ts` — tipo `EntradaDelArbol` y llamada a `leer_arbol_de_carpeta`;
   utilidades de rutas y del árbol (`estaDentroDe`, `carpetasQueContienenA`, `buscarEntradaPorRuta`,
   `marcarComoTextoDeIzquierdaADerecha` para mostrar rutas cortadas
   por el principio).
-- `src/ajustes.ts` — tipo `Ajustes` (igual al de Rust), leer, guardar y escuchar cambios.
-- `src/ajustes/ModalAjustes.tsx` y `.css` — Ajustes como ventanita sobre la principal (no es
+- `src/settings.ts` — tipo `Ajustes` (igual al de Rust), leer, guardar y escuchar cambios.
+- `src/settings/SettingsModal.tsx` y `.css` — Ajustes como ventanita sobre la principal (no es
   otra ventana), con una cabecera a todo el ancho (título y × para cerrar) y debajo dos columnas: áreas a la izquierda (`AREAS`: General —idioma, hormiguero y
-  cámaras—, Editor —`PanelEditor.tsx`: lo de cada cámara, ver abajo—, Apariencia —`PanelApariencia.tsx`, ver `apariencia.ts`—, Atajos —`PanelAtajos.tsx`: clic en un atajo y
+  cámaras—, Editor —`EditorPanel.tsx`: lo de cada cámara, ver abajo—, Apariencia —`AppearancePanel.tsx`, ver `appearance.ts`—, Atajos —`ShortcutsPanel.tsx`: clic en un atajo y
   pulsar las teclas nuevas—) y el panel del área elegida a la
   derecha. Si la ventana es angosta, las áreas van arriba. El área Editor
-  (`PanelEditor.tsx`) dibuja la cámara que se configura como una cámara cavada en la tierra
+  (`EditorPanel.tsx`) dibuja la cámara que se configura como una cámara cavada en la tierra
   (`HuecoCavado`) con todo lo suyo adentro: su nombre grande (la abierta, o cualquier otra sin
-  abrirla: `useOpcionesDeLaCamaraElegida.ts` lee y guarda directo su archivo de `.ant/`), los
+  abrirla: `useChosenChamberOptions.ts` lee y guarda directo su archivo de `.ant/`), los
   presets como chips y pestañas (Diario, Escritura, Página, Markdown, Código) con filas de
   interruptores (`role="switch"`) y su ejemplo; arriba, un buscador que filtra entre todas.
   Una opción nueva del editor es una fila más en `filas`, con su pestaña. Fuera de la cámara,
-  «De este computador»: el ancho del texto (`AnchoDelTexto.tsx`, `Ajustes.ancho_del_texto`, CSS
+  «De este computador»: el ancho del texto (`TextWidth.tsx`, `Ajustes.ancho_del_texto`, CSS
   `--ancho-del-texto`), una línea que se arrastra en píxeles y aplica en vivo (los Ajustes se
   vuelven transparentes mientras, `.mirando-el-texto`); `null` es automático según la letra y
   `0`, todo el ancho. Y «Notas en pestañas» (`Ajustes.notas_en_pestanas`). El cuadro mide como máximo 920 × 680 (el diseño de Claude Design). Los cambios se
@@ -329,60 +329,60 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   hasta `LIMITE_DE_NOTAS_RECORDADAS` notas aunque estén cerradas. Expone (`ControlDelEditor`)
   `mostrarNota`, `olvidarNota`, `obtenerTextoDeNota`, `reemplazarTextoDesdeDisco` (cambio mínimo,
   fuera del historial y sin avisar como si se hubiera escrito), `llevarCursorA` y `enfocar`.
-- `src/editor/escritor.ts` — modo escritor (Ajustes → Editor, activo por defecto): reemplazos
+- `src/editor/writer.ts` — modo escritor (Ajustes → Editor, activo por defecto): reemplazos
   tipográficos al teclear (`reemplazo`, probada aparte), Backspace que los deshace, letra de
   libro y corrector.
-- `src/editor/vistaDelMarkdown.ts` — vista del Markdown: esconde las marcas (títulos `#`, `**`,
+- `src/editor/markdownView.ts` — vista del Markdown: esconde las marcas (títulos `#`, `**`,
   `*`, `~~`, comillas invertidas, `[…](…)`, `>`) y dibuja viñetas, casillas de tareas (se marcan
   con un clic) y separadores; en la línea del cursor las marcas vuelven a verse, salvo la casilla, que
   sigue ahí mientras el cursor no toque `- [ ]` (aparece apenas se escribe). Sale del árbol de
   sintaxis y solo de las líneas a la vista. Cada parte es una opción del editor de la cámara. Va en un `Compartment` de `Editor.tsx` (prop `escritor`); nunca toca texto
   ya escrito ni código, HTML, URLs o el encabezado YAML.
-- `src/editor/programador.ts` — ayudas para código: al escribir ``` y Enter cierra el bloque de
+- `src/editor/programmer.ts` — ayudas para código: al escribir ``` y Enter cierra el bloque de
   código solo (si no estaba cerrado, según el árbol de sintaxis; probado en
-  `prueba/automaticas/programador.prueba.ts`), cierra paréntesis (y comillas si no están las
+  `test/unit/programmer.test.ts`), cierra paréntesis (y comillas si no están las
   tipográficas; `@codemirror/autocomplete`), marca el par y da fondo a los bloques de código a la
   vista. Cada una por separado.
-- **Opciones del editor por cámara** (`OpcionesDelEditor` en `ajustes.ts`): tipografía y página del
+- **Opciones del editor por cámara** (`OpcionesDelEditor` en `settings.ts`): tipografía y página del
   escritor más las ayudas de código, todas independientes y sumables; se guardan en los datos de la
   cámara (`opciones_del_editor`; sin ellas, las de `modo_escritor` de los ajustes; la forma de antes,
   `editor: { modo }`, se convierte con `opcionesDelEditorDeLaCamara`). Los presets
   (`PRESETS_DEL_EDITOR`: escritor, programador, simple) solo las marcan de una vez; `presetQueCoincide`
-  dice cuál está elegido (probado en `prueba/automaticas/opcionesDelEditor.prueba.ts`). Ajustes →
+  dice cuál está elegido (probado en `test/unit/editorOptions.test.ts`). Ajustes →
   Editor muestra los presets arriba y todas las opciones abajo. `Editor.tsx` las monta en un
   `Compartment` (`extensionesDelModo`: las del escritor y las del programador que estén activas).
-- `src/editor/tema.ts` — tema de CodeMirror y colores del Markdown, leyendo las variables CSS.
+- `src/editor/theme.ts` — tema de CodeMirror y colores del Markdown, leyendo las variables CSS.
 - **Imágenes en las notas**: se arrastran a la ventana o se pegan, y se ven debajo de su línea sin
   esconder el Markdown.
-  - `src/editor/imagenesEnElTexto.ts` — encontrar imágenes en una línea (`![…](…)`, con `< >` o
+  - `src/editor/imagesInText.ts` — encontrar imágenes en una línea (`![…](…)`, con `< >` o
     `%20`, y `![[…]]` de Obsidian), resolver su ruta desde la carpeta de la nota y escribir el
-    enlace de una nueva (probado en `prueba/automaticas/imagenes.prueba.ts`).
-  - `src/editor/imagenes.ts` — extensión de CodeMirror: un widget de bloque por imagen. Solo se
+    enlace de una nueva (probado en `test/unit/images.test.ts`).
+  - `src/editor/images.ts` — extensión de CodeMirror: un widget de bloque por imagen. Solo se
     revisan las líneas que cambian. El editor sabe dónde está la nota visible
     (`cambiarLugarDeLaNota`, prop `rutaDeLaNotaVisible`). Lee los archivos con el protocolo
     `asset:` de Tauri, permitiendo antes la carpeta de cada imagen.
-  - `src/editor/useImagenesEnLaNota.ts` — lo arrastrado (Tauri `onDragDropEvent`, con rutas) y lo
+  - `src/editor/useNoteImages.ts` — lo arrastrado (Tauri `onDragDropEvent`, con rutas) y lo
     pegado: copia o guarda en `Images/` junto a la nota (una imagen que ya está en el hormiguero se
     enlaza donde está) e inserta el enlace con `insertarEnLineaPropia`. Soltar una nota la abre.
-  - `src-tauri/src/imagenes.rs` — copiar, guardar lo pegado (bytes crudos, como
+  - `src-tauri/src/images.rs` — copiar, guardar lo pegado (bytes crudos, como
     `guardar_archivo_binario`), permitir carpetas al protocolo `asset:` y buscar por nombre las de
     Obsidian. Nunca pisa una imagen (`-2`, `-3`…). Requiere el feature `protocol-asset` de `tauri`
     y `assetProtocol.enable` en `tauri.conf.json` (con alcance vacío: se permite carpeta por carpeta).
   - «Compilar y exportar» todavía no incluye las imágenes en el Word o el PDF.
-- `src/compilar/` — «Compilar y exportar» (menú File, Cmd+Shift+E; Rust emite
+- `src/compile/` — «Compilar y exportar» (menú File, Cmd+Shift+E; Rust emite
   `abrir-compilar` y `App` abre el diálogo). Sin dependencias ni programas externos:
-  - `Compilar.tsx` y `.css` — el diálogo: carpeta, capítulos (incluir, ordenar), título, autor,
+  - `Compile.tsx` y `.css` — el diálogo: carpeta, capítulos (incluir, ordenar), título, autor,
     formato, estilo y opciones; recuerda todo por carpeta en los datos de la cámara (`.ant/`).
-  - `modelo.ts` — Markdown → libro (capítulos, párrafos con estilos, títulos, escenas) con el
+  - `model.ts` — Markdown → libro (capítulos, párrafos con estilos, títulos, escenas) con el
     analizador de Lezer; cada línea es un párrafo, `%% %%` y YAML se omiten, tipografía opcional.
   - `docx.ts` — Word escrito a mano (WordprocessingML), con estilos de Word (Title, Heading 1…).
   - `pdf.ts` — PDF escrito a mano con las fuentes Times de PDF (sin incrustar): maquetación,
-    justificado, huérfanas, encabezado o folio. `metricas.ts` tiene los anchos (AFM de Adobe).
-  - `formato.ts` — estilos «manuscrito» y «libro», tamaños de página y textos de portada.
+    justificado, huérfanas, encabezado o folio. `metrics.ts` tiene los anchos (AFM de Adobe).
+  - `format.ts` — estilos «manuscrito» y «libro», tamaños de página y textos de portada.
   - `zip.ts` — ZIP mínimo (CRC-32, `CompressionStream`) para el .docx.
   Para probar sin la app: `node --experimental-strip-types` puede importar estos módulos (usan
-  `.ts` explícito), y `prueba/compilar.html` muestra el diálogo con datos de ejemplo.
-- `src/archivosDeNotas.ts` — diálogos de abrir/guardar y llamadas a `leer_nota_del_disco`,
+  `.ts` explícito), y `test/compile.html` muestra el diálogo con datos de ejemplo.
+- `src/noteFiles.ts` — diálogos de abrir/guardar y llamadas a `leer_nota_del_disco`,
   `guardar_nota_en_el_disco`, `guardar_archivo_binario` y `mostrar_archivo_en_su_carpeta`.
 - `src-tauri/src/lib.rs` — arma la app: plugin de diálogos, menú (cada ítem propio emite su
   evento a la ventana principal), comandos `leer_nota_del_disco`, `leer_texto_si_existe` (`None`
@@ -399,7 +399,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   Cmd+Shift+E · Edit · Window); `EVENTOS` dice qué evento emite cada ítem y `rehacer` lo vuelve a
   armar al guardar otro idioma u otros atajos (los suyos, de `Ajustes.atajos_de_teclado`). No
   incluye «Cerrar ventana»: Cmd+W no cierra la ventana principal.
-- `src-tauri/src/ajustes.rs` — ajustes en `ajustes.json` de la carpeta de configuración de la
+- `src-tauri/src/settings.rs` — ajustes en `ajustes.json` de la carpeta de configuración de la
   app, escritos con `escribir_atomico`; al guardar emite `ajustes-cambiados`. Si el archivo está
   dañado, guarda una copia (`ajustes-ilegibles.json`) antes de usar los valores por defecto. Los
   campos que cambiaron de nombre se siguen leyendo con su nombre anterior (`#[serde(alias)]`:
@@ -407,13 +407,13 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   `nombre_del_autor`, `compilaciones` → `opciones_de_compilacion_por_carpeta`…; la lista
   `hormigueros` de antes se ignora), con tests. `fijados`, `iconos_de_fijados` y
   `opciones_de_compilacion_por_carpeta` quedan solo para pasarlos a `.ant/` de cada cámara.
-- `src-tauri/src/diario.rs` — `abrir_o_crear_nota_del_dia`: usa la carpeta `Daily` que ya exista (sin importar
+- `src-tauri/src/diary.rs` — `abrir_o_crear_nota_del_dia`: usa la carpeta `Daily` que ya exista (sin importar
   mayúsculas) o la crea, y crea `AAAA-MM-DD.md` si no existe
   (nunca pisa una nota) y devuelve la ruta. Solo acepta fechas `AAAA-MM-DD`. Tiene tests (`cargo test`).
-- `src-tauri/src/datos_del_hormiguero.rs` — `leer_datos_de_la_camara` y
+- `src-tauri/src/anthill_data.rs` — `leer_datos_de_la_camara` y
   `guardar_datos_de_la_camara`: el archivo de cada cámara en `.ant/camaras/` del hormiguero (ver
   «Carpeta `.ant/`» arriba), con tests.
-- `src-tauri/src/carpeta.rs` — `leer_arbol_de_carpeta`: árbol de notas (.md, .markdown, .txt),
+- `src-tauri/src/folders.rs` — `leer_arbol_de_carpeta`: árbol de notas (.md, .markdown, .txt),
   sin ocultas, `node_modules` ni `target`, omitiendo carpetas sin notas salvo las del todo vacías
   (una recién creada tiene que verse) (`EntradaDelArbol`, en
   camelCase hacia la interfaz), o solo las notas sueltas (`solo_notas_sueltas`, la «Entrada»).
@@ -433,20 +433,20 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   cada 50 ms (`setInterval`, ~20 fps, se ve entrecortado); el parche lo hace en cada cuadro con
   `requestAnimationFrame`, y 2,5 veces más rápido (`VELOCIDAD_ARRASTRE`). Al actualizar `@codemirror/view` hay que rehacer el parche
   (`pnpm patch @codemirror/view@<versión>`, buscar `Parche de Ant` en `dist/index.js` y `.cjs`).
-- `prueba/editor.html` — página de prueba fuera de Tauri (`pnpm dev`, luego
-  `http://localhost:1420/prueba/editor.html`): el mismo editor con una nota larga, medidor de
+- `test/editor.html` — página de prueba fuera de Tauri (`pnpm dev`, luego
+  `http://localhost:1420/test/editor.html`): el mismo editor con una nota larga, medidor de
   fps y casillas para apagar extensiones. Sirve para comparar motores (Safari/Chrome/Firefox).
-- `prueba/automaticas/*.prueba.ts` — pruebas automáticas (`pnpm test`) de la lógica que no
+- `test/unit/*.prueba.ts` — pruebas automáticas (`pnpm test`) de la lógica que no
   depende de la ventana: títulos y conteo de una nota, claves de fijados, notas abiertas,
   hormiguero y cámaras, árbol de carpetas, diario, colores, modo escritor y «Compilar y exportar» (del
   Markdown al libro, ZIP, PDF y Word). Al cambiar esa lógica, agregar o ajustar su prueba. Node
   las corre sin compilar (`--experimental-strip-types`), así que los módulos que prueban deben
   importar los tipos con `import type` / `type …` y los otros módulos de `src/` con su `.ts`
   explícito; la lógica que se quiera probar va en un `.ts`, no dentro de un componente `.tsx`
-  (por eso existe `src/conteoDelTexto.ts`).
-- `prueba/compilar.html` — el diálogo «Compilar y exportar» con una carpeta de ejemplo (`?es` en
+  (por eso existe `src/textCount.ts`).
+- `test/compile.html` — el diálogo «Compilar y exportar» con una carpeta de ejemplo (`?es` en
   español, `?libro` con opciones guardadas). Para revisar su diseño; exportar no funciona fuera de Tauri.
-- `prueba/imagenes.html` — el editor con una nota con imágenes: una en línea (se ve) y dos que fuera
+- `test/images.html` — el editor con una nota con imágenes: una en línea (se ve) y dos que fuera
   de Tauri no se pueden leer (quedan con su nombre tenue).
 
 - `website/` — sitio en GitHub Pages (https://caracolaracol.github.io/ant/), hecho con Astro y
@@ -484,7 +484,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     (`src/assets/ajustes-camaras-en.png` y `-es.png`, a 2x). Si cambian esos Ajustes, volver a
     sacarla con Chrome sin ventana: `--headless=new --force-device-scale-factor=2
     --window-size=540,600 --default-background-color=00000000 --screenshot=…` sobre
-    `http://localhost:1420/prueba/barra.html?ajustes&captura` (y `&es`), con `pnpm dev` corriendo.
+    `http://localhost:1420/test/sidebar.html?ajustes&captura` (y `&es`), con `pnpm dev` corriendo.
   - **Afuera** (`components/Exterior.astro`): la portada empieza en la superficie, con «Enter the
     nest» y un botón para bajar sobre el montículo, sin la superficie de arriba ni el recorrido.
     Lo de afuera es una pantalla de puntos (`lib/afueraDePuntos.ts`): una grilla pareja de puntos
@@ -574,7 +574,7 @@ Mantener esta sección al día cuando se agreguen carpetas o módulos.
 - MIT (`LICENSE`), © 2026 Agustin Rojas. También declarada en `package.json`,
   `website/package.json` y `src-tauri/Cargo.toml`.
 - Código de otros: su licencia va en `THIRD_PARTY_LICENSES.md` (hoy, Tuxedo de Webstone
-  Technologies Inc, MIT: `src/tareas/` porta parte de su código) y los archivos que lo portan
+  Technologies Inc, MIT: `src/tasks/` porta parte de su código) y los archivos que lo portan
   empiezan con un aviso `/*! … */` (Vite lo quita al compilar: por eso la licencia va como
   archivo). `tauri.conf.json` copia
   `LICENSE` y `THIRD_PARTY_LICENSES.md` dentro de la app (`bundle.resources`).

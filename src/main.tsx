@@ -7,9 +7,9 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { AJUSTES_POR_DEFECTO, Ajustes, escucharCambiosDeAjustes, leerAjustesGuardados } from "./ajustes";
-import { aparienciaDeLosAjustes, aplicarApariencia } from "./apariencia";
-import { ContextoDeTextos, idiomaValido, textosDelIdioma } from "./idioma";
+import { AJUSTES_POR_DEFECTO, Ajustes, escucharCambiosDeAjustes, leerAjustesGuardados } from "./settings";
+import { aparienciaDeLosAjustes, aplicarApariencia } from "./appearance";
+import { ContextoDeTextos, idiomaValido, textosDelIdioma } from "./language";
 
 /** Aplica el idioma del documento (atributo `lang`) a partir de los ajustes. */
 function aplicarIdioma(ajustes: Partial<Ajustes>) {

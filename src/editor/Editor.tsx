@@ -11,10 +11,10 @@
 // En cada tecla solo se avisa *que* cambió el texto (`alCambiarTexto`), sin copiarlo: con una
 // novela entera en una nota, copiar todo el texto en cada tecla haría lento escribir. Quien
 // necesita el texto lo pide con `obtenerTextoDeNota`.
-// Las opciones del editor de la cámara (ayudas del escritor, `escritor.ts`, y del programador,
-// `programador.ts`, que se pueden sumar) van en un `Compartment`: se cambian en vivo, y cada nota
+// Las opciones del editor de la cámara (ayudas del escritor, `writer.ts`, y del programador,
+// `programmer.ts`, que se pueden sumar) van en un `Compartment`: se cambian en vivo, y cada nota
 // guardada se pone al día al volver a mostrarse.
-// Las imágenes de la nota se ven debajo de su línea (`imagenes.ts`); para resolver sus rutas el
+// Las imágenes de la nota se ven debajo de su línea (`images.ts`); para resolver sus rutas el
 // editor sabe dónde está la nota visible (`rutaDeLaNotaVisible`). Las imágenes pegadas se pasan a
 // la app (`alPegarImagenes`), que las guarda; las arrastradas llegan por Tauri a la app, que las
 // inserta con `insertarEnLineaPropia`.
@@ -26,12 +26,12 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
-import { temaDelEditor, resaltadoDelMarkdown } from "./tema";
-import { ConfiguracionModoEscritor, extensionesDelModoEscritor } from "./escritor";
-import { extensionesDelModoProgramador } from "./programador";
-import type { OpcionesDelEditor } from "../ajustes";
-import { cambiarLugarDeLaNota, imagenesALaVista, lugarDeLaNotaEnElEditor, LugarDeLaNota } from "./imagenes";
-import { extensionesDeLaVistaDelMarkdown } from "./vistaDelMarkdown";
+import { temaDelEditor, resaltadoDelMarkdown } from "./theme";
+import { ConfiguracionModoEscritor, extensionesDelModoEscritor } from "./writer";
+import { extensionesDelModoProgramador } from "./programmer";
+import type { OpcionesDelEditor } from "../settings";
+import { cambiarLugarDeLaNota, imagenesALaVista, lugarDeLaNotaEnElEditor, LugarDeLaNota } from "./images";
+import { extensionesDeLaVistaDelMarkdown } from "./markdownView";
 
 /** Opciones del editor de la cámara, ya resueltas para montarlas (las del escritor, con sus comillas según el idioma). */
 export interface ConfiguracionDelEditorResuelta {

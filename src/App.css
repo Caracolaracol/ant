@@ -2,7 +2,7 @@
    ventana (editor arriba, barra de estado abajo). */
 
 :root {
-  /* Tema «Ant», el de por defecto (debe coincidir con el primero de `TEMAS` en colores.ts). */
+  /* Tema «Ant», el de por defecto (debe coincidir con el primero de `TEMAS` en colors.ts). */
   --fondo: #1d1d20;
   --fondo-bajo: #141415;
   --texto: #e6e6dc;
@@ -30,7 +30,7 @@ body,
 }
 
 /* El fondo de la ventana: el color del tema o, con un fondo propio de varios colores, su degradado
-   (`--fondo-de-la-ventana`, que pone colores.ts). El editor y la barra lateral son transparentes
+   (`--fondo-de-la-ventana`, que pone colors.ts). El editor y la barra lateral son transparentes
    encima, así el degradado se ve entero. */
 html {
   background: var(--fondo);
@@ -57,7 +57,7 @@ body {
   min-width: 0;
 }
 
-/* Pestañas de las notas abiertas (Pestanas.tsx), dentro de la franja de arriba: no cambian su alto,
+/* Pestañas de las notas abiertas (Tabs.tsx), dentro de la franja de arriba: no cambian su alto,
    así abrir o cerrar una no mueve el texto. Si no caben, la fila se desplaza de lado (sin barra). */
 .pestanas {
   flex: 1;
@@ -156,7 +156,7 @@ body {
   display: none;
 }
 
-/* Invitación a crear una nota (InvitacionANotaNueva.tsx): centrada en el lugar del editor, con un
+/* Invitación a crear una nota (NewNoteInvitation.tsx): centrada en el lugar del editor, con un
    icono en una cajita como los fijados y un botón con el color de acento. */
 .invitacion {
   flex: 1;
@@ -216,7 +216,7 @@ body {
   filter: brightness(1.08);
 }
 
-/* Desbloquear una cámara cifrada (DesbloquearCamara.tsx): el campo de la contraseña junto al botón. */
+/* Desbloquear una cámara cifrada (UnlockChamber.tsx): el campo de la contraseña junto al botón. */
 .desbloquear {
   display: flex;
   gap: 8px;
@@ -301,7 +301,7 @@ body {
   padding-bottom: 16px;
 }
 
-/* Sección que se despliega y se pliega (SeccionPlegable.tsx): una grilla de una fila que pasa de
+/* Sección que se despliega y se pliega (CollapsibleSection.tsx): una grilla de una fila que pasa de
    alto 0 (0fr) a su alto natural (1fr), con un fundido; lo de abajo la sigue suave. La duración
    es la de DURACION_DEL_PLEGADO. */
 .seccion-plegable {
@@ -425,7 +425,7 @@ body {
 }
 
 /* Arriba de la barra, en una fila: el selector de cámaras y, a su derecha, «Tareas» con su cuenta
-   y el engranaje de los Ajustes (BotonesDeArriba.tsx). Cajitas como las de los fijados. */
+   y el engranaje de los Ajustes (TopButtons.tsx). Cajitas como las de los fijados. */
 .barra-cabecera {
   display: flex;
   align-items: center;
@@ -760,7 +760,7 @@ body {
   border-color: var(--acento);
 }
 
-/* Menú de clic derecho propio de Ant (MenuContextual.tsx), también la lista del selector de cámaras. */
+/* Menú de clic derecho propio de Ant (ContextMenu.tsx), también la lista del selector de cámaras. */
 .menu-contextual {
   position: fixed;
   z-index: 50;

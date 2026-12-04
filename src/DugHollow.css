@@ -1,0 +1,31 @@
+/* Hueco cavado (DugHollow.tsx): sin dibujo, un rectángulo redondeado del color del hueco; ya
+   cavado (`.cavado`), el color pasa al SVG de atrás, con el borde imperfecto y la sombra. */
+.hueco-contenedor {
+  display: contents;
+}
+
+.hueco-cavado {
+  --color-del-hueco: var(--fondo-bajo);
+  position: relative;
+  isolation: isolate;
+  background: var(--color-del-hueco);
+  border-radius: 14px;
+}
+
+.hueco-cavado.cavado {
+  background: none;
+}
+
+.hueco-cavado > .hueco-forma {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  z-index: -1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hueco-cavado > .hueco-forma path {
+  fill: var(--color-del-hueco);
+  transition: fill 120ms ease;
+}

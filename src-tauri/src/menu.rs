@@ -4,9 +4,9 @@
 // Los ítems propios (Ajustes, bienvenida, cámara nueva, compilar) no hacen nada aquí: avisan
 // a la ventana principal con un evento (`EVENTOS`) y la interfaz abre lo que corresponda.
 // Sus atajos se pueden cambiar en Ajustes → Atajos (`Ajustes.atajos_de_teclado`, con los mismos
-// ids y valores por defecto que `src/atajos.ts`).
+// ids y valores por defecto que `src/shortcuts.ts`).
 
-use crate::ajustes::Ajustes;
+use crate::settings::Ajustes;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime};
 
@@ -28,7 +28,7 @@ pub const EVENTOS: [(&str, &str); 4] = [
 ];
 
 /// Atajo por defecto de cada ítem del menú que tiene uno, por su id en `Ajustes.atajos_de_teclado`
-/// (deben coincidir con `ACCIONES_CON_ATAJO` de `src/atajos.ts`).
+/// (deben coincidir con `ACCIONES_CON_ATAJO` de `src/shortcuts.ts`).
 const ATAJOS_POR_DEFECTO: [(&str, &str); 3] = [
     ("ajustes", "CmdOrCtrl+Comma"),
     ("camara_nueva", "CmdOrCtrl+Shift+KeyN"),
@@ -140,10 +140,10 @@ mod pruebas {
     /// Los atajos por defecto del menú tienen que ser los mismos que muestra Ajustes → Atajos.
     #[test]
     fn los_atajos_por_defecto_coinciden_con_los_de_la_interfaz() {
-        let atajos_de_la_interfaz = include_str!("../../src/atajos.ts");
+        let atajos_de_la_interfaz = include_str!("../../src/shortcuts.ts");
         for (id, atajo) in ATAJOS_POR_DEFECTO {
             let linea_esperada = format!("{{ id: \"{id}\", porDefecto: \"{atajo}\", esDelMenu: true }}");
-            assert!(atajos_de_la_interfaz.contains(&linea_esperada), "falta en src/atajos.ts: {linea_esperada}");
+            assert!(atajos_de_la_interfaz.contains(&linea_esperada), "falta en src/shortcuts.ts: {linea_esperada}");
         }
     }
 }

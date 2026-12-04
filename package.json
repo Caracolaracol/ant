@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --no-warnings --test \"prueba/automaticas/*.prueba.ts\"",
+    "test": "node --experimental-strip-types --no-warnings --test \"test/unit/*.test.ts\"",
     "tauri": "tauri"
   },
   "dependencies": {

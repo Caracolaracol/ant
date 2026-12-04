@@ -1,17 +1,17 @@
 // Núcleo nativo de la app: arma la aplicación Tauri, registra los plugins, el menú y los
 // comandos que la interfaz (React) llama para leer y guardar notas, ajustes, el hormiguero
-// y sus cámaras (carpetas), los datos de cada cámara en `.ant/` (`datos_del_hormiguero.rs`), las
-// imágenes de las notas (`imagenes.rs`), las cámaras cifradas (`camaras_cifradas.rs`), notas
+// y sus cámaras (carpetas), los datos de cada cámara en `.ant/` (`anthill_data.rs`), las
+// imágenes de las notas (`images.rs`), las cámaras cifradas (`encrypted_chambers.rs`), notas
 // diarias y los archivos que genera «Compilar y exportar» (Word y PDF).
 
-mod ajustes;
-mod camaras_cifradas;
-mod carpeta;
-mod datos_del_hormiguero;
-mod diario;
-mod imagenes;
+mod settings;
+mod encrypted_chambers;
+mod folders;
+mod anthill_data;
+mod diary;
+mod images;
 mod menu;
-mod tareas_en_las_notas;
+mod note_checkboxes;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -47,12 +47,12 @@ pub(crate) async fn en_segundo_plano<Resultado: Send + 'static>(
 /// Lee una nota y devuelve su contenido como texto UTF-8. Se llama desde la interfaz al abrir un
 /// archivo (diálogo «Abrir» o clic en la barra lateral) y antes de cada guardado automático (para
 /// no pisar cambios hechos fuera de Ant).
-/// En una cámara cifrada, la descifra (ver `camaras_cifradas.rs`).
+/// En una cámara cifrada, la descifra (ver `encrypted_chambers.rs`).
 #[tauri::command]
 async fn leer_nota_del_disco(app: tauri::AppHandle, ruta_del_archivo: String) -> Result<String, String> {
-    let llaves = camaras_cifradas::llaves_de(&app);
+    let llaves = encrypted_chambers::llaves_de(&app);
     en_segundo_plano(move || {
-        let bytes = camaras_cifradas::leer_archivo(&llaves, Path::new(&ruta_del_archivo))?;
+        let bytes = encrypted_chambers::leer_archivo(&llaves, Path::new(&ruta_del_archivo))?;
         String::from_utf8(bytes).map_err(|_| format!("{ruta_del_archivo} is not a text file"))
     })
     .await
@@ -63,13 +63,13 @@ async fn leer_nota_del_disco(app: tauri::AppHandle, ruta_del_archivo: String) ->
 /// lo descifra, como `leer_nota_del_disco`.
 #[tauri::command]
 async fn leer_texto_si_existe(app: tauri::AppHandle, ruta_del_archivo: String) -> Result<Option<String>, String> {
-    let llaves = camaras_cifradas::llaves_de(&app);
+    let llaves = encrypted_chambers::llaves_de(&app);
     en_segundo_plano(move || {
         let ruta = Path::new(&ruta_del_archivo);
-        if !camaras_cifradas::existe(ruta) {
+        if !encrypted_chambers::existe(ruta) {
             return Ok(None);
         }
-        let bytes = camaras_cifradas::leer_archivo(&llaves, ruta)?;
+        let bytes = encrypted_chambers::leer_archivo(&llaves, ruta)?;
         String::from_utf8(bytes).map(Some).map_err(|_| format!("{ruta_del_archivo} is not a text file"))
     })
     .await
@@ -96,10 +96,10 @@ fn preparar_carpeta(carpeta_base: &Path, carpeta_anterior: Option<&Path>) -> Res
     if let Some(anterior) = carpeta_anterior {
         for nombre in ARCHIVOS_DE_TAREAS {
             let destino = carpeta_de_tareas.join(nombre);
-            if anterior == carpeta_de_tareas || camaras_cifradas::existe(&destino) {
+            if anterior == carpeta_de_tareas || encrypted_chambers::existe(&destino) {
                 continue;
             }
-            for (origen, destino) in [(anterior.join(nombre), destino.clone()), (camaras_cifradas::ruta_cifrada(&anterior.join(nombre)), camaras_cifradas::ruta_cifrada(&destino))] {
+            for (origen, destino) in [(anterior.join(nombre), destino.clone()), (encrypted_chambers::ruta_cifrada(&anterior.join(nombre)), encrypted_chambers::ruta_cifrada(&destino))] {
                 if origen.is_file() {
                     fs::rename(&origen, &destino).map_err(|error| format!("Could not move {}: {error}", origen.display()))?;
                 }
@@ -122,16 +122,16 @@ async fn preparar_carpeta_de_tareas(carpeta_base: String, carpeta_anterior: Opti
 /// ni tal cual ni cifrado: la nota enlazada de una tarea (`Tasks/….md`). Devuelve si lo creó.
 #[tauri::command]
 async fn crear_archivo_si_no_existe(app: tauri::AppHandle, ruta_del_archivo: String, texto: String) -> Result<bool, String> {
-    let llaves = camaras_cifradas::llaves_de(&app);
+    let llaves = encrypted_chambers::llaves_de(&app);
     en_segundo_plano(move || {
         let ruta = Path::new(&ruta_del_archivo);
-        if camaras_cifradas::existe(ruta) {
+        if encrypted_chambers::existe(ruta) {
             return Ok(false);
         }
         if let Some(carpeta) = ruta.parent() {
             fs::create_dir_all(carpeta).map_err(|error| format!("Could not create {}: {error}", carpeta.display()))?;
         }
-        camaras_cifradas::escribir_archivo(&llaves, ruta, texto.as_bytes())?;
+        encrypted_chambers::escribir_archivo(&llaves, ruta, texto.as_bytes())?;
         Ok(true)
     })
     .await
@@ -141,8 +141,8 @@ async fn crear_archivo_si_no_existe(app: tauri::AppHandle, ruta_del_archivo: Str
 /// corte a mitad de escritura nunca deja la nota a medias). En una cámara cifrada, la cifra.
 #[tauri::command]
 async fn guardar_nota_en_el_disco(app: tauri::AppHandle, ruta_del_archivo: String, texto_de_la_nota: String) -> Result<(), String> {
-    let llaves = camaras_cifradas::llaves_de(&app);
-    en_segundo_plano(move || camaras_cifradas::escribir_archivo(&llaves, Path::new(&ruta_del_archivo), texto_de_la_nota.as_bytes())).await
+    let llaves = encrypted_chambers::llaves_de(&app);
+    en_segundo_plano(move || encrypted_chambers::escribir_archivo(&llaves, Path::new(&ruta_del_archivo), texto_de_la_nota.as_bytes())).await
 }
 
 /// Escribe en un archivo temporal junto al destino y luego lo renombra, para que un corte a
@@ -246,9 +246,9 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         // Llaves de las cámaras cifradas desbloqueadas: solo en memoria, se pierden al salir.
-        .manage(camaras_cifradas::LlavesAbiertas::default())
+        .manage(encrypted_chambers::LlavesAbiertas::default())
         // El menú nace en el idioma guardado; `guardar_ajustes` lo rehace si después cambia.
-        .menu(|app| menu::crear(app, &ajustes::leer_ajustes(app.clone())))
+        .menu(|app| menu::crear(app, &settings::leer_ajustes(app.clone())))
         // Ajustes, bienvenida, cámara nueva y compilar viven en la ventana principal: se la
         // trae al frente y se le avisa con el evento del ítem.
         .on_menu_event(|app, evento_del_menu| {
@@ -264,36 +264,36 @@ pub fn run() {
             leer_texto_si_existe,
             crear_archivo_si_no_existe,
             preparar_carpeta_de_tareas,
-            tareas_en_las_notas::buscar_casillas_en_las_notas,
-            tareas_en_las_notas::marcar_casilla_en_la_nota,
+            note_checkboxes::buscar_casillas_en_las_notas,
+            note_checkboxes::marcar_casilla_en_la_nota,
             guardar_nota_en_el_disco,
             guardar_archivo_binario,
             mostrar_archivo_en_su_carpeta,
-            ajustes::leer_ajustes,
-            ajustes::guardar_ajustes,
-            carpeta::leer_arbol_de_carpeta,
-            carpeta::crear_carpeta_nueva,
-            carpeta::listar_camaras,
-            carpeta::renombrar_camara,
-            carpeta::crear_nota_nueva,
-            datos_del_hormiguero::leer_datos_de_la_camara,
-            datos_del_hormiguero::guardar_datos_de_la_camara,
-            datos_del_hormiguero::leer_datos_del_hormiguero,
-            datos_del_hormiguero::guardar_datos_del_hormiguero,
-            imagenes::copiar_imagen_junto_a_la_nota,
-            imagenes::guardar_imagen_pegada,
-            imagenes::permitir_mostrar_imagenes_de,
-            imagenes::buscar_imagen_en_el_hormiguero,
-            camaras_cifradas::estado_de_cifrado,
-            camaras_cifradas::camaras_cifradas,
-            camaras_cifradas::cifrar_camara,
-            camaras_cifradas::desbloquear_camara,
-            camaras_cifradas::bloquear_camara,
-            camaras_cifradas::quitar_cifrado_de_la_camara,
-            camaras_cifradas::es_imagen_cifrada,
-            camaras_cifradas::leer_imagen_cifrada,
+            settings::leer_ajustes,
+            settings::guardar_ajustes,
+            folders::leer_arbol_de_carpeta,
+            folders::crear_carpeta_nueva,
+            folders::listar_camaras,
+            folders::renombrar_camara,
+            folders::crear_nota_nueva,
+            anthill_data::leer_datos_de_la_camara,
+            anthill_data::guardar_datos_de_la_camara,
+            anthill_data::leer_datos_del_hormiguero,
+            anthill_data::guardar_datos_del_hormiguero,
+            images::copiar_imagen_junto_a_la_nota,
+            images::guardar_imagen_pegada,
+            images::permitir_mostrar_imagenes_de,
+            images::buscar_imagen_en_el_hormiguero,
+            encrypted_chambers::estado_de_cifrado,
+            encrypted_chambers::camaras_cifradas,
+            encrypted_chambers::cifrar_camara,
+            encrypted_chambers::desbloquear_camara,
+            encrypted_chambers::bloquear_camara,
+            encrypted_chambers::quitar_cifrado_de_la_camara,
+            encrypted_chambers::es_imagen_cifrada,
+            encrypted_chambers::leer_imagen_cifrada,
             salir,
-            diario::abrir_o_crear_nota_del_dia
+            diary::abrir_o_crear_nota_del_dia
         ])
         .build(tauri::generate_context!())
         .expect("error al iniciar la aplicación")

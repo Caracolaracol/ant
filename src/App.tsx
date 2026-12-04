@@ -5,9 +5,9 @@
 //     abierta: `hormigueros/useArbolDeLaCamara.ts`; sus datos en `.ant/` (fijados, iconos,
 //     compilaciones): `hormigueros/useDatosDeLaCamara.ts`
 //   · notas abiertas, guardado automático y cambios hechos fuera de Ant: `notasAbiertas/useNotasAbiertas.ts`
-//   · atajos de teclado: `useAtajosDeTeclado.ts`
+//   · atajos de teclado: `useKeyboardShortcuts.ts`
 //   · imágenes arrastradas o pegadas en la nota: `editor/useImagenesEnLaNota.ts`
-//   · barra lateral: `barraLateral/` · barra de estado: `BarraDeEstado.tsx`
+//   · barra lateral: `barraLateral/` · barra de estado: `StatusBar.tsx`
 //   · lista de tareas de la cámara (el botón Tareas o Cmd+T la pone en el lugar del editor): `tareas/`
 // Encima se abren, cuando toca: la bienvenida (sin hormiguero o sin cámara, o desde el menú), los
 // Ajustes (Cmd+,), «Nota nueva» (Cmd+N) o «Carpeta nueva» (clic derecho en la barra lateral),
@@ -18,46 +18,46 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Editor, ControlDelEditor } from "./editor/Editor";
-import { crearConfiguracionModoEscritor } from "./editor/escritor";
-import { BarraLateral } from "./barraLateral/BarraLateral";
-import { ANCHO_DE_LA_BARRA_POR_DEFECTO } from "./barraLateral/useArrastreDelBorde";
-import { BarraDeEstado } from "./BarraDeEstado";
-import { hayTipografiaActiva, opcionesDelEditorDeLaCamara, type Ajustes, type OpcionesDelEditor } from "./ajustes";
-import { ModalAjustes } from "./ajustes/ModalAjustes";
-import { useAjustesGuardados } from "./ajustes/useAjustesGuardados";
-import { Bienvenida } from "./bienvenida/Bienvenida";
-import { Compilar } from "./compilar/Compilar";
-import { carpetaQueContieneA, estaDentroDe, estaEnLaCamara } from "./arbolDeCarpetas";
-import { cambiosAlRenombrarCamara, cambiosParaElegirHormiguero, carpetaDeLaCamaraAbierta, esLaEntrada, nombreVisibleDeLaCamara, renombrarCamara, rutaDeLaCamara } from "./hormigueros/hormigueros";
-import { NuevaCamara } from "./hormigueros/NuevaCamara";
-import { useArbolDeLaCamara } from "./hormigueros/useArbolDeLaCamara";
-import { useCamarasDelHormiguero } from "./hormigueros/useCamarasDelHormiguero";
-import { camarasSinLasIgnoradas } from "./hormigueros/datosDelHormiguero";
-import { aparienciaCompleta, aparienciaQueSeVe, aplicarApariencia, type Apariencia } from "./apariencia";
-import { useDatosDeLaCamara } from "./hormigueros/useDatosDeLaCamara";
-import { modoDiarioDeLaCamara, modoTareasDeLaCamara } from "./hormigueros/datosDeLaCamara";
-import { CARPETA_DE_LAS_NOTAS_DE_TAREAS, nombreDeLaCamaraDeLaReina } from "./tareas/todoTxt";
-import { VistaDeTareas } from "./tareas/VistaDeTareas";
-import { ALMACEN_DEL_DISCO, prepararCarpetaDeTareas } from "./tareas/useListaDeTareas";
-import { useCuantasTareasAbiertas } from "./tareas/useCuantasTareasAbiertas";
-import { opcionesCompletas, type OpcionesDeLasTareas } from "./tareas/opcionesDeLasTareas";
-import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO, nombreDeLaCarpetaDelDiarioEnElHormiguero } from "./diario";
-import { useCifradoDeLaCamara } from "./hormigueros/useCifradoDeLaCamara";
-import { esErrorDeCamaraBloqueada, textoDelError } from "./hormigueros/camarasCifradas";
-import { CifrarCamara } from "./hormigueros/CifrarCamara";
-import { DesbloquearCamara } from "./hormigueros/DesbloquearCamara";
-import { idiomaValido, useTextos } from "./idioma";
-import { extraerTitulosDeLaNota, indiceDelTituloEnLaPosicion } from "./titulosDeLaNota";
-import { nombreDelArchivo } from "./archivosDeNotas";
-import { esperaQueLaGuarden } from "./notasAbiertas/notaAbierta";
-import { NuevaNotaOCarpeta, type QueSeCrea } from "./hormigueros/NuevaNotaOCarpeta";
-import { InvitacionANotaNueva } from "./notasAbiertas/InvitacionANotaNueva";
-import { Pestanas } from "./notasAbiertas/Pestanas";
-import { useNotasAbiertas } from "./notasAbiertas/useNotasAbiertas";
-import { useAtajosDeTeclado } from "./useAtajosDeTeclado";
-import { ES_MAC, atajoDeLaAccion, textoDelAtajo } from "./atajos";
-import { useImagenesEnLaNota } from "./editor/useImagenesEnLaNota";
-import { EVENTOS_DE_RUST, useEventoDeRust } from "./useEventoDeRust";
+import { crearConfiguracionModoEscritor } from "./editor/writer";
+import { BarraLateral } from "./sidebar/Sidebar";
+import { ANCHO_DE_LA_BARRA_POR_DEFECTO } from "./sidebar/useEdgeDrag";
+import { BarraDeEstado } from "./StatusBar";
+import { hayTipografiaActiva, opcionesDelEditorDeLaCamara, type Ajustes, type OpcionesDelEditor } from "./settings";
+import { ModalAjustes } from "./settings/SettingsModal";
+import { useAjustesGuardados } from "./settings/useSavedSettings";
+import { Bienvenida } from "./welcome/Welcome";
+import { Compilar } from "./compile/Compile";
+import { carpetaQueContieneA, estaDentroDe, estaEnLaCamara } from "./folderTree";
+import { cambiosAlRenombrarCamara, cambiosParaElegirHormiguero, carpetaDeLaCamaraAbierta, esLaEntrada, nombreVisibleDeLaCamara, renombrarCamara, rutaDeLaCamara } from "./anthill/anthill";
+import { NuevaCamara } from "./anthill/NewChamber";
+import { useArbolDeLaCamara } from "./anthill/useChamberTree";
+import { useCamarasDelHormiguero } from "./anthill/useAnthillChambers";
+import { camarasSinLasIgnoradas } from "./anthill/anthillData";
+import { aparienciaCompleta, aparienciaQueSeVe, aplicarApariencia, type Apariencia } from "./appearance";
+import { useDatosDeLaCamara } from "./anthill/useChamberData";
+import { modoDiarioDeLaCamara, modoTareasDeLaCamara } from "./anthill/chamberData";
+import { CARPETA_DE_LAS_NOTAS_DE_TAREAS, nombreDeLaCamaraDeLaReina } from "./tasks/todoTxt";
+import { VistaDeTareas } from "./tasks/TasksView";
+import { ALMACEN_DEL_DISCO, prepararCarpetaDeTareas } from "./tasks/useTaskList";
+import { useCuantasTareasAbiertas } from "./tasks/useOpenTaskCount";
+import { opcionesCompletas, type OpcionesDeLasTareas } from "./tasks/taskOptions";
+import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO, nombreDeLaCarpetaDelDiarioEnElHormiguero } from "./diary";
+import { useCifradoDeLaCamara } from "./anthill/useChamberEncryption";
+import { esErrorDeCamaraBloqueada, textoDelError } from "./anthill/encryptedChambers";
+import { CifrarCamara } from "./anthill/EncryptChamber";
+import { DesbloquearCamara } from "./anthill/UnlockChamber";
+import { idiomaValido, useTextos } from "./language";
+import { extraerTitulosDeLaNota, indiceDelTituloEnLaPosicion } from "./noteHeadings";
+import { nombreDelArchivo } from "./noteFiles";
+import { esperaQueLaGuarden } from "./openNotes/openNote";
+import { NuevaNotaOCarpeta, type QueSeCrea } from "./anthill/NewNoteOrFolder";
+import { InvitacionANotaNueva } from "./openNotes/NewNoteInvitation";
+import { Pestanas } from "./openNotes/Tabs";
+import { useNotasAbiertas } from "./openNotes/useOpenNotes";
+import { useAtajosDeTeclado } from "./useKeyboardShortcuts";
+import { ES_MAC, atajoDeLaAccion, textoDelAtajo } from "./shortcuts";
+import { useImagenesEnLaNota } from "./editor/useNoteImages";
+import { EVENTOS_DE_RUST, useEventoDeRust } from "./useRustEvent";
 import "./App.css";
 
 /**

@@ -34,8 +34,8 @@ pnpm tauri dev            # opens the app with hot reload
 ```
 
 Some parts can be checked in a normal browser without Tauri: run `pnpm dev` and open
-`http://localhost:1420/prueba/barra.html` (sidebar, Settings, task list), `prueba/bienvenida.html`
-(welcome screens), `prueba/editor.html` or `prueba/compilar.html`.
+`http://localhost:1420/test/sidebar.html` (sidebar, Settings, task list), `test/welcome.html`
+(welcome screens), `test/editor.html` or `test/compile.html`.
 
 ## Before sending a pull request
 
@@ -50,7 +50,7 @@ npm run build --prefix website     # only if you changed the website
 
 And:
 
-- **Tests:** if you change logic, add or update its test in `prueba/automaticas/` (or the Rust
+- **Tests:** if you change logic, add or update its test in `test/unit/` (or the Rust
   tests next to the code).
 - **Changelog:** if the change is visible to people who use the app, add a line under
   `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), in English.
@@ -71,7 +71,7 @@ The essentials:
   Booleans read as questions (`estaAbierta`) and functions start with a verb.
 - **Comments:** a comment at the top of each file says what it does; each function and non-trivial
   block explains what it does and, when it isn't obvious, why.
-- **Text in the interface:** every visible text goes in `src/idioma.tsx`, in English and Spanish.
+- **Text in the interface:** every visible text goes in `src/language.tsx`, in English and Spanish.
 - **Encrypted chambers:** anything that reads or writes files in a chamber must go through
   `leer_archivo` / `escribir_archivo` on the Rust side, or encrypted chambers break.
 - **Performance:** nothing that runs on each keystroke may grow with the length of the note, and
