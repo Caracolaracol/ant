@@ -5,18 +5,18 @@
 // todo el hormiguero, en `.ant/hormiguero.json`: así viaja con las notas. Lo que falte toma el
 // valor de por defecto.
 
-import type { OrdenDeLaLista } from "./listView.ts";
+import type { ListSort } from "./listView.ts";
 
-export type DensidadDeLasFilas = "compacta" | "comoda" | "holgada";
-export const DENSIDADES: DensidadDeLasFilas[] = ["compacta", "comoda", "holgada"];
+export type RowDensity = "compacta" | "comoda" | "holgada";
+export const DENSITIES: RowDensity[] = ["compacta", "comoda", "holgada"];
 
-export interface OpcionesDeLasTareas {
-  orden: OrdenDeLaLista;
+export interface TaskOptions {
+  orden: ListSort;
   mostrar_hechas: boolean;
   mostrar_futuras: boolean;
   panel_de_filtros: boolean;
   panel_de_detalles: boolean;
-  densidad: DensidadDeLasFilas;
+  densidad: RowDensity;
   numeros_de_linea: boolean;
   semana_empieza_el_lunes: boolean;
   /** Filtros elegidos (se recuerdan al cerrar), o `null`. */
@@ -29,7 +29,7 @@ export interface OpcionesDeLasTareas {
   tareas_de_las_notas: boolean;
 }
 
-export const OPCIONES_DE_LAS_TAREAS_POR_DEFECTO: OpcionesDeLasTareas = {
+export const DEFAULT_TASK_OPTIONS: TaskOptions = {
   orden: "prioridad",
   mostrar_hechas: false,
   mostrar_futuras: false,
@@ -46,6 +46,6 @@ export const OPCIONES_DE_LAS_TAREAS_POR_DEFECTO: OpcionesDeLasTareas = {
 };
 
 /** Las opciones guardadas completas, con las de por defecto donde falten. */
-export function opcionesCompletas(guardadas: Partial<OpcionesDeLasTareas> | null | undefined): OpcionesDeLasTareas {
-  return { ...OPCIONES_DE_LAS_TAREAS_POR_DEFECTO, ...(guardadas ?? {}) };
+export function completeOptions(saved: Partial<TaskOptions> | null | undefined): TaskOptions {
+  return { ...DEFAULT_TASK_OPTIONS, ...(saved ?? {}) };
 }

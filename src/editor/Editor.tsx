@@ -26,38 +26,38 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
-import { temaDelEditor, resaltadoDelMarkdown } from "./theme";
-import { ConfiguracionModoEscritor, extensionesDelModoEscritor } from "./writer";
-import { extensionesDelModoProgramador } from "./programmer";
-import type { OpcionesDelEditor } from "../settings";
-import { cambiarLugarDeLaNota, imagenesALaVista, lugarDeLaNotaEnElEditor, LugarDeLaNota } from "./images";
-import { extensionesDeLaVistaDelMarkdown } from "./markdownView";
+import { temaDelEditor, markdownHighlight } from "./theme";
+import { WriterModeConfiguration, writerModeExtensions } from "./writer";
+import { programmerModeExtensions } from "./programmer";
+import type { EditorOptions } from "../settings";
+import { changeNoteLocation, visibleImages, editorNoteLocation, NoteLocation } from "./images";
+import { markdownViewExtensions } from "./markdownView";
 
 /** Opciones del editor de la cámara, ya resueltas para montarlas (las del escritor, con sus comillas según el idioma). */
-export interface ConfiguracionDelEditorResuelta {
-  opciones: OpcionesDelEditor;
-  escritor: ConfiguracionModoEscritor;
+export interface ResolvedEditorConfiguration {
+  options: EditorOptions;
+  writer: WriterModeConfiguration;
 }
 
 /**
  * Extensiones de CodeMirror de las opciones del editor: las del escritor, la vista del Markdown,
  * las imágenes y las del programador que estén activas.
  */
-const extensionesDelModo = (configuracion: ConfiguracionDelEditorResuelta) => [
-  extensionesDelModoEscritor(configuracion.escritor),
-  extensionesDeLaVistaDelMarkdown(configuracion.opciones),
-  configuracion.opciones.mostrar_imagenes ? imagenesALaVista : [],
-  extensionesDelModoProgramador(configuracion.opciones),
+const modeExtensions = (configuration: ResolvedEditorConfiguration) => [
+  writerModeExtensions(configuration.writer),
+  markdownViewExtensions(configuration.options),
+  configuration.options.mostrar_imagenes ? visibleImages : [],
+  programmerModeExtensions(configuration.options),
 ];
 
 /** Cuántas notas recuerda el editor (cursor e historial) después de cerrarlas. */
-const LIMITE_DE_NOTAS_RECORDADAS = 30;
+const REMEMBERED_NOTES_LIMIT = 30;
 
 /**
  * Marca los cambios que vienen del disco (el archivo cambió fuera de Ant): no avisan a la app
  * como si el usuario hubiera escrito, así no se vuelven a guardar.
  */
-const cambioQueVieneDelDisco = Annotation.define<boolean>();
+const changeFromDisk = Annotation.define<boolean>();
 
 /** Métodos que la app puede llamar sobre el editor desde fuera. */
 export interface ControlDelEditor {
@@ -66,47 +66,47 @@ export interface ControlDelEditor {
    * si no, la crea con `textoInicial`. (Para poner al día una nota recordada con lo que hay en su
    * archivo, `reemplazarTextoDesdeDisco`.)
    */
-  mostrarNota(idNota: string, textoInicial: string): void;
+  showNote(noteId: string, initialText: string): void;
   /** Indica si el editor recuerda el estado de una nota (aunque esté cerrada). */
-  recuerdaLaNota(idNota: string): boolean;
+  remembersNote(idNota: string): boolean;
   /** Olvida para siempre el estado de una nota (una nota en blanco que se descarta). */
-  olvidarNota(idNota: string): void;
+  forgetNote(idNota: string): void;
   /**
    * Olvida el estado (texto, historial) de todas las notas de archivos dentro de `carpeta`, también
    * la visible: al bloquear una cámara cifrada, su texto no queda en memoria.
    */
-  olvidarNotasDentroDe(carpeta: string): void;
+  forgetNotesInside(folder: string): void;
   /** Devuelve el texto de una nota (la visible o una recordada en segundo plano). */
-  obtenerTextoDeNota(idNota: string): string | undefined;
+  getNoteText(idNota: string): string | undefined;
   /** Pone al día el texto de una nota con lo que hay en su archivo, sin perder cursor ni historial. */
-  reemplazarTextoDesdeDisco(idNota: string, textoDelDisco: string): void;
+  replaceTextFromDisk(idNota: string, diskText: string): void;
   /** Mueve el cursor a `posicion` en la nota visible y la muestra arriba de la pantalla. */
-  llevarCursorA(posicion: number): void;
+  moveCursorTo(position: number): void;
   /** Pone el foco en el editor. */
-  enfocar(): void;
+  focus(): void;
   /**
    * Agrega `texto` (por ejemplo, el enlace de una imagen) en una línea propia, debajo de la línea
    * del cursor o de la que está en `coordenadasEnLaVentana` (donde se soltó algo arrastrado).
    */
-  insertarEnLineaPropia(texto: string, coordenadasEnLaVentana?: { x: number; y: number }): void;
+  insertOnOwnLine(text: string, windowCoordinates?: { x: number; y: number }): void;
 }
 
 interface Props {
   /** Se llama cada vez que el usuario cambia el texto de la nota visible (sin el texto, ver arriba). */
-  alCambiarTexto(): void;
+  onChangeText(): void;
   /** Se llama cuando el cursor se mueve, con su posición (para marcar el título actual). */
   alMoverCursor(posicion: number): void;
   /** Opciones del editor de la cámara abierta (escritor y programador, sumables). */
-  configuracionDelEditor: ConfiguracionDelEditorResuelta;
+  editorConfiguration: ResolvedEditorConfiguration;
   /** Ancho local del texto: `null` lo deja a la tipografía y `0` usa todo el espacio. */
-  anchoDelTexto: number | null;
+  textWidth: number | null;
   /** Archivo de la nota visible (o `null`) y el hormiguero, para encontrar sus imágenes. */
-  rutaDeLaNotaVisible: string | null;
-  carpetaDelHormiguero: string | null;
+  visibleNotePath: string | null;
+  anthillFolder: string | null;
   /** Se llama al pegar imágenes (por ejemplo, una captura de pantalla), con sus archivos. */
-  alPegarImagenes(archivos: File[]): void;
+  onPasteImages(files: File[]): void;
   /** Sin ninguna nota abierta, el editor se esconde (la vista sigue creada, lista para la próxima). */
-  estaOculto: boolean;
+  isHidden: boolean;
 }
 
 /**
@@ -114,52 +114,52 @@ interface Props {
  * distinto (lo que coincide al principio y al final se deja), así el cursor y el historial que
  * están fuera de ese tramo no se mueven.
  */
-function cambioMinimoEntreTextos(textoAnterior: string, textoNuevo: string) {
-  let inicioComun = 0;
-  const largoMinimo = Math.min(textoAnterior.length, textoNuevo.length);
-  while (inicioComun < largoMinimo && textoAnterior[inicioComun] === textoNuevo[inicioComun]) inicioComun++;
-  let finComun = 0;
+function minimalChangeBetweenTexts(previousText: string, newText: string) {
+  let commonStart = 0;
+  const minimumLength = Math.min(previousText.length, newText.length);
+  while (commonStart < minimumLength && previousText[commonStart] === newText[commonStart]) commonStart++;
+  let commonEnd = 0;
   while (
-    finComun < largoMinimo - inicioComun &&
-    textoAnterior[textoAnterior.length - 1 - finComun] === textoNuevo[textoNuevo.length - 1 - finComun]
-  ) finComun++;
+    commonEnd < minimumLength - commonStart &&
+    previousText[previousText.length - 1 - commonEnd] === newText[newText.length - 1 - commonEnd]
+  ) commonEnd++;
   return {
-    from: inicioComun,
-    to: textoAnterior.length - finComun,
-    insert: textoNuevo.slice(inicioComun, textoNuevo.length - finComun),
+    from: commonStart,
+    to: previousText.length - commonEnd,
+    insert: newText.slice(commonStart, newText.length - commonEnd),
   };
 }
 
 /** Transacción que pone `textoNuevo` en un estado, marcada como cambio del disco y fuera del historial de deshacer. */
-const transaccionDesdeDisco = (estado: EditorState, textoNuevo: string) => ({
-  changes: cambioMinimoEntreTextos(estado.doc.toString(), textoNuevo),
-  annotations: [cambioQueVieneDelDisco.of(true), Transaction.addToHistory.of(false)],
+const transactionFromDisk = (estado: EditorState, newText: string) => ({
+  changes: minimalChangeBetweenTexts(estado.doc.toString(), newText),
+  annotations: [changeFromDisk.of(true), Transaction.addToHistory.of(false)],
 });
 
 export const Editor = forwardRef<ControlDelEditor, Props>(function Editor(
-  { alCambiarTexto, alMoverCursor, configuracionDelEditor, anchoDelTexto, rutaDeLaNotaVisible, carpetaDelHormiguero, alPegarImagenes, estaOculto },
-  referenciaDelControl,
+  { onChangeText: alCambiarTexto, alMoverCursor, editorConfiguration: configuracionDelEditor, textWidth: anchoDelTexto, visibleNotePath: rutaDeLaNotaVisible, anthillFolder: carpetaDelHormiguero, onPasteImages: alPegarImagenes, isHidden: estaOculto },
+  controlRef,
 ) {
-  const contenedorDelEditor = useRef<HTMLDivElement>(null);
+  const editorContainer = useRef<HTMLDivElement>(null);
   const vistaDelEditor = useRef<EditorView | null>(null);
   // Nota visible y estados recordados de las demás (el orden del Map es el de uso: la última
   // usada va al final, así se olvidan primero las más viejas).
-  const idNotaVisible = useRef<string | null>(null);
-  const estadosRecordadosPorNota = useRef(new Map<string, EditorState>());
+  const visibleNoteIdNow = useRef<string | null>(null);
+  const rememberedStatesByNote = useRef(new Map<string, EditorState>());
   // Últimos callbacks en refs: la vista se crea una sola vez y siempre llama a la versión vigente.
-  const callbacksVigentes = useRef({ alCambiarTexto, alMoverCursor, alPegarImagenes });
-  callbacksVigentes.current = { alCambiarTexto, alMoverCursor, alPegarImagenes };
+  const latestCallbacks = useRef({ alCambiarTexto, alMoverCursor, alPegarImagenes });
+  latestCallbacks.current = { alCambiarTexto, alMoverCursor, alPegarImagenes };
   // Dónde está la nota visible, para pasárselo a cada nota que se muestra.
-  const lugarDeLaNotaVigente = useRef<LugarDeLaNota>({ rutaDeLaNota: rutaDeLaNotaVisible, carpetaDelHormiguero });
-  lugarDeLaNotaVigente.current = { rutaDeLaNota: rutaDeLaNotaVisible, carpetaDelHormiguero };
+  const latestNoteLocation = useRef<NoteLocation>({ notePath: rutaDeLaNotaVisible, anthillFolder: carpetaDelHormiguero });
+  latestNoteLocation.current = { notePath: rutaDeLaNotaVisible, anthillFolder: carpetaDelHormiguero };
   // Modo del editor: su compartimento (uno por editor) y la configuración vigente, comparada como
   // texto para no reconfigurar si los ajustes cambiaron en otra cosa (fijados, ancho…).
-  const compartimentoDelModo = useRef(new Compartment()).current;
-  const configuracionDelEditorVigente = useRef(configuracionDelEditor);
-  const configuracionDelEditorComoTexto = JSON.stringify(configuracionDelEditor);
+  const modeCompartment = useRef(new Compartment()).current;
+  const latestEditorConfiguration = useRef(configuracionDelEditor);
+  const editorConfigurationAsText = JSON.stringify(configuracionDelEditor);
 
   /** Extensiones de CodeMirror: historial, atajos, Markdown, tema y avisos a la app. */
-  const crearExtensiones = () => [
+  const createExtensions = () => [
     history(),
     drawSelection(),
     highlightActiveLine(),
@@ -169,40 +169,40 @@ export const Editor = forwardRef<ControlDelEditor, Props>(function Editor(
     // `codeLanguages` resalta los bloques de código según su lenguaje (se cargan bajo demanda).
     markdown({ base: markdownLanguage, codeLanguages: languages }),
     temaDelEditor,
-    resaltadoDelMarkdown,
-    compartimentoDelModo.of(extensionesDelModo(configuracionDelEditorVigente.current)),
-    lugarDeLaNotaEnElEditor,
+    markdownHighlight,
+    modeCompartment.of(modeExtensions(latestEditorConfiguration.current)),
+    editorNoteLocation,
     // Pegar imágenes (una captura, una imagen copiada): la app las guarda junto a la nota y agrega su enlace.
     EditorView.domEventHandlers({
       paste(evento) {
-        const imagenesPegadas = [...(evento.clipboardData?.files ?? [])].filter((archivo) => archivo.type.startsWith("image/"));
-        if (!imagenesPegadas.length) return false;
+        const pastedImages = [...(evento.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"));
+        if (!pastedImages.length) return false;
         evento.preventDefault();
-        callbacksVigentes.current.alPegarImagenes(imagenesPegadas);
+        latestCallbacks.current.alPegarImagenes(pastedImages);
         return true;
       },
     }),
-    EditorView.updateListener.of((actualizacion) => {
-      const vieneDelDisco = actualizacion.transactions.some((transaccion) => transaccion.annotation(cambioQueVieneDelDisco));
-      if (actualizacion.docChanged && !vieneDelDisco) callbacksVigentes.current.alCambiarTexto();
-      if (actualizacion.selectionSet || actualizacion.docChanged) callbacksVigentes.current.alMoverCursor(actualizacion.state.selection.main.head);
+    EditorView.updateListener.of((update) => {
+      const comesFromDisk = update.transactions.some((transaction) => transaction.annotation(changeFromDisk));
+      if (update.docChanged && !comesFromDisk) latestCallbacks.current.alCambiarTexto();
+      if (update.selectionSet || update.docChanged) latestCallbacks.current.alMoverCursor(update.state.selection.main.head);
     }),
   ];
 
   /** Recuerda el estado de una nota, como la más reciente, y olvida las más viejas si sobran. */
-  function recordarEstado(idNota: string, estado: EditorState) {
-    const estados = estadosRecordadosPorNota.current;
-    estados.delete(idNota);
-    estados.set(idNota, estado);
-    for (const idMasViejo of estados.keys()) {
-      if (estados.size <= LIMITE_DE_NOTAS_RECORDADAS) break;
-      if (idMasViejo !== idNotaVisible.current) estados.delete(idMasViejo);
+  function rememberState(noteId: string, estado: EditorState) {
+    const states = rememberedStatesByNote.current;
+    states.delete(noteId);
+    states.set(noteId, estado);
+    for (const oldestId of states.keys()) {
+      if (states.size <= REMEMBERED_NOTES_LIMIT) break;
+      if (oldestId !== visibleNoteIdNow.current) states.delete(oldestId);
     }
   }
 
   // Crea la vista de CodeMirror al montar el componente y la destruye al desmontarlo.
   useEffect(() => {
-    const vista = new EditorView({ parent: contenedorDelEditor.current!, state: EditorState.create({ extensions: crearExtensiones() }) });
+    const vista = new EditorView({ parent: editorContainer.current!, state: EditorState.create({ extensions: createExtensions() }) });
     vistaDelEditor.current = vista;
     return () => vista.destroy();
   }, []);
@@ -210,91 +210,91 @@ export const Editor = forwardRef<ControlDelEditor, Props>(function Editor(
   // Al cambiar dónde está la nota visible (otra nota, «Guardar como» u otro hormiguero), sus imágenes
   // se vuelven a buscar desde ahí.
   useEffect(() => {
-    vistaDelEditor.current?.dispatch({ effects: cambiarLugarDeLaNota.of(lugarDeLaNotaVigente.current) });
+    vistaDelEditor.current?.dispatch({ effects: changeNoteLocation.of(latestNoteLocation.current) });
   }, [rutaDeLaNotaVisible, carpetaDelHormiguero]);
 
   // Al cambiar el modo en Ajustes (o al pasar a una cámara con otro), la nota visible lo aplica al instante.
   useEffect(() => {
-    configuracionDelEditorVigente.current = configuracionDelEditor;
-    vistaDelEditor.current?.dispatch({ effects: compartimentoDelModo.reconfigure(extensionesDelModo(configuracionDelEditor)) });
-  }, [configuracionDelEditorComoTexto]);
+    latestEditorConfiguration.current = configuracionDelEditor;
+    vistaDelEditor.current?.dispatch({ effects: modeCompartment.reconfigure(modeExtensions(configuracionDelEditor)) });
+  }, [editorConfigurationAsText]);
 
-  useImperativeHandle(referenciaDelControl, () => ({
-    mostrarNota(idNota, textoInicial) {
+  useImperativeHandle(controlRef, () => ({
+    showNote(noteId, initialText) {
       const vista = vistaDelEditor.current;
       if (!vista) return;
       // Recuerda el estado de la nota que se deja, para volver a ella con su cursor y su historial.
-      if (idNotaVisible.current) recordarEstado(idNotaVisible.current, vista.state);
-      const estadoRecordado = estadosRecordadosPorNota.current.get(idNota);
-      vista.setState(estadoRecordado ?? EditorState.create({ doc: textoInicial, extensions: crearExtensiones() }));
-      idNotaVisible.current = idNota;
-      recordarEstado(idNota, vista.state);
+      if (visibleNoteIdNow.current) rememberState(visibleNoteIdNow.current, vista.state);
+      const rememberedState = rememberedStatesByNote.current.get(noteId);
+      vista.setState(rememberedState ?? EditorState.create({ doc: initialText, extensions: createExtensions() }));
+      visibleNoteIdNow.current = noteId;
+      rememberState(noteId, vista.state);
       // Una nota recordada pudo quedar con otro modo del editor: se pone al día.
       // Y se le dice dónde está, para sus imágenes.
       vista.dispatch({
         effects: [
-          compartimentoDelModo.reconfigure(extensionesDelModo(configuracionDelEditorVigente.current)),
-          cambiarLugarDeLaNota.of(lugarDeLaNotaVigente.current),
+          modeCompartment.reconfigure(modeExtensions(latestEditorConfiguration.current)),
+          changeNoteLocation.of(latestNoteLocation.current),
         ],
       });
-      callbacksVigentes.current.alMoverCursor(vista.state.selection.main.head);
+      latestCallbacks.current.alMoverCursor(vista.state.selection.main.head);
       vista.focus();
     },
-    recuerdaLaNota: (idNota) => idNota === idNotaVisible.current || estadosRecordadosPorNota.current.has(idNota),
-    olvidarNota(idNota) {
-      estadosRecordadosPorNota.current.delete(idNota);
-      if (idNotaVisible.current === idNota) idNotaVisible.current = null;
+    remembersNote: (noteId) => noteId === visibleNoteIdNow.current || rememberedStatesByNote.current.has(noteId),
+    forgetNote(noteId) {
+      rememberedStatesByNote.current.delete(noteId);
+      if (visibleNoteIdNow.current === noteId) visibleNoteIdNow.current = null;
     },
-    olvidarNotasDentroDe(carpeta) {
-      const carpetaSinBarraFinal = carpeta.replace(/[\\/]+$/, "");
-      const esDeLaCarpeta = (idNota: string) =>
-        idNota.startsWith(`archivo:${carpetaSinBarraFinal}/`) || idNota.startsWith(`archivo:${carpetaSinBarraFinal}\\`);
-      for (const idNota of [...estadosRecordadosPorNota.current.keys()]) {
-        if (esDeLaCarpeta(idNota)) estadosRecordadosPorNota.current.delete(idNota);
+    forgetNotesInside(folder) {
+      const folderWithoutTrailingSlash = folder.replace(/[\\/]+$/, "");
+      const isFromFolder = (noteId: string) =>
+        noteId.startsWith(`archivo:${folderWithoutTrailingSlash}/`) || noteId.startsWith(`archivo:${folderWithoutTrailingSlash}\\`);
+      for (const idNota of [...rememberedStatesByNote.current.keys()]) {
+        if (isFromFolder(idNota)) rememberedStatesByNote.current.delete(idNota);
       }
       // Si la visible era de ahí, el editor se vacía (queda escondido hasta mostrar otra nota).
       const vista = vistaDelEditor.current;
-      if (vista && idNotaVisible.current && esDeLaCarpeta(idNotaVisible.current)) {
-        idNotaVisible.current = null;
-        vista.setState(EditorState.create({ extensions: crearExtensiones() }));
+      if (vista && visibleNoteIdNow.current && isFromFolder(visibleNoteIdNow.current)) {
+        visibleNoteIdNow.current = null;
+        vista.setState(EditorState.create({ extensions: createExtensions() }));
       }
     },
-    obtenerTextoDeNota(idNota) {
-      if (idNota === idNotaVisible.current) return vistaDelEditor.current?.state.doc.toString();
-      return estadosRecordadosPorNota.current.get(idNota)?.doc.toString();
+    getNoteText(noteId) {
+      if (noteId === visibleNoteIdNow.current) return vistaDelEditor.current?.state.doc.toString();
+      return rememberedStatesByNote.current.get(noteId)?.doc.toString();
     },
-    reemplazarTextoDesdeDisco(idNota, textoDelDisco) {
+    replaceTextFromDisk(noteId, diskText) {
       const vista = vistaDelEditor.current;
-      if (vista && idNota === idNotaVisible.current) {
-        if (vista.state.doc.toString() !== textoDelDisco) vista.dispatch(transaccionDesdeDisco(vista.state, textoDelDisco));
+      if (vista && noteId === visibleNoteIdNow.current) {
+        if (vista.state.doc.toString() !== diskText) vista.dispatch(transactionFromDisk(vista.state, diskText));
         return;
       }
-      const estadoRecordado = estadosRecordadosPorNota.current.get(idNota);
-      if (estadoRecordado && estadoRecordado.doc.toString() !== textoDelDisco) {
-        estadosRecordadosPorNota.current.set(idNota, estadoRecordado.update(transaccionDesdeDisco(estadoRecordado, textoDelDisco)).state);
+      const rememberedState = rememberedStatesByNote.current.get(noteId);
+      if (rememberedState && rememberedState.doc.toString() !== diskText) {
+        rememberedStatesByNote.current.set(noteId, rememberedState.update(transactionFromDisk(rememberedState, diskText)).state);
       }
     },
-    llevarCursorA(posicion) {
+    moveCursorTo(position) {
       const vista = vistaDelEditor.current;
       if (!vista) return;
       vista.dispatch({
-        selection: EditorSelection.cursor(posicion),
-        effects: EditorView.scrollIntoView(posicion, { y: "start", yMargin: 48 }),
+        selection: EditorSelection.cursor(position),
+        effects: EditorView.scrollIntoView(position, { y: "start", yMargin: 48 }),
       });
       vista.focus();
     },
-    enfocar: () => vistaDelEditor.current?.focus(),
-    insertarEnLineaPropia(texto, coordenadasEnLaVentana) {
+    focus: () => vistaDelEditor.current?.focus(),
+    insertOnOwnLine(text, windowCoordinates) {
       const vista = vistaDelEditor.current;
       if (!vista) return;
-      const posicion = (coordenadasEnLaVentana && vista.posAtCoords(coordenadasEnLaVentana)) ?? vista.state.selection.main.head;
-      const linea = vista.state.doc.lineAt(posicion);
+      const position = (windowCoordinates && vista.posAtCoords(windowCoordinates)) ?? vista.state.selection.main.head;
+      const linea = vista.state.doc.lineAt(position);
       // En una línea vacía va ahí mismo; si no, en una línea nueva debajo.
-      const textoQueSeAgrega = linea.length === 0 ? texto : `\n${texto}`;
+      const addedText = linea.length === 0 ? text : `\n${text}`;
       const desde = linea.length === 0 ? linea.from : linea.to;
       vista.dispatch({
-        changes: { from: desde, insert: textoQueSeAgrega },
-        selection: EditorSelection.cursor(desde + textoQueSeAgrega.length),
+        changes: { from: desde, insert: addedText },
+        selection: EditorSelection.cursor(desde + addedText.length),
         scrollIntoView: true,
       });
       vista.focus();
@@ -302,8 +302,8 @@ export const Editor = forwardRef<ControlDelEditor, Props>(function Editor(
   }));
 
   // Cambiar el ancho solo afecta a CSS: no reconfigura CodeMirror ni los estados de las notas.
-  const estiloDelAncho = anchoDelTexto == null ? undefined : {
+  const widthStyle = anchoDelTexto == null ? undefined : {
     "--ancho-del-texto": anchoDelTexto === 0 ? "100%" : `${anchoDelTexto}px`,
   } as CSSProperties;
-  return <div className={`editor${estaOculto ? " oculto" : ""}`} ref={contenedorDelEditor} style={estiloDelAncho} />;
+  return <div className={`editor${estaOculto ? " oculto" : ""}`} ref={editorContainer} style={widthStyle} />;
 });

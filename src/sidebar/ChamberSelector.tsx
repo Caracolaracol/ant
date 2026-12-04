@@ -4,76 +4,76 @@
 // si la abierta es cifrada y está desbloqueada, y al final «Cámara nueva…».
 
 import { useCallback, useState } from "react";
-import { esLaEntrada, nombreVisibleDeLaCamara } from "../anthill/anthill";
-import { HuecoCavado } from "../DugHollow";
-import { Icono } from "../Icon";
-import { useTextos } from "../language";
-import { MenuContextual, type OpcionDelMenu } from "../ContextMenu";
+import { isEntrance, chamberDisplayName } from "../anthill/anthill";
+import { DugHollow } from "../DugHollow";
+import { Icon } from "../Icon";
+import { useUiText } from "../language";
+import { MenuContextual, type MenuOption } from "../ContextMenu";
 
 interface Props {
   /** Nombre (de carpeta) de la cámara abierta, o `CAMARA_DE_ENTRADA`. */
-  nombreDeLaCamaraAbierta: string;
+  openChamberName: string;
   /** Ruta de la cámara abierta, para mostrarla al pasar el mouse. */
-  carpetaDeLaCamara: string;
-  camarasDelHormiguero: string[];
+  chamberFolder: string;
+  anthillChambers: string[];
   /** Cámaras cifradas (llevan un candado). */
-  camarasCifradas: string[];
-  alAbrirCamara(nombreDeLaCamara: string): void;
-  alPedirCamaraNueva(): void;
+  encryptedChambers: string[];
+  onOpenChamber(chamberName: string): void;
+  onRequestNewChamber(): void;
   /** Bloquea la cámara abierta, si es cifrada y está desbloqueada (si no, `null`). */
-  alBloquearLaCamara: (() => void) | null;
+  onLockChamber: (() => void) | null;
 }
 
-export function SelectorDeCamara(props: Props) {
-  const { nombreDeLaCamaraAbierta, camarasDelHormiguero } = props;
-  const textosDeLaInterfaz = useTextos();
+export function ChamberSelector(props: Props) {
+  const { openChamberName: nombreDeLaCamaraAbierta, anthillChambers: camarasDelHormiguero } = props;
+  const uiText = useUiText();
   // Posición de la lista desplegada (bajo el botón), o null si está cerrada.
-  const [posicionDeLaLista, setPosicionDeLaLista] = useState<{ x: number; y: number } | null>(null);
-  const cerrarLista = useCallback(() => setPosicionDeLaLista(null), []);
+  const [listPosition, setListPosition] = useState<{ x: number; y: number } | null>(null);
+  const closeList = useCallback(() => setListPosition(null), []);
 
   /** Abre la lista bajo el botón, o la cierra si ya estaba abierta. */
-  const abrirOCerrarLista = (botonDelSelector: HTMLElement) => {
-    if (posicionDeLaLista) return cerrarLista();
-    const rectanguloDelBoton = botonDelSelector.getBoundingClientRect();
-    setPosicionDeLaLista({ x: rectanguloDelBoton.left, y: rectanguloDelBoton.bottom + 8 });
+  const toggleList = (selectorButton: HTMLElement) => {
+    if (listPosition) return closeList();
+    const buttonRect = selectorButton.getBoundingClientRect();
+    setListPosition({ x: buttonRect.left, y: buttonRect.bottom + 8 });
   };
 
-  const opcionesDeLaLista: OpcionDelMenu[] = [
-    ...camarasDelHormiguero.map((nombreDeLaCamara) => ({
-      texto: nombreVisibleDeLaCamara(nombreDeLaCamara, textosDeLaInterfaz.entrada),
-      estaMarcada: nombreDeLaCamara === nombreDeLaCamaraAbierta,
-      icono: props.camarasCifradas.includes(nombreDeLaCamara) ? "lock" : undefined,
-      alElegir: () => nombreDeLaCamara !== nombreDeLaCamaraAbierta && props.alAbrirCamara(nombreDeLaCamara),
+  const listOptions: MenuOption[] = [
+    ...camarasDelHormiguero.map((chamberName) => ({
+      text: chamberDisplayName(chamberName, uiText.entry),
+      isChecked: chamberName === nombreDeLaCamaraAbierta,
+      icon: props.encryptedChambers.includes(chamberName) ? "lock" : undefined,
+      onChoose: () => chamberName !== nombreDeLaCamaraAbierta && props.onOpenChamber(chamberName),
     })),
-    ...(props.alBloquearLaCamara
-      ? [{ texto: textosDeLaInterfaz.bloquearAhora, icono: "lock", vaSeparadaDeLaAnterior: true, alElegir: props.alBloquearLaCamara }]
+    ...(props.onLockChamber
+      ? [{ text: uiText.lockNow, icon: "lock", isSeparatedFromPrevious: true, onChoose: props.onLockChamber }]
       : []),
-    { texto: textosDeLaInterfaz.camaraNuevaBoton, icono: "folder-plus", vaSeparadaDeLaAnterior: true, alElegir: props.alPedirCamaraNueva },
+    { text: uiText.newChamberButton, icon: "folder-plus", isSeparatedFromPrevious: true, onChoose: props.onRequestNewChamber },
   ];
 
   return (
     <>
-      <HuecoCavado forma="camara" irregularidad={3.2} className={`selector-de-camara-hueco${posicionDeLaLista ? " abierto" : ""}`}>
+      <DugHollow shape="camara" irregularity={3.2} className={`selector-de-camara-hueco${listPosition ? " abierto" : ""}`}>
       <button
         className="selector-de-camara"
-        title={esLaEntrada(nombreDeLaCamaraAbierta) ? textosDeLaInterfaz.entradaAyuda : props.carpetaDeLaCamara}
-        aria-label={textosDeLaInterfaz.cambiarDeCamara}
-        aria-expanded={Boolean(posicionDeLaLista)}
+        title={isEntrance(nombreDeLaCamaraAbierta) ? uiText.entranceHelp : props.chamberFolder}
+        aria-label={uiText.switchToChamber}
+        aria-expanded={Boolean(listPosition)}
         // Sin esto, el mousedown cerraría la lista abierta y el clic la volvería a abrir.
         onMouseDown={(evento) => evento.stopPropagation()}
-        onClick={(evento) => abrirOCerrarLista(evento.currentTarget)}
+        onClick={(evento) => toggleList(evento.currentTarget)}
       >
-        <span className="selector-de-camara-nombre">{nombreVisibleDeLaCamara(nombreDeLaCamaraAbierta, textosDeLaInterfaz.entrada)}</span>
-        {props.camarasCifradas.includes(nombreDeLaCamaraAbierta) && (
-          <span className="selector-de-camara-candado" title={textosDeLaInterfaz.candadoCamaraCifrada}>
-            <Icono nombreDelIcono={props.alBloquearLaCamara ? "lock-open" : "lock"} tamanoEnPixeles={12} />
+        <span className="selector-de-camara-nombre">{chamberDisplayName(nombreDeLaCamaraAbierta, uiText.entry)}</span>
+        {props.encryptedChambers.includes(nombreDeLaCamaraAbierta) && (
+          <span className="selector-de-camara-candado" title={uiText.encryptedChamberLock}>
+            <Icon iconName={props.onLockChamber ? "lock-open" : "lock"} sizeInPixels={12} />
           </span>
         )}
-        <Icono nombreDelIcono="chevrons-up-down" tamanoEnPixeles={13} />
+        <Icon iconName="chevrons-up-down" sizeInPixels={13} />
       </button>
-      </HuecoCavado>
-      {posicionDeLaLista && (
-        <MenuContextual x={posicionDeLaLista.x} y={posicionDeLaLista.y} opciones={opcionesDeLaLista} alCerrar={cerrarLista} />
+      </DugHollow>
+      {listPosition && (
+        <MenuContextual x={listPosition.x} y={listPosition.y} options={listOptions} onClose={closeList} />
       )}
     </>
   );

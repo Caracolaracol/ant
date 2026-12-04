@@ -8,119 +8,119 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { Ajustes } from "../settings";
+import type { Settings } from "../settings";
 import {
-  DATOS_VACIOS_DE_LA_CAMARA,
-  DatosDeLaCamara,
-  datosParaGuardar,
-  datosParaUsar,
-  datosQueQuedabanEnLosAjustes,
-  guardarDatosDeLaCamara,
-  leerDatosDeLaCamara,
-  sonDatosVacios,
+  EMPTY_CHAMBER_DATA,
+  ChamberData,
+  dataToSave,
+  dataToUse,
+  dataLeftInSettings,
+  saveChamberData,
+  readChamberData,
+  isDataEmpty,
 } from "./chamberData";
-import { esLaEntrada } from "./anthill";
+import { isEntrance } from "./anthill";
 
-interface Parametros {
-  carpetaDelHormiguero: string | null;
+interface Params {
+  anthillFolder: string | null;
   /** Nombre de la cámara abierta (`CAMARA_DE_ENTRADA` para la «Entrada»), o `null`. */
-  nombreDeLaCamara: string | null;
+  chamberName: string | null;
   /** Carpeta de la cámara abierta, o `null` si no hay ninguna (o ya no existe). */
-  carpetaDeLaCamara: string | null;
+  chamberFolder: string | null;
   /** Los ajustes al día, para pasar al archivo lo que la cámara tenía en ellos. */
-  ajustesVigentes: { current: Ajustes };
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
-  mostrarError(error: unknown): void;
+  latestSettings: { current: Settings };
+  changeSettings(changes: Partial<Settings>): void;
+  showError(error: unknown): void;
 }
 
-export function useDatosDeLaCamara({ carpetaDelHormiguero, nombreDeLaCamara, carpetaDeLaCamara, ajustesVigentes, cambiarAjustes, mostrarError }: Parametros) {
-  const [datosDeLaCamara, setDatosDeLaCamara] = useState<DatosDeLaCamara>(DATOS_VACIOS_DE_LA_CAMARA);
+export function useChamberData({ anthillFolder: carpetaDelHormiguero, chamberName: nombreDeLaCamara, chamberFolder: carpetaDeLaCamara, latestSettings: ajustesVigentes, changeSettings: cambiarAjustes, showError: mostrarError }: Params) {
+  const [datosDeLaCamara, setChamberData] = useState<ChamberData>(EMPTY_CHAMBER_DATA);
   // De qué cámara son los datos de ahora: al cambiar de cámara, hasta leer los suyos siguen los de
   // la anterior (ver `sonDeLaCamaraAbierta` al final).
-  const [identificadorDeLosDatos, setIdentificadorDeLosDatos] = useState<string | null>(null);
+  const [dataIdentifier, setDataIdentifier] = useState<string | null>(null);
   // La cámara a la que pertenecen los datos de ahora: una lectura que vuelve tarde, de otra
   // cámara, se descarta; y no se guarda nada hasta haber leído la cámara abierta.
-  const camaraAbierta = carpetaDelHormiguero && nombreDeLaCamara && carpetaDeLaCamara
-    ? { carpetaDelHormiguero, nombreDeLaCamara, carpetaDeLaCamara }
+  const openChamberName = carpetaDelHormiguero && nombreDeLaCamara && carpetaDeLaCamara
+    ? { anthillFolder: carpetaDelHormiguero, chamberName: nombreDeLaCamara, chamberFolder: carpetaDeLaCamara }
     : null;
-  const identificadorDeLaCamara = camaraAbierta ? `${carpetaDelHormiguero}\n${nombreDeLaCamara}` : null;
-  const camaraVigente = useRef({ camaraAbierta, identificadorDeLaCamara });
-  camaraVigente.current = { camaraAbierta, identificadorDeLaCamara };
-  const datosVigentes = useRef<{ identificador: string | null; datos: DatosDeLaCamara }>({ identificador: null, datos: DATOS_VACIOS_DE_LA_CAMARA });
-  const guardadosEnCurso = useRef(new Map<string, Promise<void>>());
+  const chamberIdentifier = openChamberName ? `${carpetaDelHormiguero}\n${nombreDeLaCamara}` : null;
+  const latestChamber = useRef({ camaraAbierta: openChamberName, identificadorDeLaCamara: chamberIdentifier });
+  latestChamber.current = { camaraAbierta: openChamberName, identificadorDeLaCamara: chamberIdentifier };
+  const latestData = useRef<{ identifier: string | null; data: ChamberData }>({ identifier: null, data: EMPTY_CHAMBER_DATA });
+  const savesInProgress = useRef(new Map<string, Promise<void>>());
 
   /** Serializa las escrituras de `.ant/` para que la última no se pise con una anterior. */
-  const guardarDatos = useCallback((camara: { carpetaDelHormiguero: string; nombreDeLaCamara: string; carpetaDeLaCamara: string }, datos: DatosDeLaCamara) => {
-    const carpeta = camara.carpetaDeLaCamara;
-    const guardadoAnterior = guardadosEnCurso.current.get(carpeta);
-    const guardado = (async () => {
-      await guardadoAnterior?.catch(() => {});
-      await guardarDatosDeLaCamara(camara.carpetaDelHormiguero, camara.nombreDeLaCamara, datosParaGuardar(datos, carpeta));
+  const saveData = useCallback((chamber: { anthillFolder: string; chamberName: string; chamberFolder: string }, data: ChamberData) => {
+    const folder = chamber.chamberFolder;
+    const previousSave = savesInProgress.current.get(folder);
+    const saved = (async () => {
+      await previousSave?.catch(() => {});
+      await saveChamberData(chamber.anthillFolder, chamber.chamberName, dataToSave(data, folder));
     })().finally(() => {
-      if (guardadosEnCurso.current.get(carpeta) === guardado) guardadosEnCurso.current.delete(carpeta);
+      if (savesInProgress.current.get(folder) === saved) savesInProgress.current.delete(folder);
     });
-    guardadosEnCurso.current.set(carpeta, guardado);
-    return guardado;
+    savesInProgress.current.set(folder, saved);
+    return saved;
   }, []);
 
   /** Espera a que terminen los cambios de Ajustes antes de mover el archivo de la cámara. */
-  const esperarGuardadoDeLaCamara = (carpeta: string) => guardadosEnCurso.current.get(carpeta);
+  const waitForChamberSave = (folder: string) => savesInProgress.current.get(folder);
 
   /** Deja los datos de una cámara como los de ahora. */
-  const usarDatos = useCallback((identificador: string, datos: DatosDeLaCamara) => {
-    datosVigentes.current = { identificador, datos };
-    setDatosDeLaCamara(datos);
-    setIdentificadorDeLosDatos(identificador);
+  const useData = useCallback((identificador: string, datos: ChamberData) => {
+    latestData.current = { identifier: identificador, data: datos };
+    setChamberData(datos);
+    setDataIdentifier(identificador);
   }, []);
 
   /** Lee los datos de la cámara abierta (o los pasa desde los ajustes si todavía no tiene archivo). */
-  const releerDatosDeLaCamara = useCallback(async () => {
-    const { camaraAbierta: camara, identificadorDeLaCamara: identificador } = camaraVigente.current;
-    if (!camara || !identificador) {
-      datosVigentes.current = { identificador: null, datos: DATOS_VACIOS_DE_LA_CAMARA };
-      setIdentificadorDeLosDatos(null);
-      return setDatosDeLaCamara(DATOS_VACIOS_DE_LA_CAMARA);
+  const rereadChamberData = useCallback(async () => {
+    const { camaraAbierta: chamber, identificadorDeLaCamara: identificador } = latestChamber.current;
+    if (!chamber || !identificador) {
+      latestData.current = { identifier: null, data: EMPTY_CHAMBER_DATA };
+      setDataIdentifier(null);
+      return setChamberData(EMPTY_CHAMBER_DATA);
     }
-    const datosDelArchivo = await leerDatosDeLaCamara(camara.carpetaDelHormiguero, camara.nombreDeLaCamara);
-    if (camaraVigente.current.identificadorDeLaCamara !== identificador) return;
-    if (datosDelArchivo) return usarDatos(identificador, datosParaUsar(datosDelArchivo, camara.carpetaDeLaCamara));
+    const fileData = await readChamberData(chamber.anthillFolder, chamber.chamberName);
+    if (latestChamber.current.identificadorDeLaCamara !== identificador) return;
+    if (fileData) return useData(identificador, dataToUse(fileData, chamber.chamberFolder));
 
-    const { datosDeLaCamara: datosDeLosAjustes, ajustesSinEsosDatos } = datosQueQuedabanEnLosAjustes(
+    const { chamberData: settingsData, settingsWithoutThatData: ajustesSinEsosDatos } = dataLeftInSettings(
       ajustesVigentes.current,
-      camara.carpetaDeLaCamara,
-      esLaEntrada(camara.nombreDeLaCamara),
+      chamber.chamberFolder,
+      isEntrance(chamber.chamberName),
     );
-    usarDatos(identificador, datosDeLosAjustes);
-    if (sonDatosVacios(datosDeLosAjustes)) return;
+    useData(identificador, settingsData);
+    if (isDataEmpty(settingsData)) return;
     // Primero se guarda el archivo y solo después se quita de los ajustes: si falla, no se pierde nada.
-    await guardarDatos(camara, datosDeLosAjustes);
+    await saveData(chamber, settingsData);
     cambiarAjustes(ajustesSinEsosDatos);
-  }, [ajustesVigentes, cambiarAjustes, guardarDatos, usarDatos]);
+  }, [ajustesVigentes, cambiarAjustes, saveData, useData]);
 
   useEffect(() => {
-    releerDatosDeLaCamara().catch(mostrarError);
-  }, [identificadorDeLaCamara, carpetaDeLaCamara, releerDatosDeLaCamara, mostrarError]);
+    rereadChamberData().catch(mostrarError);
+  }, [chamberIdentifier, carpetaDeLaCamara, rereadChamberData, mostrarError]);
   useEffect(() => {
-    const dejarDeEscuchar = getCurrentWindow().onFocusChanged(({ payload: laVentanaTieneElFoco }) => {
-      if (laVentanaTieneElFoco) releerDatosDeLaCamara().catch(mostrarError);
+    const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
+      if (windowHasFocus) rereadChamberData().catch(mostrarError);
     });
-    return () => void dejarDeEscuchar.then((dejar) => dejar());
-  }, [releerDatosDeLaCamara, mostrarError]);
+    return () => void stopListening.then((dejar) => dejar());
+  }, [rereadChamberData, mostrarError]);
 
   /**
    * Cambia algunos datos de la cámara abierta y los guarda en su archivo. Recibe una función con
    * los datos de ahora, así dos cambios seguidos no se pisan.
    */
-  const cambiarDatosDeLaCamara = useCallback((calcularCambios: (datosDeAhora: DatosDeLaCamara) => Partial<DatosDeLaCamara>) => {
-    const { camaraAbierta: camara, identificadorDeLaCamara: identificador } = camaraVigente.current;
-    if (!camara || datosVigentes.current.identificador !== identificador) return;
-    const datosNuevos = { ...datosVigentes.current.datos, ...calcularCambios(datosVigentes.current.datos) };
-    usarDatos(identificador!, datosNuevos);
-    guardarDatos(camara, datosNuevos).catch(mostrarError);
-  }, [guardarDatos, usarDatos, mostrarError]);
+  const changeChamberData = useCallback((computeChanges: (currentData: ChamberData) => Partial<ChamberData>) => {
+    const { camaraAbierta: chamber, identificadorDeLaCamara: identifier } = latestChamber.current;
+    if (!chamber || latestData.current.identifier !== identifier) return;
+    const newData = { ...latestData.current.data, ...computeChanges(latestData.current.data) };
+    useData(identifier!, newData);
+    saveData(chamber, newData).catch(mostrarError);
+  }, [saveData, useData, mostrarError]);
 
   /** Si los datos ya son los de la cámara abierta (y no los de la anterior, mientras se leen). */
-  const sonDeLaCamaraAbierta = identificadorDeLosDatos === identificadorDeLaCamara;
+  const areFromOpenChamber = dataIdentifier === chamberIdentifier;
 
-  return { datosDeLaCamara, sonDeLaCamaraAbierta, cambiarDatosDeLaCamara, esperarGuardadoDeLaCamara };
+  return { datosDeLaCamara, areFromOpenChamber: areFromOpenChamber, changeChamberData: changeChamberData, waitForChamberSave: waitForChamberSave };
 }

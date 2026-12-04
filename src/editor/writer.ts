@@ -14,23 +14,23 @@
 import { EditorSelection, Prec, StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import type { OpcionesDelModoEscritor } from "../settings";
-import type { Idioma } from "../language";
+import type { WriterModeOptions } from "../settings";
+import type { Language } from "../language";
 
 /** Lo que el editor necesita saber del modo escritor, ya resuelto (por ejemplo, qué comillas usar). */
-export interface ConfiguracionModoEscritor {
+export interface WriterModeConfiguration {
   /** Comillas dobles de apertura y cierre, o `null` si no se reemplazan. */
-  comillasDobles: [string, string] | null;
+  doubleQuotes: [string, string] | null;
   /** Comillas simples (y apóstrofo) de apertura y cierre, o `null` si no se reemplazan. */
-  comillasSimples: [string, string] | null;
-  rayasDeDialogo: boolean;
-  puntosSuspensivos: boolean;
-  comillasAngulares: boolean;
-  flechas: boolean;
-  letraDeLibro: boolean;
-  correctorOrtografico: boolean;
+  singleQuotes: [string, string] | null;
+  dialogueDashes: boolean;
+  ellipsis: boolean;
+  guillemetQuotes: boolean;
+  arrows: boolean;
+  bookFontOn: boolean;
+  spellCheck: boolean;
   /** Idioma de la interfaz, para que el corrector sepa qué idioma esperar. */
-  idioma: Idioma;
+  language: Language;
 }
 
 /**
@@ -38,74 +38,74 @@ export interface ConfiguracionModoEscritor {
  * comillas siguen el idioma de la app: latinas « » en español (como recomienda la RAE) y curvas
  * “ ” en inglés.
  */
-export function crearConfiguracionModoEscritor(
-  opciones: OpcionesDelModoEscritor,
-  idioma: Idioma,
-): ConfiguracionModoEscritor {
-  const estiloDeComillas =
-    opciones.estilo_de_comillas === "auto" ? (idioma === "es" ? "latinas" : "curvas") : opciones.estilo_de_comillas;
+export function createWriterModeConfiguration(
+  options: WriterModeOptions,
+  idioma: Language,
+): WriterModeConfiguration {
+  const quoteStyleOf =
+    options.estilo_de_comillas === "auto" ? (idioma === "es" ? "latinas" : "curvas") : options.estilo_de_comillas;
   return {
-    comillasDobles: opciones.comillas_tipograficas ? (estiloDeComillas === "latinas" ? ["«", "»"] : ["“", "”"]) : null,
-    comillasSimples: opciones.comillas_tipograficas ? ["‘", "’"] : null,
-    rayasDeDialogo: opciones.rayas_de_dialogo,
-    puntosSuspensivos: opciones.puntos_suspensivos,
-    comillasAngulares: opciones.comillas_angulares,
-    flechas: opciones.flechas,
-    letraDeLibro: opciones.letra_de_libro,
-    correctorOrtografico: opciones.corrector_ortografico,
-    idioma,
+    doubleQuotes: options.comillas_tipograficas ? (quoteStyleOf === "latinas" ? ["«", "»"] : ["“", "”"]) : null,
+    singleQuotes: options.comillas_tipograficas ? ["‘", "’"] : null,
+    dialogueDashes: options.rayas_de_dialogo,
+    ellipsis: options.puntos_suspensivos,
+    guillemetQuotes: options.comillas_angulares,
+    arrows: options.flechas,
+    bookFontOn: options.letra_de_libro,
+    spellCheck: options.corrector_ortografico,
+    language: idioma,
   };
 }
 
 /** Un reemplazo hecho al escribir: el tramo donde quedó y el texto tecleado originalmente. */
-interface ReemplazoHecho {
-  desde: number;
+interface DoneReplacement {
+  from: number;
   hasta: number;
-  textoTecleado: string;
+  typedText: string;
 }
 
 /** Marca la transacción que hizo un reemplazo, para poder deshacerlo con Backspace. */
-const efectoDeReemplazoHecho = StateEffect.define<ReemplazoHecho>();
+const replacementDoneEffect = StateEffect.define<DoneReplacement>();
 
 /**
  * Último reemplazo, mientras siga siendo lo último que pasó. Cualquier otro cambio del texto o
  * movimiento del cursor lo olvida: Backspace solo deshace un reemplazo recién hecho.
  */
-const ultimoReemplazoHecho = StateField.define<ReemplazoHecho | null>({
+const lastDoneReplacement = StateField.define<DoneReplacement | null>({
   create: () => null,
-  update(reemplazoAnterior, transaccion) {
-    for (const efecto of transaccion.effects) if (efecto.is(efectoDeReemplazoHecho)) return efecto.value;
-    return transaccion.docChanged || transaccion.selection ? null : reemplazoAnterior;
+  update(previousReplacement, transaction) {
+    for (const effect of transaction.effects) if (effect.is(replacementDoneEffect)) return effect.value;
+    return transaction.docChanged || transaction.selection ? null : previousReplacement;
   },
 });
 
 /** Nodo del árbol del Markdown (el tipo viene de @lezer/common, que no es dependencia directa). */
-type NodoDelMarkdown = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
+type MarkdownNode = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
 
 /** Nodos del Markdown donde no se reemplaza nada (código, HTML, comentarios y direcciones). */
-const NODOS_QUE_NO_SE_TOCAN = /^(FencedCode|CodeBlock|InlineCode|CodeText|CodeInfo|CodeMark|HTMLBlock|HTMLTag|Comment|CommentBlock|URL|Autolink)$/;
+const UNTOUCHED_NODES = /^(FencedCode|CodeBlock|InlineCode|CodeText|CodeInfo|CodeMark|HTMLBlock|HTMLTag|Comment|CommentBlock|URL|Autolink)$/;
 
 /** Indica si `posicion` está dentro de código, HTML o una URL, según el árbol del Markdown. */
-function estaDentroDeCodigo(estado: EditorState, posicion: number): boolean {
-  for (let nodo: NodoDelMarkdown | null = syntaxTree(estado).resolveInner(posicion, -1); nodo; nodo = nodo.parent) {
-    if (NODOS_QUE_NO_SE_TOCAN.test(nodo.name)) return true;
+function isInsideCode(estado: EditorState, position: number): boolean {
+  for (let node: MarkdownNode | null = syntaxTree(estado).resolveInner(position, -1); node; node = node.parent) {
+    if (UNTOUCHED_NODES.test(node.name)) return true;
   }
   return false;
 }
 
 /** Indica si `posicion` está dentro del encabezado YAML (entre las dos líneas `---` del principio). */
-function estaDentroDelEncabezadoYaml(estado: EditorState, posicion: number): boolean {
-  const documento = estado.doc;
-  if (documento.line(1).text.trim() !== "---") return false;
-  for (let numeroDeLinea = 2; numeroDeLinea <= documento.lines; numeroDeLinea++) {
-    const linea = documento.line(numeroDeLinea);
-    if (linea.text.trim() === "---") return posicion <= linea.from;
+function isInsideYamlHeader(estado: EditorState, position: number): boolean {
+  const doc = estado.doc;
+  if (doc.line(1).text.trim() !== "---") return false;
+  for (let numeroDeLinea = 2; numeroDeLinea <= doc.lines; numeroDeLinea++) {
+    const linea = doc.line(numeroDeLinea);
+    if (linea.text.trim() === "---") return position <= linea.from;
   }
   return false;
 }
 
 /** Caracteres después de los cuales unas comillas abren (y no cierran). */
-const CARACTERES_DESPUES_DE_LOS_CUALES_SE_ABRE = /[\s([{«“‘—–\-¡¿]$/;
+const OPENING_CONTEXT_CHARACTERS = /[\s([{«“‘—–\-¡¿]$/;
 
 /**
  * Decide si al teclear `caracterTecleado`, con `textoAntesDelCursor` (la línea hasta el cursor),
@@ -113,39 +113,39 @@ const CARACTERES_DESPUES_DE_LOS_CUALES_SE_ABRE = /[\s([{«“‘—–\-¡¿]$/;
  * lugar (junto con lo tecleado), o `null` si se escribe tal cual. Se exporta para poder probarla
  * sola y para corregir la tipografía al compilar.
  */
-export function reemplazoTipografico(
-  textoAntesDelCursor: string,
-  caracterTecleado: string,
-  configuracion: ConfiguracionModoEscritor,
-): { caracteresQueSeBorran: number; textoQueSeInserta: string } | null {
-  const caracterAnterior = textoAntesDelCursor.slice(-1);
-  const lasComillasAbren = textoAntesDelCursor === "" || CARACTERES_DESPUES_DE_LOS_CUALES_SE_ABRE.test(textoAntesDelCursor);
-  const reemplazar = (caracteresQueSeBorran: number, textoQueSeInserta: string) => ({ caracteresQueSeBorran, textoQueSeInserta });
+export function typographicReplacement(
+  textBeforeCursor: string,
+  typedCharacter: string,
+  configuration: WriterModeConfiguration,
+): { deletedCharacters: number; insertedText: string } | null {
+  const caracterAnterior = textBeforeCursor.slice(-1);
+  const quotesOpen = textBeforeCursor === "" || OPENING_CONTEXT_CHARACTERS.test(textBeforeCursor);
+  const replace = (deletedCharacters: number, insertedText: string) => ({ deletedCharacters: deletedCharacters, insertedText: insertedText });
 
-  if (caracterTecleado === '"' && configuracion.comillasDobles) return reemplazar(0, configuracion.comillasDobles[lasComillasAbren ? 0 : 1]);
+  if (typedCharacter === '"' && configuration.doubleQuotes) return replace(0, configuration.doubleQuotes[quotesOpen ? 0 : 1]);
   // La comilla simple de cierre también es el apóstrofo (it’s, l’amour).
-  if (caracterTecleado === "'" && configuracion.comillasSimples) return reemplazar(0, configuracion.comillasSimples[lasComillasAbren ? 0 : 1]);
+  if (typedCharacter === "'" && configuration.singleQuotes) return replace(0, configuration.singleQuotes[quotesOpen ? 0 : 1]);
 
-  if (caracterTecleado === "-") {
-    if (configuracion.flechas && caracterAnterior === "<") return reemplazar(1, "←");
-    if (configuracion.rayasDeDialogo) {
+  if (typedCharacter === "-") {
+    if (configuration.arrows && caracterAnterior === "<") return replace(1, "←");
+    if (configuration.dialogueDashes) {
       // `---` solo en la línea (separador de Markdown o encabezado YAML) queda tal cual.
-      if (textoAntesDelCursor.trim() === "—") return reemplazar(1, "---");
+      if (textBeforeCursor.trim() === "—") return replace(1, "---");
       // En las tablas de Markdown (`|---|`) los guiones son parte de la sintaxis.
-      if (caracterAnterior === "-" && !textoAntesDelCursor.trimStart().startsWith("|")) return reemplazar(1, "—");
+      if (caracterAnterior === "-" && !textBeforeCursor.trimStart().startsWith("|")) return replace(1, "—");
     }
   }
 
-  if (caracterTecleado === "." && configuracion.puntosSuspensivos && textoAntesDelCursor.endsWith("..")) return reemplazar(2, "…");
+  if (typedCharacter === "." && configuration.ellipsis && textBeforeCursor.endsWith("..")) return replace(2, "…");
 
-  if (caracterTecleado === ">") {
-    if (configuracion.flechas && caracterAnterior === "-") return reemplazar(1, "→");
+  if (typedCharacter === ">") {
+    if (configuration.arrows && caracterAnterior === "-") return replace(1, "→");
     // `>>` al principio de la línea es una cita dentro de otra cita.
-    if (configuracion.comillasAngulares && caracterAnterior === ">" && !/^\s*(>\s*)+$/.test(textoAntesDelCursor)) {
-      return reemplazar(1, "»");
+    if (configuration.guillemetQuotes && caracterAnterior === ">" && !/^\s*(>\s*)+$/.test(textBeforeCursor)) {
+      return replace(1, "»");
     }
   }
-  if (caracterTecleado === "<" && configuracion.comillasAngulares && caracterAnterior === "<") return reemplazar(1, "«");
+  if (typedCharacter === "<" && configuration.guillemetQuotes && caracterAnterior === "<") return replace(1, "«");
 
   return null;
 }
@@ -154,22 +154,22 @@ export function reemplazoTipografico(
  * Atiende cada carácter tecleado: si corresponde un reemplazo, lo hace en una sola transacción
  * (así Cmd+Z lo deshace de una vez) y lo recuerda para que Backspace pueda revertirlo.
  */
-function tipografiaAlEscribir(configuracion: ConfiguracionModoEscritor): Extension {
-  return EditorView.inputHandler.of((vista, desdeLaPosicion, hastaLaPosicion, textoTecleado) => {
-    if (textoTecleado.length !== 1 || desdeLaPosicion !== hastaLaPosicion || vista.composing) return false;
+function typographyAsYouType(configuration: WriterModeConfiguration): Extension {
+  return EditorView.inputHandler.of((vista, fromPosition, toPosition, textoTecleado) => {
+    if (textoTecleado.length !== 1 || fromPosition !== toPosition || vista.composing) return false;
     const estado = vista.state;
-    if (estaDentroDeCodigo(estado, desdeLaPosicion) || estaDentroDelEncabezadoYaml(estado, desdeLaPosicion)) return false;
-    const linea = estado.doc.lineAt(desdeLaPosicion);
-    const textoAntesDelCursor = estado.sliceDoc(linea.from, desdeLaPosicion);
-    const reemplazo = reemplazoTipografico(textoAntesDelCursor, textoTecleado, configuracion);
-    if (!reemplazo) return false;
-    const inicioDelReemplazo = desdeLaPosicion - reemplazo.caracteresQueSeBorran;
-    const finDelReemplazo = inicioDelReemplazo + reemplazo.textoQueSeInserta.length;
-    const textoOriginal = textoAntesDelCursor.slice(textoAntesDelCursor.length - reemplazo.caracteresQueSeBorran) + textoTecleado;
+    if (isInsideCode(estado, fromPosition) || isInsideYamlHeader(estado, fromPosition)) return false;
+    const linea = estado.doc.lineAt(fromPosition);
+    const textBeforeCursor = estado.sliceDoc(linea.from, fromPosition);
+    const replacement = typographicReplacement(textBeforeCursor, textoTecleado, configuration);
+    if (!replacement) return false;
+    const replacementStart = fromPosition - replacement.deletedCharacters;
+    const replacementEnd = replacementStart + replacement.insertedText.length;
+    const originalText = textBeforeCursor.slice(textBeforeCursor.length - replacement.deletedCharacters) + textoTecleado;
     vista.dispatch({
-      changes: { from: inicioDelReemplazo, to: hastaLaPosicion, insert: reemplazo.textoQueSeInserta },
-      selection: EditorSelection.cursor(finDelReemplazo),
-      effects: efectoDeReemplazoHecho.of({ desde: inicioDelReemplazo, hasta: finDelReemplazo, textoTecleado: textoOriginal }),
+      changes: { from: replacementStart, to: toPosition, insert: replacement.insertedText },
+      selection: EditorSelection.cursor(replacementEnd),
+      effects: replacementDoneEffect.of({ from: replacementStart, hasta: replacementEnd, typedText: originalText }),
       userEvent: "input.type",
       scrollIntoView: true,
     });
@@ -178,17 +178,17 @@ function tipografiaAlEscribir(configuracion: ConfiguracionModoEscritor): Extensi
 }
 
 /** Backspace justo después de un reemplazo devuelve lo que se tecleó (`«` vuelve a `"`). */
-const deshacerReemplazoConBackspace = Prec.highest(
+const undoReplacementWithBackspace = Prec.highest(
   keymap.of([
     {
       key: "Backspace",
       run(vista) {
-        const reemplazo = vista.state.field(ultimoReemplazoHecho, false);
+        const replacement = vista.state.field(lastDoneReplacement, false);
         const seleccion = vista.state.selection.main;
-        if (!reemplazo || !seleccion.empty || seleccion.head !== reemplazo.hasta) return false;
+        if (!replacement || !seleccion.empty || seleccion.head !== replacement.hasta) return false;
         vista.dispatch({
-          changes: { from: reemplazo.desde, to: reemplazo.hasta, insert: reemplazo.textoTecleado },
-          selection: EditorSelection.cursor(reemplazo.desde + reemplazo.textoTecleado.length),
+          changes: { from: replacement.from, to: replacement.hasta, insert: replacement.typedText },
+          selection: EditorSelection.cursor(replacement.from + replacement.typedText.length),
           userEvent: "delete.backward",
         });
         return true;
@@ -211,14 +211,14 @@ const letraDeLibro = Prec.highest(
 );
 
 /** Extensiones del modo escritor según su configuración, o ninguna si está apagado (`null`). */
-export function extensionesDelModoEscritor(configuracion: ConfiguracionModoEscritor | null): Extension {
-  if (!configuracion) return [];
-  const extensiones: Extension[] = [ultimoReemplazoHecho, tipografiaAlEscribir(configuracion), deshacerReemplazoConBackspace];
-  if (configuracion.letraDeLibro) extensiones.push(letraDeLibro);
-  if (configuracion.correctorOrtografico) {
-    extensiones.push(
-      EditorView.contentAttributes.of({ spellcheck: "true", lang: configuracion.idioma, autocorrect: "off", autocapitalize: "off" }),
+export function writerModeExtensions(configuration: WriterModeConfiguration | null): Extension {
+  if (!configuration) return [];
+  const extensions: Extension[] = [lastDoneReplacement, typographyAsYouType(configuration), undoReplacementWithBackspace];
+  if (configuration.bookFontOn) extensions.push(letraDeLibro);
+  if (configuration.spellCheck) {
+    extensions.push(
+      EditorView.contentAttributes.of({ spellcheck: "true", lang: configuration.language, autocorrect: "off", autocapitalize: "off" }),
     );
   }
-  return extensiones;
+  return extensions;
 }

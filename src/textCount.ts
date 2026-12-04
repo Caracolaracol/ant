@@ -2,11 +2,11 @@
 // en `StatusBar.tsx`) para poder probarlo con `node --test` (ver `test/unit/`).
 
 /** Cuenta palabras, líneas y caracteres de un texto. */
-export function contarPalabrasLineasYCaracteres(texto: string) {
-  const textoSinEspaciosEnLosBordes = texto.trim();
+export function countWordsLinesAndCharacters(text: string) {
+  const trimmedText = text.trim();
   return {
-    cantidadDePalabras: textoSinEspaciosEnLosBordes ? textoSinEspaciosEnLosBordes.split(/\s+/).length : 0,
-    cantidadDeLineas: texto.split("\n").length,
-    cantidadDeCaracteres: texto.length,
+    wordCount: trimmedText ? trimmedText.split(/\s+/).length : 0,
+    lineCount: text.split("\n").length,
+    characterCount: text.length,
   };
 }

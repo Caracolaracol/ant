@@ -11,137 +11,137 @@
 
 import { useState, type ReactNode } from "react";
 import imagenDeLaTierra from "../../website/src/assets/tierra.svg";
-import { PRESETS_DEL_EDITOR, presetQueCoincide, type Ajustes, type OpcionesDelEditor, type PresetDelEditor } from "../settings";
-import { NOMBRE_DE_LA_CARPETA_DEL_DIARIO } from "../diary";
-import { nombreVisibleDeLaCamara } from "../anthill/anthill";
-import { HuecoCavado } from "../DugHollow";
-import { Icono } from "../Icon";
-import { idiomaValido, useTextos } from "../language";
+import { EDITOR_PRESETS, matchingPreset, type Settings, type EditorOptions, type PresetDelEditor } from "../settings";
+import { DIARY_FOLDER_NAME } from "../diary";
+import { chamberDisplayName } from "../anthill/anthill";
+import { DugHollow } from "../DugHollow";
+import { Icon } from "../Icon";
+import { validLanguage, useUiText } from "../language";
 import { MenuContextual } from "../ContextMenu";
-import { AnchoDelTexto } from "./TextWidth";
-import { ES_MAC, textoDelAtajo } from "../shortcuts";
-import { useOpcionesDeLaCamaraElegida, type OpcionesDeUnaCamara } from "./useChosenChamberOptions";
-import type { OpcionesDeLasTareas } from "../tasks/taskOptions";
+import { TextWidth } from "./TextWidth";
+import { ES_MAC, shortcutText } from "../shortcuts";
+import { useChosenChamberOptions, type ChamberOptions } from "./useChosenChamberOptions";
+import type { TaskOptions } from "../tasks/taskOptions";
 
 const PRESETS: PresetDelEditor[] = ["escritor", "programador", "simple"];
-const PESTANAS = ["diario", "tareas", "escritura", "pagina", "markdown", "codigo"] as const;
-type Pestana = (typeof PESTANAS)[number];
+const TABS = ["diario", "tareas", "escritura", "pagina", "markdown", "codigo"] as const;
+type Tab = (typeof TABS)[number];
 
 /** Opciones del editor que se prenden o apagan (todas menos el estilo de comillas). */
-type OpcionQueSePrende = Exclude<keyof OpcionesDelEditor, "estilo_de_comillas">;
+type ToggleOption = Exclude<keyof EditorOptions, "estilo_de_comillas">;
 
 /** Una fila del panel: su opción, en qué pestaña va, su nombre y su ayuda o su ejemplo. */
-interface FilaDeOpcion {
-  opcion: OpcionQueSePrende;
-  pestana: Exclude<Pestana, "diario" | "tareas">;
-  nombre: string;
-  ayuda?: string;
+interface OptionRow {
+  option: ToggleOption;
+  tab: Exclude<Tab, "diario" | "tareas">;
+  name: string;
+  help?: string;
   /** Lo que se escribe y cómo queda. */
-  ejemplo?: [string, string];
+  example?: [string, string];
 }
 
 /** Para buscar sin que importen mayúsculas ni tildes («codigo» encuentra «Código»). */
-const paraBuscar = (texto: string) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const searchable = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 interface Props {
-  ajustes: Ajustes;
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
+  settings: Settings;
+  changeSettings(changes: Partial<Settings>): void;
   /** Cámaras del hormiguero que se pueden elegir. */
-  camarasDelHormiguero: string[];
-  camarasCifradas: string[];
+  anthillChambers: string[];
+  encryptedChambers: string[];
   /** Lo de la cámara abierta, que maneja App (sus datos de `.ant/` en memoria). */
-  deLaCamaraAbierta: OpcionesDeUnaCamara;
+  ofOpenChamber: ChamberOptions;
   /** Las opciones de la lista de tareas de todo el hormiguero (`.ant/hormiguero.json`). */
-  tareasDelHormiguero: { opciones: OpcionesDeLasTareas; cambiar(cambios: Partial<OpcionesDeLasTareas>): void };
-  mostrarError(error: unknown): void;
+  anthillTasks: { options: TaskOptions; change(cambios: Partial<TaskOptions>): void };
+  showError(error: unknown): void;
 }
 
-export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, camarasCifradas, deLaCamaraAbierta, tareasDelHormiguero, mostrarError }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const [camaraElegida, setCamaraElegida] = useState(ajustes.camara_abierta);
-  const [pestanaElegida, setPestanaElegida] = useState<Pestana>("escritura");
-  const [consulta, setConsulta] = useState("");
-  const [posicionDelMenu, setPosicionDelMenu] = useState<{ x: number; y: number } | null>(null);
+export function PanelEditor({ settings: ajustes, changeSettings: cambiarAjustes, anthillChambers: camarasDelHormiguero, encryptedChambers: camarasCifradas, ofOpenChamber: deLaCamaraAbierta, anthillTasks: tareasDelHormiguero, showError: mostrarError }: Props) {
+  const uiText = useUiText();
+  const [camaraElegida, setChosenChamber] = useState(ajustes.camara_abierta);
+  const [chosenTab, setChosenTab] = useState<Tab>("escritura");
+  const [query, setQuery] = useState("");
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
 
-  const hayCamara = camaraElegida !== null && Boolean(ajustes.hormiguero);
-  const { opcionesDelEditor, cambiarOpcionesDelEditor, modoDiario, cambiarModoDiario, modoTareas, cambiarModoTareas, opcionesDeTareas, cambiarOpcionesDeTareas } = useOpcionesDeLaCamaraElegida({
-    ajustes,
-    cambiarAjustes,
-    camaraElegida,
-    deLaCamaraAbierta,
-    mostrarError,
+  const hasChamber = camaraElegida !== null && Boolean(ajustes.hormiguero);
+  const { editorOptions: opcionesDelEditor, changeEditorOptions: cambiarOpcionesDelEditor, diaryMode: modoDiario, changeDiaryMode: cambiarModoDiario, tasksMode: modoTareas, changeTasksMode: cambiarModoTareas, taskOptionsState: opcionesDeTareas, changeTaskOptionsOf: cambiarOpcionesDeTareas } = useChosenChamberOptions({
+    settings: ajustes,
+    changeSettings: cambiarAjustes,
+    chosenChamber: camaraElegida,
+    ofOpenChamber: deLaCamaraAbierta,
+    showError: mostrarError,
   });
-  const nombreVisible = (nombreDeLaCamara: string) => nombreVisibleDeLaCamara(nombreDeLaCamara, textosDeLaInterfaz.entrada);
-  const esLaAbierta = camaraElegida === ajustes.camara_abierta;
-  const presetElegido = presetQueCoincide(opcionesDelEditor);
-  const seUsanComillasLatinas =
+  const displayName = (chamberName: string) => chamberDisplayName(chamberName, uiText.entry);
+  const isTheOpenOne = camaraElegida === ajustes.camara_abierta;
+  const chosenPreset = matchingPreset(opcionesDelEditor);
+  const usesLatinQuotes =
     opcionesDelEditor.estilo_de_comillas === "latinas" ||
-    (opcionesDelEditor.estilo_de_comillas === "auto" && idiomaValido(ajustes.idioma) === "es");
+    (opcionesDelEditor.estilo_de_comillas === "auto" && validLanguage(ajustes.idioma) === "es");
 
-  const filas: FilaDeOpcion[] = [
-    { opcion: "comillas_tipograficas", pestana: "escritura", nombre: textosDeLaInterfaz.comillas, ejemplo: ['"hola"', seUsanComillasLatinas ? "«hola»" : "“hola”"] },
-    { opcion: "rayas_de_dialogo", pestana: "escritura", nombre: textosDeLaInterfaz.rayas, ejemplo: ["--", "—"] },
-    { opcion: "puntos_suspensivos", pestana: "escritura", nombre: textosDeLaInterfaz.puntos, ejemplo: ["...", "…"] },
-    { opcion: "comillas_angulares", pestana: "escritura", nombre: textosDeLaInterfaz.angulares, ejemplo: ["<< >>", "« »"] },
-    { opcion: "flechas", pestana: "escritura", nombre: textosDeLaInterfaz.flechas, ejemplo: ["-> <-", "→ ←"] },
-    { opcion: "letra_de_libro", pestana: "pagina", nombre: textosDeLaInterfaz.letraLibro, ayuda: textosDeLaInterfaz.letraLibroAyuda },
-    { opcion: "corrector_ortografico", pestana: "pagina", nombre: textosDeLaInterfaz.corrector, ayuda: textosDeLaInterfaz.correctorAyuda },
-    { opcion: "titulos_sin_almohadillas", pestana: "markdown", nombre: textosDeLaInterfaz.titulosSinAlmohadillas, ejemplo: [`## ${textosDeLaInterfaz.ejemploTitulo}`, textosDeLaInterfaz.ejemploTitulo] },
-    { opcion: "enfasis_sin_marcas", pestana: "markdown", nombre: textosDeLaInterfaz.enfasisSinMarcas, ejemplo: [`**${textosDeLaInterfaz.ejemploNegrita}**`, textosDeLaInterfaz.ejemploNegrita] },
-    { opcion: "codigo_en_linea_sin_marcas", pestana: "markdown", nombre: textosDeLaInterfaz.codigoEnLineaSinMarcas, ejemplo: [`\`${textosDeLaInterfaz.ejemploCodigo}\``, textosDeLaInterfaz.ejemploCodigo] },
-    { opcion: "enlaces_solo_texto", pestana: "markdown", nombre: textosDeLaInterfaz.enlacesSoloTexto, ejemplo: ["[Ant](https://…)", "Ant"] },
-    { opcion: "citas_con_linea", pestana: "markdown", nombre: textosDeLaInterfaz.citasConLinea, ejemplo: [`> ${textosDeLaInterfaz.ejemploCita}`, `▏${textosDeLaInterfaz.ejemploCita}`] },
-    { opcion: "vinetas_en_listas", pestana: "markdown", nombre: textosDeLaInterfaz.vinetasEnListas, ejemplo: [`- ${textosDeLaInterfaz.ejemploPunto}`, `• ${textosDeLaInterfaz.ejemploPunto}`] },
-    { opcion: "casillas_en_tareas", pestana: "markdown", nombre: textosDeLaInterfaz.casillasEnTareas, ejemplo: [`- [ ] ${textosDeLaInterfaz.ejemploTarea}`, `☐ ${textosDeLaInterfaz.ejemploTarea}`] },
-    { opcion: "separadores_como_linea", pestana: "markdown", nombre: textosDeLaInterfaz.separadoresComoLinea, ejemplo: ["---", "────"] },
-    { opcion: "mostrar_imagenes", pestana: "markdown", nombre: textosDeLaInterfaz.mostrarImagenes, ayuda: textosDeLaInterfaz.mostrarImagenesAyuda },
-    { opcion: "cerrar_bloques_de_codigo", pestana: "codigo", nombre: textosDeLaInterfaz.cerrarBloques, ayuda: textosDeLaInterfaz.cerrarBloquesAyuda },
-    { opcion: "cerrar_parentesis", pestana: "codigo", nombre: textosDeLaInterfaz.cerrarParentesis, ayuda: textosDeLaInterfaz.cerrarParentesisAyuda },
-    { opcion: "marcar_el_par", pestana: "codigo", nombre: textosDeLaInterfaz.marcarElPar, ayuda: textosDeLaInterfaz.marcarElParAyuda },
-    { opcion: "fondo_en_bloques_de_codigo", pestana: "codigo", nombre: textosDeLaInterfaz.fondoEnBloques, ayuda: textosDeLaInterfaz.fondoEnBloquesAyuda },
+  const rows: OptionRow[] = [
+    { option: "comillas_tipograficas", tab: "escritura", name: uiText.quotes, example: ['"hola"', usesLatinQuotes ? "«hola»" : "“hola”"] },
+    { option: "rayas_de_dialogo", tab: "escritura", name: uiText.dashes, example: ["--", "—"] },
+    { option: "puntos_suspensivos", tab: "escritura", name: uiText.dots, example: ["...", "…"] },
+    { option: "comillas_angulares", tab: "escritura", name: uiText.guillemets, example: ["<< >>", "« »"] },
+    { option: "flechas", tab: "escritura", name: uiText.arrows, example: ["-> <-", "→ ←"] },
+    { option: "letra_de_libro", tab: "pagina", name: uiText.bookFont, help: uiText.bookFontHelp },
+    { option: "corrector_ortografico", tab: "pagina", name: uiText.corrector, help: uiText.spellCheckHelp },
+    { option: "titulos_sin_almohadillas", tab: "markdown", name: uiText.headingsWithoutHashes, example: [`## ${uiText.exampleHeading}`, uiText.exampleHeading] },
+    { option: "enfasis_sin_marcas", tab: "markdown", name: uiText.emphasisWithoutMarks, example: [`**${uiText.exampleBold}**`, uiText.exampleBold] },
+    { option: "codigo_en_linea_sin_marcas", tab: "markdown", name: uiText.inlineCodeWithoutMarks, example: [`\`${uiText.exampleCode}\``, uiText.exampleCode] },
+    { option: "enlaces_solo_texto", tab: "markdown", name: uiText.linksAsText, example: ["[Ant](https://…)", "Ant"] },
+    { option: "citas_con_linea", tab: "markdown", name: uiText.quotesWithLine, example: [`> ${uiText.exampleQuote}`, `▏${uiText.exampleQuote}`] },
+    { option: "vinetas_en_listas", tab: "markdown", name: uiText.bulletsInLists, example: [`- ${uiText.exampleBullet}`, `• ${uiText.exampleBullet}`] },
+    { option: "casillas_en_tareas", tab: "markdown", name: uiText.checkboxesInTasks, example: [`- [ ] ${uiText.exampleTask}`, `☐ ${uiText.exampleTask}`] },
+    { option: "separadores_como_linea", tab: "markdown", name: uiText.separatorsAsLine, example: ["---", "────"] },
+    { option: "mostrar_imagenes", tab: "markdown", name: uiText.showImages, help: uiText.showImagesHelp },
+    { option: "cerrar_bloques_de_codigo", tab: "codigo", name: uiText.closeBlocks, help: uiText.closeBlocksHelp },
+    { option: "cerrar_parentesis", tab: "codigo", name: uiText.closeBrackets, help: uiText.closeBracketsHelp },
+    { option: "marcar_el_par", tab: "codigo", name: uiText.matchBrackets, help: uiText.matchBracketsHelp },
+    { option: "fondo_en_bloques_de_codigo", tab: "codigo", name: uiText.blockBackground, help: uiText.blockBackgroundHelp },
   ];
 
-  const consultaNormalizada = paraBuscar(consulta.trim());
-  const hayBusqueda = consultaNormalizada.length > 0;
-  const filasVisibles = hayBusqueda
-    ? filas.filter((fila) => paraBuscar([fila.nombre, fila.ayuda ?? "", ...(fila.ejemplo ?? [])].join(" ")).includes(consultaNormalizada))
-    : filas.filter((fila) => fila.pestana === pestanaElegida);
-  const diarioActivo = ajustes.diario_para_todo_el_hormiguero || modoDiario === true;
+  const normalizedQuery = searchable(query.trim());
+  const hasSearch = normalizedQuery.length > 0;
+  const visibleRows = hasSearch
+    ? rows.filter((row) => searchable([row.name, row.help ?? "", ...(row.example ?? [])].join(" ")).includes(normalizedQuery))
+    : rows.filter((row) => row.tab === chosenTab);
+  const isDiaryOn = ajustes.diario_para_todo_el_hormiguero || modoDiario === true;
   // Lo de este computador se ve sin búsqueda, o si se lo busca por su nombre.
-  const coincideConLaBusqueda = (texto: string) =>
-    !hayBusqueda || paraBuscar(`${texto} ${textosDeLaInterfaz.deEsteComputador}`).includes(consultaNormalizada);
-  const seVeElAncho = coincideConLaBusqueda(textosDeLaInterfaz.anchoDelTexto);
+  const matchesSearch = (text: string) =>
+    !hasSearch || searchable(`${text} ${uiText.onThisComputer}`).includes(normalizedQuery);
+  const showsWidth = matchesSearch(uiText.textWidth);
   // Cmd+W (Ctrl+W fuera de macOS) cierra la pestaña visible; es fijo, no está en Ajustes → Atajos.
-  const ayudaDeLasPestanas = textosDeLaInterfaz.notasEnPestanasAyuda(textoDelAtajo("CmdOrCtrl+KeyW", ES_MAC));
-  const seVenLasPestanas = coincideConLaBusqueda(`${textosDeLaInterfaz.notasEnPestanas} ${ayudaDeLasPestanas}`);
-  const seVeAlgoDeEsteComputador = seVeElAncho || seVenLasPestanas;
+  const tabsHelp = uiText.notesInTabsHelp(shortcutText("CmdOrCtrl+KeyW", ES_MAC));
+  const showsTabs = matchesSearch(`${uiText.notesInTabs} ${tabsHelp}`);
+  const showsSomethingLocal = showsWidth || showsTabs;
 
   /** Abre la lista de cámaras bajo el botón (o la cierra si ya estaba abierta). */
-  const abrirOCerrarMenu = (boton: HTMLElement) => {
-    if (posicionDelMenu) return setPosicionDelMenu(null);
-    const rectangulo = boton.getBoundingClientRect();
-    setPosicionDelMenu({ x: rectangulo.left, y: rectangulo.bottom + 4 });
+  const toggleMenu = (button: HTMLElement) => {
+    if (menuPosition) return setMenuPosition(null);
+    const rect = button.getBoundingClientRect();
+    setMenuPosition({ x: rect.left, y: rect.bottom + 4 });
   };
 
   /** Cuántas opciones de una pestaña están activas, como «3/5» (el diario: sí o no). */
-  const cuentaDeLaPestana = (pestana: Pestana) => {
-    if (pestana === "diario") return diarioActivo ? textosDeLaInterfaz.si : textosDeLaInterfaz.no;
-    if (pestana === "tareas") return ajustes.tareas_para_todo_el_hormiguero || modoTareas ? textosDeLaInterfaz.si : textosDeLaInterfaz.no;
-    const deLaPestana = filas.filter((fila) => fila.pestana === pestana);
-    return `${deLaPestana.filter((fila) => opcionesDelEditor[fila.opcion]).length}/${deLaPestana.length}`;
+  const tabCount = (tab: Tab) => {
+    if (tab === "diario") return isDiaryOn ? uiText.si : uiText.no;
+    if (tab === "tareas") return ajustes.tareas_para_todo_el_hormiguero || modoTareas ? uiText.si : uiText.no;
+    const ofTab = rows.filter((row) => row.tab === tab);
+    return `${ofTab.filter((row) => opcionesDelEditor[row.option]).length}/${ofTab.length}`;
   };
 
   /** Una línea de ayuda arriba de algunas pestañas. */
-  const ayudaDeLaPestana: Partial<Record<Pestana, string>> = {
-    escritura: textosDeLaInterfaz.tipografiaAyuda,
-    markdown: textosDeLaInterfaz.vistaDelMarkdownAyuda,
+  const tabHelp: Partial<Record<Tab, string>> = {
+    escritura: uiText.typographyHelp,
+    markdown: uiText.markdownViewHelp,
   };
 
-  if (!hayCamara) {
+  if (!hasChamber) {
     return (
       <>
-        <h1>{textosDeLaInterfaz.areas.editor}</h1>
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.sinCamaraParaElEditor}</p>
+        <h1>{uiText.areas.editor}</h1>
+        <p className="ajuste-ayuda">{uiText.noChamberForEditor}</p>
       </>
     );
   }
@@ -149,187 +149,187 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
   return (
     <div className="editor-ajustes">
       <div className="editor-cabecera">
-        <h1>{textosDeLaInterfaz.areas.editor}</h1>
+        <h1>{uiText.areas.editor}</h1>
         <label className="editor-buscador">
-          <Icono nombreDelIcono="search" tamanoEnPixeles={14} />
+          <Icon iconName="search" sizeInPixels={14} />
           <input
             type="search"
-            placeholder={textosDeLaInterfaz.buscarOpcion}
-            aria-label={textosDeLaInterfaz.buscarOpcion}
-            value={consulta}
-            onChange={(evento) => setConsulta(evento.target.value)}
+            placeholder={uiText.searchOption}
+            aria-label={uiText.searchOption}
+            value={query}
+            onChange={(evento) => setQuery(evento.target.value)}
           />
         </label>
       </div>
 
-      <p className="ajuste-ayuda editor-ayuda">{textosDeLaInterfaz.editorPorCamaraAyuda}</p>
+      <p className="ajuste-ayuda editor-ayuda">{uiText.editorPerChamberHelp}</p>
 
       {/* La cámara: un hueco cavado en la tierra con todo lo que es suyo adentro. */}
       <div className="editor-tierra" style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
-        <HuecoCavado forma="sala" className="editor-sala">
+        <DugHollow shape="sala" className="editor-sala">
           <div className="editor-camara">
             <button
               type="button"
               className="editor-camara-boton"
               aria-haspopup="listbox"
-              aria-expanded={Boolean(posicionDelMenu)}
-              aria-label={textosDeLaInterfaz.elegirCamaraDelEditor}
+              aria-expanded={Boolean(menuPosition)}
+              aria-label={uiText.chooseEditorChamber}
               // Sin esto, el mousedown cerraría la lista abierta y el clic la volvería a abrir.
               onMouseDown={(evento) => evento.stopPropagation()}
-              onClick={(evento) => abrirOCerrarMenu(evento.currentTarget)}
+              onClick={(evento) => toggleMenu(evento.currentTarget)}
             >
               <span className="editor-camara-nombre">
-                <small>{textosDeLaInterfaz.configurandoLaCamara}</small>
+                <small>{uiText.configuringChamber}</small>
                 <b>
-                  {camarasCifradas.includes(camaraElegida) && <Icono nombreDelIcono="lock" tamanoEnPixeles={15} />}
-                  {nombreVisible(camaraElegida)}
+                  {camarasCifradas.includes(camaraElegida) && <Icon iconName="lock" sizeInPixels={15} />}
+                  {displayName(camaraElegida)}
                 </b>
               </span>
-              {esLaAbierta && <span className="editor-etiqueta">{textosDeLaInterfaz.abiertaAhora}</span>}
+              {isTheOpenOne && <span className="editor-etiqueta">{uiText.openNow}</span>}
               <span className="editor-camara-cambiar">
-                {textosDeLaInterfaz.cambiarCamara}
-                <Icono nombreDelIcono="chevrons-up-down" tamanoEnPixeles={14} />
+                {uiText.switchChamber}
+                <Icon iconName="chevrons-up-down" sizeInPixels={14} />
               </span>
             </button>
-            <p className="ajuste-ayuda">{esLaAbierta ? textosDeLaInterfaz.ayudaCamaraAbierta : textosDeLaInterfaz.ayudaOtraCamara(nombreVisible(camaraElegida))}</p>
-            {posicionDelMenu && (
+            <p className="ajuste-ayuda">{isTheOpenOne ? uiText.openChamberHelp : uiText.otherChamberHelp(displayName(camaraElegida))}</p>
+            {menuPosition && (
               <MenuContextual
-                x={posicionDelMenu.x}
-                y={posicionDelMenu.y}
-                alCerrar={() => setPosicionDelMenu(null)}
-                opciones={camarasDelHormiguero.map((nombreDeLaCamara) => ({
-                  texto: nombreDeLaCamara === ajustes.camara_abierta ? `${nombreVisible(nombreDeLaCamara)} · ${textosDeLaInterfaz.abiertaAhora}` : nombreVisible(nombreDeLaCamara),
-                  estaMarcada: nombreDeLaCamara === camaraElegida,
-                  icono: camarasCifradas.includes(nombreDeLaCamara) ? "lock" : undefined,
-                  alElegir: () => setCamaraElegida(nombreDeLaCamara),
+                x={menuPosition.x}
+                y={menuPosition.y}
+                onClose={() => setMenuPosition(null)}
+                options={camarasDelHormiguero.map((chamberName) => ({
+                  text: chamberName === ajustes.camara_abierta ? `${displayName(chamberName)} · ${uiText.openNow}` : displayName(chamberName),
+                  isChecked: chamberName === camaraElegida,
+                  icon: camarasCifradas.includes(chamberName) ? "lock" : undefined,
+                  onChoose: () => setChosenChamber(chamberName),
                 }))}
               />
             )}
           </div>
 
-          <div className="editor-presets" title={textosDeLaInterfaz.presetsDelEditorAyuda}>
-            <span>{textosDeLaInterfaz.empezarComo}</span>
+          <div className="editor-presets" title={uiText.editorPresetsHelp}>
+            <span>{uiText.startAs}</span>
             {PRESETS.map((preset) => (
               <button
                 key={preset}
                 type="button"
-                className={`editor-chip${preset === presetElegido ? " elegido" : ""}`}
-                aria-pressed={preset === presetElegido}
-                title={textosDeLaInterfaz.presets[preset].ayuda}
+                className={`editor-chip${preset === chosenPreset ? " elegido" : ""}`}
+                aria-pressed={preset === chosenPreset}
+                title={uiText.presets[preset].ayuda}
                 // El estilo de comillas elegido se conserva: el preset no lo cambia.
-                onClick={() => cambiarOpcionesDelEditor({ ...PRESETS_DEL_EDITOR[preset], estilo_de_comillas: opcionesDelEditor.estilo_de_comillas })}
+                onClick={() => cambiarOpcionesDelEditor({ ...EDITOR_PRESETS[preset], estilo_de_comillas: opcionesDelEditor.estilo_de_comillas })}
               >
-                {textosDeLaInterfaz.presets[preset].titulo}
+                {uiText.presets[preset].titulo}
               </button>
             ))}
-            {!presetElegido && <span className="editor-personalizado">· {textosDeLaInterfaz.personalizado}</span>}
+            {!chosenPreset && <span className="editor-personalizado">· {uiText.custom}</span>}
           </div>
 
-          {hayBusqueda ? (
-            <div className="editor-resumen-de-busqueda">{textosDeLaInterfaz.opcionesEncontradas(filasVisibles.length)}</div>
+          {hasSearch ? (
+            <div className="editor-resumen-de-busqueda">{uiText.optionsFound(visibleRows.length)}</div>
           ) : (
-            <div className="editor-pestanas" role="tablist" aria-label={textosDeLaInterfaz.gruposDeOpciones}>
-              {PESTANAS.map((pestana) => (
+            <div className="editor-pestanas" role="tablist" aria-label={uiText.optionGroups}>
+              {TABS.map((tab) => (
                 <button
-                  key={pestana}
+                  key={tab}
                   type="button"
                   role="tab"
-                  aria-selected={pestana === pestanaElegida}
-                  className={`editor-pestana${pestana === pestanaElegida ? " elegida" : ""}`}
-                  onClick={() => setPestanaElegida(pestana)}
+                  aria-selected={tab === chosenTab}
+                  className={`editor-pestana${tab === chosenTab ? " elegida" : ""}`}
+                  onClick={() => setChosenTab(tab)}
                 >
-                  {textosDeLaInterfaz.pestanasDelEditor[pestana]}
-                  <span className="editor-cuenta">{cuentaDeLaPestana(pestana)}</span>
+                  {uiText.editorTabs[tab]}
+                  <span className="editor-cuenta">{tabCount(tab)}</span>
                 </button>
               ))}
             </div>
           )}
 
           <div className="editor-contenido">
-            {!hayBusqueda && ayudaDeLaPestana[pestanaElegida] && <p className="ajuste-ayuda">{ayudaDeLaPestana[pestanaElegida]}</p>}
+            {!hasSearch && tabHelp[chosenTab] && <p className="ajuste-ayuda">{tabHelp[chosenTab]}</p>}
 
-            {!hayBusqueda && pestanaElegida === "diario" && (
-              <PestanaDelDiario
-                ajustes={ajustes}
-                cambiarAjustes={cambiarAjustes}
-                nombreDeLaCamara={nombreVisible(camaraElegida)}
-                modoDiario={modoDiario}
-                cambiarModoDiario={cambiarModoDiario}
+            {!hasSearch && chosenTab === "diario" && (
+              <DiaryTab
+                settings={ajustes}
+                changeSettings={cambiarAjustes}
+                chamberName={displayName(camaraElegida)}
+                diaryMode={modoDiario}
+                changeDiaryMode={cambiarModoDiario}
               />
             )}
 
-            {!hayBusqueda && pestanaElegida === "tareas" && (
-              <PestanaDeLasTareas
-                ajustes={ajustes}
-                cambiarAjustes={cambiarAjustes}
-                nombreDeLaCamara={nombreVisible(camaraElegida)}
-                modoTareas={modoTareas}
-                cambiarModoTareas={cambiarModoTareas}
-                opcionesDeLaLista={ajustes.tareas_para_todo_el_hormiguero ? tareasDelHormiguero.opciones : opcionesDeTareas}
-                cambiarOpcionesDeLaLista={ajustes.tareas_para_todo_el_hormiguero ? tareasDelHormiguero.cambiar : cambiarOpcionesDeTareas}
+            {!hasSearch && chosenTab === "tareas" && (
+              <TasksTab
+                settings={ajustes}
+                changeSettings={cambiarAjustes}
+                chamberName={displayName(camaraElegida)}
+                tasksMode={modoTareas}
+                changeTasksMode={cambiarModoTareas}
+                listOptions={ajustes.tareas_para_todo_el_hormiguero ? tareasDelHormiguero.options : opcionesDeTareas}
+                changeListOptions={ajustes.tareas_para_todo_el_hormiguero ? tareasDelHormiguero.change : cambiarOpcionesDeTareas}
               />
             )}
 
-            {filasVisibles.length > 0 && (
+            {visibleRows.length > 0 && (
               <div className="editor-lista">
-                {filasVisibles.map((fila) => (
-                  <div key={fila.opcion} className="editor-fila">
+                {visibleRows.map((row) => (
+                  <div key={row.option} className="editor-fila">
                     <div className="editor-fila-texto">
                       <span>
-                        {fila.nombre}
-                        {hayBusqueda && <span className="editor-fila-grupo">{textosDeLaInterfaz.pestanasDelEditor[fila.pestana]}</span>}
+                        {row.name}
+                        {hasSearch && <span className="editor-fila-grupo">{uiText.editorTabs[row.tab]}</span>}
                       </span>
-                      {fila.ayuda && <small>{fila.ayuda}</small>}
+                      {row.help && <small>{row.help}</small>}
                     </div>
-                    {fila.opcion === "comillas_tipograficas" && opcionesDelEditor.comillas_tipograficas && (
+                    {row.option === "comillas_tipograficas" && opcionesDelEditor.comillas_tipograficas && (
                       <select
                         className="ajuste-select"
-                        aria-label={textosDeLaInterfaz.comillas}
+                        aria-label={uiText.quotes}
                         value={opcionesDelEditor.estilo_de_comillas}
-                        onChange={(evento) => cambiarOpcionesDelEditor({ estilo_de_comillas: evento.target.value as OpcionesDelEditor["estilo_de_comillas"] })}
+                        onChange={(evento) => cambiarOpcionesDelEditor({ estilo_de_comillas: evento.target.value as EditorOptions["estilo_de_comillas"] })}
                       >
-                        {(["auto", "curvas", "latinas"] as const).map((estiloDeComillas) => (
-                          <option key={estiloDeComillas} value={estiloDeComillas}>{textosDeLaInterfaz.estiloComillas[estiloDeComillas]}</option>
+                        {(["auto", "curvas", "latinas"] as const).map((quoteStyleOf) => (
+                          <option key={quoteStyleOf} value={quoteStyleOf}>{uiText.quoteStyle[quoteStyleOf]}</option>
                         ))}
                       </select>
                     )}
-                    {fila.ejemplo && <code className="editor-ejemplo">{fila.ejemplo[0]} → {fila.ejemplo[1]}</code>}
+                    {row.example && <code className="editor-ejemplo">{row.example[0]} → {row.example[1]}</code>}
                     <Interruptor
-                      estaActivo={opcionesDelEditor[fila.opcion]}
-                      nombre={fila.nombre}
-                      alCambiar={(estaActivo) => cambiarOpcionesDelEditor({ [fila.opcion]: estaActivo })}
+                      isActive={opcionesDelEditor[row.option]}
+                      name={row.name}
+                      onChange={(isActive) => cambiarOpcionesDelEditor({ [row.option]: isActive })}
                     />
                   </div>
                 ))}
               </div>
             )}
 
-            {hayBusqueda && filasVisibles.length === 0 && !seVeAlgoDeEsteComputador && <p className="editor-sin-resultados">{textosDeLaInterfaz.ningunaOpcion(consulta.trim())}</p>}
+            {hasSearch && visibleRows.length === 0 && !showsSomethingLocal && <p className="editor-sin-resultados">{uiText.noOption(query.trim())}</p>}
           </div>
-        </HuecoCavado>
+        </DugHollow>
       </div>
 
       {/* Fuera de la cámara: lo que es de este computador y vale para todas. */}
-      {seVeAlgoDeEsteComputador && (
-        <section className="editor-local" aria-label={textosDeLaInterfaz.deEsteComputador}>
+      {showsSomethingLocal && (
+        <section className="editor-local" aria-label={uiText.onThisComputer}>
           <div className="editor-local-titulo">
-            <Icono nombreDelIcono="monitor" tamanoEnPixeles={14} />
-            {textosDeLaInterfaz.deEsteComputador}
-            <small>{textosDeLaInterfaz.anchoDelTextoLocal}</small>
+            <Icon iconName="monitor" sizeInPixels={14} />
+            {uiText.onThisComputer}
+            <small>{uiText.textWidthLocal}</small>
           </div>
-          {seVeElAncho && (
-            <AnchoDelTexto anchoDelTexto={ajustes.ancho_del_texto} cambiarAnchoDelTexto={(anchoNuevo) => cambiarAjustes({ ancho_del_texto: anchoNuevo })} />
+          {showsWidth && (
+            <TextWidth textWidth={ajustes.ancho_del_texto} changeTextWidth={(newWidth) => cambiarAjustes({ ancho_del_texto: newWidth })} />
           )}
-          {seVenLasPestanas && (
+          {showsTabs && (
             <div className="editor-fila editor-notas-en-pestanas">
               <div className="editor-fila-texto">
-                <span>{textosDeLaInterfaz.notasEnPestanas}</span>
-                <small>{ayudaDeLasPestanas}</small>
+                <span>{uiText.notesInTabs}</span>
+                <small>{tabsHelp}</small>
               </div>
               <Interruptor
-                estaActivo={ajustes.notas_en_pestanas}
-                nombre={textosDeLaInterfaz.notasEnPestanas}
-                alCambiar={(estaActivo) => cambiarAjustes({ notas_en_pestanas: estaActivo })}
+                isActive={ajustes.notas_en_pestanas}
+                name={uiText.notesInTabs}
+                onChange={(isActive) => cambiarAjustes({ notas_en_pestanas: isActive })}
               />
             </div>
           )}
@@ -343,60 +343,60 @@ export function PanelEditor({ ajustes, cambiarAjustes, camarasDelHormiguero, cam
  * Pestaña «Diario»: uno por cámara o uno para todo el hormiguero (dos tarjetas que se eligen) y,
  * con uno por cámara, el interruptor de la cámara elegida (la «Entrada» no puede tener).
  */
-function PestanaDelDiario({ ajustes, cambiarAjustes, nombreDeLaCamara, modoDiario, cambiarModoDiario }: {
-  ajustes: Ajustes;
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
-  nombreDeLaCamara: string;
-  modoDiario: boolean | null;
-  cambiarModoDiario(estaActivo: boolean): void;
+function DiaryTab({ settings: settings, changeSettings: changeSettings, chamberName: chamberName, diaryMode: diaryMode, changeDiaryMode: changeDiaryMode }: {
+  settings: Settings;
+  changeSettings(changes: Partial<Settings>): void;
+  chamberName: string;
+  diaryMode: boolean | null;
+  changeDiaryMode(isActive: boolean): void;
 }) {
-  const textosDeLaInterfaz = useTextos();
-  const elDiarioEsParaTodo = ajustes.diario_para_todo_el_hormiguero;
-  const alcances: { paraTodo: boolean; nombre: string; ayuda: string }[] = [
-    { paraTodo: false, nombre: textosDeLaInterfaz.diarioPorCamara, ayuda: textosDeLaInterfaz.diarioPorCamaraAyuda },
-    { paraTodo: true, nombre: textosDeLaInterfaz.diarioParaTodo, ayuda: textosDeLaInterfaz.diarioParaTodoCorto },
+  const uiText = useUiText();
+  const isDiaryShared = settings.diario_para_todo_el_hormiguero;
+  const scopes: { paraTodo: boolean; name: string; help: string }[] = [
+    { paraTodo: false, name: uiText.diaryPerChamber, help: uiText.diaryPerChamberHelp },
+    { paraTodo: true, name: uiText.diaryForAll, help: uiText.diaryForAllShort },
   ];
-  let filaDeAbajo: ReactNode;
-  if (elDiarioEsParaTodo) {
-    filaDeAbajo = (
+  let lowerRow: ReactNode;
+  if (isDiaryShared) {
+    lowerRow = (
       <div className="editor-fila">
-        <Icono nombreDelIcono="calendar" tamanoEnPixeles={18} />
-        <small className="editor-fila-texto">{textosDeLaInterfaz.diarioParaTodoAyuda(<code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>)}</small>
+        <Icon iconName="calendar" sizeInPixels={18} />
+        <small className="editor-fila-texto">{uiText.diaryForAllHelp(<code>{DIARY_FOLDER_NAME}</code>)}</small>
       </div>
     );
-  } else if (modoDiario === null) {
-    filaDeAbajo = <div className="editor-fila"><small className="editor-fila-texto">{textosDeLaInterfaz.entradaSinDiario}</small></div>;
+  } else if (diaryMode === null) {
+    lowerRow = <div className="editor-fila"><small className="editor-fila-texto">{uiText.entranceWithoutDiary}</small></div>;
   } else {
-    filaDeAbajo = (
+    lowerRow = (
       <div className="editor-fila">
         <div className="editor-fila-texto">
-          <span>{textosDeLaInterfaz.diarioEnLaCamara(nombreDeLaCamara)}</span>
+          <span>{uiText.diaryInChamber(chamberName)}</span>
           <small>
-            {textosDeLaInterfaz.diarioAyuda(<code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}/2026-11-20.md</code>, <code>{NOMBRE_DE_LA_CARPETA_DEL_DIARIO}</code>)}
+            {uiText.diaryHelp(<code>{DIARY_FOLDER_NAME}/2026-11-20.md</code>, <code>{DIARY_FOLDER_NAME}</code>)}
           </small>
         </div>
-        <Interruptor estaActivo={modoDiario} nombre={textosDeLaInterfaz.diarioEnLaCamara(nombreDeLaCamara)} alCambiar={cambiarModoDiario} />
+        <Interruptor isActive={diaryMode} name={uiText.diaryInChamber(chamberName)} onChange={changeDiaryMode} />
       </div>
     );
   }
   return (
     <>
-      <div className="editor-alcances" role="radiogroup" aria-label={textosDeLaInterfaz.diario}>
-        {alcances.map((alcance) => (
+      <div className="editor-alcances" role="radiogroup" aria-label={uiText.diary}>
+        {scopes.map((scope) => (
           <button
-            key={String(alcance.paraTodo)}
+            key={String(scope.paraTodo)}
             type="button"
             role="radio"
-            aria-checked={alcance.paraTodo === elDiarioEsParaTodo}
-            className={`editor-alcance${alcance.paraTodo === elDiarioEsParaTodo ? " elegido" : ""}`}
-            onClick={() => cambiarAjustes({ diario_para_todo_el_hormiguero: alcance.paraTodo })}
+            aria-checked={scope.paraTodo === isDiaryShared}
+            className={`editor-alcance${scope.paraTodo === isDiaryShared ? " elegido" : ""}`}
+            onClick={() => changeSettings({ diario_para_todo_el_hormiguero: scope.paraTodo })}
           >
-            <b>{alcance.nombre}</b>
-            <small>{alcance.ayuda}</small>
+            <b>{scope.name}</b>
+            <small>{scope.help}</small>
           </button>
         ))}
       </div>
-      <div className="editor-lista">{filaDeAbajo}</div>
+      <div className="editor-lista">{lowerRow}</div>
     </>
   );
 }
@@ -406,73 +406,73 @@ function PestanaDelDiario({ ajustes, cambiarAjustes, nombreDeLaCamara, modoDiari
  * eligen, como en el diario); con una por cámara, el interruptor de la cámara elegida (la
  * «Entrada» no puede tener); y, si hay lista, si suma las casillas (`- [ ]`) de las notas.
  */
-function PestanaDeLasTareas(props: {
-  ajustes: Ajustes;
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
-  nombreDeLaCamara: string;
-  modoTareas: boolean | null;
-  cambiarModoTareas(estaActivo: boolean): void;
-  opcionesDeLaLista: OpcionesDeLasTareas;
-  cambiarOpcionesDeLaLista(cambios: Partial<OpcionesDeLasTareas>): void;
+function TasksTab(props: {
+  settings: Settings;
+  changeSettings(changes: Partial<Settings>): void;
+  chamberName: string;
+  tasksMode: boolean | null;
+  changeTasksMode(isActive: boolean): void;
+  listOptions: TaskOptions;
+  changeListOptions(cambios: Partial<TaskOptions>): void;
 }) {
-  const textosDeLaInterfaz = useTextos();
-  const sonParaTodo = props.ajustes.tareas_para_todo_el_hormiguero;
-  const alcances: { paraTodo: boolean; nombre: string; ayuda: string }[] = [
-    { paraTodo: false, nombre: textosDeLaInterfaz.tareasPorCamara, ayuda: textosDeLaInterfaz.tareasPorCamaraAyuda },
-    { paraTodo: true, nombre: textosDeLaInterfaz.tareasParaTodo, ayuda: textosDeLaInterfaz.tareasParaTodoCorto },
+  const uiText = useUiText();
+  const sonParaTodo = props.settings.tareas_para_todo_el_hormiguero;
+  const scopes: { paraTodo: boolean; name: string; help: string }[] = [
+    { paraTodo: false, name: uiText.tasksPerChamber, help: uiText.tasksPerChamberHelp },
+    { paraTodo: true, name: uiText.tasksForAll, help: uiText.tasksForAllShort },
   ];
-  const hayLista = sonParaTodo || props.modoTareas === true;
-  let filaDelAlcance: ReactNode;
+  const hasList = sonParaTodo || props.tasksMode === true;
+  let scopeRow: ReactNode;
   if (sonParaTodo) {
-    filaDelAlcance = (
+    scopeRow = (
       <div className="editor-fila">
-        <Icono nombreDelIcono="list-todo" tamanoEnPixeles={18} />
-        <small className="editor-fila-texto">{textosDeLaInterfaz.tareasParaTodoAyuda(<code>Queen's chamber/Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
+        <Icon iconName="list-todo" sizeInPixels={18} />
+        <small className="editor-fila-texto">{uiText.tasksForAllHelp(<code>Queen's chamber/Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
       </div>
     );
-  } else if (props.modoTareas === null) {
-    filaDelAlcance = <div className="editor-fila"><small className="editor-fila-texto">{textosDeLaInterfaz.entradaSinTareas}</small></div>;
+  } else if (props.tasksMode === null) {
+    scopeRow = <div className="editor-fila"><small className="editor-fila-texto">{uiText.entranceWithoutTasks}</small></div>;
   } else {
-    filaDelAlcance = (
+    scopeRow = (
       <div className="editor-fila">
         <div className="editor-fila-texto">
-          <span>{textosDeLaInterfaz.tareasEnLaCamara(props.nombreDeLaCamara)}</span>
-          <small>{textosDeLaInterfaz.tareasAyuda(<code>Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
+          <span>{uiText.tasksInChamber(props.chamberName)}</span>
+          <small>{uiText.tasksHelp(<code>Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
         </div>
-        <Interruptor estaActivo={props.modoTareas} nombre={textosDeLaInterfaz.tareasEnLaCamara(props.nombreDeLaCamara)} alCambiar={props.cambiarModoTareas} />
+        <Interruptor isActive={props.tasksMode} name={uiText.tasksInChamber(props.chamberName)} onChange={props.changeTasksMode} />
       </div>
     );
   }
   return (
     <>
-      <div className="editor-alcances" role="radiogroup" aria-label={textosDeLaInterfaz.tareas.titulo}>
-        {alcances.map((alcance) => (
+      <div className="editor-alcances" role="radiogroup" aria-label={uiText.tasks.title}>
+        {scopes.map((scope) => (
           <button
-            key={String(alcance.paraTodo)}
+            key={String(scope.paraTodo)}
             type="button"
             role="radio"
-            aria-checked={alcance.paraTodo === sonParaTodo}
-            className={`editor-alcance${alcance.paraTodo === sonParaTodo ? " elegido" : ""}`}
-            onClick={() => props.cambiarAjustes({ tareas_para_todo_el_hormiguero: alcance.paraTodo })}
+            aria-checked={scope.paraTodo === sonParaTodo}
+            className={`editor-alcance${scope.paraTodo === sonParaTodo ? " elegido" : ""}`}
+            onClick={() => props.changeSettings({ tareas_para_todo_el_hormiguero: scope.paraTodo })}
           >
-            <b>{alcance.nombre}</b>
-            <small>{alcance.ayuda}</small>
+            <b>{scope.name}</b>
+            <small>{scope.help}</small>
           </button>
         ))}
       </div>
       <div className="editor-lista">
-        {filaDelAlcance}
-        {hayLista && (
+        {scopeRow}
+        {hasList && (
           <div className="editor-fila">
             <div className="editor-fila-texto">
-              <span>{textosDeLaInterfaz.tareas.tareasDeLasNotas}</span>
-              <small>{textosDeLaInterfaz.tareas.tareasDeLasNotasAyuda}</small>
+              <span>{uiText.tasks.noteTasks}</span>
+              <small>{uiText.tasks.noteTasksHelp}</small>
             </div>
-            <code className="editor-ejemplo">- [ ] {textosDeLaInterfaz.ejemploTarea}</code>
+            <code className="editor-ejemplo">- [ ] {uiText.exampleTask}</code>
             <Interruptor
-              estaActivo={props.opcionesDeLaLista.tareas_de_las_notas}
-              nombre={textosDeLaInterfaz.tareas.tareasDeLasNotas}
-              alCambiar={(estaActivo) => props.cambiarOpcionesDeLaLista({ tareas_de_las_notas: estaActivo })}
+              isActive={props.listOptions.tareas_de_las_notas}
+              name={uiText.tasks.noteTasks}
+              onChange={(isActive) => props.changeListOptions({ tareas_de_las_notas: isActive })}
             />
           </div>
         )}
@@ -482,15 +482,15 @@ function PestanaDeLasTareas(props: {
 }
 
 /** Interruptor de una opción: un botón con `role="switch"`, que se lee y se maneja con el teclado. */
-function Interruptor({ estaActivo, nombre, alCambiar }: { estaActivo: boolean; nombre: string; alCambiar(estaActivo: boolean): void }) {
+function Interruptor({ isActive: isActive, name: nombre, onChange: onChange }: { isActive: boolean; name: string; onChange(estaActivo: boolean): void }) {
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={estaActivo}
+      aria-checked={isActive}
       aria-label={nombre}
-      className={`interruptor${estaActivo ? " activo" : ""}`}
-      onClick={() => alCambiar(!estaActivo)}
+      className={`interruptor${isActive ? " activo" : ""}`}
+      onClick={() => onChange(!isActive)}
     >
       <span className="interruptor-perilla" />
     </button>

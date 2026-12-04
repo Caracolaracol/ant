@@ -7,42 +7,42 @@
 // pasa los filtros de proyecto, contexto y búsqueda, y el orden mueve familias enteras.
 // Lógica pura, probada en `test/unit/tasks.test.ts`.
 
-import { coincideEnOrden, cuerpoSinPrefijos, esDelFuturo, indiceDelPadre, indicesDeLaFamilia, interpretarFecha, raizDeLaFamilia, sumarDias, escribirFecha, type ClaseDeEtiqueta, type Tarea } from "./todoTxt.ts";
+import { matchesInOrder, bodyWithoutPrefixes, isFuture, parentIndex, indicesDeLaFamilia, parseDate, familyRoot, addDays, writeDate, type TagKind, type Tarea } from "./todoTxt.ts";
 
-export type OrdenDeLaLista = "prioridad" | "vence" | "archivo" | "proyecto";
-export const ORDENES: OrdenDeLaLista[] = ["prioridad", "vence", "archivo", "proyecto"];
+export type ListSort = "prioridad" | "vence" | "archivo" | "proyecto";
+export const SORTS: ListSort[] = ["prioridad", "vence", "archivo", "proyecto"];
 
 /** Los grupos del orden por vencimiento. */
-export type GrupoDeVencimiento = "vencidas" | "hoy" | "esta_semana" | "proxima_semana" | "despues" | "sin_fecha";
+export type DueGroup = "vencidas" | "hoy" | "esta_semana" | "proxima_semana" | "despues" | "sin_fecha";
 
 /** Lo que decide qué se ve. */
-export interface FiltrosDeLaLista {
-  proyecto: string | null;
-  contexto: string | null;
+export interface ListFilters {
+  project: string | null;
+  context: string | null;
   persona: string | null;
-  busqueda: string;
-  mostrarHechas: boolean;
-  mostrarFuturas: boolean;
+  search: string;
+  showDone: boolean;
+  showFuture: boolean;
 }
 
 /** Una fila de la lista: qué tarea (su índice en el archivo) y bajo qué grupo va, si el orden agrupa. */
-export interface FilaDeLaLista {
-  indice: number;
-  grupo: { clase: "vencimiento"; cual: GrupoDeVencimiento } | { clase: "proyecto"; cual: string | null } | null;
+export interface ListRow {
+  index: number;
+  group: { kind: "vencimiento"; which: DueGroup } | { kind: "proyecto"; which: string | null } | null;
 }
 
 /** Si una tarea pasa el filtro de proyecto, contexto y búsqueda (la búsqueda, letras en orden en su texto). */
-function pasaLosFiltrosDeLaRaiz(tarea: Tarea, filtros: FiltrosDeLaLista): boolean {
-  if (filtros.proyecto && !tarea.proyectos.includes(filtros.proyecto)) return false;
-  if (filtros.contexto && !tarea.contextos.includes(filtros.contexto)) return false;
-  const busqueda = filtros.busqueda.trim();
-  return !busqueda || coincideEnOrden(cuerpoSinPrefijos(tarea.linea), busqueda) !== null;
+function rootPassesFilters(tarea: Tarea, filters: ListFilters): boolean {
+  if (filters.project && !tarea.projects.includes(filters.project)) return false;
+  if (filters.context && !tarea.contexts.includes(filters.context)) return false;
+  const search = filters.search.trim();
+  return !search || matchesInOrder(bodyWithoutPrefixes(tarea.linea), search) !== null;
 }
 
 /** Si la tarea se ve por sí misma (hecha o futura, según lo que se muestra). */
-function seMuestraPorSuEstado(tarea: Tarea, filtros: FiltrosDeLaLista, hoy: string): boolean {
-  if (tarea.hecha && !filtros.mostrarHechas) return false;
-  return filtros.mostrarFuturas || !esDelFuturo(tarea, hoy);
+function isShownByState(tarea: Tarea, filters: ListFilters, hoy: string): boolean {
+  if (tarea.done && !filters.showDone) return false;
+  return filters.showFuture || !isFuture(tarea, hoy);
 }
 
 /**
@@ -50,92 +50,92 @@ function seMuestraPorSuEstado(tarea: Tarea, filtros: FiltrosDeLaLista, hoy: stri
  * búsqueda; con una persona elegida, basta que alguien de la familia (a la vista) la tenga
  * asignada, así se ve la subtarea de alguien junto a su padre.
  */
-export function seVeLaTarea(tareas: Tarea[], indice: number, filtros: FiltrosDeLaLista, hoy: string): boolean {
-  if (!seMuestraPorSuEstado(tareas[indice], filtros, hoy)) return false;
-  const raiz = raizDeLaFamilia(tareas, indice);
-  if (!pasaLosFiltrosDeLaRaiz(tareas[raiz], filtros)) return false;
-  if (!filtros.persona) return true;
-  return indicesDeLaFamilia(tareas, raiz).some((i) => seMuestraPorSuEstado(tareas[i], filtros, hoy) && tareas[i].personas.includes(filtros.persona!));
+export function isTaskVisible(tasks: Tarea[], index: number, filters: ListFilters, hoy: string): boolean {
+  if (!isShownByState(tasks[index], filters, hoy)) return false;
+  const root = familyRoot(tasks, index);
+  if (!rootPassesFilters(tasks[root], filters)) return false;
+  if (!filters.persona) return true;
+  return indicesDeLaFamilia(tasks, root).some((i) => isShownByState(tasks[i], filters, hoy) && tasks[i].personas.includes(filters.persona!));
 }
 
 /** La raíz visible de una tarea: su antepasado más alto que también se ve (o ella misma). */
-function raizVisible(tareas: Tarea[], indice: number, visibles: Set<number>): number {
-  let raiz = indice;
-  for (let padre = indiceDelPadre(tareas, raiz); padre !== null && visibles.has(padre); padre = indiceDelPadre(tareas, raiz)) raiz = padre;
-  return raiz;
+function visibleRoot(tasks: Tarea[], index: number, visible: Set<number>): number {
+  let root = index;
+  for (let padre = parentIndex(tasks, root); padre !== null && visible.has(padre); padre = parentIndex(tasks, root)) root = padre;
+  return root;
 }
 
 /** Agrupa los índices visibles por familia (raíz visible → miembros en el orden del archivo), en orden de aparición. */
-function familiasVisibles(tareas: Tarea[], indices: number[]): Map<number, number[]> {
-  const visibles = new Set(indices);
-  const familias = new Map<number, number[]>();
-  for (const indice of indices) {
-    const raiz = raizVisible(tareas, indice, visibles);
-    if (!familias.has(raiz)) familias.set(raiz, []);
-    familias.get(raiz)!.push(indice);
+function visibleFamilies(tasks: Tarea[], indices: number[]): Map<number, number[]> {
+  const visible = new Set(indices);
+  const families = new Map<number, number[]>();
+  for (const index of indices) {
+    const root = visibleRoot(tasks, index, visible);
+    if (!families.has(root)) families.set(root, []);
+    families.get(root)!.push(index);
   }
-  return familias;
+  return families;
 }
 
 /** Compara dos fechas como texto, con las que faltan al final. */
-const compararFechas = (a: string | null, b: string | null) => (a ?? "z").localeCompare(b ?? "z");
+const compareDates = (a: string | null, b: string | null) => (a ?? "z").localeCompare(b ?? "z");
 
 /** El último día de esta semana y de la próxima (la semana empieza el lunes o el domingo). */
-function finesDeSemana(hoy: string, empiezaElLunes: boolean): [string, string] | null {
-  const dia = interpretarFecha(hoy);
-  if (!dia) return null;
-  const diasDesdeQueEmpezo = empiezaElLunes ? (dia.getUTCDay() + 6) % 7 : dia.getUTCDay();
-  const finDeEsta = sumarDias(dia, 6 - diasDesdeQueEmpezo);
-  return [escribirFecha(finDeEsta), escribirFecha(sumarDias(finDeEsta, 7))];
+function weekends(hoy: string, startsOnMonday: boolean): [string, string] | null {
+  const day = parseDate(hoy);
+  if (!day) return null;
+  const daysSinceStart = startsOnMonday ? (day.getUTCDay() + 6) % 7 : day.getUTCDay();
+  const endOfThisWeek = addDays(day, 6 - daysSinceStart);
+  return [writeDate(endOfThisWeek), writeDate(addDays(endOfThisWeek, 7))];
 }
 
 /** En qué grupo del orden por vencimiento va una tarea. */
-export function grupoDeVencimiento(tarea: Tarea, hoy: string, empiezaElLunes: boolean): GrupoDeVencimiento {
-  if (!tarea.vence) return "sin_fecha";
-  const fines = finesDeSemana(hoy, empiezaElLunes);
-  if (!fines) return "despues";
-  if (tarea.vence < hoy) return "vencidas";
-  if (tarea.vence === hoy) return "hoy";
-  if (tarea.vence <= fines[0]) return "esta_semana";
-  if (tarea.vence <= fines[1]) return "proxima_semana";
+export function dueGroup(tarea: Tarea, hoy: string, startsOnMonday: boolean): DueGroup {
+  if (!tarea.due) return "sin_fecha";
+  const ends = weekends(hoy, startsOnMonday);
+  if (!ends) return "despues";
+  if (tarea.due < hoy) return "vencidas";
+  if (tarea.due === hoy) return "hoy";
+  if (tarea.due <= ends[0]) return "esta_semana";
+  if (tarea.due <= ends[1]) return "proxima_semana";
   return "despues";
 }
 
 /** Las filas de la lista, con sus grupos si el orden agrupa. */
-export function filasDeLaLista(
-  tareas: Tarea[],
-  filtros: FiltrosDeLaLista,
-  orden: OrdenDeLaLista,
+export function listRows(
+  tasks: Tarea[],
+  filters: ListFilters,
+  sort: ListSort,
   hoy: string,
-  semanaEmpiezaElLunes: boolean,
-): FilaDeLaLista[] {
-  const indices = tareas.map((_tarea, i) => i).filter((i) => seVeLaTarea(tareas, i, filtros, hoy));
-  const familias = familiasVisibles(tareas, indices);
-  const raices = [...familias.keys()];
+  weekStartsOnMonday: boolean,
+): ListRow[] {
+  const indices = tasks.map((_tarea, i) => i).filter((i) => isTaskVisible(tasks, i, filters, hoy));
+  const families = visibleFamilies(tasks, indices);
+  const roots = [...families.keys()];
 
-  if (orden === "proyecto") {
+  if (sort === "proyecto") {
     // Cada familia va bajo cada proyecto de su raíz (en orden alfabético), y al final las sin proyecto.
-    const proyectos = [...new Set(raices.flatMap((raiz) => tareas[raiz].proyectos))].sort((a, b) => a.localeCompare(b));
-    const filas: FilaDeLaLista[] = [];
-    for (const proyecto of proyectos) {
-      for (const raiz of raices) {
-        if (tareas[raiz].proyectos.includes(proyecto)) filas.push(...familias.get(raiz)!.map((indice) => ({ indice, grupo: { clase: "proyecto" as const, cual: proyecto } })));
+    const projects = [...new Set(roots.flatMap((root) => tasks[root].projects))].sort((a, b) => a.localeCompare(b));
+    const rows: ListRow[] = [];
+    for (const project of projects) {
+      for (const root of roots) {
+        if (tasks[root].projects.includes(project)) rows.push(...families.get(root)!.map((index) => ({ index: index, group: { kind: "proyecto" as const, which: project } })));
       }
     }
-    for (const raiz of raices) {
-      if (!tareas[raiz].proyectos.length) filas.push(...familias.get(raiz)!.map((indice) => ({ indice, grupo: { clase: "proyecto" as const, cual: null } })));
+    for (const raiz of roots) {
+      if (!tasks[raiz].projects.length) rows.push(...families.get(raiz)!.map((index) => ({ index: index, group: { kind: "proyecto" as const, which: null } })));
     }
-    return filas;
+    return rows;
   }
 
-  if (orden === "prioridad") {
-    raices.sort((a, b) => (tareas[a].prioridad ?? "Z{").localeCompare(tareas[b].prioridad ?? "Z{") || compararFechas(tareas[a].vence, tareas[b].vence) || a - b);
-  } else if (orden === "vence") {
-    raices.sort((a, b) => compararFechas(tareas[a].vence, tareas[b].vence) || a - b);
+  if (sort === "prioridad") {
+    roots.sort((a, b) => (tasks[a].priority ?? "Z{").localeCompare(tasks[b].priority ?? "Z{") || compareDates(tasks[a].due, tasks[b].due) || a - b);
+  } else if (sort === "vence") {
+    roots.sort((a, b) => compareDates(tasks[a].due, tasks[b].due) || a - b);
   }
-  return raices.flatMap((raiz) => {
-    const grupo = orden === "vence" ? { clase: "vencimiento" as const, cual: grupoDeVencimiento(tareas[raiz], hoy, semanaEmpiezaElLunes) } : null;
-    return familias.get(raiz)!.map((indice) => ({ indice, grupo }));
+  return roots.flatMap((root) => {
+    const group = sort === "vence" ? { kind: "vencimiento" as const, which: dueGroup(tasks[root], hoy, weekStartsOnMonday) } : null;
+    return families.get(root)!.map((index) => ({ index: index, group: group }));
   });
 }
 
@@ -143,20 +143,20 @@ export function filasDeLaLista(
  * Las etiquetas de la barra de filtros con cuántas tareas abiertas las tienen: de más a menos y
  * luego por nombre. No dependen de los filtros elegidos (como en Tuxedo).
  */
-export function etiquetasConCuenta(tareas: Tarea[], clase: ClaseDeEtiqueta): [string, number][] {
-  const cuentas = new Map<string, number>();
-  for (const tarea of tareas) {
-    if (tarea.hecha) continue;
-    const etiquetas = clase === "proyecto" ? tarea.proyectos : clase === "contexto" ? tarea.contextos : tarea.personas;
-    for (const nombre of new Set(etiquetas)) cuentas.set(nombre, (cuentas.get(nombre) ?? 0) + 1);
+export function tagsWithCount(tasks: Tarea[], kind: TagKind): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const tarea of tasks) {
+    if (tarea.done) continue;
+    const tags = kind === "proyecto" ? tarea.projects : kind === "contexto" ? tarea.contexts : tarea.personas;
+    for (const nombre of new Set(tags)) counts.set(nombre, (counts.get(nombre) ?? 0) + 1);
   }
-  return [...cuentas].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
 /** Cuántas tareas abiertas coinciden con una búsqueda guardada. */
-export function cuentaDeLaBusqueda(tareas: Tarea[], busqueda: string): number {
-  return tareas.filter((tarea) => !tarea.hecha && coincideEnOrden(cuerpoSinPrefijos(tarea.linea), busqueda) !== null).length;
+export function searchCount(tasks: Tarea[], search: string): number {
+  return tasks.filter((tarea) => !tarea.done && matchesInOrder(bodyWithoutPrefixes(tarea.linea), search) !== null).length;
 }
 
 /** Cuántas tareas abiertas hay (para el botón de la barra lateral). */
-export const cuantasQuedanAbiertas = (tareas: Tarea[]) => tareas.filter((tarea) => !tarea.hecha).length;
+export const countOpen = (tasks: Tarea[]) => tasks.filter((tarea) => !tarea.done).length;

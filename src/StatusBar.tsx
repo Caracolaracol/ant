@@ -4,25 +4,25 @@
 // nota abierta, queda vacía (salvo un error).
 
 import { useMemo } from "react";
-import { contarPalabrasLineasYCaracteres } from "./textCount";
-import { useTextos } from "./language";
+import { countWordsLinesAndCharacters } from "./textCount";
+import { useUiText } from "./language";
 
 interface Props {
   /** Nombre de la nota visible, o `null` si no hay ninguna abierta. */
-  nombreDeLaNota: string | null;
+  noteName: string | null;
   /** Si la nota espera que el usuario la guarde (nota nueva con algo escrito). */
-  esperaQueLaGuarden: boolean;
+  waitsToBeSaved: boolean;
   /** Texto con que se cuenta: el último conocido de la nota (al día tras una pausa al escribir), o `null` sin nota. */
-  textoParaContar: string | null;
+  textToCount: string | null;
   /** Error que mostrar en vez del conteo, o `null`. */
-  mensajeDeError: string | null;
+  errorMessage: string | null;
 }
 
-export function BarraDeEstado({ nombreDeLaNota, esperaQueLaGuarden, textoParaContar, mensajeDeError }: Props) {
-  const textosDeLaInterfaz = useTextos();
+export function BarraDeEstado({ noteName: nombreDeLaNota, waitsToBeSaved: esperaQueLaGuarden, textToCount: textoParaContar, errorMessage: mensajeDeError }: Props) {
+  const uiText = useUiText();
   // El conteo recorre la nota entera: solo se recalcula cuando cambia el texto para contar.
-  const { cantidadDePalabras, cantidadDeLineas, cantidadDeCaracteres } = useMemo(
-    () => contarPalabrasLineasYCaracteres(textoParaContar ?? ""),
+  const { wordCount: cantidadDePalabras, lineCount: cantidadDeLineas, characterCount: cantidadDeCaracteres } = useMemo(
+    () => countWordsLinesAndCharacters(textoParaContar ?? ""),
     [textoParaContar],
   );
   return (
@@ -31,7 +31,7 @@ export function BarraDeEstado({ nombreDeLaNota, esperaQueLaGuarden, textoParaCon
       {mensajeDeError ? (
         <span className="estado-error">{mensajeDeError}</span>
       ) : (
-        textoParaContar !== null && <span>{textosDeLaInterfaz.conteo(cantidadDePalabras, cantidadDeLineas, cantidadDeCaracteres)}</span>
+        textoParaContar !== null && <span>{uiText.count(cantidadDePalabras, cantidadDeLineas, cantidadDeCaracteres)}</span>
       )}
     </footer>
   );

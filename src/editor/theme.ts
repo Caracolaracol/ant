@@ -75,7 +75,7 @@ export const temaDelEditor = EditorView.theme(
 );
 
 /** Colores del Markdown: títulos, énfasis, enlaces, código y citas. */
-export const resaltadoDelMarkdown = syntaxHighlighting(
+export const markdownHighlight = syntaxHighlighting(
   HighlightStyle.define([
     // Los títulos: su letra y tamaño de Apariencia (el del # es el de `--tamano-de-los-titulos`).
     { tag: tags.heading1, fontSize: "var(--tamano-de-los-titulos, 1.5em)", fontFamily: "var(--fuente-de-los-titulos, inherit)", fontWeight: "700", color: "var(--titulo)" },

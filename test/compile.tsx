@@ -5,43 +5,43 @@
 
 import ReactDOM from "react-dom/client";
 import "../src/App.css";
-import { AJUSTES_POR_DEFECTO, type Ajustes, type OpcionesDeCompilacion } from "../src/settings";
-import type { EntradaDelArbol } from "../src/folderTree";
-import { Compilar } from "../src/compile/Compile";
-import { ContextoDeTextos, textosDelIdioma } from "../src/language";
+import { DEFAULT_SETTINGS, type Settings, type CompileOptions } from "../src/settings";
+import type { TreeEntry } from "../src/folderTree";
+import { Compile } from "../src/compile/Compile";
+import { UiTextsContext, textsForLanguage } from "../src/language";
 
 const base = "/Users/yo/Hormiguero/Novela";
-const nota = (ruta: string): EntradaDelArbol => ({ nombre: ruta.split("/").pop()!, ruta: `${base}/${ruta}`, esCarpeta: false, hijos: [] });
-const carpeta = (nombre: string, hijos: EntradaDelArbol[]): EntradaDelArbol => ({ nombre, ruta: `${base}/${nombre}`, esCarpeta: true, hijos });
-const arbol: EntradaDelArbol[] = [
-  carpeta("Libro I", [nota("Libro I/01 - El hormiguero.md"), nota("Libro I/02 - La lluvia.md"), nota("Libro I/03 - La mudanza.md"), nota("Libro I/Notas de investigación.md")]),
-  carpeta("Personajes", [nota("Personajes/Reina.md")]),
-  nota("Ideas.md"),
+const note = (ruta: string): TreeEntry => ({ nombre: ruta.split("/").pop()!, ruta: `${base}/${ruta}`, esCarpeta: false, hijos: [] });
+const folder = (nombre: string, children: TreeEntry[]): TreeEntry => ({ nombre, ruta: `${base}/${nombre}`, esCarpeta: true, hijos: children });
+const tree: TreeEntry[] = [
+  folder("Libro I", [note("Libro I/01 - El hormiguero.md"), note("Libro I/02 - La lluvia.md"), note("Libro I/03 - La mudanza.md"), note("Libro I/Notas de investigación.md")]),
+  folder("Personajes", [note("Personajes/Reina.md")]),
+  note("Ideas.md"),
 ];
-const texto = "# Capítulo\n\n" + "La hormiga caminaba por el borde de la mesa pensando en la lluvia. ".repeat(60);
-const enEspanol = location.search.includes("es");
-const ajustes: Ajustes = { ...AJUSTES_POR_DEFECTO, idioma: enEspanol ? "es" : "en", nombre_del_autor: "Agustín Rojas", hormiguero: "/Users/yo/Hormiguero", camara_abierta: "Novela" };
-const opcionesGuardadasPorCarpeta: Record<string, OpcionesDeCompilacion> = {};
+const text = "# Capítulo\n\n" + "La hormiga caminaba por el borde de la mesa pensando en la lluvia. ".repeat(60);
+const inSpanish = location.search.includes("es");
+const settings: Settings = { ...DEFAULT_SETTINGS, idioma: inSpanish ? "es" : "en", nombre_del_autor: "Agustín Rojas", hormiguero: "/Users/yo/Hormiguero", camara_abierta: "Novela" };
+const savedOptionsByFolder: Record<string, CompileOptions> = {};
 if (location.search.includes("libro")) {
-  Object.assign(opcionesGuardadasPorCarpeta, {
+  Object.assign(savedOptionsByFolder, {
     [`${base}/Libro I`]: { orden: [], excluidas: [`${base}/Libro I/Notas de investigación.md`], titulo: "La colonia", formato: "pdf", estilo: "libro", pagina: "a4", origenTitulo: "titulo", tipografia: true },
   });
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <ContextoDeTextos.Provider value={textosDelIdioma(ajustes.idioma)}>
+  <UiTextsContext.Provider value={textsForLanguage(settings.idioma)}>
     <main className="app" />
-    <Compilar
-      carpetaDeLaCamara={base}
-      arbolDeLaCamara={arbol}
-      rutaDeLaNotaVisible={`${base}/Libro I/02 - La lluvia.md`}
-      ajustes={ajustes}
-      opcionesDelModoEscritor={ajustes.opciones_del_modo_escritor}
-      textoDeNotaAbiertaPorRuta={() => texto}
-      cambiarAjustes={() => {}}
-      opcionesGuardadasPorCarpeta={opcionesGuardadasPorCarpeta}
-      alRecordarOpciones={() => {}}
-      alCerrar={() => {}}
+    <Compile
+      chamberFolder={base}
+      chamberTree={tree}
+      visibleNotePath={`${base}/Libro I/02 - La lluvia.md`}
+      settings={settings}
+      writerModeOptions={settings.opciones_del_modo_escritor}
+      openNoteTextByPath={() => text}
+      changeSettings={() => {}}
+      savedOptionsByFolder={savedOptionsByFolder}
+      onRememberOptions={() => {}}
+      onClose={() => {}}
     />
-  </ContextoDeTextos.Provider>,
+  </UiTextsContext.Provider>,
 );

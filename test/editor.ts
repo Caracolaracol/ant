@@ -10,66 +10,66 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { highlightSelectionMatches } from "@codemirror/search";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
-import { temaDelEditor, resaltadoDelMarkdown } from "../src/editor/theme";
+import { temaDelEditor, markdownHighlight } from "../src/editor/theme";
 import "../src/App.css";
 
 /** Nota larga de prueba: muchas secciones con títulos, párrafos largos, listas y código. */
-function notaLarga(): string {
-  const parrafo =
+function longNote(): string {
+  const paragraph =
     "Las hormigas del género Camponotus construyen sus nidos en madera blanda y salen de noche a buscar " +
     "alimento. Siguen rastros de feromonas que dejan sus compañeras y pueden recorrer **distancias largas** " +
     "sin perderse, guiándose también por la luz polarizada y por _marcas del terreno_.";
-  const partes: string[] = [];
+  const parts: string[] = [];
   for (let i = 1; i <= 400; i++) {
-    partes.push(`# Capítulo ${i}`, "", parrafo, "", `## Sección ${i}.1`, "", parrafo + " " + parrafo, "",
+    parts.push(`# Capítulo ${i}`, "", paragraph, "", `## Sección ${i}.1`, "", paragraph + " " + paragraph, "",
       "- primer punto de la lista", "- segundo punto con `código`", "", "```js", `const n = ${i};`, "```", "");
   }
-  return partes.join("\n");
+  return parts.join("\n");
 }
 
 // Cada extensión opcional va en su propio compartimento, para poder apagarla sin recrear el editor.
-const opciones = {
-  coincidencias: { compartimento: new Compartment(), crearExtensiones: () => highlightSelectionMatches() },
-  ajuste: { compartimento: new Compartment(), crearExtensiones: () => EditorView.lineWrapping },
-  markdown: { compartimento: new Compartment(), crearExtensiones: () => [markdown({ base: markdownLanguage, codeLanguages: languages }), resaltadoDelMarkdown] },
-  seleccion: { compartimento: new Compartment(), crearExtensiones: () => drawSelection() },
+const options = {
+  matches: { compartment: new Compartment(), createExtensions: () => highlightSelectionMatches() },
+  setting: { compartment: new Compartment(), createExtensions: () => EditorView.lineWrapping },
+  markdown: { compartment: new Compartment(), createExtensions: () => [markdown({ base: markdownLanguage, codeLanguages: languages }), markdownHighlight] },
+  seleccion: { compartment: new Compartment(), createExtensions: () => drawSelection() },
 };
 
 const vista = new EditorView({
   parent: document.getElementById("editor")!,
   state: EditorState.create({
-    doc: notaLarga(),
+    doc: longNote(),
     extensions: [
       history(), highlightActiveLine(), keymap.of([...defaultKeymap, ...historyKeymap]), temaDelEditor,
-      ...Object.values(opciones).map((opcion) => opcion.compartimento.of(opcion.crearExtensiones())),
+      ...Object.values(options).map((option) => option.compartment.of(option.createExtensions())),
     ],
   }),
 });
 
 // Casillas: encienden o apagan cada extensión.
-document.querySelectorAll<HTMLInputElement>("input[data-op]").forEach((casilla) => {
-  casilla.addEventListener("change", () => {
-    const opcion = opciones[casilla.dataset.op as keyof typeof opciones];
-    vista.dispatch({ effects: opcion.compartimento.reconfigure(casilla.checked ? opcion.crearExtensiones() : []) });
+document.querySelectorAll<HTMLInputElement>("input[data-op]").forEach((checkbox) => {
+  checkbox.addEventListener("change", () => {
+    const option = options[checkbox.dataset.op as keyof typeof options];
+    vista.dispatch({ effects: option.compartment.reconfigure(checkbox.checked ? option.createExtensions() : []) });
   });
 });
 
 // Motor del navegador, para no confundir las ventanas al comparar.
-const agenteDelNavegador = navigator.userAgent;
+const userAgent = navigator.userAgent;
 document.getElementById("motor")!.textContent =
-  /Firefox/.test(agenteDelNavegador) ? "Firefox (Zen)" : /Chrome/.test(agenteDelNavegador) ? "Chromium" : /Safari/.test(agenteDelNavegador) ? "WebKit (Safari)" : "?";
+  /Firefox/.test(userAgent) ? "Firefox (Zen)" : /Chrome/.test(userAgent) ? "Chromium" : /Safari/.test(userAgent) ? "WebKit (Safari)" : "?";
 
 // Medidor: cuenta cuadros por segundo y guarda el cuadro más lento del último segundo.
-let cuadros = 0, peor = 0, anterior = performance.now(), inicio = anterior;
-function medir(ahora: number) {
+let cuadros = 0, worst = 0, anterior = performance.now(), start = anterior;
+function measure(now: number) {
   cuadros++;
-  peor = Math.max(peor, ahora - anterior);
-  anterior = ahora;
-  if (ahora - inicio >= 1000) {
-    document.getElementById("fps")!.textContent = `${Math.round((cuadros * 1000) / (ahora - inicio))} fps`;
-    document.getElementById("peor")!.textContent = `peor cuadro: ${Math.round(peor)} ms`;
-    cuadros = 0; peor = 0; inicio = ahora;
+  worst = Math.max(worst, now - anterior);
+  anterior = now;
+  if (now - start >= 1000) {
+    document.getElementById("fps")!.textContent = `${Math.round((cuadros * 1000) / (now - start))} fps`;
+    document.getElementById("peor")!.textContent = `peor cuadro: ${Math.round(worst)} ms`;
+    cuadros = 0; worst = 0; start = now;
   }
-  requestAnimationFrame(medir);
+  requestAnimationFrame(measure);
 }
-requestAnimationFrame(medir);
+requestAnimationFrame(measure);

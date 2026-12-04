@@ -6,29 +6,29 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { Idioma } from "./language";
-import type { EstiloDelLibro, TamanoDePagina } from "./compile/format.ts";
-import type { OrigenDelTituloDeCadaCapitulo } from "./compile/model.ts";
-import type { TipografiaDeLaApp } from "./appearance.ts";
+import type { Language } from "./language";
+import type { BookStyle, PageSize } from "./compile/format.ts";
+import type { ChapterTitleSource } from "./compile/model.ts";
+import type { AppTypography } from "./appearance.ts";
 
 /** Preferencias del usuario. Debe coincidir con la estructura `Ajustes` de Rust. */
 /**
  * Un color elegido en la rueda: matiz en grados (0–360), saturación de 0 (blanco, el centro de la
  * rueda) a 1 (el borde) y luz de 0 (negro) a 1 (blanco), con el color tal cual en 0,5.
  */
-export interface ColorDeLaRueda {
+export interface WheelColor {
   matiz: number;
   saturacion: number;
   luz: number;
 }
 
 /** Fondo propio: sus colores (uno a tres) y, si son varios, la dirección del degradado en grados. */
-export interface FondoPropio {
-  colores: ColorDeLaRueda[];
+export interface CustomBackground {
+  colores: WheelColor[];
   direccion: number;
 }
 
-export interface Ajustes {
+export interface Settings {
   /** El hormiguero: la carpeta con todas las notas del usuario, o `null` si todavía no lo eligió. */
   hormiguero: string | null;
   /**
@@ -67,11 +67,11 @@ export interface Ajustes {
    * Fondo elegido con la rueda de colores de Apariencia (ver `colors.ts`): uno a tres colores, con
    * más de uno un degradado en esa dirección. `null` usa el fondo del tema.
    */
-  fondo_propio: FondoPropio | null;
+  fondo_propio: CustomBackground | null;
   /** Colores del texto fijados a mano: no siguen al fondo cuando cambia (ver `appearance.ts`). */
   colores_fijos: string[];
   /** Letra y tamaño de cada parte de la ventana, o `null` para los de por defecto. */
-  tipografia: TipografiaDeLaApp | null;
+  tipografia: AppTypography | null;
   /** Si cada cámara puede tener su propia apariencia (`apariencia` de sus datos en `.ant/`). */
   apariencia_por_camara: boolean;
   /** Ancho de la barra lateral en píxeles, o `null` para el de por defecto. */
@@ -81,18 +81,18 @@ export interface Ajustes {
   /** Si las notas se abren en pestañas (arriba del editor) en vez de cerrar la anterior al abrir otra. */
   notas_en_pestanas: boolean;
   /** Idioma de la interfaz: inglés (por defecto) o español. */
-  idioma: Idioma;
+  idioma: Language;
   /**
    * Modo escritor (activo por defecto) y sus opciones, para las cámaras que todavía no eligieron
    * sus propias opciones del editor (ver `OpcionesDelEditor`).
    */
   modo_escritor: boolean;
   /** Opciones del modo escritor de esas cámaras (ver `editor/escritor.ts`). */
-  opciones_del_modo_escritor: OpcionesDelModoEscritor;
+  opciones_del_modo_escritor: WriterModeOptions;
   /** Nombre del autor para las portadas de «Compilar y exportar». */
   nombre_del_autor: string;
   /** De antes (ahora en `.ant/`): opciones de «Compilar y exportar» de cada carpeta, por su ruta. */
-  opciones_de_compilacion_por_carpeta: Record<string, OpcionesDeCompilacion>;
+  opciones_de_compilacion_por_carpeta: Record<string, CompileOptions>;
   /**
    * Atajos de teclado que el usuario cambió (Ajustes → Atajos), por id de acción (`shortcuts.ts`),
    * como `CmdOrCtrl+Shift+KeyN`. Las acciones que no están aquí usan su atajo por defecto.
@@ -101,21 +101,21 @@ export interface Ajustes {
 }
 
 /** Lo que se recuerda de cada carpeta compilada, para no volver a armarla cada vez. */
-export interface OpcionesDeCompilacion {
+export interface CompileOptions {
   /** Rutas de las notas en el orden elegido (incluidas y excluidas). */
   orden: string[];
   /** Rutas de las notas que no van en el libro. */
   excluidas: string[];
   titulo: string;
   formato: "docx" | "pdf";
-  estilo: EstiloDelLibro;
-  pagina: TamanoDePagina;
-  origenTitulo: OrigenDelTituloDeCadaCapitulo;
+  estilo: BookStyle;
+  pagina: PageSize;
+  origenTitulo: ChapterTitleSource;
   tipografia: boolean;
 }
 
 /** Opciones del modo escritor. Debe coincidir con `OpcionesDelModoEscritor` de Rust. */
-export interface OpcionesDelModoEscritor {
+export interface WriterModeOptions {
   /** Comillas rectas → tipográficas. */
   comillas_tipograficas: boolean;
   /** Qué comillas dobles usar: según el idioma, curvas “ ” o latinas « ». */
@@ -135,7 +135,7 @@ export interface OpcionesDelModoEscritor {
 }
 
 /** Opciones del modo escritor de una instalación nueva: todo activado y comillas según el idioma. */
-export const OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO: OpcionesDelModoEscritor = {
+export const DEFAULT_WRITER_MODE_OPTIONS: WriterModeOptions = {
   comillas_tipograficas: true,
   estilo_de_comillas: "auto",
   rayas_de_dialogo: true,
@@ -152,7 +152,7 @@ export const OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO: OpcionesDelModoEscritor = {
  * tener la tipografía del escritor y, a la vez, las ayudas para código del programador. Los
  * presets (`PRESETS_DEL_EDITOR`) solo las marcan de una vez.
  */
-export interface OpcionesDelEditor extends OpcionesDelModoEscritor {
+export interface EditorOptions extends WriterModeOptions {
   // Vista del Markdown (`editor/vistaDelMarkdown.ts`): las marcas se esconden, salvo en la línea del cursor.
   /** Títulos sin `#`. */
   titulos_sin_almohadillas: boolean;
@@ -187,7 +187,7 @@ export interface OpcionesDelEditor extends OpcionesDelModoEscritor {
 export type PresetDelEditor = "escritor" | "programador" | "simple";
 
 /** Todo apagado: Markdown tal cual se escribe (el preset «Simple»), y la base de los demás. */
-const OPCIONES_DEL_EDITOR_APAGADAS: OpcionesDelEditor = {
+const EDITOR_OPTIONS_OFF: EditorOptions = {
   comillas_tipograficas: false,
   estilo_de_comillas: "auto",
   rayas_de_dialogo: false,
@@ -212,7 +212,7 @@ const OPCIONES_DEL_EDITOR_APAGADAS: OpcionesDelEditor = {
 };
 
 /** Toda la vista del Markdown activa: el texto se ve como queda, sin marcas. */
-const VISTA_DEL_MARKDOWN_COMPLETA: Partial<OpcionesDelEditor> = {
+const FULL_MARKDOWN_VIEW: Partial<EditorOptions> = {
   titulos_sin_almohadillas: true,
   enfasis_sin_marcas: true,
   codigo_en_linea_sin_marcas: true,
@@ -230,10 +230,10 @@ const VISTA_DEL_MARKDOWN_COMPLETA: Partial<OpcionesDelEditor> = {
  * el Markdown a la vista, salvo imágenes y casillas) y «Simple» (nada: Markdown tal cual). Después
  * cada opción se puede cambiar por separado.
  */
-export const PRESETS_DEL_EDITOR: Record<PresetDelEditor, OpcionesDelEditor> = {
-  escritor: { ...OPCIONES_DEL_EDITOR_APAGADAS, ...OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO, ...VISTA_DEL_MARKDOWN_COMPLETA },
+export const EDITOR_PRESETS: Record<PresetDelEditor, EditorOptions> = {
+  escritor: { ...EDITOR_OPTIONS_OFF, ...DEFAULT_WRITER_MODE_OPTIONS, ...FULL_MARKDOWN_VIEW },
   programador: {
-    ...OPCIONES_DEL_EDITOR_APAGADAS,
+    ...EDITOR_OPTIONS_OFF,
     mostrar_imagenes: true,
     casillas_en_tareas: true,
     cerrar_bloques_de_codigo: true,
@@ -241,41 +241,41 @@ export const PRESETS_DEL_EDITOR: Record<PresetDelEditor, OpcionesDelEditor> = {
     marcar_el_par: true,
     fondo_en_bloques_de_codigo: true,
   },
-  simple: OPCIONES_DEL_EDITOR_APAGADAS,
+  simple: EDITOR_OPTIONS_OFF,
 };
 
 /** El preset que coincide con unas opciones (sin contar el estilo de comillas), o `null` si se personalizaron. */
-export function presetQueCoincide(opciones: OpcionesDelEditor): PresetDelEditor | null {
-  const claves = (Object.keys(OPCIONES_DEL_EDITOR_APAGADAS) as (keyof OpcionesDelEditor)[]).filter((clave) => clave !== "estilo_de_comillas");
-  return (Object.keys(PRESETS_DEL_EDITOR) as PresetDelEditor[]).find((preset) => claves.every((clave) => PRESETS_DEL_EDITOR[preset][clave] === opciones[clave])) ?? null;
+export function matchingPreset(options: EditorOptions): PresetDelEditor | null {
+  const keys = (Object.keys(EDITOR_OPTIONS_OFF) as (keyof EditorOptions)[]).filter((clave) => clave !== "estilo_de_comillas");
+  return (Object.keys(EDITOR_PRESETS) as PresetDelEditor[]).find((preset) => keys.every((clave) => EDITOR_PRESETS[preset][clave] === options[clave])) ?? null;
 }
 
 /** Si alguna opción de tipografía al escribir está activa. */
-export const hayTipografiaActiva = (opciones: OpcionesDelEditor) =>
-  opciones.comillas_tipograficas || opciones.rayas_de_dialogo || opciones.puntos_suspensivos || opciones.comillas_angulares || opciones.flechas;
+export const hasActiveTypography = (options: EditorOptions) =>
+  options.comillas_tipograficas || options.rayas_de_dialogo || options.puntos_suspensivos || options.comillas_angulares || options.flechas;
 
 /**
  * Opciones del editor de una cámara a partir de lo guardado en sus datos: las opciones (con las
  * que falten apagadas), o la forma de antes (`{ modo, opciones_del_modo_escritor }`), o, si no
  * guardó nada, las de los ajustes generales (`modo_escritor` y sus opciones).
  */
-export function opcionesDelEditorDeLaCamara(
-  guardadas: { opciones_del_editor?: Partial<OpcionesDelEditor> | null; editor?: { modo?: string; opciones_del_modo_escritor?: OpcionesDelModoEscritor } | null },
-  ajustes: Pick<Ajustes, "modo_escritor" | "opciones_del_modo_escritor">,
-): OpcionesDelEditor {
+export function chamberEditorOptions(
+  saved: { opciones_del_editor?: Partial<EditorOptions> | null; editor?: { mode?: string; opciones_del_modo_escritor?: WriterModeOptions } | null },
+  settings: Pick<Settings, "modo_escritor" | "opciones_del_modo_escritor">,
+): EditorOptions {
   // Lo que falta en lo guardado (opciones que se agregaron después) queda apagado, salvo las
   // imágenes, que antes se veían siempre, y las casillas de las tareas (`- [ ]` se espera
   // utilizable; quien no las quiera las apaga en Ajustes → Editor y queda guardado).
-  if (guardadas.opciones_del_editor) return { ...OPCIONES_DEL_EDITOR_APAGADAS, mostrar_imagenes: true, casillas_en_tareas: true, ...guardadas.opciones_del_editor };
-  const anterior = guardadas.editor;
-  if (anterior?.modo === "programador") return PRESETS_DEL_EDITOR.programador;
-  if (anterior?.modo === "simple") return PRESETS_DEL_EDITOR.simple;
-  if (anterior?.modo === "escritor") return { ...PRESETS_DEL_EDITOR.escritor, ...anterior.opciones_del_modo_escritor };
-  return ajustes.modo_escritor ? { ...PRESETS_DEL_EDITOR.escritor, ...ajustes.opciones_del_modo_escritor } : PRESETS_DEL_EDITOR.simple;
+  if (saved.opciones_del_editor) return { ...EDITOR_OPTIONS_OFF, mostrar_imagenes: true, casillas_en_tareas: true, ...saved.opciones_del_editor };
+  const anterior = saved.editor;
+  if (anterior?.mode === "programador") return EDITOR_PRESETS.programador;
+  if (anterior?.mode === "simple") return EDITOR_PRESETS.simple;
+  if (anterior?.mode === "escritor") return { ...EDITOR_PRESETS.escritor, ...anterior.opciones_del_modo_escritor };
+  return settings.modo_escritor ? { ...EDITOR_PRESETS.escritor, ...settings.opciones_del_modo_escritor } : EDITOR_PRESETS.simple;
 }
 
 /** Ajustes de una instalación nueva, mientras se leen los guardados. */
-export const AJUSTES_POR_DEFECTO: Ajustes = {
+export const DEFAULT_SETTINGS: Settings = {
   hormiguero: null,
   camara_abierta: null,
   ultima_nota_abierta: null,
@@ -294,18 +294,18 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   notas_en_pestanas: false,
   idioma: "en",
   modo_escritor: true,
-  opciones_del_modo_escritor: OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO,
+  opciones_del_modo_escritor: DEFAULT_WRITER_MODE_OPTIONS,
   nombre_del_autor: "",
   opciones_de_compilacion_por_carpeta: {},
   atajos_de_teclado: {},
 };
 
 /** Lee los ajustes guardados (o los valores por defecto si no hay). */
-export const leerAjustesGuardados = () => invoke<Ajustes>("leer_ajustes");
+export const readSavedSettings = () => invoke<Settings>("leer_ajustes");
 
 /** Guarda los ajustes; Rust avisa del cambio con el evento `ajustes-cambiados`. */
-export const guardarAjustesEnDisco = (ajustes: Ajustes) => invoke<void>("guardar_ajustes", { ajustes });
+export const saveSettingsToDisk = (settings: Settings) => invoke<void>("guardar_ajustes", { ajustes: settings });
 
 /** Llama a `alCambiar` cada vez que se guardan los ajustes. Devuelve la función para dejar de escuchar. */
-export const escucharCambiosDeAjustes = (alCambiar: (ajustesNuevos: Ajustes) => void): Promise<UnlistenFn> =>
-  listen<Ajustes>("ajustes-cambiados", (evento) => alCambiar(evento.payload));
+export const listenToSettingsChanges = (onChange: (newSettings: Settings) => void): Promise<UnlistenFn> =>
+  listen<Settings>("ajustes-cambiados", (evento) => onChange(evento.payload));

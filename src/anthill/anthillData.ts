@@ -4,35 +4,35 @@
 // eligió una para todo. Rust: `src-tauri/src/anthill_data.rs`.
 
 import { invoke } from "@tauri-apps/api/core";
-import type { OpcionesDeLasTareas } from "../tasks/taskOptions.ts";
+import type { TaskOptions } from "../tasks/taskOptions.ts";
 
 /** Igual a `DatosDelHormiguero` de Rust. */
-export interface DatosDelHormiguero {
+export interface AnthillData {
   version?: number;
   /** Carpetas de primer nivel que no son cámaras: no se ofrecen en la app. */
   carpetas_ignoradas: string[];
   /** Cómo se ve la lista de tareas de todo el hormiguero (ver `taskOptions.ts`). */
-  opciones_de_tareas?: Partial<OpcionesDeLasTareas> | null;
+  opciones_de_tareas?: Partial<TaskOptions> | null;
 }
 
-export const DATOS_VACIOS_DEL_HORMIGUERO: DatosDelHormiguero = { carpetas_ignoradas: [] };
+export const EMPTY_ANTHILL_DATA: AnthillData = { carpetas_ignoradas: [] };
 
-export const leerDatosDelHormiguero = (carpetaDelHormiguero: string) =>
-  invoke<DatosDelHormiguero>("leer_datos_del_hormiguero", { carpetaDelHormiguero });
+export const readAnthillData = (anthillFolder: string) =>
+  invoke<AnthillData>("leer_datos_del_hormiguero", { carpetaDelHormiguero: anthillFolder });
 
-export const guardarDatosDelHormiguero = (carpetaDelHormiguero: string, datos: DatosDelHormiguero) =>
-  invoke<void>("guardar_datos_del_hormiguero", { carpetaDelHormiguero, datos });
+export const saveAnthillData = (anthillFolder: string, data: AnthillData) =>
+  invoke<void>("guardar_datos_del_hormiguero", { carpetaDelHormiguero: anthillFolder, datos: data });
 
 /**
  * Las cámaras que se ofrecen en la app: todas menos las ignoradas, salvo la abierta (que se sigue
  * viendo aunque otro computador la haya ignorado, para no dejar al usuario sin cámara).
  */
-export function camarasSinLasIgnoradas(camaras: string[], carpetasIgnoradas: string[], camaraAbierta: string | null): string[] {
-  return camaras.filter((nombre) => nombre === camaraAbierta || !carpetasIgnoradas.includes(nombre));
+export function chambersWithoutHidden(chambers: string[], hiddenFolders: string[], openChamberName: string | null): string[] {
+  return chambers.filter((nombre) => nombre === openChamberName || !hiddenFolders.includes(nombre));
 }
 
 /** Devuelve la lista de ignoradas con `nombreDeLaCarpeta` agregada o quitada, sin repetir. */
-export function cambiarCarpetaIgnorada(carpetasIgnoradas: string[], nombreDeLaCarpeta: string, seIgnora: boolean): string[] {
-  const sinElla = carpetasIgnoradas.filter((nombre) => nombre !== nombreDeLaCarpeta);
-  return seIgnora ? [...sinElla, nombreDeLaCarpeta] : sinElla;
+export function changeHiddenFolder(hiddenFolders: string[], folderName: string, isHidden: boolean): string[] {
+  const sinElla = hiddenFolders.filter((nombre) => nombre !== folderName);
+  return isHidden ? [...sinElla, folderName] : sinElla;
 }

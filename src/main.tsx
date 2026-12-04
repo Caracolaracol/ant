@@ -7,43 +7,43 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { AJUSTES_POR_DEFECTO, Ajustes, escucharCambiosDeAjustes, leerAjustesGuardados } from "./settings";
-import { aparienciaDeLosAjustes, aplicarApariencia } from "./appearance";
-import { ContextoDeTextos, idiomaValido, textosDelIdioma } from "./language";
+import { DEFAULT_SETTINGS, Settings, listenToSettingsChanges, readSavedSettings } from "./settings";
+import { settingsAppearance, applyAppearance } from "./appearance";
+import { UiTextsContext, validLanguage, textsForLanguage } from "./language";
 
 /** Aplica el idioma del documento (atributo `lang`) a partir de los ajustes. */
-function aplicarIdioma(ajustes: Partial<Ajustes>) {
-  document.documentElement.lang = idiomaValido(ajustes.idioma);
+function applyLanguage(settings: Partial<Settings>) {
+  document.documentElement.lang = validLanguage(settings.idioma);
 }
 
 /** Raíz: entrega los textos del idioma actual y los cambia cuando cambian los ajustes. */
-function Raiz({ ajustesIniciales }: { ajustesIniciales: Ajustes }) {
-  const [idioma, setIdioma] = useState(idiomaValido(ajustesIniciales.idioma));
+function Root({ initialSettings: initialSettings }: { initialSettings: Settings }) {
+  const [language, setLanguage] = useState(validLanguage(initialSettings.idioma));
   useEffect(() => {
-    const dejarDeEscuchar = escucharCambiosDeAjustes((ajustesNuevos) => {
-      aplicarIdioma(ajustesNuevos);
-      setIdioma(idiomaValido(ajustesNuevos.idioma));
+    const stopListening = listenToSettingsChanges((newSettings) => {
+      applyLanguage(newSettings);
+      setLanguage(validLanguage(newSettings.idioma));
     });
-    return () => void dejarDeEscuchar.then((dejar) => dejar());
+    return () => void stopListening.then((dejar) => dejar());
   }, []);
   return (
-    <ContextoDeTextos.Provider value={textosDelIdioma(idioma)}>
-      <App ajustesIniciales={ajustesIniciales} />
-    </ContextoDeTextos.Provider>
+    <UiTextsContext.Provider value={textsForLanguage(language)}>
+      <App initialSettings={initialSettings} />
+    </UiTextsContext.Provider>
   );
 }
 
 // Los ajustes se leen antes de montar, para no ver un instante el tema, el idioma por defecto o
 // la bienvenida; si la lectura falla, la ventana se abre igual, en inglés y con los colores de
 // `App.css`.
-leerAjustesGuardados()
-  .catch(() => AJUSTES_POR_DEFECTO)
-  .then((ajustes) => {
-    aplicarApariencia(aparienciaDeLosAjustes(ajustes));
-    aplicarIdioma(ajustes);
+readSavedSettings()
+  .catch(() => DEFAULT_SETTINGS)
+  .then((settings) => {
+    applyAppearance(settingsAppearance(settings));
+    applyLanguage(settings);
     ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <React.StrictMode>
-        <Raiz ajustesIniciales={ajustes} />
+        <Root initialSettings={settings} />
       </React.StrictMode>,
     );
   });

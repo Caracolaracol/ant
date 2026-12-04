@@ -3,32 +3,32 @@
 // (`src-tauri/src/settings.rs`); el formato está en `settings.ts`.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Ajustes, escucharCambiosDeAjustes, guardarAjustesEnDisco, leerAjustesGuardados } from "../settings";
+import { Settings, listenToSettingsChanges, saveSettingsToDisk, readSavedSettings } from "../settings";
 
 /**
  * `ajustesIniciales` ya vienen leídos de `main.tsx`: así la bienvenida o el tema por defecto no
  * aparecen un instante antes de tiempo. `mostrarError` recibe los errores al guardar.
  */
-export function useAjustesGuardados(ajustesIniciales: Ajustes, mostrarError: (error: unknown) => void) {
-  const [ajustes, setAjustes] = useState<Ajustes>(ajustesIniciales);
+export function useSavedSettings(initialSettings: Settings, showError: (error: unknown) => void) {
+  const [settings, setSettings] = useState<Settings>(initialSettings);
   // Copia en una ref para que los callbacks, que no se vuelven a crear, lean siempre lo último.
-  const ajustesVigentes = useRef(ajustes);
-  ajustesVigentes.current = ajustes;
+  const latestSettings = useRef(settings);
+  latestSettings.current = settings;
 
   // Vuelve a leer los ajustes al iniciar y los pone al día cada vez que se guardan.
   useEffect(() => {
-    leerAjustesGuardados().then(setAjustes, mostrarError);
-    const dejarDeEscuchar = escucharCambiosDeAjustes(setAjustes);
-    return () => void dejarDeEscuchar.then((dejar) => dejar());
-  }, [mostrarError]);
+    readSavedSettings().then(setSettings, showError);
+    const stopListening = listenToSettingsChanges(setSettings);
+    return () => void stopListening.then((dejar) => dejar());
+  }, [showError]);
 
   /** Cambia algunos ajustes: se aplican al instante y se guardan. */
-  const cambiarAjustes = useCallback((cambios: Partial<Ajustes>) => {
-    const ajustesNuevos = { ...ajustesVigentes.current, ...cambios };
-    ajustesVigentes.current = ajustesNuevos;
-    setAjustes(ajustesNuevos);
-    guardarAjustesEnDisco(ajustesNuevos).catch(mostrarError);
-  }, [mostrarError]);
+  const changeSettings = useCallback((changes: Partial<Settings>) => {
+    const newSettings = { ...latestSettings.current, ...changes };
+    latestSettings.current = newSettings;
+    setSettings(newSettings);
+    saveSettingsToDisk(newSettings).catch(showError);
+  }, [showError]);
 
-  return { ajustes, ajustesVigentes, cambiarAjustes };
+  return { settings: settings, latestSettings: latestSettings, changeSettings: changeSettings };
 }

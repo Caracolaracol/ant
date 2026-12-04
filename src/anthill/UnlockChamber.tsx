@@ -3,58 +3,58 @@
 // desbloquea (su árbol, sus fijados y sus notas vuelven a verse); si no, avisa.
 
 import { FormEvent, useState } from "react";
-import { Icono } from "../Icon";
-import { useTextos } from "../language";
-import { textoDelError } from "./encryptedChambers";
+import { Icon } from "../Icon";
+import { useUiText } from "../language";
+import { errorText } from "./encryptedChambers";
 
 interface Props {
-  nombreDeLaCamara: string;
+  chamberName: string;
   /** Desbloquea con la contraseña; falla si es incorrecta. */
-  alDesbloquear(contrasena: string): Promise<void>;
+  onUnlock(password: string): Promise<void>;
 }
 
-export function DesbloquearCamara({ nombreDeLaCamara, alDesbloquear }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const [contrasena, setContrasena] = useState("");
-  const [estaTrabajando, setEstaTrabajando] = useState(false);
-  const [mensajeDeError, setMensajeDeError] = useState<string | null>(null);
+export function UnlockChamber({ chamberName: nombreDeLaCamara, onUnlock: alDesbloquear }: Props) {
+  const uiText = useUiText();
+  const [password, setPassword] = useState("");
+  const [isWorking, setIsWorking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   /** Intenta desbloquear; si la contraseña es incorrecta, la deja seleccionada para escribirla de nuevo. */
-  const desbloquear = async (evento: FormEvent) => {
+  const unlock = async (evento: FormEvent) => {
     evento.preventDefault();
-    if (!contrasena || estaTrabajando) return;
-    setEstaTrabajando(true);
-    setMensajeDeError(null);
+    if (!password || isWorking) return;
+    setIsWorking(true);
+    setErrorMessage(null);
     try {
-      await alDesbloquear(contrasena);
+      await alDesbloquear(password);
     } catch (error) {
-      setMensajeDeError(textoDelError(error, textosDeLaInterfaz));
-      setEstaTrabajando(false);
-      setContrasena("");
+      setErrorMessage(errorText(error, uiText));
+      setIsWorking(false);
+      setPassword("");
     }
   };
 
   return (
     <div className="invitacion">
       <div className="invitacion-icono">
-        <Icono nombreDelIcono="lock" tamanoEnPixeles={26} />
+        <Icon iconName="lock" sizeInPixels={26} />
       </div>
-      <h1>{textosDeLaInterfaz.desbloquearTitulo(nombreDeLaCamara)}</h1>
-      <p>{textosDeLaInterfaz.desbloquearTexto}</p>
-      <form className="desbloquear" onSubmit={desbloquear}>
+      <h1>{uiText.unlockTitle(nombreDeLaCamara)}</h1>
+      <p>{uiText.unlockText}</p>
+      <form className="desbloquear" onSubmit={unlock}>
         <input
           type="password"
-          value={contrasena}
+          value={password}
           autoFocus
-          placeholder={textosDeLaInterfaz.contrasena}
-          aria-label={textosDeLaInterfaz.contrasena}
-          onChange={(evento) => setContrasena(evento.target.value)}
+          placeholder={uiText.password}
+          aria-label={uiText.password}
+          onChange={(evento) => setPassword(evento.target.value)}
         />
-        <button type="submit" className="invitacion-boton" disabled={!contrasena || estaTrabajando}>
-          {estaTrabajando ? textosDeLaInterfaz.desbloqueando : textosDeLaInterfaz.desbloquear}
+        <button type="submit" className="invitacion-boton" disabled={!password || isWorking}>
+          {isWorking ? uiText.unlocking : uiText.unlock}
         </button>
       </form>
-      {mensajeDeError && <p className="desbloquear-error">{mensajeDeError}</p>}
+      {errorMessage && <p className="desbloquear-error">{errorMessage}</p>}
     </div>
   );
 }

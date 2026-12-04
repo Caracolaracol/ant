@@ -15,128 +15,128 @@
 /** Una línea de `todo.txt` ya interpretada. `linea` es el texto sin la sangría. */
 export interface Tarea {
   linea: string;
-  hecha: boolean;
-  fechaDeTermino: string | null;
-  prioridad: string | null;
-  fechaDeCreacion: string | null;
-  proyectos: string[];
-  contextos: string[];
+  done: boolean;
+  completionDate: string | null;
+  priority: string | null;
+  creationDate: string | null;
+  projects: string[];
+  contexts: string[];
   personas: string[];
-  vence: string | null;
+  due: string | null;
   /** Valor de `rec:` tal cual (por ejemplo `+1m`); se interpreta solo al completar. */
-  recurrencia: string | null;
+  recurrence: string | null;
   /** Valor de `t:` tal cual (`2026-08-01` o `-3d`). */
   umbral: string | null;
   /** Lo escrito en `note:"…"`, separado en oraciones. */
-  notasEnLaLinea: string[];
+  notesInLine: string[];
   /** Ruta de `note:ruta` (una nota de la cámara), o `null`. */
-  enlaceANota: string | null;
+  noteLink: string | null;
   /** Niveles de sangría (dos espacios cada uno). */
-  nivel: number;
+  level: number;
 }
 
 // ── Fechas: siempre como texto `AAAA-MM-DD`, con cuentas en UTC para que la zona horaria no mueva el día ──
 
-const FORMATO_DE_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 
 /** El día de hoy en la zona del computador, como `AAAA-MM-DD`. */
-export function fechaDeHoy(ahora = new Date()): string {
-  const mes = String(ahora.getMonth() + 1).padStart(2, "0");
-  const dia = String(ahora.getDate()).padStart(2, "0");
-  return `${ahora.getFullYear()}-${mes}-${dia}`;
+export function todayDate(now = new Date()): string {
+  const mes = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${mes}-${day}`;
 }
 
 /** Interpreta `AAAA-MM-DD` como un día real (el 2026-02-30 no lo es), o `null`. */
-export function interpretarFecha(texto: string): Date | null {
-  if (!FORMATO_DE_FECHA.test(texto)) return null;
-  const [anio, mes, dia] = texto.split("-").map(Number);
-  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
-  return fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia ? fecha : null;
+export function parseDate(text: string): Date | null {
+  if (!DATE_FORMAT.test(text)) return null;
+  const [anio, mes, day] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(anio, mes - 1, day));
+  return date.getUTCFullYear() === anio && date.getUTCMonth() === mes - 1 && date.getUTCDate() === day ? date : null;
 }
 
 /** Un día (de `interpretarFecha` o las cuentas de abajo) como `AAAA-MM-DD`. */
-export function escribirFecha(fecha: Date): string {
-  return fecha.toISOString().slice(0, 10);
+export function writeDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
 
 /** El día `cantidad` días después (o antes, si es negativa). */
-export function sumarDias(fecha: Date, cantidad: number): Date {
-  return new Date(fecha.getTime() + cantidad * 86_400_000);
+export function addDays(date: Date, amount: number): Date {
+  return new Date(date.getTime() + amount * 86_400_000);
 }
 
 /** El día `cantidad` meses después (o antes); el 31 de enero más un mes es el último de febrero. */
-export function sumarMeses(fecha: Date, cantidad: number): Date {
-  const anio = fecha.getUTCFullYear();
-  const mes = fecha.getUTCMonth() + cantidad;
-  const ultimoDiaDelMes = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(anio, mes, Math.min(fecha.getUTCDate(), ultimoDiaDelMes)));
+export function addMonths(date: Date, amount: number): Date {
+  const anio = date.getUTCFullYear();
+  const mes = date.getUTCMonth() + amount;
+  const lastDayOfMonth = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(anio, mes, Math.min(date.getUTCDate(), lastDayOfMonth)));
 }
 
 /** Si el día es sábado o domingo. */
-const esFinDeSemana = (fecha: Date) => fecha.getUTCDay() === 0 || fecha.getUTCDay() === 6;
+const isWeekend = (date: Date) => date.getUTCDay() === 0 || date.getUTCDay() === 6;
 
 /** Avanza (o retrocede) `cantidad` días hábiles, de lunes a viernes. */
-export function sumarDiasHabiles(fecha: Date, cantidad: number): Date {
-  const paso = cantidad < 0 ? -1 : 1;
-  let quedan = Math.abs(cantidad);
-  let resultado = fecha;
-  while (quedan > 0) {
-    resultado = sumarDias(resultado, paso);
-    if (!esFinDeSemana(resultado)) quedan--;
+export function addBusinessDays(date: Date, amount: number): Date {
+  const step = amount < 0 ? -1 : 1;
+  let remaining = Math.abs(amount);
+  let result = date;
+  while (remaining > 0) {
+    result = addDays(result, step);
+    if (!isWeekend(result)) remaining--;
   }
-  return resultado;
+  return result;
 }
 
 /** Días que van de `desde` a `hasta` (negativo si `hasta` es antes); `null` si alguna no es fecha. */
-export function diasEntre(desde: string, hasta: string): number | null {
-  const inicio = interpretarFecha(desde), fin = interpretarFecha(hasta);
-  return inicio && fin ? Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) : null;
+export function daysBetween(from: string, hasta: string): number | null {
+  const start = parseDate(from), fin = parseDate(hasta);
+  return start && fin ? Math.round((fin.getTime() - start.getTime()) / 86_400_000) : null;
 }
 
 // ── Leer una línea ──
 
 /** Niveles de sangría de una línea: dos espacios por nivel (los tabuladores no cuentan). */
-export function nivelDeSangria(lineaCruda: string): number {
-  return Math.floor((lineaCruda.length - lineaCruda.replace(/^ +/, "").length) / 2);
+export function indentLevel(rawLine: string): number {
+  return Math.floor((rawLine.length - rawLine.replace(/^ +/, "").length) / 2);
 }
 
 /** Si la línea empieza con `x ` (hecha): devuelve lo que sigue, o `null`. */
-function quitarMarcaDeHecha(texto: string): string | null {
-  return /^x[ \t]/.test(texto) ? texto.slice(2).trimStart() : null;
+function removeDoneMark(text: string): string | null {
+  return /^x[ \t]/.test(text) ? text.slice(2).trimStart() : null;
 }
 
 /** Si el texto empieza con una fecha real `AAAA-MM-DD` seguida de un espacio (o nada): [fecha, resto]. */
-function tomarFechaDelPrincipio(texto: string): [string, string] | null {
-  const candidata = texto.slice(0, 10);
-  if (!interpretarFecha(candidata)) return null;
-  if (texto.length === 10) return [candidata, ""];
-  return /[ \t]/.test(texto[10]) ? [candidata, texto.slice(11).trimStart()] : null;
+function takeLeadingDate(text: string): [string, string] | null {
+  const candidate = text.slice(0, 10);
+  if (!parseDate(candidate)) return null;
+  if (text.length === 10) return [candidate, ""];
+  return /[ \t]/.test(text[10]) ? [candidate, text.slice(11).trimStart()] : null;
 }
 
 /** Si el texto empieza con una prioridad `(A) `: [letra, resto]. */
-function tomarPrioridadDelPrincipio(texto: string): [string, string] | null {
-  const coincidencia = /^\(([A-Z])\)[ \t]/.exec(texto);
-  return coincidencia ? [coincidencia[1], texto.slice(4).trimStart()] : null;
+function takeLeadingPriority(text: string): [string, string] | null {
+  const coincidencia = /^\(([A-Z])\)[ \t]/.exec(text);
+  return coincidencia ? [coincidencia[1], text.slice(4).trimStart()] : null;
 }
 
 /**
  * Las palabras de la línea que no están dentro de comillas: solo esas pueden ser etiquetas (así un
  * `::nombre` escrito dentro de `note:"…"` no asigna a nadie). Devuelve cada palabra con su posición.
  */
-export function palabrasSinComillas(texto: string): { palabra: string; inicio: number }[] {
-  const palabras: { palabra: string; inicio: number }[] = [];
-  let estaEntreComillas = false;
-  for (const coincidencia of texto.matchAll(/\S+/g)) {
+export function unquotedWords(text: string): { word: string; start: number }[] {
+  const words: { word: string; start: number }[] = [];
+  let isQuoted = false;
+  for (const coincidencia of text.matchAll(/\S+/g)) {
     const palabra = coincidencia[0];
-    const estabaEntreComillas = estaEntreComillas;
-    if ((palabra.match(/"/g)?.length ?? 0) % 2 !== 0) estaEntreComillas = !estaEntreComillas;
-    if (!estabaEntreComillas && !palabra.includes('"')) palabras.push({ palabra, inicio: coincidencia.index });
+    const wasQuoted = isQuoted;
+    if ((palabra.match(/"/g)?.length ?? 0) % 2 !== 0) isQuoted = !isQuoted;
+    if (!wasQuoted && !palabra.includes('"')) words.push({ word: palabra, start: coincidencia.index });
   }
-  return palabras;
+  return words;
 }
 
 /** Si el nombre sirve para un `+proyecto` o `@contexto`: sin espacios ni `+`, `@` o `:`. */
-export function esNombreDeEtiquetaValido(nombre: string): boolean {
+export function isValidTagName(nombre: string): boolean {
   return nombre.length > 0 && !/[\s+@:]/.test(nombre);
 }
 
@@ -145,450 +145,450 @@ export function esNombreDeEtiquetaValido(nombre: string): boolean {
  * ni barras, y que con `::` delante no sea una dirección IPv6 (`::1`, `::abcd`): por eso `ed` no
  * sirve y `_ed` sí.
  */
-export function esNombreDePersonaValido(nombre: string): boolean {
-  return esNombreDeEtiquetaValido(nombre)
+export function isValidPersonaName(nombre: string): boolean {
+  return isValidTagName(nombre)
     && /^[\p{L}_]/u.test(nombre)
     && !/["'/\\]/.test(nombre)
     && !/^[0-9a-f]{1,4}$/i.test(nombre);
 }
 
 /** El nombre de una palabra `::persona` válida, o `null`. */
-export function nombreDePersona(palabra: string): string | null {
-  return palabra.startsWith("::") && esNombreDePersonaValido(palabra.slice(2)) ? palabra.slice(2) : null;
+export function personaName(word: string): string | null {
+  return word.startsWith("::") && isValidPersonaName(word.slice(2)) ? word.slice(2) : null;
 }
 
 /** Si una clave de `clave:valor` es válida: empieza con letra y sigue con letras, números, `_` o `-`. */
-const esClaveValida = (clave: string) => /^[A-Za-z][A-Za-z0-9_-]*$/.test(clave);
+const isValidKey = (clave: string) => /^[A-Za-z][A-Za-z0-9_-]*$/.test(clave);
 
 /** El primer valor de `clave:valor` (sin comillas) de la línea, o `null`. */
-function buscarValor(texto: string, clave: string): string | null {
-  for (const palabra of texto.split(/\s+/)) {
-    const separador = palabra.indexOf(":");
-    if (separador <= 0) continue;
-    const valor = palabra.slice(separador + 1);
-    if (palabra.slice(0, separador) === clave && valor && !valor.startsWith('"')) return valor;
+function findValue(text: string, clave: string): string | null {
+  for (const word of text.split(/\s+/)) {
+    const separator = word.indexOf(":");
+    if (separator <= 0) continue;
+    const valor = word.slice(separator + 1);
+    if (word.slice(0, separator) === clave && valor && !valor.startsWith('"')) return valor;
   }
   return null;
 }
 
 /** Lo escrito en `note:"…"`, separado en oraciones (como Tuxedo), o una lista vacía. */
-function buscarNotasEnLaLinea(texto: string): string[] {
-  const coincidencia = /(?:^|[ \t])note:"([^"]*)"/.exec(texto);
+function findNotesInLine(text: string): string[] {
+  const coincidencia = /(?:^|[ \t])note:"([^"]*)"/.exec(text);
   return coincidencia ? coincidencia[1].split(". ") : [];
 }
 
 /** Interpreta una línea de `todo.txt` (con su sangría), o `null` si está vacía. */
-export function interpretarLinea(lineaCruda: string): Tarea | null {
-  const nivel = nivelDeSangria(lineaCruda);
-  const linea = lineaCruda.trim();
+export function parseLine(rawLine: string): Tarea | null {
+  const nivel = indentLevel(rawLine);
+  const linea = rawLine.trim();
   if (!linea) return null;
-  let resto = linea;
+  let rest = linea;
   let hecha = false;
   let fechaDeTermino: string | null = null;
-  const sinMarca = quitarMarcaDeHecha(resto);
-  if (sinMarca !== null) {
+  const unmarked = removeDoneMark(rest);
+  if (unmarked !== null) {
     hecha = true;
-    resto = sinMarca;
-    const conFecha = tomarFechaDelPrincipio(resto);
-    if (conFecha) [fechaDeTermino, resto] = conFecha;
+    rest = unmarked;
+    const withDate = takeLeadingDate(rest);
+    if (withDate) [fechaDeTermino, rest] = withDate;
   }
   let prioridad: string | null = null;
-  const conPrioridad = tomarPrioridadDelPrincipio(resto);
-  if (conPrioridad) [prioridad, resto] = conPrioridad;
+  const withPriority = takeLeadingPriority(rest);
+  if (withPriority) [prioridad, rest] = withPriority;
   let fechaDeCreacion: string | null = null;
-  const conCreacion = tomarFechaDelPrincipio(resto);
-  if (conCreacion) [fechaDeCreacion, resto] = conCreacion;
+  const withCreation = takeLeadingDate(rest);
+  if (withCreation) [fechaDeCreacion, rest] = withCreation;
 
-  const palabras = resto.split(/\s+/).filter(Boolean);
-  const conSigno = (signo: string) => palabras.filter((palabra) => palabra.startsWith(signo) && palabra.length > 1).map((palabra) => palabra.slice(1));
+  const words = rest.split(/\s+/).filter(Boolean);
+  const withSign = (sign: string) => words.filter((word) => word.startsWith(sign) && word.length > 1).map((word) => word.slice(1));
   const personas: string[] = [];
-  for (const { palabra } of palabrasSinComillas(resto)) {
-    const nombre = nombreDePersona(palabra);
+  for (const { word: palabra } of unquotedWords(rest)) {
+    const nombre = personaName(palabra);
     if (nombre && !personas.includes(nombre)) personas.push(nombre);
   }
-  const enlace = palabrasSinComillas(resto).map(({ palabra }) => palabra).find((palabra) => palabra.startsWith("note:") && palabra.length > 5);
+  const enlace = unquotedWords(rest).map(({ word: palabra }) => palabra).find((word) => word.startsWith("note:") && word.length > 5);
   return {
     linea,
-    hecha,
-    fechaDeTermino,
-    prioridad,
-    fechaDeCreacion,
-    proyectos: conSigno("+"),
-    contextos: conSigno("@"),
+    done: hecha,
+    completionDate: fechaDeTermino,
+    priority: prioridad,
+    creationDate: fechaDeCreacion,
+    projects: withSign("+"),
+    contexts: withSign("@"),
     personas,
-    vence: buscarValor(resto, "due"),
-    recurrencia: buscarValor(resto, "rec"),
-    umbral: buscarValor(resto, "t"),
-    notasEnLaLinea: buscarNotasEnLaLinea(resto),
-    enlaceANota: enlace ? enlace.slice(5) : null,
-    nivel,
+    due: findValue(rest, "due"),
+    recurrence: findValue(rest, "rec"),
+    umbral: findValue(rest, "t"),
+    notesInLine: findNotesInLine(rest),
+    noteLink: enlace ? enlace.slice(5) : null,
+    level: nivel,
   };
 }
 
 /** Todas las tareas de un `todo.txt` (las líneas vacías se saltan). */
-export function interpretarArchivo(texto: string): Tarea[] {
-  return texto.split(/\r?\n/).map(interpretarLinea).filter((tarea): tarea is Tarea => tarea !== null);
+export function parseFile(text: string): Tarea[] {
+  return text.split(/\r?\n/).map(parseLine).filter((tarea): tarea is Tarea => tarea !== null);
 }
 
 /** El texto del archivo: cada tarea con su sangría, una por línea. */
-export function escribirArchivo(tareas: Tarea[]): string {
-  return tareas.map((tarea) => "  ".repeat(tarea.nivel) + tarea.linea + "\n").join("");
+export function writeFile(tasks: Tarea[]): string {
+  return tasks.map((tarea) => "  ".repeat(tarea.level) + tarea.linea + "\n").join("");
 }
 
 /** La línea sin `x`, fechas ni prioridad del principio. */
-export function cuerpoSinPrefijos(linea: string): string {
-  let resto = linea;
-  const sinMarca = quitarMarcaDeHecha(resto);
-  if (sinMarca !== null) {
-    resto = sinMarca;
-    resto = tomarFechaDelPrincipio(resto)?.[1] ?? resto;
+export function bodyWithoutPrefixes(linea: string): string {
+  let rest = linea;
+  const unmarked = removeDoneMark(rest);
+  if (unmarked !== null) {
+    rest = unmarked;
+    rest = takeLeadingDate(rest)?.[1] ?? rest;
   }
-  resto = tomarPrioridadDelPrincipio(resto)?.[1] ?? resto;
-  return tomarFechaDelPrincipio(resto)?.[1] ?? resto;
+  rest = takeLeadingPriority(rest)?.[1] ?? rest;
+  return takeLeadingDate(rest)?.[1] ?? rest;
 }
 
 /** Si una palabra es una etiqueta o un `clave:valor` (lo que no es texto de la tarea). */
-function esPalabraDeMetadatos(palabra: string): boolean {
-  if (nombreDePersona(palabra)) return true;
-  if (/^[+@]./.test(palabra)) return true;
-  const separador = palabra.indexOf(":");
-  return separador > 0 && esClaveValida(palabra.slice(0, separador)) && separador < palabra.length - 1;
+function isMetadataWord(word: string): boolean {
+  if (personaName(word)) return true;
+  if (/^[+@]./.test(word)) return true;
+  const separator = word.indexOf(":");
+  return separator > 0 && isValidKey(word.slice(0, separator)) && separator < word.length - 1;
 }
 
 /** Solo el texto de la tarea: sin prefijos, etiquetas, `clave:valor` ni `note:"…"`. */
-export function soloElTexto(linea: string): string {
-  const sinNotas = linea.replace(/(?:^|[ \t])[A-Za-z][A-Za-z0-9_-]*:"[^"]*"/g, " ");
-  return cuerpoSinPrefijos(sinNotas.trim()).split(/\s+/).filter((palabra) => palabra && !esPalabraDeMetadatos(palabra)).join(" ");
+export function onlyText(linea: string): string {
+  const noNotes = linea.replace(/(?:^|[ \t])[A-Za-z][A-Za-z0-9_-]*:"[^"]*"/g, " ");
+  return bodyWithoutPrefixes(noNotes.trim()).split(/\s+/).filter((word) => word && !isMetadataWord(word)).join(" ");
 }
 
 // ── Cambiar una tarea: siempre se arma la línea nueva y se vuelve a interpretar, conservando la sangría ──
 
 /** La tarea con otra línea (la sangría queda igual). */
 export function conLinea(tarea: Tarea, linea: string): Tarea {
-  const nueva = interpretarLinea(linea) ?? interpretarLinea("tarea")!;
-  return { ...nueva, nivel: tarea.nivel };
+  const newItem = parseLine(linea) ?? parseLine("tarea")!;
+  return { ...newItem, level: tarea.level };
 }
 
 /** La tarea marcada como hecha hoy: `x HOY CREACIÓN cuerpo` (sin la prioridad, como manda todo.txt). */
-export function marcarHecha(tarea: Tarea, hoy: string): Tarea {
-  if (tarea.hecha) return tarea;
-  return conLinea(tarea, `x ${hoy} ${tarea.fechaDeCreacion ?? hoy} ${cuerpoSinPrefijos(tarea.linea)}`);
+export function markDone(tarea: Tarea, hoy: string): Tarea {
+  if (tarea.done) return tarea;
+  return conLinea(tarea, `x ${hoy} ${tarea.creationDate ?? hoy} ${bodyWithoutPrefixes(tarea.linea)}`);
 }
 
 /** La tarea sin completar: sin la `x` ni la fecha en que se terminó (la prioridad no vuelve). */
-export function desmarcarHecha(tarea: Tarea): Tarea {
-  if (!tarea.hecha) return tarea;
-  let resto = tarea.linea.replace(/^x[ \t]+/, "");
-  if (tarea.fechaDeTermino) resto = tomarFechaDelPrincipio(resto)?.[1] ?? resto;
-  return conLinea(tarea, resto);
+export function markUndone(tarea: Tarea): Tarea {
+  if (!tarea.done) return tarea;
+  let rest = tarea.linea.replace(/^x[ \t]+/, "");
+  if (tarea.completionDate) rest = takeLeadingDate(rest)?.[1] ?? rest;
+  return conLinea(tarea, rest);
 }
 
 /** La tarea con otra prioridad (o sin ninguna). En una hecha va después de la `x` y su fecha. */
-export function ponerPrioridad(tarea: Tarea, prioridad: string | null): Tarea {
-  let prefijo = "";
-  let contenido = tarea.linea;
-  const sinMarca = quitarMarcaDeHecha(contenido);
-  if (sinMarca !== null) {
-    const despuesDeLaFecha = tomarFechaDelPrincipio(sinMarca)?.[1] ?? sinMarca;
-    prefijo = tarea.linea.slice(0, tarea.linea.length - despuesDeLaFecha.length);
-    contenido = despuesDeLaFecha;
+export function setPriority(tarea: Tarea, priority: string | null): Tarea {
+  let prefix = "";
+  let content = tarea.linea;
+  const unmarked = removeDoneMark(content);
+  if (unmarked !== null) {
+    const afterDate = takeLeadingDate(unmarked)?.[1] ?? unmarked;
+    prefix = tarea.linea.slice(0, tarea.linea.length - afterDate.length);
+    content = afterDate;
   }
-  const cuerpo = tomarPrioridadDelPrincipio(contenido)?.[1] ?? contenido;
-  const separador = prefijo && !/\s$/.test(prefijo) ? " " : "";
-  return conLinea(tarea, prioridad ? `${prefijo}${separador}(${prioridad}) ${cuerpo}` : `${prefijo}${cuerpo}`);
+  const body = takeLeadingPriority(content)?.[1] ?? content;
+  const separator = prefix && !/\s$/.test(prefix) ? " " : "";
+  return conLinea(tarea, priority ? `${prefix}${separator}(${priority}) ${body}` : `${prefix}${body}`);
 }
 
 /** La prioridad que sigue al tocar `p`: A → B → C → ninguna → A. */
-export function prioridadSiguiente(prioridad: string | null): string | null {
-  if (prioridad === null) return "A";
-  if (prioridad === "A") return "B";
-  if (prioridad === "B") return "C";
+export function nextPriority(priority: string | null): string | null {
+  if (priority === null) return "A";
+  if (priority === "A") return "B";
+  if (priority === "B") return "C";
   return null;
 }
 
 /** Qué clase de etiqueta: proyecto `+`, contexto `@` o persona `::`. */
-export type ClaseDeEtiqueta = "proyecto" | "contexto" | "persona";
-export const SIGNO_DE_LA_ETIQUETA: Record<ClaseDeEtiqueta, string> = { proyecto: "+", contexto: "@", persona: "::" };
+export type TagKind = "proyecto" | "contexto" | "persona";
+export const TAG_SIGN: Record<TagKind, string> = { proyecto: "+", contexto: "@", persona: "::" };
 
 /** Las etiquetas de esa clase que tiene la tarea. */
-export function etiquetasDeLaTarea(tarea: Tarea, clase: ClaseDeEtiqueta): string[] {
-  return clase === "proyecto" ? tarea.proyectos : clase === "contexto" ? tarea.contextos : tarea.personas;
+export function taskTags(tarea: Tarea, kind: TagKind): string[] {
+  return kind === "proyecto" ? tarea.projects : kind === "contexto" ? tarea.contexts : tarea.personas;
 }
 
 /** Si el nombre sirve para esa clase de etiqueta. */
-export function esNombreValidoPara(clase: ClaseDeEtiqueta, nombre: string): boolean {
-  return clase === "persona" ? esNombreDePersonaValido(nombre) : esNombreDeEtiquetaValido(nombre);
+export function isValidNameFor(kind: TagKind, nombre: string): boolean {
+  return kind === "persona" ? isValidPersonaName(nombre) : isValidTagName(nombre);
 }
 
 /** La tarea con la etiqueta agregada al final (si ya la tenía, igual). */
-export function agregarEtiqueta(tarea: Tarea, clase: ClaseDeEtiqueta, nombre: string): Tarea {
-  if (etiquetasDeLaTarea(tarea, clase).includes(nombre)) return tarea;
-  return conLinea(tarea, `${tarea.linea.trimEnd()} ${SIGNO_DE_LA_ETIQUETA[clase]}${nombre}`);
+export function addTag(tarea: Tarea, kind: TagKind, nombre: string): Tarea {
+  if (taskTags(tarea, kind).includes(nombre)) return tarea;
+  return conLinea(tarea, `${tarea.linea.trimEnd()} ${TAG_SIGN[kind]}${nombre}`);
 }
 
 /** La tarea sin esa etiqueta (todas las veces que aparezca fuera de comillas). */
-export function quitarEtiqueta(tarea: Tarea, clase: ClaseDeEtiqueta, nombre: string): Tarea {
-  const buscada = `${SIGNO_DE_LA_ETIQUETA[clase]}${nombre}`;
+export function removeTag(tarea: Tarea, kind: TagKind, nombre: string): Tarea {
+  const sought = `${TAG_SIGN[kind]}${nombre}`;
   let linea = tarea.linea;
-  for (const { palabra, inicio } of palabrasSinComillas(tarea.linea).reverse()) {
-    if (palabra !== buscada) continue;
+  for (const { word: palabra, start: inicio } of unquotedWords(tarea.linea).reverse()) {
+    if (palabra !== sought) continue;
     const fin = inicio + palabra.length;
-    const conEspacio = /\s/.test(linea[fin] ?? "") ? fin + 1 : fin;
-    linea = linea.slice(0, inicio) + linea.slice(conEspacio);
+    const withSpace = /\s/.test(linea[fin] ?? "") ? fin + 1 : fin;
+    linea = linea.slice(0, inicio) + linea.slice(withSpace);
   }
   return conLinea(tarea, linea.trimEnd());
 }
 
 /** Agrega la etiqueta si no la tiene o la quita si la tiene (las teclas `c` y `m`). */
-export function alternarEtiqueta(tarea: Tarea, clase: ClaseDeEtiqueta, nombre: string): Tarea {
-  return etiquetasDeLaTarea(tarea, clase).includes(nombre) ? quitarEtiqueta(tarea, clase, nombre) : agregarEtiqueta(tarea, clase, nombre);
+export function toggleTag(tarea: Tarea, kind: TagKind, nombre: string): Tarea {
+  return taskTags(tarea, kind).includes(nombre) ? removeTag(tarea, kind, nombre) : addTag(tarea, kind, nombre);
 }
 
 /**
  * La línea con `clave:valor` cambiado (el primero; los repetidos se quitan), agregado al final si
  * no estaba, o quitado si `valor` es `null`. No toca el texto entre comillas.
  */
-export function cambiarValorEnLaLinea(linea: string, clave: string, valor: string | null): string {
-  const prefijo = `${clave}:`;
-  const encontradas = palabrasSinComillas(linea).filter(({ palabra }) => palabra.startsWith(prefijo));
-  let resultado = linea;
-  encontradas.reverse().forEach(({ palabra, inicio }, posicionDesdeElFinal) => {
-    const esLaPrimera = posicionDesdeElFinal === encontradas.length - 1;
+export function changeValueInLine(linea: string, clave: string, valor: string | null): string {
+  const prefix = `${clave}:`;
+  const found = unquotedWords(linea).filter(({ word: palabra }) => palabra.startsWith(prefix));
+  let result = linea;
+  found.reverse().forEach(({ word: palabra, start: inicio }, positionFromEnd) => {
+    const isFirst = positionFromEnd === found.length - 1;
     const fin = inicio + palabra.length;
-    if (esLaPrimera && valor !== null) {
-      resultado = resultado.slice(0, inicio) + prefijo + valor + resultado.slice(fin);
+    if (isFirst && valor !== null) {
+      result = result.slice(0, inicio) + prefix + valor + result.slice(fin);
     } else {
-      const desde = inicio > 0 && /[ \t]/.test(resultado[inicio - 1]) ? inicio - 1 : inicio;
-      resultado = resultado.slice(0, desde) + resultado.slice(fin);
+      const from = inicio > 0 && /[ \t]/.test(result[inicio - 1]) ? inicio - 1 : inicio;
+      result = result.slice(0, from) + result.slice(fin);
     }
   });
-  if (encontradas.length === 0 && valor !== null) resultado = `${resultado.trimEnd()} ${prefijo}${valor}`;
-  return resultado;
+  if (found.length === 0 && valor !== null) result = `${result.trimEnd()} ${prefix}${valor}`;
+  return result;
 }
 
 /** La tarea con `due:`, `rec:`, `t:` o `note:` cambiado o quitado. */
-export function cambiarValor(tarea: Tarea, clave: string, valor: string | null): Tarea {
-  return conLinea(tarea, cambiarValorEnLaLinea(tarea.linea, clave, valor));
+export function changeValue(tarea: Tarea, clave: string, valor: string | null): Tarea {
+  return conLinea(tarea, changeValueInLine(tarea.linea, clave, valor));
 }
 
 // ── Familias: una tarea y sus subtareas ──
 
 /** El índice del padre de una tarea (la más cercana de arriba con menos sangría), o `null`. */
-export function indiceDelPadre(tareas: Tarea[], indice: number): number | null {
-  const nivel = tareas[indice]?.nivel ?? 0;
-  for (let i = indice - 1; i >= 0; i--) if (tareas[i].nivel < nivel) return i;
+export function parentIndex(tasks: Tarea[], index: number): number | null {
+  const level = tasks[index]?.level ?? 0;
+  for (let i = index - 1; i >= 0; i--) if (tasks[i].level < level) return i;
   return null;
 }
 
 /** Los índices de la familia de una tarea: ella y las que siguen con más sangría. */
-export function indicesDeLaFamilia(tareas: Tarea[], indice: number): number[] {
-  const indices = [indice];
-  for (let i = indice + 1; i < tareas.length && tareas[i].nivel > tareas[indice].nivel; i++) indices.push(i);
+export function indicesDeLaFamilia(tasks: Tarea[], index: number): number[] {
+  const indices = [index];
+  for (let i = index + 1; i < tasks.length && tasks[i].level > tasks[index].level; i++) indices.push(i);
   return indices;
 }
 
 /** La tarea de más arriba de la familia (la que decide los filtros de todas). */
-export function raizDeLaFamilia(tareas: Tarea[], indice: number): number {
-  let raiz = indice;
-  for (let padre = indiceDelPadre(tareas, raiz); padre !== null; padre = indiceDelPadre(tareas, raiz)) raiz = padre;
-  return raiz;
+export function familyRoot(tasks: Tarea[], index: number): number {
+  let root = index;
+  for (let padre = parentIndex(tasks, root); padre !== null; padre = parentIndex(tasks, root)) root = padre;
+  return root;
 }
 
 // ── Recurrencia (`rec:`) y umbral (`t:`) ──
 
-export type UnidadDeTiempo = "d" | "b" | "w" | "m" | "y";
+export type TimeUnit = "d" | "b" | "w" | "m" | "y";
 
 /** `rec:[+]N unidad`: cada N días (d), días hábiles (b), semanas, meses o años; `+` es estricta (cuenta desde el vencimiento anterior). */
-export interface Recurrencia {
-  estricta: boolean;
-  cantidad: number;
-  unidad: UnidadDeTiempo;
+export interface Recurrence {
+  strict: boolean;
+  amount: number;
+  unit: TimeUnit;
 }
 
 /** Interpreta el valor de `rec:` (`+1m`, `3b`…), o `null` si no se entiende. */
-export function interpretarRecurrencia(valor: string): Recurrencia | null {
+export function parseRecurrence(valor: string): Recurrence | null {
   const coincidencia = /^(\+?)(\d+)([dbwmy])$/.exec(valor);
   if (!coincidencia || Number(coincidencia[2]) === 0) return null;
-  return { estricta: coincidencia[1] === "+", cantidad: Number(coincidencia[2]), unidad: coincidencia[3] as UnidadDeTiempo };
+  return { strict: coincidencia[1] === "+", amount: Number(coincidencia[2]), unit: coincidencia[3] as TimeUnit };
 }
 
 /** El día `cantidad` unidades después (o antes, si es negativa). */
-export function avanzarFecha(fecha: Date, cantidad: number, unidad: UnidadDeTiempo): Date {
-  if (unidad === "d") return sumarDias(fecha, cantidad);
-  if (unidad === "w") return sumarDias(fecha, cantidad * 7);
-  if (unidad === "m") return sumarMeses(fecha, cantidad);
-  if (unidad === "y") return sumarMeses(fecha, cantidad * 12);
-  return sumarDiasHabiles(fecha, cantidad);
+export function advanceDate(date: Date, amount: number, unit: TimeUnit): Date {
+  if (unit === "d") return addDays(date, amount);
+  if (unit === "w") return addDays(date, amount * 7);
+  if (unit === "m") return addMonths(date, amount);
+  if (unit === "y") return addMonths(date, amount * 12);
+  return addBusinessDays(date, amount);
 }
 
 /**
  * La línea de la vez siguiente de una tarea recurrente, al completarla: con `due:` corrido (desde
  * su vencimiento si es estricta, o desde hoy) y creada hoy, con su prioridad. `null` si no aplica.
  */
-export function lineaDeLaVezSiguiente(tarea: Tarea, hoy: string): string | null {
-  const recurrencia = tarea.recurrencia ? interpretarRecurrencia(tarea.recurrencia) : null;
-  const diaDeHoy = interpretarFecha(hoy);
-  if (!recurrencia || !diaDeHoy) return null;
-  const desde = recurrencia.estricta ? (tarea.vence && interpretarFecha(tarea.vence)) || diaDeHoy : diaDeHoy;
-  const venceLaProxima = escribirFecha(avanzarFecha(desde, recurrencia.cantidad, recurrencia.unidad));
-  let yaTieneVencimiento = false;
-  const palabras = cuerpoSinPrefijos(tarea.linea).split(/\s+/).filter(Boolean).flatMap((palabra) => {
-    if (!palabra.startsWith("due:") || palabra.length === 4) return [palabra];
-    if (yaTieneVencimiento) return [];
-    yaTieneVencimiento = true;
-    return [`due:${venceLaProxima}`];
+export function nextOccurrenceLine(tarea: Tarea, hoy: string): string | null {
+  const recurrence = tarea.recurrence ? parseRecurrence(tarea.recurrence) : null;
+  const today = parseDate(hoy);
+  if (!recurrence || !today) return null;
+  const from = recurrence.strict ? (tarea.due && parseDate(tarea.due)) || today : today;
+  const nextIsDue = writeDate(advanceDate(from, recurrence.amount, recurrence.unit));
+  let alreadyHasDue = false;
+  const words = bodyWithoutPrefixes(tarea.linea).split(/\s+/).filter(Boolean).flatMap((word) => {
+    if (!word.startsWith("due:") || word.length === 4) return [word];
+    if (alreadyHasDue) return [];
+    alreadyHasDue = true;
+    return [`due:${nextIsDue}`];
   });
-  if (!yaTieneVencimiento) palabras.push(`due:${venceLaProxima}`);
-  return `${tarea.prioridad ? `(${tarea.prioridad}) ` : ""}${hoy} ${palabras.join(" ")}`;
+  if (!alreadyHasDue) words.push(`due:${nextIsDue}`);
+  return `${tarea.priority ? `(${tarea.priority}) ` : ""}${hoy} ${words.join(" ")}`;
 }
 
 /** Lo que identifica a una tarea recurrente sin su vencimiento (para no crear dos veces la próxima). */
-function identidadDeLaRecurrencia(linea: string): string {
-  return cuerpoSinPrefijos(linea).split(/\s+/).filter((palabra) => palabra && !palabra.startsWith("due:")).join(" ");
+function recurrenceIdentity(linea: string): string {
+  return bodyWithoutPrefixes(linea).split(/\s+/).filter((word) => word && !word.startsWith("due:")).join(" ");
 }
 
 /** El día desde el que se muestra una tarea con `t:` (fecha, o relativo a su vencimiento o creación), o `null`. */
-export function diaDelUmbral(tarea: Tarea): string | null {
+export function thresholdDay(tarea: Tarea): string | null {
   if (!tarea.umbral) return null;
-  if (interpretarFecha(tarea.umbral)) return tarea.umbral;
+  if (parseDate(tarea.umbral)) return tarea.umbral;
   const coincidencia = /^([+-]?)(\d+)([dbwm])$/.exec(tarea.umbral);
-  const ancla = interpretarFecha(tarea.vence ?? "") ?? interpretarFecha(tarea.fechaDeCreacion ?? "");
-  if (!coincidencia || !ancla) return null;
-  const cantidad = Number(coincidencia[2]) * (coincidencia[1] === "-" ? -1 : 1);
-  return escribirFecha(avanzarFecha(ancla, cantidad, coincidencia[3] as UnidadDeTiempo));
+  const anchor = parseDate(tarea.due ?? "") ?? parseDate(tarea.creationDate ?? "");
+  if (!coincidencia || !anchor) return null;
+  const amount = Number(coincidencia[2]) * (coincidencia[1] === "-" ? -1 : 1);
+  return writeDate(advanceDate(anchor, amount, coincidencia[3] as TimeUnit));
 }
 
 /** Si la tarea todavía no se muestra (su umbral es después de hoy). Un umbral que no se entiende no la esconde. */
-export function esDelFuturo(tarea: Tarea, hoy: string): boolean {
-  const dia = diaDelUmbral(tarea);
-  return dia !== null && dia > hoy;
+export function isFuture(tarea: Tarea, hoy: string): boolean {
+  const day = thresholdDay(tarea);
+  return day !== null && day > hoy;
 }
 
 // ── Cambios en la lista: devuelven una lista nueva (la de antes queda para deshacer) ──
 
 /** Resultado de completar o reabrir: la lista nueva y, si se creó, dónde quedó la vez siguiente. */
-export interface ResultadoDeCompletar {
-  tareas: Tarea[];
-  indiceDeLaSiguiente: number | null;
+export interface CompletionResult {
+  tasks: Tarea[];
+  nextIndex: number | null;
 }
 
 /**
  * Completa la tarea y toda su familia (o la reabre, si estaba hecha). Si es recurrente, agrega la
  * vez siguiente después de la familia, salvo que ya haya una abierta igual.
  */
-export function alternarHecha(tareas: Tarea[], indice: number, hoy: string): ResultadoDeCompletar {
-  const tarea = tareas[indice];
-  const familia = indicesDeLaFamilia(tareas, indice);
-  const nuevas = tareas.slice();
-  for (const i of familia) nuevas[i] = tarea.hecha ? desmarcarHecha(nuevas[i]) : marcarHecha(nuevas[i], hoy);
-  if (tarea.hecha) return { tareas: nuevas, indiceDeLaSiguiente: null };
-  const lineaSiguiente = lineaDeLaVezSiguiente(tarea, hoy);
-  if (!lineaSiguiente) return { tareas: nuevas, indiceDeLaSiguiente: null };
-  const identidad = identidadDeLaRecurrencia(lineaSiguiente);
-  const yaHayUna = nuevas.some((otra, i) => i !== indice && !otra.hecha && identidadDeLaRecurrencia(otra.linea) === identidad);
-  if (yaHayUna) return { tareas: nuevas, indiceDeLaSiguiente: null };
-  const indiceDeLaSiguiente = indice + familia.length;
-  nuevas.splice(indiceDeLaSiguiente, 0, { ...interpretarLinea(lineaSiguiente)!, nivel: tarea.nivel });
-  return { tareas: nuevas, indiceDeLaSiguiente };
+export function toggleDone(tareas: Tarea[], index: number, hoy: string): CompletionResult {
+  const tarea = tareas[index];
+  const familia = indicesDeLaFamilia(tareas, index);
+  const newOnes = tareas.slice();
+  for (const i of familia) newOnes[i] = tarea.done ? markUndone(newOnes[i]) : markDone(newOnes[i], hoy);
+  if (tarea.done) return { tasks: newOnes, nextIndex: null };
+  const nextLine = nextOccurrenceLine(tarea, hoy);
+  if (!nextLine) return { tasks: newOnes, nextIndex: null };
+  const identity = recurrenceIdentity(nextLine);
+  const yaHayUna = newOnes.some((other, i) => i !== index && !other.done && recurrenceIdentity(other.linea) === identity);
+  if (yaHayUna) return { tasks: newOnes, nextIndex: null };
+  const indiceDeLaSiguiente = index + familia.length;
+  newOnes.splice(indiceDeLaSiguiente, 0, { ...parseLine(nextLine)!, level: tarea.level });
+  return { tasks: newOnes, nextIndex: indiceDeLaSiguiente };
 }
 
 /** Completa varias (cada una con su familia); solo las elegidas crean su vez siguiente. */
-export function completarVarias(tareas: Tarea[], indices: number[], hoy: string): Tarea[] {
-  let resultado = tareas;
+export function completeMany(tasks: Tarea[], indices: number[], hoy: string): Tarea[] {
+  let result = tasks;
   // De abajo hacia arriba: así insertar la vez siguiente no corre los índices que faltan.
-  for (const indice of [...new Set(indices)].sort((a, b) => b - a)) {
-    if (!resultado[indice] || resultado[indice].hecha) continue;
-    resultado = alternarHecha(resultado, indice, hoy).tareas;
+  for (const index of [...new Set(indices)].sort((a, b) => b - a)) {
+    if (!result[index] || result[index].done) continue;
+    result = toggleDone(result, index, hoy).tasks;
   }
-  return resultado;
+  return result;
 }
 
 /** Borra varias tareas, cada una con su familia. */
-export function borrarVarias(tareas: Tarea[], indices: number[]): Tarea[] {
-  const quitadas = new Set(indices.flatMap((indice) => (tareas[indice] ? indicesDeLaFamilia(tareas, indice) : [])));
-  return tareas.filter((_tarea, i) => !quitadas.has(i));
+export function deleteMany(tasks: Tarea[], indices: number[]): Tarea[] {
+  const removed = new Set(indices.flatMap((index) => (tasks[index] ? indicesDeLaFamilia(tasks, index) : [])));
+  return tasks.filter((_tarea, i) => !removed.has(i));
 }
 
 /** Corre la familia un nivel a la derecha (la vuelve subtarea de la de arriba) o a la izquierda. */
-export function moverSangria(tareas: Tarea[], indice: number, paso: 1 | -1): Tarea[] {
-  const tarea = tareas[indice];
-  if (!tarea) return tareas;
-  if (paso < 0 && tarea.nivel === 0) return tareas;
+export function shiftIndent(tasks: Tarea[], index: number, step: 1 | -1): Tarea[] {
+  const tarea = tasks[index];
+  if (!tarea) return tasks;
+  if (step < 0 && tarea.level === 0) return tasks;
   // Solo puede ser subtarea de la de arriba si queda a lo sumo un nivel más adentro que ella.
-  if (paso > 0 && (indice === 0 || tareas[indice - 1].nivel < tarea.nivel)) return tareas;
-  const familia = new Set(indicesDeLaFamilia(tareas, indice));
-  return tareas.map((otra, i) => (familia.has(i) ? { ...otra, nivel: otra.nivel + paso } : otra));
+  if (step > 0 && (index === 0 || tasks[index - 1].level < tarea.level)) return tasks;
+  const familia = new Set(indicesDeLaFamilia(tasks, index));
+  return tasks.map((other, i) => (familia.has(i) ? { ...other, level: other.level + step } : other));
 }
 
 /** Si se puede correr a la derecha (hay una tarea arriba que pueda ser su padre). */
-export const sePuedeMeterDentro = (tareas: Tarea[], indice: number) =>
-  indice > 0 && tareas[indice - 1].nivel >= (tareas[indice]?.nivel ?? 0);
+export const canIndentInto = (tasks: Tarea[], index: number) =>
+  index > 0 && tasks[index - 1].level >= (tasks[index]?.level ?? 0);
 
 /** Una línea de un borrador (agregar o editar una familia): su nivel relativo a la primera y su texto. */
-export interface LineaDelBorrador {
-  nivel: number;
-  texto: string;
+export interface DraftLine {
+  level: number;
+  text: string;
 }
 
 /** Una tarea nueva: con la fecha de creación de hoy si no trae una (después de la prioridad). */
-export function lineaNueva(texto: string, hoy: string): string {
-  const limpio = texto.trim();
-  if (/^x[ \t]/.test(limpio)) return limpio;
-  const conPrioridad = tomarPrioridadDelPrincipio(limpio);
-  const cuerpo = conPrioridad ? conPrioridad[1] : limpio;
-  if (tomarFechaDelPrincipio(cuerpo)) return limpio;
-  return conPrioridad ? `(${conPrioridad[0]}) ${hoy} ${cuerpo}` : `${hoy} ${cuerpo}`;
+export function newLine(text: string, hoy: string): string {
+  const clean = text.trim();
+  if (/^x[ \t]/.test(clean)) return clean;
+  const withPriority = takeLeadingPriority(clean);
+  const body = withPriority ? withPriority[1] : clean;
+  if (takeLeadingDate(body)) return clean;
+  return withPriority ? `(${withPriority[0]}) ${hoy} ${body}` : `${hoy} ${body}`;
 }
 
 /** Las líneas del borrador como tareas a partir de `nivelBase` (las vacías se saltan). */
-function tareasDelBorrador(lineas: LineaDelBorrador[], nivelBase: number, prepararLinea: (texto: string) => string): Tarea[] {
-  return lineas
-    .filter((linea) => linea.texto.trim())
-    .map((linea) => ({ ...interpretarLinea(prepararLinea(linea.texto))!, nivel: nivelBase + linea.nivel }));
+function draftTasks(lines: DraftLine[], baseLevel: number, prepareLine: (text: string) => string): Tarea[] {
+  return lines
+    .filter((linea) => linea.text.trim())
+    .map((linea) => ({ ...parseLine(prepareLine(linea.text))!, level: baseLevel + linea.level }));
 }
 
 /** Agrega una familia nueva al final de la lista; devuelve la lista y dónde quedó. */
-export function agregarFamilia(tareas: Tarea[], lineas: LineaDelBorrador[], hoy: string): { tareas: Tarea[]; indice: number } {
-  const nuevas = tareasDelBorrador(lineas, 0, (texto) => lineaNueva(texto, hoy));
-  return { tareas: [...tareas, ...nuevas], indice: tareas.length };
+export function addFamily(tasks: Tarea[], lines: DraftLine[], hoy: string): { tasks: Tarea[]; index: number } {
+  const newOnes = draftTasks(lines, 0, (text) => newLine(text, hoy));
+  return { tasks: [...tasks, ...newOnes], index: tasks.length };
 }
 
 /**
  * Reemplaza la familia de `indice` por las líneas del borrador (la primera es la tarea misma). Las
  * subtareas nuevas llevan la fecha de creación de hoy; las que ya existían quedan como se escribieron.
  */
-export function reemplazarFamilia(tareas: Tarea[], indice: number, lineas: LineaDelBorrador[], hoy: string): Tarea[] {
-  const familia = indicesDeLaFamilia(tareas, indice);
-  const lineasDeAntes = new Set(familia.map((i) => tareas[i].linea));
-  const nuevas = tareasDelBorrador(lineas, tareas[indice].nivel, (texto) => (lineasDeAntes.has(texto.trim()) ? texto.trim() : lineaNueva(texto, hoy)));
-  const resultado = tareas.slice();
-  resultado.splice(indice, familia.length, ...nuevas);
-  return resultado;
+export function replaceFamily(tasks: Tarea[], index: number, lines: DraftLine[], hoy: string): Tarea[] {
+  const familia = indicesDeLaFamilia(tasks, index);
+  const previousLines = new Set(familia.map((i) => tasks[i].linea));
+  const newOnes = draftTasks(lines, tasks[index].level, (text) => (previousLines.has(text.trim()) ? text.trim() : newLine(text, hoy)));
+  const result = tasks.slice();
+  result.splice(index, familia.length, ...newOnes);
+  return result;
 }
 
 /** Las líneas de una familia para editarla en el borrador (niveles relativos a la primera). */
-export function lineasDeLaFamilia(tareas: Tarea[], indice: number): LineaDelBorrador[] {
-  return indicesDeLaFamilia(tareas, indice).map((i) => ({ nivel: tareas[i].nivel - tareas[indice].nivel, texto: tareas[i].linea }));
+export function familyLines(tasks: Tarea[], index: number): DraftLine[] {
+  return indicesDeLaFamilia(tasks, index).map((i) => ({ level: tasks[i].level - tasks[index].level, text: tasks[i].linea }));
 }
 
 /**
  * Archivar: las tareas hechas pasan a `done.txt`. Una subtarea abierta de un padre hecho queda
  * (y sube al nivel que le corresponda), así nada pendiente se archiva.
  */
-export function separarLasHechas(tareas: Tarea[]): { quedan: Tarea[]; archivadas: Tarea[] } {
-  const quedan = tareas.filter((tarea) => !tarea.hecha);
-  const archivadas = tareas.filter((tarea) => tarea.hecha).map((tarea) => ({ ...tarea, nivel: 0 }));
-  return { quedan: normalizarSangrias(quedan), archivadas };
+export function splitDone(tasks: Tarea[]): { remaining: Tarea[]; archived: Tarea[] } {
+  const quedan = tasks.filter((tarea) => !tarea.done);
+  const archivadas = tasks.filter((tarea) => tarea.done).map((tarea) => ({ ...tarea, level: 0 }));
+  return { remaining: normalizeIndents(quedan), archived: archivadas };
 }
 
 /** Corrige las sangrías que quedaron saltando más de un nivel (al sacar un padre del medio). */
-export function normalizarSangrias(tareas: Tarea[]): Tarea[] {
-  const resultado: Tarea[] = [];
-  for (const tarea of tareas) {
-    const maximo = resultado.length ? resultado[resultado.length - 1].nivel + 1 : 0;
-    resultado.push(tarea.nivel > maximo ? { ...tarea, nivel: maximo } : tarea);
+export function normalizeIndents(tasks: Tarea[]): Tarea[] {
+  const result: Tarea[] = [];
+  for (const tarea of tasks) {
+    const max = result.length ? result[result.length - 1].level + 1 : 0;
+    result.push(tarea.level > max ? { ...tarea, level: max } : tarea);
   }
-  return resultado;
+  return result;
 }
 
 // ── Notas enlazadas ──
@@ -599,33 +599,33 @@ export function normalizarSangrias(tareas: Tarea[]): Tarea[] {
  * reina» (con una para todo el hormiguero); la crea Rust (`preparar_carpeta_de_tareas`) al
  * activar la lista, y nunca se borra al desactivarla.
  */
-export const CARPETA_DE_LAS_NOTAS_DE_TAREAS = "Tasks";
+export const TASK_NOTES_FOLDER = "Tasks";
 
 /** La cámara del hormiguero donde va la lista de tareas de todo el hormiguero, como en una colonia. */
-export const CAMARA_DE_LA_REINA = "Queen's chamber";
+export const QUEENS_CHAMBER = "Queen's chamber";
 
 /** El nombre de la cámara de la reina: la que ya exista (sin importar mayúsculas) o `Queen's chamber`. */
-export function nombreDeLaCamaraDeLaReina(camarasDelHormiguero: string[]): string {
-  return camarasDelHormiguero.find((nombre) => nombre.toLowerCase() === CAMARA_DE_LA_REINA.toLowerCase()) ?? CAMARA_DE_LA_REINA;
+export function queensChamberName(anthillChambers: string[]): string {
+  return anthillChambers.find((nombre) => nombre.toLowerCase() === QUEENS_CHAMBER.toLowerCase()) ?? QUEENS_CHAMBER;
 }
 
 /** Un nombre de archivo a partir del texto de la tarea: minúsculas, sin tildes, con guiones. */
-export function nombreDeArchivoParaLaTarea(tarea: Tarea): string {
-  const texto = soloElTexto(tarea.linea) || "task";
-  const nombre = texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+export function fileNameForTask(tarea: Tarea): string {
+  const text = onlyText(tarea.linea) || "task";
+  const nombre = text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return `${(nombre || "task").slice(0, 60)}.md`;
 }
 
 /** El texto inicial de la nota de una tarea (como la plantilla de Tuxedo): su título y sus datos. */
-export function textoInicialDeLaNota(tarea: Tarea, nombresDeLosDatos: Record<"prioridad" | "creada" | "vence" | "proyectos" | "contextos" | "personas" | "datos" | "notas", string>): string {
-  const filas: string[] = [];
-  if (tarea.prioridad) filas.push(`- ${nombresDeLosDatos.prioridad}: ${tarea.prioridad}`);
-  if (tarea.fechaDeCreacion) filas.push(`- ${nombresDeLosDatos.creada}: ${tarea.fechaDeCreacion}`);
-  if (tarea.vence) filas.push(`- ${nombresDeLosDatos.vence}: ${tarea.vence}`);
-  if (tarea.proyectos.length) filas.push(`- ${nombresDeLosDatos.proyectos}: ${tarea.proyectos.map((nombre) => `+${nombre}`).join(" ")}`);
-  if (tarea.contextos.length) filas.push(`- ${nombresDeLosDatos.contextos}: ${tarea.contextos.map((nombre) => `@${nombre}`).join(" ")}`);
-  if (tarea.personas.length) filas.push(`- ${nombresDeLosDatos.personas}: ${tarea.personas.map((nombre) => `::${nombre}`).join(" ")}`);
-  return `# ${soloElTexto(tarea.linea) || "Task"}\n\n## ${nombresDeLosDatos.datos}\n\n${filas.join("\n")}${filas.length ? "\n" : ""}\n## ${nombresDeLosDatos.notas}\n\n`;
+export function initialNoteText(tarea: Tarea, dataNames: Record<"priority" | "created" | "due" | "projects" | "contexts" | "personas" | "data" | "notes", string>): string {
+  const rows: string[] = [];
+  if (tarea.priority) rows.push(`- ${dataNames.priority}: ${tarea.priority}`);
+  if (tarea.creationDate) rows.push(`- ${dataNames.created}: ${tarea.creationDate}`);
+  if (tarea.due) rows.push(`- ${dataNames.due}: ${tarea.due}`);
+  if (tarea.projects.length) rows.push(`- ${dataNames.projects}: ${tarea.projects.map((nombre) => `+${nombre}`).join(" ")}`);
+  if (tarea.contexts.length) rows.push(`- ${dataNames.contexts}: ${tarea.contexts.map((nombre) => `@${nombre}`).join(" ")}`);
+  if (tarea.personas.length) rows.push(`- ${dataNames.personas}: ${tarea.personas.map((nombre) => `::${nombre}`).join(" ")}`);
+  return `# ${onlyText(tarea.linea) || "Task"}\n\n## ${dataNames.data}\n\n${rows.join("\n")}${rows.length ? "\n" : ""}\n## ${dataNames.notes}\n\n`;
 }
 
 // ── Búsqueda ──
@@ -634,40 +634,40 @@ export function textoInicialDeLaNota(tarea: Tarea, nombresDeLosDatos: Record<"pr
  * Si las letras de `busqueda` aparecen en `texto` en orden (con lo que sea en medio), sin que
  * importen mayúsculas: devuelve sus posiciones (para resaltarlas), o `null`.
  */
-export function coincideEnOrden(texto: string, busqueda: string): number[] | null {
-  if (!busqueda) return null;
-  const letras = [...busqueda.toLowerCase()];
-  const posiciones: number[] = [];
-  let siguiente = 0;
-  [...texto].forEach((letra, posicion) => {
-    if (siguiente < letras.length && letra.toLowerCase() === letras[siguiente]) {
-      posiciones.push(posicion);
-      siguiente++;
+export function matchesInOrder(text: string, search: string): number[] | null {
+  if (!search) return null;
+  const letters = [...search.toLowerCase()];
+  const positions: number[] = [];
+  let next = 0;
+  [...text].forEach((letter, position) => {
+    if (next < letters.length && letter.toLowerCase() === letters[next]) {
+      positions.push(position);
+      next++;
     }
   });
-  return siguiente === letras.length ? posiciones : null;
+  return next === letters.length ? positions : null;
 }
 
 // ── Partes de la línea para mostrarla con colores (en Detalles) ──
 
-export type ClaseDeParte = "texto" | "prioridad" | "fecha" | "proyecto" | "contexto" | "persona" | "valor" | "enlace" | "hecha";
+export type PartKind = "texto" | "prioridad" | "fecha" | "proyecto" | "contexto" | "persona" | "valor" | "enlace" | "hecha";
 
 /** La línea en partes: cada una con su clase, para dibujarla resaltada. */
-export function partesDeLaLinea(linea: string): { texto: string; clase: ClaseDeParte }[] {
-  const partes: { texto: string; clase: ClaseDeParte }[] = [];
-  const hecha = /^x[ \t]/.test(linea);
+export function lineParts(linea: string): { text: string; kind: PartKind }[] {
+  const parts: { text: string; kind: PartKind }[] = [];
+  const done = /^x[ \t]/.test(linea);
   for (const coincidencia of linea.matchAll(/(\s+)|(\S+)/g)) {
-    const palabra = coincidencia[0];
-    let clase: ClaseDeParte = hecha ? "hecha" : "texto";
-    if (/^\s+$/.test(palabra)) clase = "texto";
-    else if (/^\([A-Z]\)$/.test(palabra)) clase = "prioridad";
-    else if (interpretarFecha(palabra)) clase = "fecha";
-    else if (/^https?:\/\/\S+$/.test(palabra)) clase = "enlace";
-    else if (nombreDePersona(palabra)) clase = "persona";
-    else if (/^\+\S/.test(palabra)) clase = "proyecto";
-    else if (/^@\S/.test(palabra)) clase = "contexto";
-    else if (esPalabraDeMetadatos(palabra)) clase = "valor";
-    partes.push({ texto: palabra, clase });
+    const word = coincidencia[0];
+    let clase: PartKind = done ? "hecha" : "texto";
+    if (/^\s+$/.test(word)) clase = "texto";
+    else if (/^\([A-Z]\)$/.test(word)) clase = "prioridad";
+    else if (parseDate(word)) clase = "fecha";
+    else if (/^https?:\/\/\S+$/.test(word)) clase = "enlace";
+    else if (personaName(word)) clase = "persona";
+    else if (/^\+\S/.test(word)) clase = "proyecto";
+    else if (/^@\S/.test(word)) clase = "contexto";
+    else if (isMetadataWord(word)) clase = "valor";
+    parts.push({ text: word, kind: clase });
   }
-  return partes;
+  return parts;
 }

@@ -4,75 +4,75 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extraerTitulosDeLaNota, indiceDelTituloEnLaPosicion } from "../../src/noteHeadings.ts";
-import { contarPalabrasLineasYCaracteres } from "../../src/textCount.ts";
-import { claveDeCapitulo, interpretarClaveDeFijado } from "../../src/sidebar/pinKeys.ts";
-import { crearNotaEnBlanco, esNotaEnBlanco, esperaQueLaGuarden, idDeNotaConArchivo, notaQueSeVeAlCerrar, notasConLaQueSeAbre } from "../../src/openNotes/openNote.ts";
+import { extractNoteHeadings, headingIndexAtPosition } from "../../src/noteHeadings.ts";
+import { countWordsLinesAndCharacters } from "../../src/textCount.ts";
+import { chapterKey, parsePinKey } from "../../src/sidebar/pinKeys.ts";
+import { createBlankNote, isBlankNote, waitsToBeSaved, fileNoteId, noteShownAfterClose, notesWithOpened } from "../../src/openNotes/openNote.ts";
 
 test("extrae los títulos con su nivel y posición, ignorando los bloques de código", () => {
-  const textoDeLaNota = "# Uno\ntexto\n## Dos ##\n```\n# no es título\n```\n###### Seis";
-  assert.deepEqual(extraerTitulosDeLaNota(textoDeLaNota), [
-    { texto: "Uno", nivel: 1, posicion: 0 },
-    { texto: "Dos", nivel: 2, posicion: 12 },
-    { texto: "Seis", nivel: 6, posicion: textoDeLaNota.indexOf("###### Seis") },
+  const noteText = "# Uno\ntexto\n## Dos ##\n```\n# no es título\n```\n###### Seis";
+  assert.deepEqual(extractNoteHeadings(noteText), [
+    { text: "Uno", level: 1, position: 0 },
+    { text: "Dos", level: 2, position: 12 },
+    { text: "Seis", level: 6, position: noteText.indexOf("###### Seis") },
   ]);
-  assert.deepEqual(extraerTitulosDeLaNota("#sin espacio\n####### siete"), []);
+  assert.deepEqual(extractNoteHeadings("#sin espacio\n####### siete"), []);
 });
 
 test("dice en qué título está el cursor", () => {
-  const titulos = extraerTitulosDeLaNota("intro\n# Uno\ntexto\n# Dos\nmás");
-  assert.equal(indiceDelTituloEnLaPosicion(titulos, 0), -1);
-  assert.equal(indiceDelTituloEnLaPosicion(titulos, 6), 0);
-  assert.equal(indiceDelTituloEnLaPosicion(titulos, 15), 0);
-  assert.equal(indiceDelTituloEnLaPosicion(titulos, 100), 1);
+  const headings = extractNoteHeadings("intro\n# Uno\ntexto\n# Dos\nmás");
+  assert.equal(headingIndexAtPosition(headings, 0), -1);
+  assert.equal(headingIndexAtPosition(headings, 6), 0);
+  assert.equal(headingIndexAtPosition(headings, 15), 0);
+  assert.equal(headingIndexAtPosition(headings, 100), 1);
 });
 
 test("cuenta palabras, líneas y caracteres", () => {
-  assert.deepEqual(contarPalabrasLineasYCaracteres(""), { cantidadDePalabras: 0, cantidadDeLineas: 1, cantidadDeCaracteres: 0 });
-  assert.deepEqual(contarPalabrasLineasYCaracteres("  hola   mundo\n\nchau "), {
-    cantidadDePalabras: 3,
-    cantidadDeLineas: 3,
-    cantidadDeCaracteres: 21,
+  assert.deepEqual(countWordsLinesAndCharacters(""), { wordCount: 0, lineCount: 1, characterCount: 0 });
+  assert.deepEqual(countWordsLinesAndCharacters("  hola   mundo\n\nchau "), {
+    wordCount: 3,
+    lineCount: 3,
+    characterCount: 21,
   });
 });
 
 test("interpreta las claves de los fijados: carpetas, notas y capítulos", () => {
-  assert.deepEqual(interpretarClaveDeFijado("/n/Libro I"), { clave: "/n/Libro I", ruta: "/n/Libro I", tituloDelCapitulo: null });
-  const claveDelCapitulo = claveDeCapitulo("/n/02 - La lluvia.md", "La cueva #2");
-  assert.deepEqual(interpretarClaveDeFijado(claveDelCapitulo), {
-    clave: claveDelCapitulo,
+  assert.deepEqual(parsePinKey("/n/Libro I"), { clave: "/n/Libro I", ruta: "/n/Libro I", chapterTitle: null });
+  const chapterKeyOf = chapterKey("/n/02 - La lluvia.md", "La cueva #2");
+  assert.deepEqual(parsePinKey(chapterKeyOf), {
+    clave: chapterKeyOf,
     ruta: "/n/02 - La lluvia.md",
-    tituloDelCapitulo: "La cueva #2",
+    chapterTitle: "La cueva #2",
   });
   // Un `#` en el nombre de una carpeta no la convierte en capítulo.
-  assert.equal(interpretarClaveDeFijado("/n/Ideas #1").tituloDelCapitulo, null);
+  assert.equal(parsePinKey("/n/Ideas #1").chapterTitle, null);
 });
 
 test("las notas abiertas: en blanco, con archivo y las que esperan guardarse", () => {
-  const notaEnBlanco = crearNotaEnBlanco();
-  assert.ok(esNotaEnBlanco(notaEnBlanco));
-  assert.ok(!esperaQueLaGuarden(notaEnBlanco));
-  assert.notEqual(crearNotaEnBlanco().id, notaEnBlanco.id);
-  const notaNuevaConTexto = { ...notaEnBlanco, ultimoTextoConocido: "hola", tieneCambiosSinGuardar: true };
-  assert.ok(!esNotaEnBlanco(notaNuevaConTexto));
-  assert.ok(esperaQueLaGuarden(notaNuevaConTexto));
+  const blankNote = createBlankNote();
+  assert.ok(isBlankNote(blankNote));
+  assert.ok(!waitsToBeSaved(blankNote));
+  assert.notEqual(createBlankNote().id, blankNote.id);
+  const newNoteWithText = { ...blankNote, lastKnownText: "hola", hasUnsavedChanges: true };
+  assert.ok(!isBlankNote(newNoteWithText));
+  assert.ok(waitsToBeSaved(newNoteWithText));
   // Una nota con archivo se guarda sola: nunca «espera que la guarden».
-  assert.ok(!esperaQueLaGuarden({ ...notaNuevaConTexto, rutaDelArchivo: "/n/a.md" }));
-  assert.equal(idDeNotaConArchivo("/n/a.md"), idDeNotaConArchivo("/n/a.md"));
+  assert.ok(!waitsToBeSaved({ ...newNoteWithText, filePath: "/n/a.md" }));
+  assert.equal(fileNoteId("/n/a.md"), fileNoteId("/n/a.md"));
 });
 
 test("con pestañas: dónde se suma la nota que se abre y cuál se ve al cerrar una", () => {
-  const notaConArchivo = (ruta: string) => ({ id: idDeNotaConArchivo(ruta), rutaDelArchivo: ruta, ultimoTextoConocido: "texto", tieneCambiosSinGuardar: false, textoQueHayEnDisco: "texto" });
-  const [uno, dos, tres] = [notaConArchivo("/c/uno.md"), notaConArchivo("/c/dos.md"), notaConArchivo("/c/tres.md")];
-  const ids = (notas: { id: string }[]) => notas.map((nota) => nota.id);
-  assert.deepEqual(ids(notasConLaQueSeAbre([uno, dos], tres, uno.id)), ids([uno, tres, dos]), "junto a la visible");
-  assert.deepEqual(ids(notasConLaQueSeAbre([uno, dos], tres, null)), ids([uno, dos, tres]), "sin visible, al final");
-  const dosAlDia = { ...dos, ultimoTextoConocido: "nuevo" };
-  const reabiertas = notasConLaQueSeAbre([uno, dos, tres], dosAlDia, tres.id);
-  assert.deepEqual(ids(reabiertas), ids([uno, dos, tres]), "la que ya estaba queda en su lugar");
-  assert.equal(reabiertas[1].ultimoTextoConocido, "nuevo", "con sus datos al día");
-  assert.deepEqual(ids(notasConLaQueSeAbre([uno, crearNotaEnBlanco()], dos, uno.id)), ids([uno, dos]), "la nota en blanco se descarta");
-  assert.equal(notaQueSeVeAlCerrar([uno, tres], 1)?.id, tres.id, "al cerrar, la de la derecha");
-  assert.equal(notaQueSeVeAlCerrar([uno, dos], 2)?.id, dos.id, "o la de la izquierda si era la última");
-  assert.equal(notaQueSeVeAlCerrar([], 0), null, "o ninguna");
+  const noteWithFile = (ruta: string) => ({ id: fileNoteId(ruta), filePath: ruta, lastKnownText: "texto", hasUnsavedChanges: false, textOnDisk: "texto" });
+  const [uno, dos, tres] = [noteWithFile("/c/uno.md"), noteWithFile("/c/dos.md"), noteWithFile("/c/tres.md")];
+  const ids = (notes: { id: string }[]) => notes.map((note) => note.id);
+  assert.deepEqual(ids(notesWithOpened([uno, dos], tres, uno.id)), ids([uno, tres, dos]), "junto a la visible");
+  assert.deepEqual(ids(notesWithOpened([uno, dos], tres, null)), ids([uno, dos, tres]), "sin visible, al final");
+  const twoUpToDate = { ...dos, lastKnownText: "nuevo" };
+  const reopenedNotes = notesWithOpened([uno, dos, tres], twoUpToDate, tres.id);
+  assert.deepEqual(ids(reopenedNotes), ids([uno, dos, tres]), "la que ya estaba queda en su lugar");
+  assert.equal(reopenedNotes[1].lastKnownText, "nuevo", "con sus datos al día");
+  assert.deepEqual(ids(notesWithOpened([uno, createBlankNote()], dos, uno.id)), ids([uno, dos]), "la nota en blanco se descarta");
+  assert.equal(noteShownAfterClose([uno, tres], 1)?.id, tres.id, "al cerrar, la de la derecha");
+  assert.equal(noteShownAfterClose([uno, dos], 2)?.id, dos.id, "o la de la izquierda si era la última");
+  assert.equal(noteShownAfterClose([], 0), null, "o ninguna");
 });

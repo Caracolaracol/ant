@@ -5,36 +5,36 @@
 // día sin leer los archivos de más.
 
 import { useCallback, useEffect, useState } from "react";
-import { rutaCompletaEnLaCamara } from "../anthill/chamberData";
-import { interpretarArchivo } from "./todoTxt";
-import { ALMACEN_DEL_DISCO, NOMBRE_DEL_ARCHIVO_DE_TAREAS } from "./useTaskList";
-import { cuantasQuedanAbiertas } from "./listView";
+import { fullPathInChamber } from "../anthill/chamberData";
+import { parseFile } from "./todoTxt";
+import { DISK_STORE, TASKS_FILE_NAME } from "./useTaskList";
+import { countOpen } from "./listView";
 
 /**
  * `carpetaDeLasTareas` es `null` si no hay lista (o la cámara está bloqueada): entonces no se lee
  * nada. `notasConCasillas` dice dónde buscar las casillas, o `null` si no se suman.
  */
-export function useCuantasTareasAbiertas(carpetaDeLasTareas: string | null, notasConCasillas: { carpeta: string; soloNotasSueltas: boolean } | null) {
-  const [cuenta, setCuenta] = useState<number | null>(null);
-  const carpetaDeLasNotas = notasConCasillas?.carpeta ?? null;
-  const soloNotasSueltas = notasConCasillas?.soloNotasSueltas ?? false;
+export function useOpenTaskCount(tasksFolder: string | null, notesWithCheckboxes: { folder: string; onlyLooseNotes: boolean } | null) {
+  const [count, setCount] = useState<number | null>(null);
+  const notesFolder = notesWithCheckboxes?.folder ?? null;
+  const onlyLooseNotes = notesWithCheckboxes?.onlyLooseNotes ?? false;
 
-  const releerCuenta = useCallback(() => {
-    if (!carpetaDeLasTareas) return setCuenta(null);
+  const rereadCount = useCallback(() => {
+    if (!tasksFolder) return setCount(null);
     Promise.all([
-      ALMACEN_DEL_DISCO.leer(rutaCompletaEnLaCamara(NOMBRE_DEL_ARCHIVO_DE_TAREAS, carpetaDeLasTareas)),
-      carpetaDeLasNotas ? ALMACEN_DEL_DISCO.buscarCasillas(carpetaDeLasNotas, soloNotasSueltas) : Promise.resolve([]),
+      DISK_STORE.leer(fullPathInChamber(TASKS_FILE_NAME, tasksFolder)),
+      notesFolder ? DISK_STORE.findCheckboxes(notesFolder, onlyLooseNotes) : Promise.resolve([]),
     ]).then(
-      ([texto, casillas]) => setCuenta(cuantasQuedanAbiertas(interpretarArchivo(texto ?? "")) + casillas.filter((casilla) => !casilla.hecha).length),
-      () => setCuenta(null),
+      ([text, cells]) => setCount(countOpen(parseFile(text ?? "")) + cells.filter((checkbox) => !checkbox.hecha).length),
+      () => setCount(null),
     );
-  }, [carpetaDeLasTareas, carpetaDeLasNotas, soloNotasSueltas]);
+  }, [tasksFolder, notesFolder, onlyLooseNotes]);
 
   useEffect(() => {
-    releerCuenta();
-    window.addEventListener("focus", releerCuenta);
-    return () => window.removeEventListener("focus", releerCuenta);
-  }, [releerCuenta]);
+    rereadCount();
+    window.addEventListener("focus", rereadCount);
+    return () => window.removeEventListener("focus", rereadCount);
+  }, [rereadCount]);
 
-  return { cuantasAbiertas: cuenta, cambiarCuenta: setCuenta, releerCuenta };
+  return { openCount: count, setCount: setCount, rereadCount: rereadCount };
 }

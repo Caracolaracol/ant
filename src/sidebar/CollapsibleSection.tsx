@@ -10,41 +10,41 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 
 /** Lo que dura el plegado, en ms: igual que la transición de `.seccion-plegable` en `App.css`. */
-const DURACION_DEL_PLEGADO = 280;
+const COLLAPSE_DURATION = 280;
 
 interface Props {
   /** Si la sección se ve. Al pasar a `false` se pliega y después se quita. */
-  estaVisible: boolean;
+  isVisible: boolean;
   children: ReactNode;
 }
 
-export function SeccionPlegable({ estaVisible, children }: Props) {
+export function CollapsibleSection({ isVisible: estaVisible, children }: Props) {
   // Si está en la página (también mientras se pliega) y si está desplegada (la clase que la anima).
   // Si ya se ve al montarse (al abrir la app), aparece sin animación.
-  const [estaEnLaPagina, setEstaEnLaPagina] = useState(estaVisible);
-  const [estaDesplegada, setEstaDesplegada] = useState(estaVisible);
-  const ultimoContenido = useRef(children);
-  if (estaVisible) ultimoContenido.current = children;
+  const [isMounted, setIsMounted] = useState(estaVisible);
+  const [isExpanded, setIsExpanded] = useState(estaVisible);
+  const lastContent = useRef(children);
+  if (estaVisible) lastContent.current = children;
 
   useEffect(() => {
     if (estaVisible) {
       // Se pone plegada y se despliega dos cuadros después, cuando el navegador ya la dibujó con
       // alto 0: si no, no habría desde dónde animar.
-      setEstaEnLaPagina(true);
-      let cuadro = requestAnimationFrame(() => {
-        cuadro = requestAnimationFrame(() => setEstaDesplegada(true));
+      setIsMounted(true);
+      let box = requestAnimationFrame(() => {
+        box = requestAnimationFrame(() => setIsExpanded(true));
       });
-      return () => cancelAnimationFrame(cuadro);
+      return () => cancelAnimationFrame(box);
     }
-    setEstaDesplegada(false);
-    const espera = setTimeout(() => setEstaEnLaPagina(false), DURACION_DEL_PLEGADO);
-    return () => clearTimeout(espera);
+    setIsExpanded(false);
+    const wait = setTimeout(() => setIsMounted(false), COLLAPSE_DURATION);
+    return () => clearTimeout(wait);
   }, [estaVisible]);
 
-  if (!estaEnLaPagina) return null;
+  if (!isMounted) return null;
   return (
-    <div className={`seccion-plegable${estaDesplegada ? " desplegada" : ""}`} aria-hidden={!estaVisible || undefined} inert={!estaVisible}>
-      <div className="seccion-plegable-interior">{estaVisible ? children : ultimoContenido.current}</div>
+    <div className={`seccion-plegable${isExpanded ? " desplegada" : ""}`} aria-hidden={!estaVisible || undefined} inert={!estaVisible}>
+      <div className="seccion-plegable-interior">{estaVisible ? children : lastContent.current}</div>
     </div>
   );
 }

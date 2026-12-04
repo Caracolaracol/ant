@@ -6,50 +6,50 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { EntradaDelArbol, leerArbolDeCarpeta } from "../folderTree";
+import { TreeEntry, readFolderTree } from "../folderTree";
 
-const ARBOL_VACIO: EntradaDelArbol[] = [];
+const EMPTY_TREE: TreeEntry[] = [];
 
 /** Mantiene el árbol de la carpeta vigente a medida que se abre o se actualiza. */
-export function useArbolDeLaCamara(
-  carpetaDeLaCamara: string | null,
-  soloNotasSueltas: boolean,
-  mostrarError: (error: unknown) => void,
+export function useChamberTree(
+  chamberFolder: string | null,
+  onlyLooseNotes: boolean,
+  showError: (error: unknown) => void,
 ) {
   // Etiqueta cada lectura: mientras llega el árbol nuevo no se muestra el de la cámara anterior.
-  const [arbolLeido, setArbolLeido] = useState<{ carpeta: string; soloLasSueltas: boolean; entradas: EntradaDelArbol[] } | null>(null);
-  const arbolDeLaCamara = arbolLeido?.carpeta === carpetaDeLaCamara && arbolLeido.soloLasSueltas === soloNotasSueltas
-    ? arbolLeido.entradas : ARBOL_VACIO;
-  const carpetaVigente = useRef(carpetaDeLaCamara);
-  carpetaVigente.current = carpetaDeLaCamara;
-  const soloNotasSueltasVigente = useRef(soloNotasSueltas);
-  soloNotasSueltasVigente.current = soloNotasSueltas;
+  const [readTree, setReadTree] = useState<{ folder: string; onlyLoose: boolean; entries: TreeEntry[] } | null>(null);
+  const chamberTree = readTree?.folder === chamberFolder && readTree.onlyLoose === onlyLooseNotes
+    ? readTree.entries : EMPTY_TREE;
+  const latestFolder = useRef(chamberFolder);
+  latestFolder.current = chamberFolder;
+  const latestOnlyLooseNotes = useRef(onlyLooseNotes);
+  latestOnlyLooseNotes.current = onlyLooseNotes;
 
   /** Vuelve a leer el árbol (tras crear una nota, o al volver a la ventana). */
-  const releerArbolDeLaCamara = useCallback(() => {
-    const carpeta = carpetaVigente.current;
-    if (!carpeta) return setArbolLeido(null);
-    const soloLasSueltas = soloNotasSueltasVigente.current;
-    leerArbolDeCarpeta(carpeta, soloLasSueltas).then(
+  const rereadChamberTree = useCallback(() => {
+    const carpeta = latestFolder.current;
+    if (!carpeta) return setReadTree(null);
+    const soloLasSueltas = latestOnlyLooseNotes.current;
+    readFolderTree(carpeta, soloLasSueltas).then(
       (entradas) => {
         // Si mientras se leía se cambió de cámara, este árbol ya no sirve.
-        if (carpetaVigente.current === carpeta && soloNotasSueltasVigente.current === soloLasSueltas) setArbolLeido({ carpeta, soloLasSueltas, entradas });
+        if (latestFolder.current === carpeta && latestOnlyLooseNotes.current === soloLasSueltas) setReadTree({ folder: carpeta, onlyLoose: soloLasSueltas, entries: entradas });
       },
       (error) => {
-        if (carpetaVigente.current !== carpeta || soloNotasSueltasVigente.current !== soloLasSueltas) return;
-        setArbolLeido(null);
-        mostrarError(error);
+        if (latestFolder.current !== carpeta || latestOnlyLooseNotes.current !== soloLasSueltas) return;
+        setReadTree(null);
+        showError(error);
       },
     );
-  }, [mostrarError]);
+  }, [showError]);
 
-  useEffect(releerArbolDeLaCamara, [carpetaDeLaCamara, soloNotasSueltas, releerArbolDeLaCamara]);
+  useEffect(rereadChamberTree, [chamberFolder, onlyLooseNotes, rereadChamberTree]);
   useEffect(() => {
-    const dejarDeEscuchar = getCurrentWindow().onFocusChanged(({ payload: laVentanaTieneElFoco }) => {
-      if (laVentanaTieneElFoco) releerArbolDeLaCamara();
+    const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
+      if (windowHasFocus) rereadChamberTree();
     });
-    return () => void dejarDeEscuchar.then((dejar) => dejar());
-  }, [releerArbolDeLaCamara]);
+    return () => void stopListening.then((dejar) => dejar());
+  }, [rereadChamberTree]);
 
-  return { arbolDeLaCamara, releerArbolDeLaCamara };
+  return { chamberTree: chamberTree, rereadChamberTree: rereadChamberTree };
 }

@@ -5,44 +5,44 @@
 import { PointerEvent as EventoDePuntero, RefObject } from "react";
 
 /** Ancho de la barra por defecto y sus límites al arrastrar el borde, en píxeles. */
-export const ANCHO_DE_LA_BARRA_POR_DEFECTO = 200;
-const ANCHO_MINIMO_DE_LA_BARRA = 140;
-const ANCHO_MAXIMO_DE_LA_BARRA = 520;
+export const DEFAULT_SIDEBAR_WIDTH = 200;
+const MIN_SIDEBAR_WIDTH = 140;
+const MAX_SIDEBAR_WIDTH = 520;
 
 /**
  * Devuelve el manejador para `onPointerDown` del borde. `barraLateral` es el elemento cuyo ancho
  * cambia; `alSoltarConAnchoNuevo` recibe el ancho final (solo si cambió).
  */
-export function useArrastreDelBorde(
+export function useEdgeDrag(
   barraLateral: RefObject<HTMLElement | null>,
-  alSoltarConAnchoNuevo: (anchoEnPixeles: number) => void,
+  onReleaseWithNewWidth: (widthInPixels: number) => void,
 ) {
-  return (eventoAlPresionar: EventoDePuntero<HTMLDivElement>) => {
-    const elementoDeLaBarra = barraLateral.current;
-    if (eventoAlPresionar.button !== 0 || !elementoDeLaBarra) return;
-    eventoAlPresionar.preventDefault();
-    const borde = eventoAlPresionar.currentTarget;
-    borde.setPointerCapture(eventoAlPresionar.pointerId);
-    const posicionInicialDelMouse = eventoAlPresionar.clientX;
-    const anchoInicial = elementoDeLaBarra.offsetWidth;
-    let anchoActual = anchoInicial;
+  return (pressEvent: EventoDePuntero<HTMLDivElement>) => {
+    const sidebarElement = barraLateral.current;
+    if (pressEvent.button !== 0 || !sidebarElement) return;
+    pressEvent.preventDefault();
+    const edge = pressEvent.currentTarget;
+    edge.setPointerCapture(pressEvent.pointerId);
+    const initialMousePosition = pressEvent.clientX;
+    const initialWidth = sidebarElement.offsetWidth;
+    let currentWidthNow = initialWidth;
     // El puntero ↔ se mantiene en toda la ventana aunque el mouse se salga del borde.
     document.documentElement.classList.add("redimensionando");
 
     const alMoverElMouse = (evento: PointerEvent) => {
-      const anchoPedido = anchoInicial + evento.clientX - posicionInicialDelMouse;
-      anchoActual = Math.min(ANCHO_MAXIMO_DE_LA_BARRA, Math.max(ANCHO_MINIMO_DE_LA_BARRA, anchoPedido));
-      elementoDeLaBarra.style.width = `${anchoActual}px`;
+      const requestedWidth = initialWidth + evento.clientX - initialMousePosition;
+      currentWidthNow = Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, requestedWidth));
+      sidebarElement.style.width = `${currentWidthNow}px`;
     };
-    const alSoltar = () => {
-      borde.removeEventListener("pointermove", alMoverElMouse);
-      borde.removeEventListener("pointerup", alSoltar);
-      borde.removeEventListener("pointercancel", alSoltar);
+    const onRelease = () => {
+      edge.removeEventListener("pointermove", alMoverElMouse);
+      edge.removeEventListener("pointerup", onRelease);
+      edge.removeEventListener("pointercancel", onRelease);
       document.documentElement.classList.remove("redimensionando");
-      if (anchoActual !== anchoInicial) alSoltarConAnchoNuevo(Math.round(anchoActual));
+      if (currentWidthNow !== initialWidth) onReleaseWithNewWidth(Math.round(currentWidthNow));
     };
-    borde.addEventListener("pointermove", alMoverElMouse);
-    borde.addEventListener("pointerup", alSoltar);
-    borde.addEventListener("pointercancel", alSoltar);
+    edge.addEventListener("pointermove", alMoverElMouse);
+    edge.addEventListener("pointerup", onRelease);
+    edge.addEventListener("pointercancel", onRelease);
   };
 }

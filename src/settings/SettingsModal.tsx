@@ -9,19 +9,19 @@
 // elige otro. Para agregar un área nueva: sumarla a `AREAS_DE_AJUSTES` (y su nombre a `areas` en
 // `language.tsx`), crear su panel y mostrarlo en `ModalAjustes`.
 
-import type { OpcionesDeLasTareas } from "../tasks/taskOptions";
+import type { TaskOptions } from "../tasks/taskOptions";
 import { useEffect, useState } from "react";
-import { Ajustes, OpcionesDelEditor } from "../settings";
-import type { Apariencia } from "../appearance";
-import { PanelApariencia } from "./AppearancePanel";
+import { Settings, EditorOptions } from "../settings";
+import type { Appearance } from "../appearance";
+import { AppearancePanel } from "./AppearancePanel";
 import { PanelEditor } from "./EditorPanel";
-import { elegirCarpetaConElDialogo, esLaEntrada, nombreVisibleDeLaCamara } from "../anthill/anthill";
-import { RenombrarCamara } from "../anthill/RenameChamber";
-import { IDIOMAS, Idioma, idiomaValido, useTextos } from "../language";
-import { nombreDelArchivo } from "../noteFiles";
-import { marcarComoTextoDeIzquierdaADerecha } from "../folderTree";
-import { PanelAtajos } from "./ShortcutsPanel";
-import { Icono } from "../Icon";
+import { chooseFolderWithDialog, isEntrance, chamberDisplayName } from "../anthill/anthill";
+import { RenameChamber } from "../anthill/RenameChamber";
+import { LANGUAGES, Language, validLanguage, useUiText } from "../language";
+import { fileName } from "../noteFiles";
+import { markAsLeftToRight } from "../folderTree";
+import { ShortcutsPanel } from "./ShortcutsPanel";
+import { Icon } from "../Icon";
 import "./SettingsModal.css";
 
 /** Presets del editor, en el orden en que se ofrecen (sus nombres y ayudas en `language.tsx`). */
@@ -29,12 +29,12 @@ import "./SettingsModal.css";
 /** Anchos máximos de la columna del texto que ofrece el selector, en píxeles. */
 
 /** Áreas de ajustes que aparecen en la columna izquierda (sus nombres están en `language.tsx`). */
-const AREAS_DE_AJUSTES = ["general", "editor", "apariencia", "atajos"] as const;
-type AreaDeAjustes = (typeof AREAS_DE_AJUSTES)[number];
+const SETTINGS_AREAS = ["general", "editor", "apariencia", "atajos"] as const;
+type SettingsArea = (typeof SETTINGS_AREAS)[number];
 
 interface PropsDeUnPanel {
-  ajustes: Ajustes;
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
+  settings: Settings;
+  changeSettings(changes: Partial<Settings>): void;
 }
 
 /**
@@ -46,143 +46,143 @@ interface PropsDeUnPanel {
  * una de sus cámaras.
  */
 function PanelGeneral({
-  ajustes,
-  cambiarAjustes,
-  camarasDelHormiguero,
-  alPedirCamaraNueva,
-  camarasCifradas,
-  alPedirCifrado,
-  alAbrirCamara,
-  alElegirHormiguero,
-  alRenombrarCamara,
-  camarasIgnoradas,
-  alIgnorarCamara,
-}: PropsDeUnPanel & Pick<Props, "camarasDelHormiguero" | "alPedirCamaraNueva" | "camarasCifradas" | "alPedirCifrado" | "alAbrirCamara" | "alElegirHormiguero" | "alRenombrarCamara" | "camarasIgnoradas" | "alIgnorarCamara">) {
-  const textosDeLaInterfaz = useTextos();
-  const carpetaDelHormiguero = ajustes.hormiguero;
-  const [nombreDeLaCamaraARenombrar, setNombreDeLaCamaraARenombrar] = useState<string | null>(null);
+  settings: ajustes,
+  changeSettings: cambiarAjustes,
+  anthillChambers: anthillChambers,
+  onRequestNewChamber: onRequestNewChamber,
+  encryptedChambers: encryptedChambers,
+  onRequestEncryption: onRequestEncryption,
+  onOpenChamber: onOpenChamber,
+  onChooseAnthill: onChooseAnthill,
+  onRenameChamber: onRenameChamber,
+  hiddenChambers: hiddenChambers,
+  onHideChamber: onHideChamber,
+}: PropsDeUnPanel & Pick<Props, "anthillChambers" | "onRequestNewChamber" | "encryptedChambers" | "onRequestEncryption" | "onOpenChamber" | "onChooseAnthill" | "onRenameChamber" | "hiddenChambers" | "onHideChamber">) {
+  const uiText = useUiText();
+  const anthillFolder = ajustes.hormiguero;
+  const [chamberToRename, setChamberToRename] = useState<string | null>(null);
 
   /** Elige otra carpeta como hormiguero con el diálogo del sistema. */
-  const cambiarDeHormiguero = () =>
-    elegirCarpetaConElDialogo(carpetaDelHormiguero).then(
-      (carpetaElegida) => carpetaElegida && carpetaElegida !== carpetaDelHormiguero && alElegirHormiguero(carpetaElegida),
+  const switchAnthill = () =>
+    chooseFolderWithDialog(anthillFolder).then(
+      (chosenFolder) => chosenFolder && chosenFolder !== anthillFolder && onChooseAnthill(chosenFolder),
       () => {},
     );
 
   return (
     <>
-      <h1>{textosDeLaInterfaz.areas.general}</h1>
+      <h1>{uiText.areas.general}</h1>
       <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.idioma}</div>
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.idiomaAyuda}</p>
+        <div className="ajuste-titulo">{uiText.language}</div>
+        <p className="ajuste-ayuda">{uiText.languageHelp}</p>
         <select
           className="ajuste-select"
-          value={idiomaValido(ajustes.idioma)}
-          onChange={(evento) => cambiarAjustes({ idioma: evento.target.value as Idioma })}
+          value={validLanguage(ajustes.idioma)}
+          onChange={(evento) => cambiarAjustes({ idioma: evento.target.value as Language })}
         >
-          {IDIOMAS.map((idiomaDisponible) => (
-            <option key={idiomaDisponible.id} value={idiomaDisponible.id}>{idiomaDisponible.nombre}</option>
+          {LANGUAGES.map((availableLanguage) => (
+            <option key={availableLanguage.id} value={availableLanguage.id}>{availableLanguage.name}</option>
           ))}
         </select>
       </div>
-      {carpetaDelHormiguero && (
+      {anthillFolder && (
         <div className="ajuste">
-          <div className="ajuste-titulo">{textosDeLaInterfaz.hormiguero}</div>
-          <p className="ajuste-ayuda">{textosDeLaInterfaz.hormigueroAyuda}</p>
+          <div className="ajuste-titulo">{uiText.anthill}</div>
+          <p className="ajuste-ayuda">{uiText.anthillHelp}</p>
           <div className="ajuste-camara">
             <div className="ajuste-camara-nombre">
-              <b>{nombreDelArchivo(carpetaDelHormiguero)}</b>
-              <code title={carpetaDelHormiguero}>{marcarComoTextoDeIzquierdaADerecha(carpetaDelHormiguero)}</code>
+              <b>{fileName(anthillFolder)}</b>
+              <code title={anthillFolder}>{markAsLeftToRight(anthillFolder)}</code>
             </div>
-            <button onClick={cambiarDeHormiguero}>{textosDeLaInterfaz.cambiar}</button>
+            <button onClick={switchAnthill}>{uiText.change}</button>
           </div>
         </div>
       )}
-      {carpetaDelHormiguero && (
+      {anthillFolder && (
         <div className="ajuste">
-          <div className="ajuste-titulo">{textosDeLaInterfaz.camaras}</div>
-          <p className="ajuste-ayuda">{textosDeLaInterfaz.camarasAyuda}</p>
+          <div className="ajuste-titulo">{uiText.chambers}</div>
+          <p className="ajuste-ayuda">{uiText.chambersHelp}</p>
           <div className="ajuste-camaras">
-            {camarasDelHormiguero.length === 0 && <p className="ajuste-ayuda">{textosDeLaInterfaz.sinCamaras}</p>}
-            {camarasDelHormiguero.map((nombreDeLaCamara) => {
-              const estaAbierta = nombreDeLaCamara === ajustes.camara_abierta;
-              const estaCifrada = camarasCifradas.includes(nombreDeLaCamara);
+            {anthillChambers.length === 0 && <p className="ajuste-ayuda">{uiText.noChambers}</p>}
+            {anthillChambers.map((chamberName) => {
+              const isOpen = chamberName === ajustes.camara_abierta;
+              const isEncrypted = encryptedChambers.includes(chamberName);
               return (
-                <div key={nombreDeLaCamara} className={`ajuste-camara${estaAbierta ? " actual" : ""}`}>
+                <div key={chamberName} className={`ajuste-camara${isOpen ? " actual" : ""}`}>
                   <div className="ajuste-camara-nombre">
-                    <b>{nombreVisibleDeLaCamara(nombreDeLaCamara, textosDeLaInterfaz.entrada)}</b>
-                    {esLaEntrada(nombreDeLaCamara) && <span className="ajuste-camara-detalle">{textosDeLaInterfaz.entradaAyuda}</span>}
-                    {estaCifrada && (
+                    <b>{chamberDisplayName(chamberName, uiText.entry)}</b>
+                    {isEntrance(chamberName) && <span className="ajuste-camara-detalle">{uiText.entranceHelp}</span>}
+                    {isEncrypted && (
                       <span className="ajuste-camara-detalle ajuste-camara-cifrada">
-                        <Icono nombreDelIcono="lock" tamanoEnPixeles={11} /> {textosDeLaInterfaz.cifrada}
+                        <Icon iconName="lock" sizeInPixels={11} /> {uiText.encrypted}
                       </span>
                     )}
                   </div>
                   {/* La Entrada no tiene carpeta propia: no se cambia su nombre ni se cifra. */}
-                  {!esLaEntrada(nombreDeLaCamara) && (
+                  {!isEntrance(chamberName) && (
                     <button
                       className="ajuste-camara-secundario ajuste-camara-icono"
-                      title={textosDeLaInterfaz.renombrarCamaraTitulo(nombreDeLaCamara)}
-                      aria-label={textosDeLaInterfaz.renombrarCamaraTitulo(nombreDeLaCamara)}
-                      onClick={() => setNombreDeLaCamaraARenombrar(nombreDeLaCamara)}
+                      title={uiText.renameChamberTitle(chamberName)}
+                      aria-label={uiText.renameChamberTitle(chamberName)}
+                      onClick={() => setChamberToRename(chamberName)}
                     >
-                      <Icono nombreDelIcono="pencil" tamanoEnPixeles={14} />
+                      <Icon iconName="pencil" sizeInPixels={14} />
                     </button>
                   )}
-                  {!esLaEntrada(nombreDeLaCamara) && (
+                  {!isEntrance(chamberName) && (
                     <button
                       className="ajuste-camara-secundario"
-                      onClick={() => alPedirCifrado(estaCifrada ? "quitar_cifrado" : "cifrar", nombreDeLaCamara)}
+                      onClick={() => onRequestEncryption(isEncrypted ? "quitar_cifrado" : "cifrar", chamberName)}
                     >
-                      {estaCifrada ? textosDeLaInterfaz.quitarCifradoBoton : textosDeLaInterfaz.cifrarCamaraBoton}
+                      {isEncrypted ? uiText.removeEncryptionButton : uiText.encryptChamberButton}
                     </button>
                   )}
                   {/* La abierta no se oculta (la app quedaría sin cámara); la Entrada no es una carpeta. */}
-                  {!esLaEntrada(nombreDeLaCamara) && !estaAbierta && (
+                  {!isEntrance(chamberName) && !isOpen && (
                     <button
                       className="ajuste-camara-secundario ajuste-camara-icono"
-                      title={textosDeLaInterfaz.ignorarCamaraTitulo(nombreDeLaCamara)}
-                      aria-label={textosDeLaInterfaz.ignorarCamaraTitulo(nombreDeLaCamara)}
-                      onClick={() => alIgnorarCamara(nombreDeLaCamara, true)}
+                      title={uiText.hideChamberTitle(chamberName)}
+                      aria-label={uiText.hideChamberTitle(chamberName)}
+                      onClick={() => onHideChamber(chamberName, true)}
                     >
-                      <Icono nombreDelIcono="eye-off" tamanoEnPixeles={14} />
+                      <Icon iconName="eye-off" sizeInPixels={14} />
                     </button>
                   )}
-                  {estaAbierta ? (
-                    <span className="ajuste-camara-abierta">{textosDeLaInterfaz.abierta}</span>
+                  {isOpen ? (
+                    <span className="ajuste-camara-abierta">{uiText.openStatus}</span>
                   ) : (
-                    <button onClick={() => alAbrirCamara(nombreDeLaCamara)}>{textosDeLaInterfaz.abrir}</button>
+                    <button onClick={() => onOpenChamber(chamberName)}>{uiText.open}</button>
                   )}
                 </div>
               );
             })}
           </div>
-          <button className="ajuste-boton" onClick={alPedirCamaraNueva}>{textosDeLaInterfaz.camaraNuevaBoton}</button>
+          <button className="ajuste-boton" onClick={onRequestNewChamber}>{uiText.newChamberButton}</button>
         </div>
       )}
-      {carpetaDelHormiguero && camarasIgnoradas.length > 0 && (
+      {anthillFolder && hiddenChambers.length > 0 && (
         <div className="ajuste">
-          <div className="ajuste-titulo">{textosDeLaInterfaz.carpetasIgnoradas}</div>
-          <p className="ajuste-ayuda">{textosDeLaInterfaz.carpetasIgnoradasAyuda}</p>
+          <div className="ajuste-titulo">{uiText.hiddenFolders}</div>
+          <p className="ajuste-ayuda">{uiText.hiddenFoldersHelp}</p>
           <div className="ajuste-camaras">
-            {camarasIgnoradas.map((nombreDeLaCarpeta) => (
-              <div key={nombreDeLaCarpeta} className="ajuste-camara ignorada">
+            {hiddenChambers.map((folderName) => (
+              <div key={folderName} className="ajuste-camara ignorada">
                 <div className="ajuste-camara-nombre">
-                  <b>{nombreDeLaCarpeta}</b>
+                  <b>{folderName}</b>
                 </div>
-                <button onClick={() => alIgnorarCamara(nombreDeLaCarpeta, false)}>
-                  <Icono nombreDelIcono="eye" tamanoEnPixeles={14} /> {textosDeLaInterfaz.volverAMostrar}
+                <button onClick={() => onHideChamber(folderName, false)}>
+                  <Icon iconName="eye" sizeInPixels={14} /> {uiText.showAgain}
                 </button>
               </div>
             ))}
           </div>
         </div>
       )}
-      {nombreDeLaCamaraARenombrar !== null && (
-        <RenombrarCamara
-          nombreAnterior={nombreDeLaCamaraARenombrar}
-          alRenombrar={(nombreNuevo) => alRenombrarCamara(nombreDeLaCamaraARenombrar, nombreNuevo)}
-          alCerrar={() => setNombreDeLaCamaraARenombrar(null)}
+      {chamberToRename !== null && (
+        <RenameChamber
+          previousName={chamberToRename}
+          onRename={(newName) => onRenameChamber(chamberToRename, newName)}
+          onClose={() => setChamberToRename(null)}
         />
       )}
     </>
@@ -190,170 +190,170 @@ function PanelGeneral({
 }
 
 interface Props {
-  ajustes: Ajustes;
+  settings: Settings;
   /** Aplica y guarda un cambio al instante (no hay botón «Aceptar», como en macOS). */
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
+  changeSettings(cambios: Partial<Settings>): void;
   /** Cámaras del hormiguero, para la lista del área General. */
-  camarasDelHormiguero: string[];
+  anthillChambers: string[];
   /** Carpetas del hormiguero que el usuario ocultó (no son cámaras), para devolverlas. */
-  camarasIgnoradas: string[];
+  hiddenChambers: string[];
   /** Oculta una carpeta de las cámaras (`true`) o la vuelve a mostrar (`false`). */
-  alIgnorarCamara(nombreDeLaCarpeta: string, seIgnora: boolean): void;
-  alAbrirCamara(nombreDeLaCamara: string): void;
-  alElegirHormiguero(carpetaDelHormiguero: string): void;
-  alRenombrarCamara(nombreAnterior: string, nombreNuevo: string): Promise<void>;
+  onHideChamber(nombreDeLaCarpeta: string, isHidden: boolean): void;
+  onOpenChamber(nombreDeLaCamara: string): void;
+  onChooseAnthill(carpetaDelHormiguero: string): void;
+  onRenameChamber(nombreAnterior: string, nombreNuevo: string): Promise<void>;
   /** Abre la ventanita «Cámara nueva» encima de los Ajustes. */
-  alPedirCamaraNueva(): void;
+  onRequestNewChamber(): void;
   /** Cámaras cifradas, para marcarlas y ofrecer quitarles el cifrado. */
-  camarasCifradas: string[];
+  encryptedChambers: string[];
   /** Opciones del editor de la cámara abierta, y cómo cambiarlas (se guardan en sus datos de `.ant/`). */
-  opcionesDelEditor: OpcionesDelEditor;
-  cambiarOpcionesDelEditor(cambios: Partial<OpcionesDelEditor>): void;
+  editorOptions: EditorOptions;
+  changeEditorOptions(cambios: Partial<EditorOptions>): void;
   /**
    * Si la cámara abierta tiene el modo diario (se guarda en sus datos de `.ant/`), o `null` si no
    * puede tenerlo: sin cámara abierta, o en la «Entrada» (su `Daily` sería otra cámara).
    */
-  modoDiarioDeLaCamara: boolean | null;
-  cambiarModoDiario(estaActivo: boolean): void;
+  chamberDiaryMode: boolean | null;
+  changeDiaryMode(isActive: boolean): void;
   /** Si la cámara abierta tiene lista de tareas (en sus datos de `.ant/`), o `null` si no puede tenerla (sin cámara o en la «Entrada»). */
-  modoTareasDeLaCamara: boolean | null;
-  cambiarModoTareas(estaActivo: boolean): void;
+  chamberTasksMode: boolean | null;
+  changeTasksMode(estaActivo: boolean): void;
   /** Cómo se ve la lista de tareas de la cámara abierta, y cómo cambiarlo (en sus datos de `.ant/`). */
-  opcionesDeTareasDeLaCamara: OpcionesDeLasTareas;
-  cambiarOpcionesDeTareasDeLaCamara(cambios: Partial<OpcionesDeLasTareas>): void;
+  chamberTaskOptions: TaskOptions;
+  changeChamberTaskOptions(cambios: Partial<TaskOptions>): void;
   /** Lo mismo de la lista de todo el hormiguero (en `.ant/hormiguero.json`). */
-  opcionesDeTareasDelHormiguero: OpcionesDeLasTareas;
-  cambiarOpcionesDeTareasDelHormiguero(cambios: Partial<OpcionesDeLasTareas>): void;
+  anthillTaskOptions: TaskOptions;
+  changeAnthillTaskOptions(cambios: Partial<TaskOptions>): void;
   /** Apariencia propia de la cámara abierta (en sus datos de `.ant/`), o `null` si usa la del hormiguero. */
-  aparienciaDeLaCamara: Apariencia | null;
-  cambiarAparienciaDeLaCamara(apariencia: Apariencia | null): void;
+  chamberAppearance: Appearance | null;
+  changeChamberAppearance(appearance: Appearance | null): void;
   /** Muestra un error (al leer o guardar los datos de otra cámara desde el área Editor). */
-  mostrarError(error: unknown): void;
+  showError(error: unknown): void;
   /** Abre la ventanita para cifrar una cámara o quitarle el cifrado. */
-  alPedirCifrado(queSeHace: "cifrar" | "quitar_cifrado", nombreDeLaCamara: string): void;
-  alCerrar(): void;
+  onRequestEncryption(whatIsDone: "cifrar" | "quitar_cifrado", nombreDeLaCamara: string): void;
+  onClose(): void;
   /** Área que se muestra al abrir (por defecto, General); la usa la página de prueba. */
-  areaInicial?: string;
+  initialArea?: string;
 }
 
-export function ModalAjustes({
-  ajustes,
-  cambiarAjustes,
-  camarasDelHormiguero,
-  camarasIgnoradas,
-  alIgnorarCamara,
-  alAbrirCamara,
-  alElegirHormiguero,
-  alRenombrarCamara,
-  alPedirCamaraNueva,
-  camarasCifradas,
-  alPedirCifrado,
-  opcionesDelEditor,
-  cambiarOpcionesDelEditor,
-  modoDiarioDeLaCamara,
-  cambiarModoDiario,
-  modoTareasDeLaCamara,
-  cambiarModoTareas,
-  opcionesDeTareasDeLaCamara,
-  cambiarOpcionesDeTareasDeLaCamara,
-  opcionesDeTareasDelHormiguero,
-  cambiarOpcionesDeTareasDelHormiguero,
-  aparienciaDeLaCamara,
-  cambiarAparienciaDeLaCamara,
-  mostrarError,
-  alCerrar,
-  areaInicial,
+export function SettingsModal({
+  settings: ajustes,
+  changeSettings: cambiarAjustes,
+  anthillChambers: camarasDelHormiguero,
+  hiddenChambers: camarasIgnoradas,
+  onHideChamber: alIgnorarCamara,
+  onOpenChamber: alAbrirCamara,
+  onChooseAnthill: alElegirHormiguero,
+  onRenameChamber: alRenombrarCamara,
+  onRequestNewChamber: alPedirCamaraNueva,
+  encryptedChambers: camarasCifradas,
+  onRequestEncryption: alPedirCifrado,
+  editorOptions: opcionesDelEditor,
+  changeEditorOptions: cambiarOpcionesDelEditor,
+  chamberDiaryMode: modoDiarioDeLaCamara,
+  changeDiaryMode: cambiarModoDiario,
+  chamberTasksMode: modoTareasDeLaCamara,
+  changeTasksMode: cambiarModoTareas,
+  chamberTaskOptions: opcionesDeTareasDeLaCamara,
+  changeChamberTaskOptions: cambiarOpcionesDeTareasDeLaCamara,
+  anthillTaskOptions: opcionesDeTareasDelHormiguero,
+  changeAnthillTaskOptions: cambiarOpcionesDeTareasDelHormiguero,
+  chamberAppearance: aparienciaDeLaCamara,
+  changeChamberAppearance: cambiarAparienciaDeLaCamara,
+  showError: mostrarError,
+  onClose: alCerrar,
+  initialArea: areaInicial,
 }: Props) {
-  const textosDeLaInterfaz = useTextos();
+  const uiText = useUiText();
   // Lo de la cámara abierta, que maneja App: lo usan Editor y Apariencia.
   const deLaCamaraAbierta = {
-    opcionesDelEditor,
-    cambiarOpcionesDelEditor,
-    modoDiario: modoDiarioDeLaCamara,
-    cambiarModoDiario,
-    modoTareas: modoTareasDeLaCamara,
-    cambiarModoTareas,
-    opcionesDeTareas: opcionesDeTareasDeLaCamara,
-    cambiarOpcionesDeTareas: cambiarOpcionesDeTareasDeLaCamara,
-    apariencia: aparienciaDeLaCamara,
-    cambiarApariencia: cambiarAparienciaDeLaCamara,
+    editorOptions: opcionesDelEditor,
+    changeEditorOptions: cambiarOpcionesDelEditor,
+    diaryMode: modoDiarioDeLaCamara,
+    changeDiaryMode: cambiarModoDiario,
+    tasksMode: modoTareasDeLaCamara,
+    changeTasksMode: cambiarModoTareas,
+    taskOptionsState: opcionesDeTareasDeLaCamara,
+    changeTaskOptionsOf: cambiarOpcionesDeTareasDeLaCamara,
+    appearance: aparienciaDeLaCamara,
+    changeAppearance: cambiarAparienciaDeLaCamara,
   };
-  const [areaElegida, setAreaElegida] = useState<AreaDeAjustes>(() =>
-    AREAS_DE_AJUSTES.find((area) => area === areaInicial) ?? "general",
+  const [chosenArea, setChosenArea] = useState<SettingsArea>(() =>
+    SETTINGS_AREAS.find((area) => area === areaInicial) ?? "general",
   );
 
   // Escape y Cmd+W cierran los Ajustes (Cmd+W no cierra la ventana principal). Si hay una
   // ventanita encima (cámara nueva) o una lista abierta, Escape la cierra a ella primero.
   useEffect(() => {
-    const alPresionarTecla = (evento: KeyboardEvent) => {
+    const onKeyDown = (evento: KeyboardEvent) => {
       // También una lista abierta (la de cámaras del área Editor): Escape la cierra a ella.
-      const hayOtraVentanitaEncima = document.querySelector(".modal-encima, .menu-contextual");
-      const esEscape = evento.key === "Escape" && !hayOtraVentanitaEncima;
+      const hasDialogOnTop = document.querySelector(".modal-encima, .menu-contextual");
+      const esEscape = evento.key === "Escape" && !hasDialogOnTop;
       const esCmdW = evento.metaKey && evento.key.toLowerCase() === "w";
       if (esEscape || esCmdW) {
         evento.preventDefault();
         alCerrar();
       }
     };
-    window.addEventListener("keydown", alPresionarTecla);
-    return () => window.removeEventListener("keydown", alPresionarTecla);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [alCerrar]);
 
   return (
     <div className="modal-fondo ajustes-fondo" onMouseDown={(evento) => evento.target === evento.currentTarget && alCerrar()}>
-      <div className="modal ajustes" role="dialog" aria-label={textosDeLaInterfaz.ajustes}>
+      <div className="modal ajustes" role="dialog" aria-label={uiText.settings}>
         {/* Cabecera de la ventanita, a todo el ancho: el título y la × para cerrar, fuera de lo
             que se está configurando (y fijas, sin desplazarse con las opciones). */}
         <header className="ajustes-cabecera">
-          <span>{textosDeLaInterfaz.ajustes}</span>
-          <button className="ajustes-cerrar" aria-label={textosDeLaInterfaz.cerrar} onClick={alCerrar}>×</button>
+          <span>{uiText.settings}</span>
+          <button className="ajustes-cerrar" aria-label={uiText.close} onClick={alCerrar}>×</button>
         </header>
         <div className="ajustes-cuerpo">
         <nav className="ajustes-areas">
-          {AREAS_DE_AJUSTES.map((area) => (
-            <div key={area} className={`ajustes-area${area === areaElegida ? " activa" : ""}`} onClick={() => setAreaElegida(area)}>
-              {textosDeLaInterfaz.areas[area]}
+          {SETTINGS_AREAS.map((area) => (
+            <div key={area} className={`ajustes-area${area === chosenArea ? " activa" : ""}`} onClick={() => setChosenArea(area)}>
+              {uiText.areas[area]}
             </div>
           ))}
         </nav>
         <section className="ajustes-panel">
-          {areaElegida === "general" && (
+          {chosenArea === "general" && (
             <PanelGeneral
-              ajustes={ajustes}
-              cambiarAjustes={cambiarAjustes}
-              camarasDelHormiguero={camarasDelHormiguero}
-              alAbrirCamara={alAbrirCamara}
-              alElegirHormiguero={alElegirHormiguero}
-              alRenombrarCamara={alRenombrarCamara}
-              alPedirCamaraNueva={alPedirCamaraNueva}
-              camarasCifradas={camarasCifradas}
-              alPedirCifrado={alPedirCifrado}
-              camarasIgnoradas={camarasIgnoradas}
-              alIgnorarCamara={alIgnorarCamara}
+              settings={ajustes}
+              changeSettings={cambiarAjustes}
+              anthillChambers={camarasDelHormiguero}
+              onOpenChamber={alAbrirCamara}
+              onChooseAnthill={alElegirHormiguero}
+              onRenameChamber={alRenombrarCamara}
+              onRequestNewChamber={alPedirCamaraNueva}
+              encryptedChambers={camarasCifradas}
+              onRequestEncryption={alPedirCifrado}
+              hiddenChambers={camarasIgnoradas}
+              onHideChamber={alIgnorarCamara}
             />
           )}
-          {areaElegida === "editor" && (
+          {chosenArea === "editor" && (
             <PanelEditor
-              ajustes={ajustes}
-              cambiarAjustes={cambiarAjustes}
-              camarasDelHormiguero={camarasDelHormiguero}
-              camarasCifradas={camarasCifradas}
-              deLaCamaraAbierta={deLaCamaraAbierta}
-              tareasDelHormiguero={{ opciones: opcionesDeTareasDelHormiguero, cambiar: cambiarOpcionesDeTareasDelHormiguero }}
-              mostrarError={mostrarError}
+              settings={ajustes}
+              changeSettings={cambiarAjustes}
+              anthillChambers={camarasDelHormiguero}
+              encryptedChambers={camarasCifradas}
+              ofOpenChamber={deLaCamaraAbierta}
+              anthillTasks={{ options: opcionesDeTareasDelHormiguero, change: cambiarOpcionesDeTareasDelHormiguero }}
+              showError={mostrarError}
             />
           )}
-          {areaElegida === "apariencia" && (
-            <PanelApariencia
-              ajustes={ajustes}
-              cambiarAjustes={cambiarAjustes}
-              camarasDelHormiguero={camarasDelHormiguero}
-              camarasCifradas={camarasCifradas}
-              deLaCamaraAbierta={deLaCamaraAbierta}
-              mostrarError={mostrarError}
+          {chosenArea === "apariencia" && (
+            <AppearancePanel
+              settings={ajustes}
+              changeSettings={cambiarAjustes}
+              anthillChambers={camarasDelHormiguero}
+              encryptedChambers={camarasCifradas}
+              ofOpenChamber={deLaCamaraAbierta}
+              showError={mostrarError}
             />
           )}
-          {areaElegida === "atajos" && <PanelAtajos ajustes={ajustes} cambiarAjustes={cambiarAjustes} />}
+          {chosenArea === "atajos" && <ShortcutsPanel settings={ajustes} changeSettings={cambiarAjustes} />}
         </section>
         </div>
       </div>

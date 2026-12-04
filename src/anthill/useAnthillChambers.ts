@@ -6,9 +6,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { listarCamarasDelHormiguero } from "./anthill";
-import { cambiarCarpetaIgnorada, guardarDatosDelHormiguero, leerDatosDelHormiguero } from "./anthillData";
-import { opcionesCompletas, type OpcionesDeLasTareas } from "../tasks/taskOptions";
+import { listAnthillChambers } from "./anthill";
+import { changeHiddenFolder, saveAnthillData, readAnthillData } from "./anthillData";
+import { completeOptions, type TaskOptions } from "../tasks/taskOptions";
 
 /**
  * Devuelve `camarasDelHormiguero` (`null` mientras no se leyeron, `[]` si no hay hormiguero o no se
@@ -16,94 +16,94 @@ import { opcionesCompletas, type OpcionesDeLasTareas } from "../tasks/taskOption
  * ejemplo, para abrir una cámara recién cavada sabiendo que ya aparece), `carpetasIgnoradas` e
  * `ignorarCarpeta`, que la quita (o la devuelve) de las cámaras y lo guarda en `.ant/`.
  */
-export function useCamarasDelHormiguero(carpetaDelHormiguero: string | null, mostrarError: (error: unknown) => void) {
-  const [camarasDelHormiguero, setCamarasDelHormiguero] = useState<string[] | null>(null);
-  const [carpetasIgnoradas, setCarpetasIgnoradas] = useState<string[]>([]);
-  const [opcionesDeTareas, setOpcionesDeTareas] = useState<Partial<OpcionesDeLasTareas> | null>(null);
-  const opcionesDeTareasVigentes = useRef(opcionesDeTareas);
-  opcionesDeTareasVigentes.current = opcionesDeTareas;
-  const carpetaVigente = useRef(carpetaDelHormiguero);
-  carpetaVigente.current = carpetaDelHormiguero;
-  const ignoradasVigentes = useRef(carpetasIgnoradas);
-  ignoradasVigentes.current = carpetasIgnoradas;
+export function useAnthillChambers(anthillFolder: string | null, showError: (error: unknown) => void) {
+  const [anthillChambers, setAnthillChambers] = useState<string[] | null>(null);
+  const [hiddenFolders, setHiddenFolders] = useState<string[]>([]);
+  const [taskOptionsState, setTaskOptions] = useState<Partial<TaskOptions> | null>(null);
+  const latestTaskOptions = useRef(taskOptionsState);
+  latestTaskOptions.current = taskOptionsState;
+  const latestFolder = useRef(anthillFolder);
+  latestFolder.current = anthillFolder;
+  const latestHidden = useRef(hiddenFolders);
+  latestHidden.current = hiddenFolders;
 
-  const releerCamarasDelHormiguero = useCallback(async () => {
-    const carpeta = carpetaVigente.current;
-    if (!carpeta) {
-      setCarpetasIgnoradas([]);
-      return setCamarasDelHormiguero([]);
+  const rereadAnthillChambers = useCallback(async () => {
+    const folder = latestFolder.current;
+    if (!folder) {
+      setHiddenFolders([]);
+      return setAnthillChambers([]);
     }
-    const [camarasLeidas, datosLeidos] = await Promise.all([
-      listarCamarasDelHormiguero(carpeta).catch(() => []),
-      leerDatosDelHormiguero(carpeta).catch(() => null),
+    const [readChambers, readData] = await Promise.all([
+      listAnthillChambers(folder).catch(() => []),
+      readAnthillData(folder).catch(() => null),
     ]);
     // Si mientras se leía se cambió de hormiguero, esta lista ya no sirve.
-    if (carpetaVigente.current !== carpeta) return;
-    setCamarasDelHormiguero(camarasLeidas);
-    if (datosLeidos) {
-      setCarpetasIgnoradas(datosLeidos.carpetas_ignoradas);
-      setOpcionesDeTareas(datosLeidos.opciones_de_tareas ?? null);
+    if (latestFolder.current !== folder) return;
+    setAnthillChambers(readChambers);
+    if (readData) {
+      setHiddenFolders(readData.carpetas_ignoradas);
+      setTaskOptions(readData.opciones_de_tareas ?? null);
     }
   }, []);
 
   /** Quita una carpeta de las cámaras (o la devuelve) y lo guarda en `.ant/hormiguero.json`. */
-  const ignorarCarpeta = useCallback(
-    (nombreDeLaCarpeta: string, seIgnora: boolean) => {
-      const carpeta = carpetaVigente.current;
-      if (!carpeta) return;
-      const ignoradasNuevas = cambiarCarpetaIgnorada(ignoradasVigentes.current, nombreDeLaCarpeta, seIgnora);
-      setCarpetasIgnoradas(ignoradasNuevas);
+  const hideFolder = useCallback(
+    (folderName: string, isHidden: boolean) => {
+      const folder = latestFolder.current;
+      if (!folder) return;
+      const newHidden = changeHiddenFolder(latestHidden.current, folderName, isHidden);
+      setHiddenFolders(newHidden);
       // Se lee de nuevo antes de guardar, para no pisar lo que otro computador haya agregado.
-      leerDatosDelHormiguero(carpeta)
-        .then((datosDeAhora) =>
-          guardarDatosDelHormiguero(carpeta, {
-            ...datosDeAhora,
-            carpetas_ignoradas: cambiarCarpetaIgnorada(datosDeAhora.carpetas_ignoradas, nombreDeLaCarpeta, seIgnora),
+      readAnthillData(folder)
+        .then((currentData) =>
+          saveAnthillData(folder, {
+            ...currentData,
+            carpetas_ignoradas: changeHiddenFolder(currentData.carpetas_ignoradas, folderName, isHidden),
           }),
         )
-        .catch(mostrarError);
+        .catch(showError);
     },
-    [mostrarError],
+    [showError],
   );
 
   /**
    * Cambia las opciones de la lista de tareas de todo el hormiguero y las guarda en
    * `.ant/hormiguero.json` (releyéndolo antes, para no pisar lo que otro computador agregó).
    */
-  const cambiarOpcionesDeTareasDelHormiguero = useCallback(
-    (cambios: Partial<OpcionesDeLasTareas>) => {
-      const carpeta = carpetaVigente.current;
-      if (!carpeta) return;
-      setOpcionesDeTareas({ ...opcionesCompletas(opcionesDeTareasVigentes.current), ...cambios });
-      leerDatosDelHormiguero(carpeta)
-        .then((datosDeAhora) =>
-          guardarDatosDelHormiguero(carpeta, { ...datosDeAhora, opciones_de_tareas: { ...opcionesCompletas(datosDeAhora.opciones_de_tareas), ...cambios } }),
+  const changeAnthillTaskOptions = useCallback(
+    (changes: Partial<TaskOptions>) => {
+      const folder = latestFolder.current;
+      if (!folder) return;
+      setTaskOptions({ ...completeOptions(latestTaskOptions.current), ...changes });
+      readAnthillData(folder)
+        .then((currentData) =>
+          saveAnthillData(folder, { ...currentData, opciones_de_tareas: { ...completeOptions(currentData.opciones_de_tareas), ...changes } }),
         )
-        .catch(mostrarError);
+        .catch(showError);
     },
-    [mostrarError],
+    [showError],
   );
 
   useEffect(() => {
-    setCamarasDelHormiguero(null);
-    setCarpetasIgnoradas([]);
-    setOpcionesDeTareas(null);
-    releerCamarasDelHormiguero();
-  }, [carpetaDelHormiguero, releerCamarasDelHormiguero]);
+    setAnthillChambers(null);
+    setHiddenFolders([]);
+    setTaskOptions(null);
+    rereadAnthillChambers();
+  }, [anthillFolder, rereadAnthillChambers]);
   useEffect(() => {
-    const dejarDeEscuchar = getCurrentWindow().onFocusChanged(({ payload: laVentanaTieneElFoco }) => {
-      if (laVentanaTieneElFoco) releerCamarasDelHormiguero();
+    const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
+      if (windowHasFocus) rereadAnthillChambers();
     });
-    return () => void dejarDeEscuchar.then((dejar) => dejar());
-  }, [releerCamarasDelHormiguero]);
+    return () => void stopListening.then((dejar) => dejar());
+  }, [rereadAnthillChambers]);
 
   return {
-    camarasDelHormiguero,
-    releerCamarasDelHormiguero,
-    carpetasIgnoradas,
-    ignorarCarpeta,
+    anthillChambers: anthillChambers,
+    rereadAnthillChambers: rereadAnthillChambers,
+    hiddenFolders: hiddenFolders,
+    hideFolder: hideFolder,
     /** Las opciones de la lista de tareas de todo el hormiguero, completas. */
-    opcionesDeTareasDelHormiguero: opcionesCompletas(opcionesDeTareas),
-    cambiarOpcionesDeTareasDelHormiguero,
+    anthillTaskOptions: completeOptions(taskOptionsState),
+    changeAnthillTaskOptions: changeAnthillTaskOptions,
   };
 }

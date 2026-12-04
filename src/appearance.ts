@@ -14,22 +14,22 @@
 // `editor/escritor.ts`. Sin elegir, cada parte usa lo de `App.css` (y el editor, la serif de
 // «Letra de libro» si la cámara la tiene).
 
-import type { Ajustes, FondoPropio } from "./settings";
-import { COLORES_POR_DEFECTO, TEMAS, aplicarColores, colorDeLaRuedaDe, degradadoDelFondo, paletaParaElFondo, type ColoresPorVariable } from "./colors.ts";
+import type { Settings, CustomBackground } from "./settings";
+import { DEFAULT_COLORS, THEMES, applyColors, wheelColorOf, backgroundGradient, paletteForBackground, type ColorsByVariable } from "./colors.ts";
 
 /** Partes de la ventana con su propia letra y tamaño (sus nombres en `language.tsx`). */
-export const PARTES_CON_TIPOGRAFIA = ["editor", "titulos", "barra", "estado"] as const;
-export type ParteConTipografia = (typeof PARTES_CON_TIPOGRAFIA)[number];
+export const TYPOGRAPHY_PARTS = ["editor", "titulos", "barra", "estado"] as const;
+export type TypographyPart = (typeof TYPOGRAPHY_PARTS)[number];
 
 /** Letra (`id` de `FUENTES`) y tamaño en píxeles de una parte; `null` es el de por defecto. */
-export interface TipografiaDeUnaParte {
+export interface PartTypography {
   fuente: string | null;
   tamano: number | null;
 }
-export type TipografiaDeLaApp = Partial<Record<ParteConTipografia, TipografiaDeUnaParte>>;
+export type AppTypography = Partial<Record<TypographyPart, PartTypography>>;
 
 /** Letras que se ofrecen, todas del sistema (sin descargar nada). Sus nombres en `language.tsx`. */
-export const FUENTES: { id: string; css: string }[] = [
+export const FONTS: { id: string; css: string }[] = [
   { id: "mono", css: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' },
   { id: "sans", css: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
   { id: "redondeada", css: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif' },
@@ -38,12 +38,12 @@ export const FUENTES: { id: string; css: string }[] = [
 ];
 
 /** Tamaños de cada parte cuando no se eligió otro (los de `App.css` y `editor/tema.ts`). */
-export const TAMANOS_POR_DEFECTO: Record<ParteConTipografia, number> = { editor: 15, titulos: 22, barra: 13, estado: 12 };
-export const TAMANO_MINIMO_DE_LA_LETRA = 9;
-export const TAMANO_MAXIMO_DE_LA_LETRA = 40;
+export const DEFAULT_SIZES: Record<TypographyPart, number> = { editor: 15, titulos: 22, barra: 13, estado: 12 };
+export const MIN_FONT_SIZE = 9;
+export const MAX_FONT_SIZE = 40;
 
 /** Variables CSS de la letra y el tamaño de cada parte. */
-const VARIABLES_DE_CADA_PARTE: Record<ParteConTipografia, { fuente: string; tamano: string }> = {
+const VARIABLES_BY_PART: Record<TypographyPart, { fuente: string; tamano: string }> = {
   editor: { fuente: "--fuente-del-editor", tamano: "--tamano-del-editor" },
   titulos: { fuente: "--fuente-de-los-titulos", tamano: "--tamano-de-los-titulos" },
   barra: { fuente: "--fuente-de-la-barra", tamano: "--tamano-de-la-barra" },
@@ -51,167 +51,167 @@ const VARIABLES_DE_CADA_PARTE: Record<ParteConTipografia, { fuente: string; tama
 };
 
 /** Colores que no son el fondo: siguen al fondo salvo que se fijen a mano. */
-export const VARIABLES_DEL_TEXTO = ["texto", "tenue", "titulo", "acento", "codigo", "seleccion", "coincidencia"] as const;
+export const TEXT_VARIABLES = ["texto", "tenue", "titulo", "acento", "codigo", "seleccion", "coincidencia"] as const;
 
 /** Todo lo que define cómo se ve la app. Igual en los ajustes y en los datos de una cámara. */
-export interface Apariencia {
-  colores_elegidos: ColoresPorVariable;
+export interface Appearance {
+  colores_elegidos: ColorsByVariable;
   /** El degradado (o un color de la rueda); `null` es un fondo de un color, el de `colores_elegidos`. */
-  fondo_propio: FondoPropio | null;
+  fondo_propio: CustomBackground | null;
   /** Colores del texto elegidos a mano, que no cambian con el fondo. */
   colores_fijos: string[];
-  tipografia: TipografiaDeLaApp;
+  tipografia: AppTypography;
 }
 
 /** Completa una apariencia leída de un archivo (le pueden faltar campos). */
-export const aparienciaCompleta = (apariencia: Partial<Apariencia>): Apariencia => ({
-  colores_elegidos: apariencia.colores_elegidos ?? {},
-  fondo_propio: apariencia.fondo_propio ?? null,
-  colores_fijos: apariencia.colores_fijos ?? [],
-  tipografia: apariencia.tipografia ?? {},
+export const fullAppearance = (appearance: Partial<Appearance>): Appearance => ({
+  colores_elegidos: appearance.colores_elegidos ?? {},
+  fondo_propio: appearance.fondo_propio ?? null,
+  colores_fijos: appearance.colores_fijos ?? [],
+  tipografia: appearance.tipografia ?? {},
 });
 
 /** La apariencia de todo el hormiguero, la de los ajustes. */
-export const aparienciaDeLosAjustes = (ajustes: Partial<Ajustes>): Apariencia =>
-  aparienciaCompleta({ ...ajustes, tipografia: ajustes.tipografia ?? {} });
+export const settingsAppearance = (settings: Partial<Settings>): Appearance =>
+  fullAppearance({ ...settings, tipografia: settings.tipografia ?? {} });
 
 /** Los cambios de ajustes que guardan una apariencia como la de todo el hormiguero. */
-export const ajustesConLaApariencia = (apariencia: Apariencia): Partial<Ajustes> => ({
-  colores_elegidos: apariencia.colores_elegidos,
-  fondo_propio: apariencia.fondo_propio,
-  colores_fijos: apariencia.colores_fijos,
-  tipografia: apariencia.tipografia,
+export const settingsWithAppearance = (appearance: Appearance): Partial<Settings> => ({
+  colores_elegidos: appearance.colores_elegidos,
+  fondo_propio: appearance.fondo_propio,
+  colores_fijos: appearance.colores_fijos,
+  tipografia: appearance.tipografia,
 });
 
 /** La apariencia que se ve: la de la cámara abierta si tiene una (y se permite), si no la del hormiguero. */
-export function aparienciaQueSeVe(ajustes: Partial<Ajustes>, aparienciaDeLaCamara: Partial<Apariencia> | null | undefined): Apariencia {
-  return ajustes.apariencia_por_camara && aparienciaDeLaCamara ? aparienciaCompleta(aparienciaDeLaCamara) : aparienciaDeLosAjustes(ajustes);
+export function visibleAppearance(settings: Partial<Settings>, chamberAppearance: Partial<Appearance> | null | undefined): Appearance {
+  return settings.apariencia_por_camara && chamberAppearance ? fullAppearance(chamberAppearance) : settingsAppearance(settings);
 }
 
 /** El color de una variable en una apariencia: el elegido o el de por defecto. */
-export const colorDeLaApariencia = (apariencia: Apariencia, nombreDeLaVariable: string) =>
-  apariencia.colores_elegidos[nombreDeLaVariable] ?? COLORES_POR_DEFECTO[nombreDeLaVariable];
+export const appearanceColor = (appearance: Appearance, variableName: string) =>
+  appearance.colores_elegidos[variableName] ?? DEFAULT_COLORS[variableName];
 
 /** Si el fondo es un degradado (o un color de la rueda) y no un color sólido. */
-export const tieneDegradado = (apariencia: Apariencia) => apariencia.fondo_propio !== null;
+export const hasGradient = (appearance: Appearance) => appearance.fondo_propio !== null;
 
 /** El fondo de la ventana como valor CSS: el degradado, o el color sólido. */
-export const fondoDeLaVentana = (apariencia: Apariencia) =>
-  apariencia.fondo_propio && apariencia.fondo_propio.colores.length > 1 ? degradadoDelFondo(apariencia.fondo_propio) : colorDeLaApariencia(apariencia, "fondo");
+export const windowBackground = (appearance: Appearance) =>
+  appearance.fondo_propio && appearance.fondo_propio.colores.length > 1 ? backgroundGradient(appearance.fondo_propio) : appearanceColor(appearance, "fondo");
 
 /** Un fondo sólido visto como fondo de la rueda (de un color), para calcular su paleta. */
-const fondoDeUnColor = (color: string): FondoPropio => ({ colores: [colorDeLaRuedaDe(color)], direccion: 135 });
+const singleColorBackground = (color: string): CustomBackground => ({ colores: [wheelColorOf(color)], direccion: 135 });
 
 /** La paleta de un fondo sin los colores que el usuario fijó (esos se quedan como están). */
-function paletaSinLosFijos(fondoPropio: FondoPropio, apariencia: Apariencia): ColoresPorVariable {
-  const paleta = paletaParaElFondo(fondoPropio, apariencia.colores_elegidos);
-  for (const nombreDeLaVariable of apariencia.colores_fijos) delete paleta[nombreDeLaVariable];
-  return paleta;
+function paletteWithoutFixed(customBackground: CustomBackground, appearance: Appearance): ColorsByVariable {
+  const palette = paletteForBackground(customBackground, appearance.colores_elegidos);
+  for (const variableName of appearance.colores_fijos) delete palette[variableName];
+  return palette;
 }
 
 /**
  * Fondo de un color: la ventana (`fondo`) y las barras (`fondo-bajo`). Si cambia la ventana, los
  * colores del texto que no se fijaron se recalculan para que se lean sobre ella.
  */
-export function aparienciaConFondoSolido(apariencia: Apariencia, cambios: { fondo?: string; "fondo-bajo"?: string }): Apariencia {
-  const paleta = cambios.fondo ? paletaSinLosFijos(fondoDeUnColor(cambios.fondo), apariencia) : {};
-  delete paleta.fondo;
-  delete paleta["fondo-bajo"];
+export function appearanceWithSolidBackground(appearance: Appearance, changes: { fondo?: string; "fondo-bajo"?: string }): Appearance {
+  const palette = changes.fondo ? paletteWithoutFixed(singleColorBackground(changes.fondo), appearance) : {};
+  delete palette.fondo;
+  delete palette["fondo-bajo"];
   return {
-    ...apariencia,
+    ...appearance,
     fondo_propio: null,
-    colores_elegidos: { ...apariencia.colores_elegidos, ...paleta, ...cambios },
+    colores_elegidos: { ...appearance.colores_elegidos, ...palette, ...changes },
   };
 }
 
 /** Fondo en degradado: las barras salen de su primer color y el texto que no se fijó lo sigue. */
-export function aparienciaConDegradado(apariencia: Apariencia, fondoPropio: FondoPropio): Apariencia {
-  const paleta = paletaSinLosFijos(fondoPropio, apariencia);
-  const colorDelFondo = paletaParaElFondo(fondoPropio, apariencia.colores_elegidos);
+export function appearanceWithGradient(appearance: Appearance, customBackground: CustomBackground): Appearance {
+  const palette = paletteWithoutFixed(customBackground, appearance);
+  const backgroundColor = paletteForBackground(customBackground, appearance.colores_elegidos);
   return {
-    ...apariencia,
-    fondo_propio: fondoPropio,
-    colores_elegidos: { ...apariencia.colores_elegidos, ...paleta, fondo: colorDelFondo.fondo, "fondo-bajo": colorDelFondo["fondo-bajo"] },
+    ...appearance,
+    fondo_propio: customBackground,
+    colores_elegidos: { ...appearance.colores_elegidos, ...palette, fondo: backgroundColor.fondo, "fondo-bajo": backgroundColor["fondo-bajo"] },
   };
 }
 
 /** El degradado con el que se empieza al pasar de un color a degradado: el fondo y otro, 45° de matiz más allá. */
-export function degradadoParaEmpezar(apariencia: Apariencia): FondoPropio {
-  const colorDeLaRueda = colorDeLaRuedaDe(colorDeLaApariencia(apariencia, "fondo"));
+export function startingGradient(appearance: Appearance): CustomBackground {
+  const wheelColor = wheelColorOf(appearanceColor(appearance, "fondo"));
   // Un fondo gris (sin saturación) no cambiaría al girar el matiz: se le da un poco de color.
-  const saturacion = Math.max(colorDeLaRueda.saturacion, 0.35);
+  const saturation = Math.max(wheelColor.saturacion, 0.35);
   return {
-    colores: [{ ...colorDeLaRueda, saturacion }, { ...colorDeLaRueda, saturacion, matiz: (colorDeLaRueda.matiz + 45) % 360 }],
+    colores: [{ ...wheelColor, saturacion: saturation }, { ...wheelColor, saturacion: saturation, matiz: (wheelColor.matiz + 45) % 360 }],
     direccion: 135,
   };
 }
 
 /** Un color del texto elegido a mano: queda fijo. */
-export const aparienciaConColorFijo = (apariencia: Apariencia, nombreDeLaVariable: string, color: string): Apariencia => ({
-  ...apariencia,
-  colores_elegidos: { ...apariencia.colores_elegidos, [nombreDeLaVariable]: color },
-  colores_fijos: [...apariencia.colores_fijos.filter((nombre) => nombre !== nombreDeLaVariable), nombreDeLaVariable],
+export const appearanceWithFixedColor = (appearance: Appearance, variableName: string, color: string): Appearance => ({
+  ...appearance,
+  colores_elegidos: { ...appearance.colores_elegidos, [variableName]: color },
+  colores_fijos: [...appearance.colores_fijos.filter((nombre) => nombre !== variableName), variableName],
 });
 
 /** Un color del texto vuelve a seguir al fondo: se recalcula ya con el fondo de ahora. */
-export function aparienciaConColorAutomatico(apariencia: Apariencia, nombreDeLaVariable: string): Apariencia {
-  const fondo = apariencia.fondo_propio ?? fondoDeUnColor(colorDeLaApariencia(apariencia, "fondo"));
-  const paleta = paletaParaElFondo(fondo, apariencia.colores_elegidos);
+export function appearanceWithAutomaticColor(appearance: Appearance, variableName: string): Appearance {
+  const background = appearance.fondo_propio ?? singleColorBackground(appearanceColor(appearance, "fondo"));
+  const palette = paletteForBackground(background, appearance.colores_elegidos);
   return {
-    ...apariencia,
-    colores_elegidos: { ...apariencia.colores_elegidos, [nombreDeLaVariable]: paleta[nombreDeLaVariable] },
-    colores_fijos: apariencia.colores_fijos.filter((nombre) => nombre !== nombreDeLaVariable),
+    ...appearance,
+    colores_elegidos: { ...appearance.colores_elegidos, [variableName]: palette[variableName] },
+    colores_fijos: appearance.colores_fijos.filter((nombre) => nombre !== variableName),
   };
 }
 
 /** Un tema listo: todos sus colores, de un color sólido y sin colores fijos. La tipografía queda. */
-export function aparienciaConTema(apariencia: Apariencia, idDelTema: string): Apariencia {
-  const posicion = TEMAS.findIndex((tema) => tema.id === idDelTema);
+export function appearanceWithTheme(appearance: Appearance, idDelTema: string): Appearance {
+  const position = THEMES.findIndex((tema) => tema.id === idDelTema);
   // El primer tema es el de `App.css`: elegirlo deja los colores sin cambios guardados.
-  const colores = posicion <= 0 ? {} : { ...TEMAS[posicion].colores };
-  return { ...apariencia, colores_elegidos: colores, fondo_propio: null, colores_fijos: [] };
+  const colors = position <= 0 ? {} : { ...THEMES[position].colors };
+  return { ...appearance, colores_elegidos: colors, fondo_propio: null, colores_fijos: [] };
 }
 
 /** El tema que coincide con todos los colores que se ven, o `undefined` si se retocó o hay degradado. */
-export function temaDeLaApariencia(apariencia: Apariencia): string | undefined {
-  if (apariencia.fondo_propio) return undefined;
-  return TEMAS.find((tema) => Object.entries(tema.colores).every(([nombre, color]) => colorDeLaApariencia(apariencia, nombre) === color))?.id;
+export function appearanceTheme(appearance: Appearance): string | undefined {
+  if (appearance.fondo_propio) return undefined;
+  return THEMES.find((tema) => Object.entries(tema.colors).every(([nombre, color]) => appearanceColor(appearance, nombre) === color))?.id;
 }
 
 /** Cambia la letra o el tamaño de una parte. */
-export const aparienciaConTipografia = (apariencia: Apariencia, parte: ParteConTipografia, cambios: Partial<TipografiaDeUnaParte>): Apariencia => ({
-  ...apariencia,
+export const appearanceWithTypography = (appearance: Appearance, part: TypographyPart, changes: Partial<PartTypography>): Appearance => ({
+  ...appearance,
   tipografia: {
-    ...apariencia.tipografia,
-    [parte]: { fuente: null, tamano: null, ...apariencia.tipografia[parte], ...cambios },
+    ...appearance.tipografia,
+    [part]: { fuente: null, tamano: null, ...appearance.tipografia[part], ...changes },
   },
 });
 
 /** La letra CSS de un `id` de `FUENTES`, o `null` si no es ninguna. */
-export const fuenteCss = (idDeLaFuente: string | null | undefined) => FUENTES.find((fuente) => fuente.id === idDeLaFuente)?.css ?? null;
+export const cssFont = (fontId: string | null | undefined) => FONTS.find((font) => font.id === fontId)?.css ?? null;
 
 /**
  * Las variables CSS de una tipografía: valor de cada una, o `null` para quitarla (y que se use el
  * de por defecto). El tamaño del editor tiene dos: el normal y el de «Letra de libro», que sin un
  * tamaño elegido agranda la letra (`1.2em`) y con uno elegido usa ese tal cual.
  */
-export function variablesDeLaTipografia(tipografia: TipografiaDeLaApp): Record<string, string | null> {
+export function typographyVariables(typography: AppTypography): Record<string, string | null> {
   const variables: Record<string, string | null> = {};
-  for (const parte of PARTES_CON_TIPOGRAFIA) {
-    const { fuente, tamano } = tipografia[parte] ?? { fuente: null, tamano: null };
-    variables[VARIABLES_DE_CADA_PARTE[parte].fuente] = fuenteCss(fuente);
-    variables[VARIABLES_DE_CADA_PARTE[parte].tamano] = tamano ? `${tamano}px` : null;
+  for (const part of TYPOGRAPHY_PARTS) {
+    const { fuente: font, tamano: size } = typography[part] ?? { fuente: null, tamano: null };
+    variables[VARIABLES_BY_PART[part].fuente] = cssFont(font);
+    variables[VARIABLES_BY_PART[part].tamano] = size ? `${size}px` : null;
   }
-  variables["--tamano-del-editor-con-libro"] = tipografia.editor?.tamano ? "1em" : null;
+  variables["--tamano-del-editor-con-libro"] = typography.editor?.tamano ? "1em" : null;
   return variables;
 }
 
 /** Pone la apariencia en la ventana: colores, fondo y tipografía. */
-export function aplicarApariencia(apariencia: Apariencia) {
-  aplicarColores(apariencia.colores_elegidos, apariencia.fondo_propio);
-  const estiloDelDocumento = document.documentElement.style;
-  for (const [variable, valor] of Object.entries(variablesDeLaTipografia(apariencia.tipografia))) {
-    if (valor) estiloDelDocumento.setProperty(variable, valor);
-    else estiloDelDocumento.removeProperty(variable);
+export function applyAppearance(appearance: Appearance) {
+  applyColors(appearance.colores_elegidos, appearance.fondo_propio);
+  const documentStyle = document.documentElement.style;
+  for (const [variable, valor] of Object.entries(typographyVariables(appearance.tipografia))) {
+    if (valor) documentStyle.setProperty(variable, valor);
+    else documentStyle.removeProperty(variable);
   }
 }

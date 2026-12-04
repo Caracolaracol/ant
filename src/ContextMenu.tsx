@@ -7,117 +7,117 @@
 // donde se hizo el clic, se corre hacia adentro.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Icono } from "./Icon";
+import { Icon } from "./Icon";
 
-export interface OpcionDelMenu {
-  texto: string;
-  alElegir(): void;
+export interface MenuOption {
+  text: string;
+  onChoose(): void;
   /** Icono a la izquierda del texto (un nombre de `icons.ts`). */
-  icono?: string;
+  icon?: string;
   /** Muestra una marca ✓ junto a la opción (la elegida ahora, como la cámara abierta). */
-  estaMarcada?: boolean;
+  isChecked?: boolean;
   /** Dibuja una línea fina antes de la opción, para separarla de las anteriores. */
-  vaSeparadaDeLaAnterior?: boolean;
+  isSeparatedFromPrevious?: boolean;
 }
 
 interface Props {
   x: number;
   y: number;
-  opciones: OpcionDelMenu[];
-  alCerrar(): void;
+  options: MenuOption[];
+  onClose(): void;
 }
 
 /** Distancia mínima entre el menú y los bordes de la ventana, en píxeles. */
-const MARGEN_CON_EL_BORDE_DE_LA_VENTANA = 8;
+const WINDOW_EDGE_MARGIN = 8;
 
-export function MenuContextual({ x, y, opciones, alCerrar }: Props) {
-  const elementoDelMenu = useRef<HTMLDivElement>(null);
+export function MenuContextual({ x, y, options: opciones, onClose: alCerrar }: Props) {
+  const menuElement = useRef<HTMLDivElement>(null);
   // Posición final, corrida hacia adentro si el menú no cabía donde se hizo el clic.
-  const [posicion, setPosicion] = useState({ x, y });
+  const [position, setPosition] = useState({ x, y });
   // Opción marcada con el mouse o las flechas (la que elige Enter), o -1.
-  const [indiceDeLaOpcionActiva, setIndiceDeLaOpcionActiva] = useState(-1);
+  const [activeOptionIndex, setActiveOptionIndex] = useState(-1);
 
   // Antes de dibujarse en pantalla, mide el menú y lo corre para que no se salga de la ventana.
   useLayoutEffect(() => {
-    const menu = elementoDelMenu.current;
+    const menu = menuElement.current;
     if (!menu) return;
-    const { offsetWidth: ancho, offsetHeight: alto } = menu;
-    setPosicion({
-      x: Math.max(MARGEN_CON_EL_BORDE_DE_LA_VENTANA, Math.min(x, window.innerWidth - ancho - MARGEN_CON_EL_BORDE_DE_LA_VENTANA)),
-      y: Math.max(MARGEN_CON_EL_BORDE_DE_LA_VENTANA, Math.min(y, window.innerHeight - alto - MARGEN_CON_EL_BORDE_DE_LA_VENTANA)),
+    const { offsetWidth: width, offsetHeight: alto } = menu;
+    setPosition({
+      x: Math.max(WINDOW_EDGE_MARGIN, Math.min(x, window.innerWidth - width - WINDOW_EDGE_MARGIN)),
+      y: Math.max(WINDOW_EDGE_MARGIN, Math.min(y, window.innerHeight - alto - WINDOW_EDGE_MARGIN)),
     });
   }, [x, y, opciones.length]);
 
   /** Elige una opción y cierra el menú. */
-  const elegirOpcion = (opcion: OpcionDelMenu) => {
+  const chooseOption = (option: MenuOption) => {
     alCerrar();
-    opcion.alElegir();
+    option.onChoose();
   };
 
   // Se cierra ante cualquier clic, scroll, cambio de tamaño o al salir de la ventana. Con el
   // teclado: ↑ ↓ mueven la opción activa, Enter la elige y Escape cierra.
-  const opcionesVigentes = useRef({ opciones, indiceDeLaOpcionActiva, elegirOpcion });
-  opcionesVigentes.current = { opciones, indiceDeLaOpcionActiva, elegirOpcion };
+  const latestOptions = useRef({ opciones, indiceDeLaOpcionActiva: activeOptionIndex, elegirOpcion: chooseOption });
+  latestOptions.current = { opciones, indiceDeLaOpcionActiva: activeOptionIndex, elegirOpcion: chooseOption };
   useEffect(() => {
-    const cerrarMenu = () => alCerrar();
-    const alPresionarTecla = (evento: KeyboardEvent) => {
-      const { opciones: opcionesDeAhora, indiceDeLaOpcionActiva: indiceDeAhora, elegirOpcion: elegir } = opcionesVigentes.current;
+    const closeMenu = () => alCerrar();
+    const onKeyDown = (evento: KeyboardEvent) => {
+      const { opciones: currentOptions, indiceDeLaOpcionActiva: currentIndex, elegirOpcion: choose } = latestOptions.current;
       if (evento.key === "Escape") alCerrar();
       else if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
-        const paso = evento.key === "ArrowDown" ? 1 : -1;
-        const cantidad = opcionesDeAhora.length;
-        setIndiceDeLaOpcionActiva(indiceDeAhora < 0 ? (paso > 0 ? 0 : cantidad - 1) : (indiceDeAhora + paso + cantidad) % cantidad);
-      } else if (evento.key === "Enter" && indiceDeAhora >= 0) elegir(opcionesDeAhora[indiceDeAhora]);
+        const step = evento.key === "ArrowDown" ? 1 : -1;
+        const amount = currentOptions.length;
+        setActiveOptionIndex(currentIndex < 0 ? (step > 0 ? 0 : amount - 1) : (currentIndex + step + amount) % amount);
+      } else if (evento.key === "Enter" && currentIndex >= 0) choose(currentOptions[currentIndex]);
       else return;
       evento.preventDefault();
       evento.stopPropagation();
     };
-    const eventosQueCierran = ["mousedown", "blur", "resize", "wheel"] as const;
-    for (const nombreDelEvento of eventosQueCierran) window.addEventListener(nombreDelEvento, cerrarMenu);
-    window.addEventListener("keydown", alPresionarTecla, true);
+    const closingEvents = ["mousedown", "blur", "resize", "wheel"] as const;
+    for (const eventName of closingEvents) window.addEventListener(eventName, closeMenu);
+    window.addEventListener("keydown", onKeyDown, true);
     return () => {
-      for (const nombreDelEvento of eventosQueCierran) window.removeEventListener(nombreDelEvento, cerrarMenu);
-      window.removeEventListener("keydown", alPresionarTecla, true);
+      for (const eventName of closingEvents) window.removeEventListener(eventName, closeMenu);
+      window.removeEventListener("keydown", onKeyDown, true);
     };
   }, [alCerrar]);
 
   // Si alguna opción lleva icono o marca, todas dejan su lugar, así los textos quedan alineados.
-  const hayColumnaDeIconos = opciones.some((opcion) => opcion.icono || opcion.estaMarcada !== undefined);
+  const hasIconColumn = opciones.some((option) => option.icon || option.isChecked !== undefined);
 
   return (
     // Detiene el mousedown para que hacer clic en una opción no cierre el menú antes de elegirla.
     <div
-      ref={elementoDelMenu}
+      ref={menuElement}
       className="menu-contextual"
       role="menu"
-      style={{ left: posicion.x, top: posicion.y }}
+      style={{ left: position.x, top: position.y }}
       onMouseDown={(evento) => evento.stopPropagation()}
       onContextMenu={(evento) => evento.preventDefault()}
     >
-      {opciones.map((opcion, i) => (
+      {opciones.map((option, i) => (
         <div
           key={i}
           role="menuitem"
           className={[
             "menu-opcion",
-            opcion.vaSeparadaDeLaAnterior && i > 0 ? "separada" : "",
-            opcion.estaMarcada ? "marcada" : "",
-            i === indiceDeLaOpcionActiva ? "activa" : "",
+            option.isSeparatedFromPrevious && i > 0 ? "separada" : "",
+            option.isChecked ? "marcada" : "",
+            i === activeOptionIndex ? "activa" : "",
           ].filter(Boolean).join(" ")}
-          onMouseEnter={() => setIndiceDeLaOpcionActiva(i)}
-          onMouseLeave={() => setIndiceDeLaOpcionActiva(-1)}
-          onClick={() => elegirOpcion(opcion)}
+          onMouseEnter={() => setActiveOptionIndex(i)}
+          onMouseLeave={() => setActiveOptionIndex(-1)}
+          onClick={() => chooseOption(option)}
         >
-          {hayColumnaDeIconos && (
+          {hasIconColumn && (
             <span className="menu-opcion-icono">
-              {opcion.estaMarcada ? (
-                <Icono nombreDelIcono="check" tamanoEnPixeles={14} />
+              {option.isChecked ? (
+                <Icon iconName="check" sizeInPixels={14} />
               ) : (
-                opcion.icono && <Icono nombreDelIcono={opcion.icono} tamanoEnPixeles={14} />
+                option.icon && <Icon iconName={option.icon} sizeInPixels={14} />
               )}
             </span>
           )}
-          <span className="menu-opcion-texto">{opcion.texto}</span>
+          <span className="menu-opcion-texto">{option.text}</span>
         </div>
       ))}
     </div>

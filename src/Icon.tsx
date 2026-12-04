@@ -2,17 +2,17 @@
 // los fijados de la barra lateral, el selector de iconos, el selector de cámaras y el menú de clic derecho.
 
 import { createElement } from "react";
-import { ICONOS } from "./icons";
+import { ICONS } from "./icons";
 
 interface Props {
   /** Nombre del icono (una clave de `ICONOS`); si no existe, se dibuja el de una nota. */
-  nombreDelIcono: string;
+  iconName: string;
   /** Lado en píxeles. */
-  tamanoEnPixeles?: number;
+  sizeInPixels?: number;
 }
 
-export function Icono({ nombreDelIcono, tamanoEnPixeles = 16 }: Props) {
-  const elementosDelDibujo = ICONOS[nombreDelIcono] ?? ICONOS["file-text"];
+export function Icon({ iconName: nombreDelIcono, sizeInPixels: tamanoEnPixeles = 16 }: Props) {
+  const drawingElements = ICONS[nombreDelIcono] ?? ICONS["file-text"];
   return (
     <svg
       className="icono"
@@ -26,7 +26,7 @@ export function Icono({ nombreDelIcono, tamanoEnPixeles = 16 }: Props) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {elementosDelDibujo.map(([etiqueta, atributos], i) => createElement(etiqueta, { key: i, ...atributos }))}
+      {drawingElements.map(([label, attributes], i) => createElement(label, { key: i, ...attributes }))}
     </svg>
   );
 }

@@ -7,36 +7,36 @@
 // (Ajustes, cámara nueva, compilar) los aplica Rust al rehacer el menú.
 
 import { useEffect, useState } from "react";
-import type { Ajustes } from "../settings";
+import type { Settings } from "../settings";
 import {
-  ACCIONES_CON_ATAJO,
-  ATAJOS_DEL_EDITOR,
+  SHORTCUT_ACTIONS,
+  EDITOR_SHORTCUTS,
   ES_MAC,
-  IdDeAccion,
-  atajoDeLaAccion,
-  atajoDeLaTecla,
-  atajosConElCambio,
-  motivoParaNoUsarElAtajo,
-  textoDelAtajo,
+  ActionId,
+  actionShortcut,
+  keyShortcut,
+  shortcutsWithChange,
+  shortcutRejection,
+  shortcutText,
 } from "../shortcuts";
-import { Icono } from "../Icon";
-import { useTextos } from "../language";
+import { Icon } from "../Icon";
+import { useUiText } from "../language";
 
 interface Props {
-  ajustes: Ajustes;
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
+  settings: Settings;
+  changeSettings(changes: Partial<Settings>): void;
 }
 
-export function PanelAtajos({ ajustes, cambiarAjustes }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const atajosElegidos = ajustes.atajos_de_teclado;
+export function ShortcutsPanel({ settings: ajustes, changeSettings: cambiarAjustes }: Props) {
+  const uiText = useUiText();
+  const chosenShortcuts = ajustes.atajos_de_teclado;
   // Acción que espera sus teclas nuevas, o null; y el aviso si la combinación no se pudo usar.
-  const [accionQueEspera, setAccionQueEspera] = useState<IdDeAccion | null>(null);
+  const [waitingAction, setWaitingAction] = useState<ActionId | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   /** Deja de esperar teclas (al elegir, cancelar o hacer clic fuera). */
-  const dejarDeEsperar = () => {
-    setAccionQueEspera(null);
+  const stopWaiting = () => {
+    setWaitingAction(null);
     setAviso(null);
   };
 
@@ -44,84 +44,84 @@ export function PanelAtajos({ ajustes, cambiarAjustes }: Props) {
   // se escucha antes que nadie (fase de captura) y no sigue a los demás atajos ni a Ajustes, así
   // Escape no los cierra y Cmd+N no abre una nota.
   useEffect(() => {
-    if (!accionQueEspera) return;
-    const alPresionarTecla = (evento: KeyboardEvent) => {
+    if (!waitingAction) return;
+    const onKeyDown = (evento: KeyboardEvent) => {
       evento.preventDefault();
       evento.stopPropagation();
-      if (evento.key === "Escape" && !evento.metaKey && !evento.ctrlKey) return dejarDeEsperar();
-      const atajo = atajoDeLaTecla(evento, ES_MAC);
-      if (!atajo) return; // Solo modificadores, o falta ⌘ / Ctrl: sigue esperando.
-      const motivo = motivoParaNoUsarElAtajo(atajosElegidos, accionQueEspera, atajo);
-      if (motivo) {
+      if (evento.key === "Escape" && !evento.metaKey && !evento.ctrlKey) return stopWaiting();
+      const shortcut = keyShortcut(evento, ES_MAC);
+      if (!shortcut) return; // Solo modificadores, o falta ⌘ / Ctrl: sigue esperando.
+      const reason = shortcutRejection(chosenShortcuts, waitingAction, shortcut);
+      if (reason) {
         setAviso(
-          motivo.tipo === "reservado"
-            ? textosDeLaInterfaz.atajoReservado(textoDelAtajo(atajo, ES_MAC))
-            : textosDeLaInterfaz.atajoEnUso(textoDelAtajo(atajo, ES_MAC), textosDeLaInterfaz.accionesConAtajo[motivo.id]),
+          reason.type === "reservado"
+            ? uiText.shortcutReserved(shortcutText(shortcut, ES_MAC))
+            : uiText.shortcutInUse(shortcutText(shortcut, ES_MAC), uiText.shortcutActions[reason.id]),
         );
         return;
       }
-      cambiarAjustes({ atajos_de_teclado: atajosConElCambio(atajosElegidos, accionQueEspera, atajo) });
-      dejarDeEsperar();
+      cambiarAjustes({ atajos_de_teclado: shortcutsWithChange(chosenShortcuts, waitingAction, shortcut) });
+      stopWaiting();
     };
-    const cancelarConUnClic = () => dejarDeEsperar();
-    window.addEventListener("keydown", alPresionarTecla, true);
-    window.addEventListener("mousedown", cancelarConUnClic);
+    const cancelOnClick = () => stopWaiting();
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("mousedown", cancelOnClick);
     return () => {
-      window.removeEventListener("keydown", alPresionarTecla, true);
-      window.removeEventListener("mousedown", cancelarConUnClic);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("mousedown", cancelOnClick);
     };
-  }, [accionQueEspera, atajosElegidos, cambiarAjustes, textosDeLaInterfaz]);
+  }, [waitingAction, chosenShortcuts, cambiarAjustes, uiText]);
 
-  const hayAtajosCambiados = Object.keys(atajosElegidos).length > 0;
+  const hasChangedShortcuts = Object.keys(chosenShortcuts).length > 0;
 
   return (
     <>
-      <h1>{textosDeLaInterfaz.areas.atajos}</h1>
+      <h1>{uiText.areas.atajos}</h1>
       <div className="ajuste">
-        <p className="ajuste-ayuda">{textosDeLaInterfaz.atajosAyuda(ES_MAC ? "⌘" : "Ctrl")}</p>
+        <p className="ajuste-ayuda">{uiText.shortcutsHelp(ES_MAC ? "⌘" : "Ctrl")}</p>
         <div className="ajuste-atajos">
-          {ACCIONES_CON_ATAJO.map((accion) => {
-            const estaEsperando = accion.id === accionQueEspera;
-            const estaCambiado = accion.id in atajosElegidos;
+          {SHORTCUT_ACTIONS.map((action) => {
+            const isWaiting = action.id === waitingAction;
+            const isChanged = action.id in chosenShortcuts;
             return (
-              <div key={accion.id} className="ajuste-atajo">
-                <span className="ajuste-atajo-nombre">{textosDeLaInterfaz.accionesConAtajo[accion.id]}</span>
-                {estaCambiado && !estaEsperando && (
+              <div key={action.id} className="ajuste-atajo">
+                <span className="ajuste-atajo-nombre">{uiText.shortcutActions[action.id]}</span>
+                {isChanged && !isWaiting && (
                   <button
                     className="ajuste-atajo-restablecer"
-                    title={textosDeLaInterfaz.restablecerAtajo(textoDelAtajo(accion.porDefecto, ES_MAC))}
-                    aria-label={textosDeLaInterfaz.restablecerAtajo(textoDelAtajo(accion.porDefecto, ES_MAC))}
-                    onClick={() => cambiarAjustes({ atajos_de_teclado: atajosConElCambio(atajosElegidos, accion.id, null) })}
+                    title={uiText.resetShortcut(shortcutText(action.byDefault, ES_MAC))}
+                    aria-label={uiText.resetShortcut(shortcutText(action.byDefault, ES_MAC))}
+                    onClick={() => cambiarAjustes({ atajos_de_teclado: shortcutsWithChange(chosenShortcuts, action.id, null) })}
                   >
-                    <Icono nombreDelIcono="rotate-ccw" tamanoEnPixeles={13} />
+                    <Icon iconName="rotate-ccw" sizeInPixels={13} />
                   </button>
                 )}
                 <button
-                  className={`ajuste-atajo-teclas${estaEsperando ? " esperando" : ""}${estaCambiado ? " cambiado" : ""}`}
+                  className={`ajuste-atajo-teclas${isWaiting ? " esperando" : ""}${isChanged ? " cambiado" : ""}`}
                   // Detiene el mousedown: si no, el clic que empieza a esperar lo cancelaría al instante.
                   onMouseDown={(evento) => evento.stopPropagation()}
-                  onClick={() => (estaEsperando ? dejarDeEsperar() : (setAccionQueEspera(accion.id), setAviso(null)))}
+                  onClick={() => (isWaiting ? stopWaiting() : (setWaitingAction(action.id), setAviso(null)))}
                 >
-                  {estaEsperando ? textosDeLaInterfaz.pulsaLasTeclas : textoDelAtajo(atajoDeLaAccion(atajosElegidos, accion.id), ES_MAC)}
+                  {isWaiting ? uiText.pressTheKeys : shortcutText(actionShortcut(chosenShortcuts, action.id), ES_MAC)}
                 </button>
-                {estaEsperando && aviso && <span className="ajuste-atajo-aviso">{aviso}</span>}
+                {isWaiting && aviso && <span className="ajuste-atajo-aviso">{aviso}</span>}
               </div>
             );
           })}
         </div>
-        {hayAtajosCambiados && (
+        {hasChangedShortcuts && (
           <button className="ajuste-boton" onClick={() => cambiarAjustes({ atajos_de_teclado: {} })}>
-            {textosDeLaInterfaz.restablecerTodosLosAtajos}
+            {uiText.resetAllShortcuts}
           </button>
         )}
       </div>
       <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.atajosDelEditor}</div>
+        <div className="ajuste-titulo">{uiText.editorShortcuts}</div>
         <div className="ajuste-atajos">
-          {ATAJOS_DEL_EDITOR.map((atajoDelEditor) => (
-            <div key={atajoDelEditor.id} className="ajuste-atajo">
-              <span className="ajuste-atajo-nombre">{textosDeLaInterfaz.accionesConAtajo[atajoDelEditor.id]}</span>
-              <kbd className="ajuste-atajo-teclas fijo">{textoDelAtajo(atajoDelEditor.atajo, ES_MAC)}</kbd>
+          {EDITOR_SHORTCUTS.map((editorShortcut) => (
+            <div key={editorShortcut.id} className="ajuste-atajo">
+              <span className="ajuste-atajo-nombre">{uiText.shortcutActions[editorShortcut.id]}</span>
+              <kbd className="ajuste-atajo-teclas fijo">{shortcutText(editorShortcut.shortcut, ES_MAC)}</kbd>
             </div>
           ))}
         </div>

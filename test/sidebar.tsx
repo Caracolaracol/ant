@@ -18,158 +18,158 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "../src/App.css";
-import { AJUSTES_POR_DEFECTO, opcionesDelEditorDeLaCamara, type Ajustes } from "../src/settings";
-import { ModalAjustes } from "../src/settings/SettingsModal";
-import { aparienciaQueSeVe, aplicarApariencia, type Apariencia } from "../src/appearance";
+import { DEFAULT_SETTINGS, chamberEditorOptions, type Settings } from "../src/settings";
+import { SettingsModal } from "../src/settings/SettingsModal";
+import { visibleAppearance, applyAppearance, type Appearance } from "../src/appearance";
 import { BarraLateral } from "../src/sidebar/Sidebar";
-import { CAMARA_DE_ENTRADA } from "../src/anthill/anthill";
-import { NuevaNotaOCarpeta } from "../src/anthill/NewNoteOrFolder";
-import { InvitacionANotaNueva } from "../src/openNotes/NewNoteInvitation";
-import { Pestanas } from "../src/openNotes/Tabs";
-import { CifrarCamara } from "../src/anthill/EncryptChamber";
-import { DesbloquearCamara } from "../src/anthill/UnlockChamber";
-import type { EntradaDelArbol } from "../src/folderTree";
-import { ElegirIconoDeFijado } from "../src/sidebar/ChoosePinIcon";
-import { NuevaCamara } from "../src/anthill/NewChamber";
-import { ContextoDeTextos, textosDelIdioma } from "../src/language";
-import { extraerTitulosDeLaNota } from "../src/noteHeadings";
+import { ENTRANCE_CHAMBER } from "../src/anthill/anthill";
+import { NewNoteOrFolder } from "../src/anthill/NewNoteOrFolder";
+import { NewNoteInvitation } from "../src/openNotes/NewNoteInvitation";
+import { Tabs } from "../src/openNotes/Tabs";
+import { EncryptChamber } from "../src/anthill/EncryptChamber";
+import { UnlockChamber } from "../src/anthill/UnlockChamber";
+import type { TreeEntry } from "../src/folderTree";
+import { ChoosePinIcon } from "../src/sidebar/ChoosePinIcon";
+import { NewChamber } from "../src/anthill/NewChamber";
+import { UiTextsContext, textsForLanguage } from "../src/language";
+import { extractNoteHeadings } from "../src/noteHeadings";
 import { Editor, type ControlDelEditor } from "../src/editor/Editor";
-import { crearConfiguracionModoEscritor } from "../src/editor/writer";
-import { VistaDeTareas } from "../src/tasks/TasksView";
-import { opcionesCompletas, type OpcionesDeLasTareas } from "../src/tasks/taskOptions";
-import { escribirFecha, fechaDeHoy, interpretarFecha, sumarDias } from "../src/tasks/todoTxt";
-import type { AlmacenDeTareas } from "../src/tasks/useTaskList";
-import { casillasDelTexto } from "../src/tasks/noteTasks";
+import { createWriterModeConfiguration } from "../src/editor/writer";
+import { TasksView } from "../src/tasks/TasksView";
+import { completeOptions, type TaskOptions } from "../src/tasks/taskOptions";
+import { writeDate, todayDate, parseDate, addDays } from "../src/tasks/todoTxt";
+import type { TaskStore } from "../src/tasks/useTaskList";
+import { checkboxesInText } from "../src/tasks/noteTasks";
 
-const parametrosDeLaDireccion = new URLSearchParams(location.search);
-const estaEnEspanol = parametrosDeLaDireccion.has("es");
+const urlParams = new URLSearchParams(location.search);
+const isSpanish = urlParams.has("es");
 // Nombres del hormiguero y las cámaras de ejemplo en el idioma de la página (así sirven para las
 // capturas del sitio en los dos idiomas).
-const hormiguero = estaEnEspanol ? "/Users/yo/Documents/Hormiguero" : "/Users/me/Documents/Anthill";
-const camaraDeLaNovela = estaEnEspanol ? "Novela" : "Novel";
-const camaraCifrada = estaEnEspanol ? "Bóveda" : "Vault";
-const abrirLaEntrada = parametrosDeLaDireccion.has("entrada");
-const base = abrirLaEntrada ? hormiguero : `${hormiguero}/${camaraDeLaNovela}`;
-const camaras = [CAMARA_DE_ENTRADA, camaraDeLaNovela, "Personal", estaEnEspanol ? "Trabajo" : "Work", camaraCifrada];
+const anthill = isSpanish ? "/Users/yo/Documents/Hormiguero" : "/Users/me/Documents/Anthill";
+const novelChamber = isSpanish ? "Novela" : "Novel";
+const encryptedChamber = isSpanish ? "Bóveda" : "Vault";
+const openTheEntrance = urlParams.has("entrada");
+const base = openTheEntrance ? anthill : `${anthill}/${novelChamber}`;
+const chambers = [ENTRANCE_CHAMBER, novelChamber, "Personal", isSpanish ? "Trabajo" : "Work", encryptedChamber];
 // Las carpetas y notas de ejemplo, también en el idioma de la página (para la captura del README).
-const libro = estaEnEspanol ? "Libro I" : "Book I";
-const capitulo1 = `${libro}/${estaEnEspanol ? "01 - El hormiguero" : "01 - The anthill"}.md`;
-const capitulo2 = `${libro}/${estaEnEspanol ? "02 - La lluvia" : "02 - The rain"}.md`;
-const capitulo3 = `${libro}/${estaEnEspanol ? "03 - La mudanza" : "03 - Moving out"}.md`;
-const personajes = estaEnEspanol ? "Personajes" : "Characters";
-const reina = `${personajes}/${estaEnEspanol ? "Reina" : "Queen"}.md`;
+const book = isSpanish ? "Libro I" : "Book I";
+const chapter1 = `${book}/${isSpanish ? "01 - El hormiguero" : "01 - The anthill"}.md`;
+const chapter2 = `${book}/${isSpanish ? "02 - La lluvia" : "02 - The rain"}.md`;
+const chapter3 = `${book}/${isSpanish ? "03 - La mudanza" : "03 - Moving out"}.md`;
+const characterNotes = isSpanish ? "Personajes" : "Characters";
+const reina = `${characterNotes}/${isSpanish ? "Reina" : "Queen"}.md`;
 const ideas = "Ideas.md";
-const mapaDelNido = estaEnEspanol ? "Mapa del nido.md" : "Map of the nest.md";
-const nota = (ruta: string): EntradaDelArbol => ({ nombre: ruta.split("/").pop()!, ruta: `${base}/${ruta}`, esCarpeta: false, hijos: [] });
-const carpeta = (nombre: string, hijos: EntradaDelArbol[]): EntradaDelArbol => ({ nombre, ruta: `${base}/${nombre}`, esCarpeta: true, hijos });
-const arbol: EntradaDelArbol[] = [
-  carpeta(libro, [nota(capitulo1), nota(capitulo2), nota(capitulo3)]),
-  carpeta(personajes, [nota(reina), nota(`${personajes}/Mira.md`)]),
-  nota(ideas),
-  nota(mapaDelNido),
+const nestMap = isSpanish ? "Mapa del nido.md" : "Map of the nest.md";
+const note = (ruta: string): TreeEntry => ({ nombre: ruta.split("/").pop()!, ruta: `${base}/${ruta}`, esCarpeta: false, hijos: [] });
+const folder = (nombre: string, children: TreeEntry[]): TreeEntry => ({ nombre, ruta: `${base}/${nombre}`, esCarpeta: true, hijos: children });
+const tree: TreeEntry[] = [
+  folder(book, [note(chapter1), note(chapter2), note(chapter3)]),
+  folder(characterNotes, [note(reina), note(`${characterNotes}/Mira.md`)]),
+  note(ideas),
+  note(nestMap),
 ];
-const texto = estaEnEspanol ? "# La lluvia\n\nTexto.\n\n## La cueva\n\nMás texto.\n\n## La salida\n" : "# The rain\n\nText.\n\n## The cave\n\nMore text.\n\n## The way out\n";
-const ajustes: Ajustes = {
-  ...AJUSTES_POR_DEFECTO,
-  idioma: estaEnEspanol ? "es" : "en",
-  hormiguero,
-  camara_abierta: abrirLaEntrada ? CAMARA_DE_ENTRADA : camaraDeLaNovela,
+const text = isSpanish ? "# La lluvia\n\nTexto.\n\n## La cueva\n\nMás texto.\n\n## La salida\n" : "# The rain\n\nText.\n\n## The cave\n\nMore text.\n\n## The way out\n";
+const settings: Settings = {
+  ...DEFAULT_SETTINGS,
+  idioma: isSpanish ? "es" : "en",
+  hormiguero: anthill,
+  camara_abierta: openTheEntrance ? ENTRANCE_CHAMBER : novelChamber,
   // Un atajo cambiado, para ver cómo se marca en Ajustes → Atajos.
   atajos_de_teclado: { mostrar_panel: "CmdOrCtrl+Shift+KeyB" },
 };
 // Los fijados y sus iconos son datos de la cámara (en `.ant/`); aquí, de ejemplo.
-const datosDeLaCamara = {
-  fijados: [`${base}/${libro}`, `${base}/${ideas}`, `${base}/${capitulo2}#${estaEnEspanol ? "La cueva" : "The cave"}`, `${base}/${personajes}`, `${base}/Borrado.md`],
-  iconos_de_fijados: { [`${base}/${personajes}`]: "drama", [`${base}/${ideas}`]: "lightbulb" },
+const chamberData = {
+  pinned: [`${base}/${book}`, `${base}/${ideas}`, `${base}/${chapter2}#${isSpanish ? "La cueva" : "The cave"}`, `${base}/${characterNotes}`, `${base}/Borrado.md`],
+  iconos_de_fijados: { [`${base}/${characterNotes}`]: "drama", [`${base}/${ideas}`]: "lightbulb" },
 };
 // Con `?fuera`, la nota del editor es de otra cámara y no aparece en la barra lateral.
-const notaVisible = {
+const visibleNote = {
   id: "a",
-  rutaDelArchivo: parametrosDeLaDireccion.has("fuera") ? `${hormiguero}/Personal/Nota de otra cámara.md` : `${base}/${capitulo2}`,
-  ultimoTextoConocido: texto,
-  tieneCambiosSinGuardar: false,
-  textoQueHayEnDisco: texto,
+  filePath: urlParams.has("fuera") ? `${anthill}/Personal/Nota de otra cámara.md` : `${base}/${chapter2}`,
+  lastKnownText: text,
+  hasUnsavedChanges: false,
+  textOnDisk: text,
 };
-const nada = () => {};
+const noop = () => {};
 // Con `?pestanas`: tres notas abiertas en pestañas (la visible al medio y una nueva sin guardar).
-const notasEnPestanas = [
-  { ...notaVisible, id: "p1", rutaDelArchivo: `${base}/${capitulo1}` },
-  notaVisible,
-  { ...notaVisible, id: "p3", rutaDelArchivo: `${base}/${reina}` },
-  { ...notaVisible, id: "p4", rutaDelArchivo: null, tieneCambiosSinGuardar: true },
+const notesInTabs = [
+  { ...visibleNote, id: "p1", filePath: `${base}/${chapter1}` },
+  visibleNote,
+  { ...visibleNote, id: "p3", filePath: `${base}/${reina}` },
+  { ...visibleNote, id: "p4", filePath: null, hasUnsavedChanges: true },
 ];
-const hayPestanas = parametrosDeLaDireccion.has("pestanas");
-const hayTareas = parametrosDeLaDireccion.has("tareas");
+const hasTabs = urlParams.has("pestanas");
+const hasTasks = urlParams.has("tareas");
 
 /** Un día a `dias` de hoy, para que el ejemplo tenga tareas vencidas, de hoy y de la semana. */
-const diaDesdeHoy = (dias: number) => escribirFecha(sumarDias(interpretarFecha(fechaDeHoy())!, dias));
-const tareasDeEjemplo = (estaEnEspanol
+const dayFromToday = (days: number) => writeDate(addDays(parseDate(todayDate())!, days));
+const exampleTasks = (isSpanish
   ? [
-    `(A) ${diaDesdeHoy(-6)} Revisar el capítulo 3 +novela @escritorio due:${diaDesdeHoy(-1)}`,
-    `  ${diaDesdeHoy(-6)} Cortar la escena de la lluvia +novela`,
-    `  ${diaDesdeHoy(-6)} Leerlo en voz alta ::mira +novela`,
-    `(B) ${diaDesdeHoy(-3)} Mandar el manuscrito al concurso +novela due:${diaDesdeHoy(0)} note:Tasks/mandar-el-manuscrito.md`,
-    `${diaDesdeHoy(-10)} Pagar el arriendo +casa @banco due:${diaDesdeHoy(3)} rec:+1m t:-3d`,
-    `(C) ${diaDesdeHoy(-2)} Comprar cuadernos @almacen due:${diaDesdeHoy(9)}`,
-    `${diaDesdeHoy(-1)} Llamar a la editorial ::ana @teléfono`,
-    `${diaDesdeHoy(-1)} Preparar el taller de cuentos +taller due:${diaDesdeHoy(20)} t:${diaDesdeHoy(14)}`,
-    `x ${diaDesdeHoy(-1)} ${diaDesdeHoy(-5)} Ordenar las notas de personajes +novela`,
+    `(A) ${dayFromToday(-6)} Revisar el capítulo 3 +novela @escritorio due:${dayFromToday(-1)}`,
+    `  ${dayFromToday(-6)} Cortar la escena de la lluvia +novela`,
+    `  ${dayFromToday(-6)} Leerlo en voz alta ::mira +novela`,
+    `(B) ${dayFromToday(-3)} Mandar el manuscrito al concurso +novela due:${dayFromToday(0)} note:Tasks/mandar-el-manuscrito.md`,
+    `${dayFromToday(-10)} Pagar el arriendo +casa @banco due:${dayFromToday(3)} rec:+1m t:-3d`,
+    `(C) ${dayFromToday(-2)} Comprar cuadernos @almacen due:${dayFromToday(9)}`,
+    `${dayFromToday(-1)} Llamar a la editorial ::ana @teléfono`,
+    `${dayFromToday(-1)} Preparar el taller de cuentos +taller due:${dayFromToday(20)} t:${dayFromToday(14)}`,
+    `x ${dayFromToday(-1)} ${dayFromToday(-5)} Ordenar las notas de personajes +novela`,
   ]
   : [
-    `(A) ${diaDesdeHoy(-6)} Revise chapter 3 +novel @desk due:${diaDesdeHoy(-1)}`,
-    `  ${diaDesdeHoy(-6)} Cut the rain scene +novel`,
-    `  ${diaDesdeHoy(-6)} Read it out loud ::mira +novel`,
-    `(B) ${diaDesdeHoy(-3)} Send the manuscript to the contest +novel due:${diaDesdeHoy(0)} note:Tasks/send-the-manuscript.md`,
-    `${diaDesdeHoy(-10)} Pay rent +home @bank due:${diaDesdeHoy(3)} rec:+1m t:-3d`,
-    `(C) ${diaDesdeHoy(-2)} Buy notebooks @store due:${diaDesdeHoy(9)}`,
-    `${diaDesdeHoy(-1)} Call the publisher ::ana @phone`,
-    `${diaDesdeHoy(-1)} Prepare the short story workshop +workshop due:${diaDesdeHoy(20)} t:${diaDesdeHoy(14)}`,
-    `x ${diaDesdeHoy(-1)} ${diaDesdeHoy(-5)} Sort the character notes +novel`,
+    `(A) ${dayFromToday(-6)} Revise chapter 3 +novel @desk due:${dayFromToday(-1)}`,
+    `  ${dayFromToday(-6)} Cut the rain scene +novel`,
+    `  ${dayFromToday(-6)} Read it out loud ::mira +novel`,
+    `(B) ${dayFromToday(-3)} Send the manuscript to the contest +novel due:${dayFromToday(0)} note:Tasks/send-the-manuscript.md`,
+    `${dayFromToday(-10)} Pay rent +home @bank due:${dayFromToday(3)} rec:+1m t:-3d`,
+    `(C) ${dayFromToday(-2)} Buy notebooks @store due:${dayFromToday(9)}`,
+    `${dayFromToday(-1)} Call the publisher ::ana @phone`,
+    `${dayFromToday(-1)} Prepare the short story workshop +workshop due:${dayFromToday(20)} t:${dayFromToday(14)}`,
+    `x ${dayFromToday(-1)} ${dayFromToday(-5)} Sort the character notes +novel`,
   ]).join("\n") + "\n";
 /** Los archivos de la página de prueba, en memoria (empiezan con el `todo.txt` de ejemplo). */
-const archivosEnMemoria = new Map<string, string>([
-  [`${base}/Tasks/todo.txt`, tareasDeEjemplo],
+const memoryFiles = new Map<string, string>([
+  [`${base}/Tasks/todo.txt`, exampleTasks],
   // Notas con casillas, para ver las tareas de las notas en la lista.
-  [`${base}/${capitulo2}`, estaEnEspanol
+  [`${base}/${chapter2}`, isSpanish
     ? `# La lluvia\n\n- [ ] Revisar los diálogos de la reina +novela\n  - [ ] Cambiar el final de la escena\n- [x] Buscar un nombre para la cueva\n`
     : `# The rain\n\n- [ ] Revise the queen's dialogue +novel\n  - [ ] Change the end of the scene\n- [x] Find a name for the cave\n`],
-  [`${base}/${ideas}`, estaEnEspanol ? `- [ ] Leer sobre hormigas cortadoras due:${diaDesdeHoy(2)}\n` : `- [ ] Read about leafcutter ants due:${diaDesdeHoy(2)}\n`],
+  [`${base}/${ideas}`, isSpanish ? `- [ ] Leer sobre hormigas cortadoras due:${dayFromToday(2)}\n` : `- [ ] Read about leafcutter ants due:${dayFromToday(2)}\n`],
 ]);
-const almacenEnMemoria: AlmacenDeTareas = {
-  leer: async (ruta) => archivosEnMemoria.get(ruta) ?? null,
-  escribir: async (ruta, texto) => void archivosEnMemoria.set(ruta, texto),
-  crearSiNoExiste: async (ruta, texto) => !archivosEnMemoria.has(ruta) && Boolean(archivosEnMemoria.set(ruta, texto)),
-  buscarCasillas: async (carpeta) =>
-    [...archivosEnMemoria].filter(([ruta]) => ruta.startsWith(carpeta) && ruta.endsWith(".md")).flatMap(([ruta, texto]) => casillasDelTexto(ruta, texto)),
-  marcarCasilla: async (casilla, hecha) => {
-    const lineas = (archivosEnMemoria.get(casilla.ruta) ?? "").split("\n");
-    if (lineas[casilla.numeroDeLinea] !== casilla.linea) throw new Error("casilla-cambiada");
-    lineas[casilla.numeroDeLinea] = casilla.linea.replace(/\[[ xX]\]/, hecha ? "[x]" : "[ ]");
-    archivosEnMemoria.set(casilla.ruta, lineas.join("\n"));
+const memoryStore: TaskStore = {
+  leer: async (ruta) => memoryFiles.get(ruta) ?? null,
+  write: async (ruta, texto) => void memoryFiles.set(ruta, texto),
+  createIfMissing: async (ruta, texto) => !memoryFiles.has(ruta) && Boolean(memoryFiles.set(ruta, texto)),
+  findCheckboxes: async (carpeta) =>
+    [...memoryFiles].filter(([ruta]) => ruta.startsWith(carpeta) && ruta.endsWith(".md")).flatMap(([ruta, texto]) => checkboxesInText(ruta, texto)),
+  toggleCheckboxAt: async (checkbox, done) => {
+    const lines = (memoryFiles.get(checkbox.ruta) ?? "").split("\n");
+    if (lines[checkbox.numeroDeLinea] !== checkbox.linea) throw new Error("casilla-cambiada");
+    lines[checkbox.numeroDeLinea] = checkbox.linea.replace(/\[[ xX]\]/, done ? "[x]" : "[ ]");
+    memoryFiles.set(checkbox.ruta, lines.join("\n"));
   },
 };
 
 /** La lista de tareas de ejemplo, con sus opciones en memoria. */
-function TareasDePrueba() {
-  const [opciones, setOpciones] = useState<OpcionesDeLasTareas>(opcionesCompletas({ tareas_de_las_notas: true }));
+function TestTasks() {
+  const [options, setOptions] = useState<TaskOptions>(completeOptions({ tareas_de_las_notas: true }));
   useEffect(() => {
-    const queAbrir = parametrosDeLaDireccion.get("tareas");
-    if (!queAbrir) return;
-    setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: queAbrir === "borrador" ? "n" : queAbrir === "ayuda" ? "?" : queAbrir })), 150);
+    const whatToOpen = urlParams.get("tareas");
+    if (!whatToOpen) return;
+    setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: whatToOpen === "borrador" ? "n" : whatToOpen === "ayuda" ? "?" : whatToOpen })), 150);
   }, []);
   return (
-    <VistaDeTareas
-      carpetaDeLasTareas={`${base}/Tasks`}
-      carpetaDeLosEnlaces={base}
-      nombreDelLugar={camaraDeLaNovela}
-      subcarpetaDeLasNotasNuevas="Tasks"
-      notasConCasillas={{ carpeta: base, soloNotasSueltas: false }}
-      almacen={almacenEnMemoria}
-      opciones={opciones}
-      cambiarOpciones={(cambios) => setOpciones((anteriores) => ({ ...anteriores, ...cambios }))}
-      alAbrirNota={nada}
-      alCerrar={nada}
-      alFallar={(error) => console.error(error)}
+    <TasksView
+      tasksFolder={`${base}/Tasks`}
+      linksFolder={base}
+      placeName={novelChamber}
+      newNotesSubfolder="Tasks"
+      notesWithCheckboxes={{ folder: base, onlyLooseNotes: false }}
+      store={memoryStore}
+      options={options}
+      changeOptions={(changes) => setOptions((previous) => ({ ...previous, ...changes }))}
+      onOpenNote={noop}
+      onClose={noop}
+      onError={(error) => console.error(error)}
     />
   );
 }
@@ -178,58 +178,58 @@ function TareasDePrueba() {
  * La barra lateral de ejemplo. La tecla D activa o apaga el modo diario, como al cambiar a una
  * cámara con o sin diario: sirve para ver cómo se pliega y despliega el calendario.
  */
-function BarraDePrueba() {
-  const [modoDiarioActivo, setModoDiarioActivo] = useState(parametrosDeLaDireccion.has("diario"));
+function TestSidebar() {
+  const [isDiaryModeOn, setIsDiaryModeOn] = useState(urlParams.has("diario"));
   useEffect(() => {
-    const alPulsarTecla = (evento: KeyboardEvent) => {
-      if (evento.key.toLowerCase() === "d" && !(evento.target instanceof HTMLInputElement)) setModoDiarioActivo((estaActivo) => !estaActivo);
+    const onKeyPress = (evento: KeyboardEvent) => {
+      if (evento.key.toLowerCase() === "d" && !(evento.target instanceof HTMLInputElement)) setIsDiaryModeOn((isActive) => !isActive);
     };
-    window.addEventListener("keydown", alPulsarTecla);
-    return () => window.removeEventListener("keydown", alPulsarTecla);
+    window.addEventListener("keydown", onKeyPress);
+    return () => window.removeEventListener("keydown", onKeyPress);
   }, []);
   return (
     <BarraLateral
-      carpetaDeLaCamara={base}
-      nombreDeLaCamaraAbierta={ajustes.camara_abierta}
-      laCamaraEsLaEntrada={abrirLaEntrada}
-      laCamaraEstaBloqueada={parametrosDeLaDireccion.has("bloqueada")}
-      camarasDelHormiguero={camaras}
-      camarasCifradas={[camaraCifrada]}
-      alBloquearLaCamara={null}
-      arbolDeLaCamara={abrirLaEntrada ? arbol.filter((entrada) => !entrada.esCarpeta) : arbol}
-      clavesDeFijados={datosDeLaCamara.fijados}
-      iconosElegidosPorFijado={datosDeLaCamara.iconos_de_fijados}
-      modoDiarioActivo={modoDiarioActivo}
-      diarioParaTodoElHormiguero={
-        parametrosDeLaDireccion.has("diariotodo")
-          ? { carpeta: `${hormiguero}/Daily`, entradas: [{ nombre: "2026-11-03.md", ruta: `${hormiguero}/Daily/2026-11-03.md`, esCarpeta: false, hijos: [] }] }
+      chamberFolder={base}
+      openChamberName={settings.camara_abierta}
+      isChamberEntrance={openTheEntrance}
+      isChamberLocked={urlParams.has("bloqueada")}
+      anthillChambers={chambers}
+      encryptedChambers={[encryptedChamber]}
+      onLockChamber={null}
+      chamberTree={openTheEntrance ? tree.filter((entry) => !entry.esCarpeta) : tree}
+      pinKeys={chamberData.pinned}
+      chosenIconsByPin={chamberData.iconos_de_fijados}
+      isDiaryModeOn={isDiaryModeOn}
+      diaryForWholeAnthill={
+        urlParams.has("diariotodo")
+          ? { folder: `${anthill}/Daily`, entries: [{ nombre: "2026-11-03.md", ruta: `${anthill}/Daily/2026-11-03.md`, esCarpeta: false, hijos: [] }] }
           : null
       }
-      notaVisible={notaVisible}
-      rutasDeLasNotasAbiertas={hayPestanas ? new Set(notasEnPestanas.flatMap((nota) => (nota.rutaDelArchivo ? [nota.rutaDelArchivo] : []))) : null}
-      titulosDeLaNotaVisible={extraerTitulosDeLaNota(texto)}
-      indiceDelTituloConElCursor={1}
-      anchoEnPixeles={240}
-      alCambiarAncho={nada}
-      alAbrirNotaDeArchivo={nada}
-      alAbrirCapitulo={nada}
-      alAbrirNotaDelDia={nada}
-      alSaltarATitulo={nada}
-      alFijar={nada}
-      alQuitarFijado={nada}
-      alCambiarIconoDeFijado={nada}
-      alAbrirCamara={nada}
-      alPedirCamaraNueva={nada}
-      alPedirCrear={nada}
-      carpetaRecienCreada={null}
-      tareas={{ estanAbiertas: hayTareas, cuantasAbiertas: 7, alTocar: nada, rutasQueNoSeMuestran: [`${base}/Tasks`] }}
-      alAbrirAjustes={nada}
+      visibleNote={visibleNote}
+      openNotePaths={hasTabs ? new Set(notesInTabs.flatMap((nota) => (nota.filePath ? [nota.filePath] : []))) : null}
+      visibleNoteHeadings={extractNoteHeadings(text)}
+      cursorHeadingIndex={1}
+      widthInPixels={240}
+      onChangeWidth={noop}
+      onOpenNoteFromFile={noop}
+      onOpenChapter={noop}
+      onOpenDailyNote={noop}
+      onJumpToHeading={noop}
+      onPin={noop}
+      onUnpin={noop}
+      onChangePinIcon={noop}
+      onOpenChamber={noop}
+      onRequestNewChamber={noop}
+      onRequestCreate={noop}
+      justCreatedFolder={null}
+      tasks={{ areOpen: hasTasks, openCount: 7, onPress: noop, hiddenPaths: [`${base}/Tasks`] }}
+      onOpenSettings={noop}
     />
   );
 }
 
 /** Capítulo de ejemplo para `?texto`, en el idioma de la página. */
-const capituloDeEjemplo = estaEnEspanol
+const exampleChapter = isSpanish
   ? `# La lluvia
 
 Llovió toda la noche sobre el hormiguero. En la cámara más honda, Mira escribía a la luz de una vela, y cada gota que caía arriba sonaba como un paso.
@@ -268,29 +268,29 @@ Outside, the rain kept going **in no hurry**, as if it had *the whole night* ahe
 `;
 
 /** El editor de verdad (CodeMirror, con las opciones del escritor) mostrando el capítulo de ejemplo. */
-function EditorDePrueba() {
+function TestEditor() {
   const controlDelEditor = useRef<ControlDelEditor>(null);
-  const opcionesDelEditor = opcionesDelEditorDeLaCamara({}, ajustes);
-  const configuracionDelEditor = useMemo(
-    () => ({ opciones: opcionesDelEditor, escritor: crearConfiguracionModoEscritor(opcionesDelEditor, estaEnEspanol ? "es" : "en") }),
+  const editorOptions = chamberEditorOptions({}, settings);
+  const editorConfiguration = useMemo(
+    () => ({ options: editorOptions, writer: createWriterModeConfiguration(editorOptions, isSpanish ? "es" : "en") }),
     [],
   );
   // El cursor al final, en una línea sin marcas: así el título se ve sin su `#`.
   useEffect(() => {
-    controlDelEditor.current?.mostrarNota("capitulo-de-ejemplo", capituloDeEjemplo);
-    controlDelEditor.current?.llevarCursorA(capituloDeEjemplo.length);
+    controlDelEditor.current?.showNote("capitulo-de-ejemplo", exampleChapter);
+    controlDelEditor.current?.moveCursorTo(exampleChapter.length);
   }, []);
   return (
     <Editor
       ref={controlDelEditor}
-      alCambiarTexto={nada}
-      alMoverCursor={nada}
-      configuracionDelEditor={configuracionDelEditor}
-      anchoDelTexto={null}
-      rutaDeLaNotaVisible={null}
-      carpetaDelHormiguero={null}
-      alPegarImagenes={nada}
-      estaOculto={false}
+      onChangeText={noop}
+      alMoverCursor={noop}
+      editorConfiguration={editorConfiguration}
+      textWidth={null}
+      visibleNotePath={null}
+      anthillFolder={null}
+      onPasteImages={noop}
+      isHidden={false}
     />
   );
 }
@@ -299,74 +299,74 @@ function EditorDePrueba() {
  * Los Ajustes con sus propios ajustes en memoria, así se pueden probar (Apariencia cambia de
  * verdad los colores de la página). Nada se guarda.
  */
-function AjustesDePrueba() {
-  const [ajustesDeLaPrueba, setAjustesDeLaPrueba] = useState(ajustes);
-  const [aparienciaDeLaAbierta, setAparienciaDeLaAbierta] = useState<Apariencia | null>(null);
-  useEffect(() => aplicarApariencia(aparienciaQueSeVe(ajustesDeLaPrueba, aparienciaDeLaAbierta)), [ajustesDeLaPrueba, aparienciaDeLaAbierta]);
-  return <ModalAjustes ajustes={ajustesDeLaPrueba} cambiarAjustes={(cambios) => setAjustesDeLaPrueba((anteriores) => ({ ...anteriores, ...cambios }))} camarasDelHormiguero={camaras} camarasIgnoradas={["Adjuntos"]} alIgnorarCamara={nada} alAbrirCamara={nada} alElegirHormiguero={nada} alRenombrarCamara={async () => {}} alPedirCamaraNueva={nada} camarasCifradas={[camaraCifrada]} alPedirCifrado={nada} opcionesDelEditor={opcionesDelEditorDeLaCamara({}, ajustes)} cambiarOpcionesDelEditor={nada} modoDiarioDeLaCamara={parametrosDeLaDireccion.has("diario")} cambiarModoDiario={nada} modoTareasDeLaCamara={hayTareas} cambiarModoTareas={nada} opcionesDeTareasDeLaCamara={opcionesCompletas({ tareas_de_las_notas: true })} cambiarOpcionesDeTareasDeLaCamara={nada} opcionesDeTareasDelHormiguero={opcionesCompletas(null)} cambiarOpcionesDeTareasDelHormiguero={nada} aparienciaDeLaCamara={aparienciaDeLaAbierta} cambiarAparienciaDeLaCamara={setAparienciaDeLaAbierta} mostrarError={nada} alCerrar={nada} areaInicial={parametrosDeLaDireccion.get("ajustes") ?? undefined} />;
+function TestSettings() {
+  const [testSettings, setTestSettings] = useState(settings);
+  const [openAppearance, setOpenAppearance] = useState<Appearance | null>(null);
+  useEffect(() => applyAppearance(visibleAppearance(testSettings, openAppearance)), [testSettings, openAppearance]);
+  return <SettingsModal settings={testSettings} changeSettings={(changes) => setTestSettings((previous) => ({ ...previous, ...changes }))} anthillChambers={chambers} hiddenChambers={["Adjuntos"]} onHideChamber={noop} onOpenChamber={noop} onChooseAnthill={noop} onRenameChamber={async () => {}} onRequestNewChamber={noop} encryptedChambers={[encryptedChamber]} onRequestEncryption={noop} editorOptions={chamberEditorOptions({}, settings)} changeEditorOptions={noop} chamberDiaryMode={urlParams.has("diario")} changeDiaryMode={noop} chamberTasksMode={hasTasks} changeTasksMode={noop} chamberTaskOptions={completeOptions({ tareas_de_las_notas: true })} changeChamberTaskOptions={noop} anthillTaskOptions={completeOptions(null)} changeAnthillTaskOptions={noop} chamberAppearance={openAppearance} changeChamberAppearance={setOpenAppearance} showError={noop} onClose={noop} initialArea={urlParams.get("ajustes") ?? undefined} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <ContextoDeTextos.Provider value={textosDelIdioma(ajustes.idioma)}>
+  <UiTextsContext.Provider value={textsForLanguage(settings.idioma)}>
     <main className="app">
       <div className="arrastre" style={{ paddingLeft: 240 }}>
-        {hayPestanas && <Pestanas notasAbiertas={notasEnPestanas} idDeLaNotaVisible={notaVisible.id} alMostrarNota={nada} alCerrarNota={nada} />}
+        {hasTabs && <Tabs openNotes={notesInTabs} visibleNoteId={visibleNote.id} onShowNote={noop} onCloseNote={noop} />}
       </div>
       <div className="cuerpo">
-        <BarraDePrueba />
-        {parametrosDeLaDireccion.has("bloqueada") ? (
-          <DesbloquearCamara nombreDeLaCamara={camaraDeLaNovela} alDesbloquear={async () => {}} />
-        ) : parametrosDeLaDireccion.has("sinnota") ? (
-          <InvitacionANotaNueva nombreDeLaCamara={camaraDeLaNovela} atajoDeNotaNueva="⌘N" alCrearNotaNueva={nada} />
-        ) : hayTareas ? (
-          <TareasDePrueba />
-        ) : parametrosDeLaDireccion.has("texto") ? (
-          <EditorDePrueba />
+        <TestSidebar />
+        {urlParams.has("bloqueada") ? (
+          <UnlockChamber chamberName={novelChamber} onUnlock={async () => {}} />
+        ) : urlParams.has("sinnota") ? (
+          <NewNoteInvitation chamberName={novelChamber} newNoteShortcut="⌘N" onCreateNewNote={noop} />
+        ) : hasTasks ? (
+          <TestTasks />
+        ) : urlParams.has("texto") ? (
+          <TestEditor />
         ) : (
           <div className="editor" />
         )}
       </div>
-      <footer className="estado"><span>{capitulo2.split("/").pop()}</span><span /></footer>
+      <footer className="estado"><span>{chapter2.split("/").pop()}</span><span /></footer>
     </main>
-    {parametrosDeLaDireccion.has("ajustes") && <AjustesDePrueba />}
-    {parametrosDeLaDireccion.has("nueva") && <NuevaCamara carpetaDelHormiguero={hormiguero} camarasDelHormiguero={camaras} alCavarCamara={nada} alCerrar={nada} />}
-    {parametrosDeLaDireccion.has("nota") && <NuevaNotaOCarpeta queSeCrea="nota" carpetaDondeCrearla={`${base}/${libro}`} lugarVisible={`${camaraDeLaNovela} / ${libro}`} alCrear={nada} alCerrar={nada} />}
-    {parametrosDeLaDireccion.has("carpeta") && <NuevaNotaOCarpeta queSeCrea="carpeta" carpetaDondeCrearla={base} lugarVisible={camaraDeLaNovela} alCrear={nada} alCerrar={nada} />}
-    {parametrosDeLaDireccion.has("cifrar") && (
-      <CifrarCamara queSeHace="cifrar" nombreDeLaCamara="Contraseñas" alConfirmar={async () => {}} alCerrar={nada} />
+    {urlParams.has("ajustes") && <TestSettings />}
+    {urlParams.has("nueva") && <NewChamber anthillFolder={anthill} anthillChambers={chambers} onDigChamber={noop} onClose={noop} />}
+    {urlParams.has("nota") && <NewNoteOrFolder whatIsCreated="nota" parentFolder={`${base}/${book}`} visiblePlace={`${novelChamber} / ${book}`} onCreate={noop} onClose={noop} />}
+    {urlParams.has("carpeta") && <NewNoteOrFolder whatIsCreated="carpeta" parentFolder={base} visiblePlace={novelChamber} onCreate={noop} onClose={noop} />}
+    {urlParams.has("cifrar") && (
+      <EncryptChamber whatIsDone="cifrar" chamberName="Contraseñas" onConfirm={async () => {}} onClose={noop} />
     )}
-    {parametrosDeLaDireccion.has("iconos") && <ElegirIconoDeFijado x={120} y={90} iconoActual="drama" alElegirIcono={nada} alCerrar={nada} />}
-  </ContextoDeTextos.Provider>,
+    {urlParams.has("iconos") && <ChoosePinIcon x={120} y={90} currentIcon="drama" onChooseIcon={noop} onClose={noop} />}
+  </UiTextsContext.Provider>,
 );
 
 // Simula pasar el mouse por el primer fijado, para ver su globo.
-if (parametrosDeLaDireccion.has("globo")) {
+if (urlParams.has("globo")) {
   setTimeout(() => document.querySelectorAll(".fijado")[2]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })), 100);
 }
 
 // En las capturas sin ventana la animación de los menús no avanza: se apaga para verlos enteros.
-if (parametrosDeLaDireccion.has("menu") || parametrosDeLaDireccion.has("camaras")) {
+if (urlParams.has("menu") || urlParams.has("camaras")) {
   document.head.insertAdjacentHTML("beforeend", "<style>.menu-contextual { animation: none; }</style>");
 }
 
 // Abre el clic derecho de la última nota del árbol, para ver el menú.
-if (parametrosDeLaDireccion.has("menu")) {
+if (urlParams.has("menu")) {
   setTimeout(() => {
-    const filaDeLaCarpeta = [...document.querySelectorAll<HTMLElement>(".barra-nota")].pop();
-    const rectangulo = filaDeLaCarpeta?.getBoundingClientRect();
-    filaDeLaCarpeta?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: (rectangulo?.left ?? 0) + 40, clientY: (rectangulo?.top ?? 0) + 10 }));
+    const folderRow = [...document.querySelectorAll<HTMLElement>(".barra-nota")].pop();
+    const rect = folderRow?.getBoundingClientRect();
+    folderRow?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: (rect?.left ?? 0) + 40, clientY: (rect?.top ?? 0) + 10 }));
   }, 100);
 }
 
 // Despliega el selector de cámaras, para ver la lista.
-if (parametrosDeLaDireccion.has("camaras")) {
+if (urlParams.has("camaras")) {
   setTimeout(() => document.querySelector<HTMLElement>(".selector-de-camara")?.click(), 100);
 }
 
 // Para la captura de los Ajustes del sitio: sin la ventana de atrás ni el fondo oscuro, sin la
 // cabecera, las áreas, el título ni el idioma (solo el hormiguero y las cámaras), y con el panel a
 // todo su alto (sin scroll), así se ven todas las cámaras.
-if (parametrosDeLaDireccion.has("captura")) {
+if (urlParams.has("captura")) {
   document.head.insertAdjacentHTML(
     "beforeend",
     `<style>

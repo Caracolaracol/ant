@@ -4,44 +4,44 @@
 // `useBarraLateral()`, así no hay que pasarlo de componente en componente.
 
 import { createContext, useContext } from "react";
-import type { TituloDeLaNota } from "../noteHeadings";
-import type { OpcionDelMenu } from "../ContextMenu";
-import type { NotaAbierta } from "../openNotes/openNote";
+import type { NoteHeading } from "../noteHeadings";
+import type { MenuOption } from "../ContextMenu";
+import type { OpenNote } from "../openNotes/openNote";
 
-export interface DatosDeLaBarraLateral {
+export interface SidebarData {
   /** Nota del editor si pertenece a la cámara abierta. */
-  notaVisible: NotaAbierta | undefined;
+  visibleNote: OpenNote | undefined;
   /** Ruta en la cámara, para resaltar la fila o fijar sus títulos como capítulos. */
-  rutaDeLaNotaVisible: string | null;
+  visibleNotePath: string | null;
   /** Con pestañas, las rutas de las notas abiertas (se resaltan en el árbol); si no, vacío. */
-  rutasDeLasNotasAbiertas: Set<string>;
+  openNotePaths: Set<string>;
   /** Títulos (`#`…) de la nota visible. */
-  titulosDeLaNotaVisible: TituloDeLaNota[];
+  visibleNoteHeadings: NoteHeading[];
   /** Índice del título donde está el cursor, o -1. */
-  indiceDelTituloConElCursor: number;
+  cursorHeadingIndex: number;
   /** Notas que muestran sus títulos debajo (se despliegan con el botón de la nota activa). */
-  notasConTitulosDesplegados: Set<string>;
-  desplegarOPlegarTitulos(rutaDeLaNota: string): void;
+  notesWithExpandedHeadings: Set<string>;
+  toggleHeadings(notePath: string): void;
   /** Carpetas desplegadas, en el árbol o bajo una carpeta fijada. */
-  carpetasDesplegadas: Set<string>;
-  desplegarOPlegarCarpeta(rutaDeLaCarpeta: string): void;
+  expandedFolders: Set<string>;
+  toggleFolder(folderPath: string): void;
   /** Claves de lo fijado en la cámara abierta (lo fijado no se repite en el árbol). */
-  clavesFijadasVisibles: Set<string>;
+  visiblePinnedKeys: Set<string>;
   /** Abre el menú de clic derecho con `opciones` donde se hizo el clic. */
-  abrirMenuContextual(evento: React.MouseEvent, opciones: OpcionDelMenu[]): void;
+  openContextMenu(evento: React.MouseEvent, options: MenuOption[]): void;
   /** Opciones del clic derecho para fijar algo, o para quitarlo si ya está fijado. */
-  opcionesParaFijarOQuitar(clave: string): OpcionDelMenu[];
+  pinOrUnpinOptions(clave: string): MenuOption[];
   /** Opciones del clic derecho de una nota o carpeta del árbol: crear junto a ella o dentro, fijar y mostrarla en su carpeta. */
-  opcionesDeUnaEntrada(ruta: string, esCarpeta: boolean): OpcionDelMenu[];
-  alAbrirNotaDeArchivo(rutaDelArchivo: string): void;
-  alSaltarATitulo(posicionDelTitulo: number): void;
+  entryOptions(ruta: string, isFolder: boolean): MenuOption[];
+  onOpenNoteFromFile(filePath: string): void;
+  onJumpToHeading(headingPosition: number): void;
 }
 
-export const ContextoDeLaBarraLateral = createContext<DatosDeLaBarraLateral | null>(null);
+export const SidebarContext = createContext<SidebarData | null>(null);
 
 /** Datos compartidos de la barra lateral; solo se puede usar dentro de `BarraLateral`. */
-export function useBarraLateral(): DatosDeLaBarraLateral {
-  const datos = useContext(ContextoDeLaBarraLateral);
-  if (!datos) throw new Error("useBarraLateral se usó fuera de BarraLateral");
-  return datos;
+export function useBarraLateral(): SidebarData {
+  const data = useContext(SidebarContext);
+  if (!data) throw new Error("useBarraLateral se usó fuera de BarraLateral");
+  return data;
 }

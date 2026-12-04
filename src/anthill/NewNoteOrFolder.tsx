@@ -6,80 +6,80 @@
 // ruta. Se cierra con Escape, la × o un clic fuera.
 
 import { FormEvent, useEffect, useState } from "react";
-import { crearNotaNueva } from "../noteFiles";
-import { useTextos } from "../language";
-import { crearCarpetaNueva } from "./anthill";
+import { createNewNote } from "../noteFiles";
+import { useUiText } from "../language";
+import { createNewFolder } from "./anthill";
 import "./Anthill.css";
 
 /** Qué se crea: una nota (`.md`) o una carpeta. */
-export type QueSeCrea = "nota" | "carpeta";
+export type WhatIsCreated = "nota" | "carpeta";
 
 interface Props {
-  queSeCrea: QueSeCrea;
-  carpetaDondeCrearla: string;
+  whatIsCreated: WhatIsCreated;
+  parentFolder: string;
   /** Lugar donde se crea, como se muestra («Novela / Libro I»). */
-  lugarVisible: string;
+  visiblePlace: string;
   /** Recibe la ruta de la nota o carpeta recién creada. */
-  alCrear(rutaCreada: string): void | Promise<void>;
-  alCerrar(): void;
+  onCreate(createdPath: string): void | Promise<void>;
+  onClose(): void;
 }
 
-export function NuevaNotaOCarpeta({ queSeCrea, carpetaDondeCrearla, lugarVisible, alCrear, alCerrar }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const esCarpeta = queSeCrea === "carpeta";
-  const [nombre, setNombre] = useState(esCarpeta ? textosDeLaInterfaz.nombrePropuestoDeLaCarpeta : textosDeLaInterfaz.nombrePropuestoDeLaNota);
-  const [estaTrabajando, setEstaTrabajando] = useState(false);
-  const [mensajeDeError, setMensajeDeError] = useState<string | null>(null);
-  const nombreSinEspacios = nombre.trim();
-  const titulo = esCarpeta ? textosDeLaInterfaz.carpetaNuevaTitulo : textosDeLaInterfaz.notaNuevaTitulo;
+export function NewNoteOrFolder({ whatIsCreated: queSeCrea, parentFolder: carpetaDondeCrearla, visiblePlace: lugarVisible, onCreate: alCrear, onClose: alCerrar }: Props) {
+  const uiText = useUiText();
+  const isFolder = queSeCrea === "carpeta";
+  const [nombre, setName] = useState(isFolder ? uiText.proposedFolderName : uiText.proposedNoteName);
+  const [isWorking, setIsWorking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const trimmedName = nombre.trim();
+  const title = isFolder ? uiText.newFolderTitle : uiText.newNoteTitle;
 
   useEffect(() => {
-    const alPresionarEscape = (evento: KeyboardEvent) => evento.key === "Escape" && alCerrar();
-    window.addEventListener("keydown", alPresionarEscape);
-    return () => window.removeEventListener("keydown", alPresionarEscape);
+    const onEscape = (evento: KeyboardEvent) => evento.key === "Escape" && alCerrar();
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
   }, [alCerrar]);
 
   /** Crea la nota o la carpeta y la entrega; si falla (ya hay una con ese nombre), muestra el error. */
-  const crear = async (evento: FormEvent) => {
+  const create = async (evento: FormEvent) => {
     evento.preventDefault();
-    if (!nombreSinEspacios) return;
-    setEstaTrabajando(true);
-    setMensajeDeError(null);
+    if (!trimmedName) return;
+    setIsWorking(true);
+    setErrorMessage(null);
     try {
-      const rutaCreada = esCarpeta
-        ? await crearCarpetaNueva(carpetaDondeCrearla, nombreSinEspacios)
-        : await crearNotaNueva(carpetaDondeCrearla, nombreSinEspacios);
-      await alCrear(rutaCreada);
+      const createdPath = isFolder
+        ? await createNewFolder(carpetaDondeCrearla, trimmedName)
+        : await createNewNote(carpetaDondeCrearla, trimmedName);
+      await alCrear(createdPath);
     } catch (error) {
-      setMensajeDeError(String(error));
-      setEstaTrabajando(false);
+      setErrorMessage(String(error));
+      setIsWorking(false);
     }
   };
 
   return (
     <div className="modal-fondo modal-encima" onMouseDown={(evento) => evento.target === evento.currentTarget && alCerrar()}>
-      <div className="modal nuevo-hormiguero" role="dialog" aria-label={titulo}>
-        <button className="modal-cerrar" aria-label={textosDeLaInterfaz.cerrar} onClick={alCerrar}>×</button>
-        <h1>{titulo}</h1>
+      <div className="modal nuevo-hormiguero" role="dialog" aria-label={title}>
+        <button className="modal-cerrar" aria-label={uiText.close} onClick={alCerrar}>×</button>
+        <h1>{title}</h1>
         <p className="nuevo-hormiguero-ayuda">
-          {textosDeLaInterfaz.seCrearaEn} <b>{lugarVisible}</b>
+          {uiText.willBeCreatedIn} <b>{lugarVisible}</b>
         </p>
-        <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={crear}>
+        <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={create}>
           <label className="elegir-hormiguero-campo">
-            <span>{textosDeLaInterfaz.nombreDeLaNota}</span>
+            <span>{uiText.noteName}</span>
             <input
               value={nombre}
               autoFocus
               // Seleccionado al aparecer: se escribe el nombre encima, o Enter deja el propuesto.
               onFocus={(evento) => evento.currentTarget.select()}
               spellCheck={false}
-              onChange={(evento) => setNombre(evento.target.value)}
+              onChange={(evento) => setName(evento.target.value)}
             />
           </label>
-          <button type="submit" className="elegir-hormiguero-cavar" disabled={estaTrabajando || !nombreSinEspacios}>
-            {esCarpeta ? textosDeLaInterfaz.crearCarpeta : textosDeLaInterfaz.crearNota}
+          <button type="submit" className="elegir-hormiguero-cavar" disabled={isWorking || !trimmedName}>
+            {isFolder ? uiText.createFolder : uiText.createNote}
           </button>
-          {mensajeDeError && <p className="elegir-hormiguero-error">{mensajeDeError}</p>}
+          {errorMessage && <p className="elegir-hormiguero-error">{errorMessage}</p>}
         </form>
       </div>
     </div>

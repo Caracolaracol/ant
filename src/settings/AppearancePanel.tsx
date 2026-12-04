@@ -11,298 +11,298 @@
 // color) se ve al instante en la ventana si es la apariencia que se ve, y se guarda tras una pausa.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import type { Ajustes } from "../settings";
+import type { Settings } from "../settings";
 import {
-  FUENTES,
-  PARTES_CON_TIPOGRAFIA,
-  TAMANO_MAXIMO_DE_LA_LETRA,
-  TAMANO_MINIMO_DE_LA_LETRA,
-  TAMANOS_POR_DEFECTO,
-  VARIABLES_DEL_TEXTO,
-  ajustesConLaApariencia,
-  aparienciaConColorAutomatico,
-  aparienciaConColorFijo,
-  aparienciaConDegradado,
-  aparienciaConFondoSolido,
-  aparienciaConTema,
-  aparienciaConTipografia,
-  aparienciaDeLosAjustes,
-  aplicarApariencia,
-  colorDeLaApariencia,
-  degradadoParaEmpezar,
-  fondoDeLaVentana,
-  fuenteCss,
-  temaDeLaApariencia,
-  type Apariencia,
-  type ParteConTipografia,
+  FONTS,
+  TYPOGRAPHY_PARTS,
+  MAX_FONT_SIZE,
+  MIN_FONT_SIZE,
+  DEFAULT_SIZES,
+  TEXT_VARIABLES,
+  settingsWithAppearance,
+  appearanceWithAutomaticColor,
+  appearanceWithFixedColor,
+  appearanceWithGradient,
+  appearanceWithSolidBackground,
+  appearanceWithTheme,
+  appearanceWithTypography,
+  settingsAppearance,
+  applyAppearance,
+  appearanceColor,
+  startingGradient,
+  windowBackground,
+  cssFont,
+  appearanceTheme,
+  type Appearance,
+  type TypographyPart,
 } from "../appearance";
-import { TEMAS } from "../colors";
-import { HuecoCavado } from "../DugHollow";
-import { nombreVisibleDeLaCamara } from "../anthill/anthill";
-import { Icono } from "../Icon";
-import { useTextos } from "../language";
+import { THEMES } from "../colors";
+import { DugHollow } from "../DugHollow";
+import { chamberDisplayName } from "../anthill/anthill";
+import { Icon } from "../Icon";
+import { useUiText } from "../language";
 import { MenuContextual } from "../ContextMenu";
-import { RuedaDeColores } from "./ColorWheel";
-import { useOpcionesDeLaCamaraElegida, type OpcionesDeUnaCamara } from "./useChosenChamberOptions";
+import { ColorWheel } from "./ColorWheel";
+import { useChosenChamberOptions, type ChamberOptions } from "./useChosenChamberOptions";
 
 /** Pausa tras el último cambio arrastrando (la rueda, un selector de color) antes de guardar, en ms. */
-const PAUSA_ANTES_DE_GUARDAR = 400;
+const SAVE_DELAY = 400;
 
-type PestanaDeApariencia = "colores" | "tipografia";
+type AppearanceTab = "colores" | "tipografia";
 
 interface Props {
-  ajustes: Ajustes;
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
-  camarasDelHormiguero: string[];
-  camarasCifradas: string[];
+  settings: Settings;
+  changeSettings(changes: Partial<Settings>): void;
+  anthillChambers: string[];
+  encryptedChambers: string[];
   /** Lo de la cámara abierta, que maneja App (su apariencia propia, entre otras cosas). */
-  deLaCamaraAbierta: OpcionesDeUnaCamara;
-  mostrarError(error: unknown): void;
+  ofOpenChamber: ChamberOptions;
+  showError(error: unknown): void;
 }
 
-export function PanelApariencia({ ajustes, cambiarAjustes, camarasDelHormiguero, camarasCifradas, deLaCamaraAbierta, mostrarError }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const porCamara = ajustes.apariencia_por_camara;
+export function AppearancePanel({ settings: ajustes, changeSettings: cambiarAjustes, anthillChambers: camarasDelHormiguero, encryptedChambers: camarasCifradas, ofOpenChamber: deLaCamaraAbierta, showError: mostrarError }: Props) {
+  const uiText = useUiText();
+  const perChamber = ajustes.apariencia_por_camara;
   // De quién es la apariencia que se cambia: `null` es la de todo el hormiguero.
-  const [camaraElegida, setCamaraElegida] = useState<string | null>(porCamara ? ajustes.camara_abierta : null);
-  const [pestana, setPestana] = useState<PestanaDeApariencia>("colores");
-  const [posicionDelMenu, setPosicionDelMenu] = useState<{ x: number; y: number } | null>(null);
-  const [indiceDelColorElegido, setIndiceDelColorElegido] = useState(0);
-  const [aparienciaEnCambio, setAparienciaEnCambio] = useState<Apariencia | null>(null);
+  const [camaraElegida, setChosenChamber] = useState<string | null>(perChamber ? ajustes.camara_abierta : null);
+  const [tab, setTab] = useState<AppearanceTab>("colores");
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const [chosenColorIndex, setChosenColorIndex] = useState(0);
+  const [changingAppearance, setChangingAppearance] = useState<Appearance | null>(null);
 
-  const deLaCamara = useOpcionesDeLaCamaraElegida({ ajustes, cambiarAjustes, camaraElegida, deLaCamaraAbierta, mostrarError });
-  const esLaDelHormiguero = !porCamara || camaraElegida === null;
-  const nombreVisible = (nombreDeLaCamara: string) => nombreVisibleDeLaCamara(nombreDeLaCamara, textosDeLaInterfaz.entrada);
-  const laCamaraUsaLaDelHormiguero = !esLaDelHormiguero && deLaCamara.apariencia === null;
-  const aparienciaGuardada = esLaDelHormiguero ? aparienciaDeLosAjustes(ajustes) : deLaCamara.apariencia;
-  const apariencia = aparienciaEnCambio ?? aparienciaGuardada ?? aparienciaDeLosAjustes(ajustes);
+  const ofChamber = useChosenChamberOptions({ settings: ajustes, changeSettings: cambiarAjustes, chosenChamber: camaraElegida, ofOpenChamber: deLaCamaraAbierta, showError: mostrarError });
+  const isTheAnthills = !perChamber || camaraElegida === null;
+  const displayName = (chamberName: string) => chamberDisplayName(chamberName, uiText.entry);
+  const chamberUsesAnthills = !isTheAnthills && ofChamber.appearance === null;
+  const savedAppearance = isTheAnthills ? settingsAppearance(ajustes) : ofChamber.appearance;
+  const appearance = changingAppearance ?? savedAppearance ?? settingsAppearance(ajustes);
   // Si lo que se cambia es lo que se ve ahora en la ventana (si no, solo cambia la vista previa).
-  const esLaQueSeVe = esLaDelHormiguero
-    ? !porCamara || deLaCamaraAbierta.apariencia === null
-    : camaraElegida === ajustes.camara_abierta && !laCamaraUsaLaDelHormiguero;
+  const isTheVisibleOne = isTheAnthills
+    ? !perChamber || deLaCamaraAbierta.appearance === null
+    : camaraElegida === ajustes.camara_abierta && !chamberUsesAnthills;
 
   /** Guarda una apariencia donde corresponde: en los ajustes o en los datos de la cámara elegida. */
-  const guardar = useCallback(
-    (aparienciaNueva: Apariencia) => {
-      if (esLaDelHormiguero) cambiarAjustes(ajustesConLaApariencia(aparienciaNueva));
-      else deLaCamara.cambiarApariencia(aparienciaNueva);
+  const save = useCallback(
+    (newAppearance: Appearance) => {
+      if (isTheAnthills) cambiarAjustes(settingsWithAppearance(newAppearance));
+      else ofChamber.changeAppearance(newAppearance);
     },
-    [esLaDelHormiguero, cambiarAjustes, deLaCamara],
+    [isTheAnthills, cambiarAjustes, ofChamber],
   );
 
   // Un cambio que todavía no se guardó (se arrastra): qué y dónde, para guardarlo si se cierra antes.
-  const pendiente = useRef<{ temporizador: ReturnType<typeof setTimeout>; guardarlo(): void } | null>(null);
-  const guardarLoPendienteYa = () => {
-    if (!pendiente.current) return;
-    clearTimeout(pendiente.current.temporizador);
-    pendiente.current.guardarlo();
-    pendiente.current = null;
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; saveIt(): void } | null>(null);
+  const savePendingNow = () => {
+    if (!pending.current) return;
+    clearTimeout(pending.current.timer);
+    pending.current.saveIt();
+    pending.current = null;
   };
-  const guardarAlCerrar = useRef(guardarLoPendienteYa);
-  guardarAlCerrar.current = guardarLoPendienteYa;
-  useEffect(() => () => guardarAlCerrar.current(), []);
+  const saveOnClose = useRef(savePendingNow);
+  saveOnClose.current = savePendingNow;
+  useEffect(() => () => saveOnClose.current(), []);
 
   /**
    * Cambia la apariencia: se ve al instante (en la ventana, si es la que se ve, y en la vista
    * previa) y se guarda enseguida o, si se está arrastrando (`conPausa`), tras una pausa.
    */
-  const cambiarApariencia = (aparienciaNueva: Apariencia, conPausa = false) => {
-    if (laCamaraUsaLaDelHormiguero) return;
-    if (esLaQueSeVe) aplicarApariencia(aparienciaNueva);
-    if (pendiente.current) clearTimeout(pendiente.current.temporizador);
-    pendiente.current = null;
-    if (!conPausa) {
-      setAparienciaEnCambio(null);
-      return guardar(aparienciaNueva);
+  const changeAppearance = (newAppearance: Appearance, withDelay = false) => {
+    if (chamberUsesAnthills) return;
+    if (isTheVisibleOne) applyAppearance(newAppearance);
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = null;
+    if (!withDelay) {
+      setChangingAppearance(null);
+      return save(newAppearance);
     }
-    setAparienciaEnCambio(aparienciaNueva);
+    setChangingAppearance(newAppearance);
     const guardarlo = () => {
-      guardar(aparienciaNueva);
-      setAparienciaEnCambio(null);
+      save(newAppearance);
+      setChangingAppearance(null);
     };
-    pendiente.current = {
-      guardarlo,
-      temporizador: setTimeout(() => {
-        pendiente.current = null;
+    pending.current = {
+      saveIt: guardarlo,
+      timer: setTimeout(() => {
+        pending.current = null;
         guardarlo();
-      }, PAUSA_ANTES_DE_GUARDAR),
+      }, SAVE_DELAY),
     };
   };
 
   /** Elige de quién es la apariencia que se cambia (antes, guarda lo que quedó pendiente). */
-  const elegirCamara = (nombreDeLaCamara: string | null) => {
-    guardarLoPendienteYa();
-    setAparienciaEnCambio(null);
-    setIndiceDelColorElegido(0);
-    setCamaraElegida(nombreDeLaCamara);
+  const chooseChamber = (chamberName: string | null) => {
+    savePendingNow();
+    setChangingAppearance(null);
+    setChosenColorIndex(0);
+    setChosenChamber(chamberName);
   };
 
   /** Prende o apaga «Cada cámara con su apariencia»: al prenderlo, empieza en la cámara abierta. */
-  const cambiarPorCamara = () => {
-    elegirCamara(porCamara ? null : ajustes.camara_abierta);
-    cambiarAjustes({ apariencia_por_camara: !porCamara });
+  const changePerChamber = () => {
+    chooseChamber(perChamber ? null : ajustes.camara_abierta);
+    cambiarAjustes({ apariencia_por_camara: !perChamber });
   };
 
   /** Le da a la cámara elegida su propia apariencia (una copia de la del hormiguero) o se la quita. */
-  const cambiarAparienciaPropia = (laTiene: boolean) => {
-    guardarLoPendienteYa();
-    deLaCamara.cambiarApariencia(laTiene ? aparienciaDeLosAjustes(ajustes) : null);
+  const changeOwnAppearance = (hasIt: boolean) => {
+    savePendingNow();
+    ofChamber.changeAppearance(hasIt ? settingsAppearance(ajustes) : null);
   };
 
-  const abrirOCerrarMenu = (boton: HTMLElement) => {
-    if (posicionDelMenu) return setPosicionDelMenu(null);
-    const rectangulo = boton.getBoundingClientRect();
-    setPosicionDelMenu({ x: rectangulo.left, y: rectangulo.bottom + 8 });
+  const toggleMenu = (button: HTMLElement) => {
+    if (menuPosition) return setMenuPosition(null);
+    const rect = button.getBoundingClientRect();
+    setMenuPosition({ x: rect.left, y: rect.bottom + 8 });
   };
 
-  const nombreDeLaCamaraElegida = camaraElegida === null ? textosDeLaInterfaz.todoElHormiguero : nombreVisible(camaraElegida);
-  const ayudaDelAlcance = !porCamara
-    ? textosDeLaInterfaz.aparienciaDeTodoAyuda
+  const chosenChamberName = camaraElegida === null ? uiText.wholeAnthill : displayName(camaraElegida);
+  const scopeHelp = !perChamber
+    ? uiText.appearanceForAllHelp
     : camaraElegida === null
-      ? textosDeLaInterfaz.aparienciaDeTodoConCamarasAyuda
+      ? uiText.appearanceForAllWithChambersHelp
       : camaraElegida !== ajustes.camara_abierta
-        ? textosDeLaInterfaz.aparienciaDeOtraCamara(nombreDeLaCamaraElegida)
+        ? uiText.appearanceOfOtherChamber(chosenChamberName)
         : null;
 
   return (
     <div className="apariencia">
       <div className="apariencia-cabecera">
-        <h1>{textosDeLaInterfaz.areas.apariencia}</h1>
+        <h1>{uiText.areas.apariencia}</h1>
         <label className="apariencia-por-camara">
-          {textosDeLaInterfaz.aparienciaPorCamara}
-          <Interruptor estaActivo={porCamara} nombre={textosDeLaInterfaz.aparienciaPorCamara} alCambiar={cambiarPorCamara} />
+          {uiText.appearancePerChamber}
+          <Interruptor isActive={perChamber} name={uiText.appearancePerChamber} onChange={changePerChamber} />
         </label>
       </div>
 
       <div className="apariencia-alcance">
         <div className="apariencia-de-quien">
-          <HuecoCavado forma="camara" irregularidad={3.4} className={`apariencia-hueco${posicionDelMenu ? " abierto" : ""}`}>
-            {porCamara ? (
+          <DugHollow shape="camara" irregularity={3.4} className={`apariencia-hueco${menuPosition ? " abierto" : ""}`}>
+            {perChamber ? (
               <button
                 type="button"
                 className="apariencia-camara-boton"
                 aria-haspopup="listbox"
-                aria-expanded={Boolean(posicionDelMenu)}
-                aria-label={textosDeLaInterfaz.elegirDeQuienEsLaApariencia}
+                aria-expanded={Boolean(menuPosition)}
+                aria-label={uiText.chooseAppearanceOwner}
                 onMouseDown={(evento) => evento.stopPropagation()}
-                onClick={(evento) => abrirOCerrarMenu(evento.currentTarget)}
+                onClick={(evento) => toggleMenu(evento.currentTarget)}
               >
                 <span className="apariencia-camara-nombre">
-                  <small>{camaraElegida === null ? textosDeLaInterfaz.aparienciaDe : textosDeLaInterfaz.aparienciaDeLaCamara}</small>
-                  <b>{nombreDeLaCamaraElegida}</b>
+                  <small>{camaraElegida === null ? uiText.appearanceOf : uiText.chamberAppearance}</small>
+                  <b>{chosenChamberName}</b>
                 </span>
-                <Icono nombreDelIcono="chevrons-up-down" tamanoEnPixeles={14} />
+                <Icon iconName="chevrons-up-down" sizeInPixels={14} />
               </button>
             ) : (
               <div className="apariencia-camara-boton">
                 <span className="apariencia-camara-nombre">
-                  <small>{textosDeLaInterfaz.aparienciaDe}</small>
-                  <b>{textosDeLaInterfaz.todoElHormiguero}</b>
+                  <small>{uiText.appearanceOf}</small>
+                  <b>{uiText.wholeAnthill}</b>
                 </span>
               </div>
             )}
-          </HuecoCavado>
-          {porCamara && camaraElegida !== null && (
+          </DugHollow>
+          {perChamber && camaraElegida !== null && (
             <label className="apariencia-propia">
-              <Interruptor estaActivo={!laCamaraUsaLaDelHormiguero} nombre={textosDeLaInterfaz.aparienciaPropia} alCambiar={cambiarAparienciaPropia} pequeno />
-              {textosDeLaInterfaz.aparienciaPropia}
+              <Interruptor isActive={!chamberUsesAnthills} name={uiText.ownAppearance} onChange={changeOwnAppearance} small />
+              {uiText.ownAppearance}
             </label>
           )}
-          {ayudaDelAlcance && <p className="ajuste-ayuda">{ayudaDelAlcance}</p>}
-          {posicionDelMenu && (
+          {scopeHelp && <p className="ajuste-ayuda">{scopeHelp}</p>}
+          {menuPosition && (
             <MenuContextual
-              x={posicionDelMenu.x}
-              y={posicionDelMenu.y}
-              alCerrar={() => setPosicionDelMenu(null)}
-              opciones={[
-                { texto: textosDeLaInterfaz.todoElHormiguero, estaMarcada: camaraElegida === null, alElegir: () => elegirCamara(null) },
-                ...camarasDelHormiguero.map((nombreDeLaCamara, posicion) => ({
-                  texto: nombreDeLaCamara === ajustes.camara_abierta ? `${nombreVisible(nombreDeLaCamara)} · ${textosDeLaInterfaz.abiertaAhora}` : nombreVisible(nombreDeLaCamara),
-                  estaMarcada: nombreDeLaCamara === camaraElegida,
-                  icono: camarasCifradas.includes(nombreDeLaCamara) ? "lock" : undefined,
-                  vaSeparadaDeLaAnterior: posicion === 0,
-                  alElegir: () => elegirCamara(nombreDeLaCamara),
+              x={menuPosition.x}
+              y={menuPosition.y}
+              onClose={() => setMenuPosition(null)}
+              options={[
+                { text: uiText.wholeAnthill, isChecked: camaraElegida === null, onChoose: () => chooseChamber(null) },
+                ...camarasDelHormiguero.map((chamberName, position) => ({
+                  text: chamberName === ajustes.camara_abierta ? `${displayName(chamberName)} · ${uiText.openNow}` : displayName(chamberName),
+                  isChecked: chamberName === camaraElegida,
+                  icon: camarasCifradas.includes(chamberName) ? "lock" : undefined,
+                  isSeparatedFromPrevious: position === 0,
+                  onChoose: () => chooseChamber(chamberName),
                 })),
               ]}
             />
           )}
         </div>
-        <VistaPrevia apariencia={apariencia} nombreDeLaCamara={camaraElegida === null ? nombreVisible(ajustes.camara_abierta ?? "") : nombreDeLaCamaraElegida} />
+        <Preview appearance={appearance} chamberName={camaraElegida === null ? displayName(ajustes.camara_abierta ?? "") : chosenChamberName} />
       </div>
 
-      <div className="editor-pestanas" role="tablist" aria-label={textosDeLaInterfaz.areas.apariencia}>
-        {(["colores", "tipografia"] as const).map((pestanaPosible) => (
+      <div className="editor-pestanas" role="tablist" aria-label={uiText.areas.apariencia}>
+        {(["colores", "tipografia"] as const).map((possibleTab) => (
           <button
-            key={pestanaPosible}
+            key={possibleTab}
             type="button"
             role="tab"
-            aria-selected={pestanaPosible === pestana}
-            className={`editor-pestana${pestanaPosible === pestana ? " elegida" : ""}`}
-            onClick={() => setPestana(pestanaPosible)}
+            aria-selected={possibleTab === tab}
+            className={`editor-pestana${possibleTab === tab ? " elegida" : ""}`}
+            onClick={() => setTab(possibleTab)}
           >
-            {textosDeLaInterfaz.pestanasDeApariencia[pestanaPosible]}
+            {uiText.appearanceTabs[possibleTab]}
           </button>
         ))}
       </div>
 
-      {laCamaraUsaLaDelHormiguero && (
+      {chamberUsesAnthills && (
         <div className="apariencia-heredada-aviso">
-          <span>{textosDeLaInterfaz.usaLaDelHormiguero(nombreDeLaCamaraElegida)}</span>
-          <button type="button" onClick={() => cambiarAparienciaPropia(true)}>{textosDeLaInterfaz.darleSuPropiaApariencia}</button>
+          <span>{uiText.usesTheAnthills(chosenChamberName)}</span>
+          <button type="button" onClick={() => changeOwnAppearance(true)}>{uiText.giveItsOwnAppearance}</button>
         </div>
       )}
 
-      <div className={`apariencia-contenido${laCamaraUsaLaDelHormiguero ? " heredada" : ""}`} inert={laCamaraUsaLaDelHormiguero}>
-        {pestana === "colores" ? (
-          <PestanaDeColores
-            apariencia={apariencia}
-            cambiarApariencia={cambiarApariencia}
-            indiceDelColorElegido={indiceDelColorElegido}
-            setIndiceDelColorElegido={setIndiceDelColorElegido}
+      <div className={`apariencia-contenido${chamberUsesAnthills ? " heredada" : ""}`} inert={chamberUsesAnthills}>
+        {tab === "colores" ? (
+          <ColorsTab
+            appearance={appearance}
+            changeAppearance={changeAppearance}
+            chosenColorIndex={chosenColorIndex}
+            setChosenColorIndex={setChosenColorIndex}
           />
         ) : (
-          <PestanaDeTipografia apariencia={apariencia} cambiarApariencia={cambiarApariencia} />
+          <TypographyTab appearance={appearance} changeAppearance={changeAppearance} />
         )}
       </div>
     </div>
   );
 }
 
-interface PropsDeUnaPestana {
-  apariencia: Apariencia;
-  cambiarApariencia(aparienciaNueva: Apariencia, conPausa?: boolean): void;
+interface TabProps {
+  appearance: Appearance;
+  changeAppearance(aparienciaNueva: Appearance, conPausa?: boolean): void;
 }
 
 /** Pestaña «Colores»: tema, fondo (de un color o en degradado) y colores del texto. */
-function PestanaDeColores({
-  apariencia,
-  cambiarApariencia,
-  indiceDelColorElegido,
-  setIndiceDelColorElegido,
-}: PropsDeUnaPestana & { indiceDelColorElegido: number; setIndiceDelColorElegido(indice: number): void }) {
-  const textosDeLaInterfaz = useTextos();
-  const temaElegido = temaDeLaApariencia(apariencia);
-  const conDegradado = apariencia.fondo_propio !== null;
+function ColorsTab({
+  appearance: apariencia,
+  changeAppearance: cambiarApariencia,
+  chosenColorIndex: indiceDelColorElegido,
+  setChosenColorIndex: setIndiceDelColorElegido,
+}: TabProps & { chosenColorIndex: number; setChosenColorIndex(index: number): void }) {
+  const uiText = useUiText();
+  const chosenTheme = appearanceTheme(apariencia);
+  const withGradient = apariencia.fondo_propio !== null;
 
   return (
     <>
       <div className="ajuste">
-        <div className="ajuste-titulo">{textosDeLaInterfaz.tema}</div>
+        <div className="ajuste-titulo">{uiText.tema}</div>
         <div className="ajuste-temas">
-          {TEMAS.map((tema) => (
+          {THEMES.map((tema) => (
             <button
               key={tema.id}
               type="button"
-              aria-pressed={tema.id === temaElegido}
-              className={`ajuste-tema${tema.id === temaElegido ? " elegido" : ""}`}
-              style={{ background: tema.colores.fondo, color: tema.colores.texto }}
+              aria-pressed={tema.id === chosenTheme}
+              className={`ajuste-tema${tema.id === chosenTheme ? " elegido" : ""}`}
+              style={{ background: tema.colors.fondo, color: tema.colors.texto }}
               onClick={() => {
                 setIndiceDelColorElegido(0);
-                cambiarApariencia(aparienciaConTema(apariencia, tema.id));
+                cambiarApariencia(appearanceWithTheme(apariencia, tema.id));
               }}
             >
-              <span className="ajuste-tema-punto" style={{ background: tema.colores.acento }} />
-              {textosDeLaInterfaz.nombresTemas[tema.id]}
+              <span className="ajuste-tema-punto" style={{ background: tema.colors.acento }} />
+              {uiText.themeNames[tema.id]}
             </button>
           ))}
         </div>
@@ -310,28 +310,28 @@ function PestanaDeColores({
 
       <div className="ajuste">
         <div className="apariencia-fila-titulo">
-          <span className="ajuste-titulo">{textosDeLaInterfaz.fondoTitulo}</span>
-          <div className="apariencia-segmentos" role="radiogroup" aria-label={textosDeLaInterfaz.tipoDeFondo}>
+          <span className="ajuste-titulo">{uiText.backgroundTitle}</span>
+          <div className="apariencia-segmentos" role="radiogroup" aria-label={uiText.backgroundKind}>
             {(["solido", "degradado"] as const).map((tipo) => {
-              const estaElegido = (tipo === "degradado") === conDegradado;
+              const isChosen = (tipo === "degradado") === withGradient;
               return (
                 <button
                   key={tipo}
                   type="button"
                   role="radio"
-                  aria-checked={estaElegido}
-                  className={estaElegido ? "elegido" : ""}
+                  aria-checked={isChosen}
+                  className={isChosen ? "elegido" : ""}
                   onClick={() => {
-                    if (estaElegido) return;
+                    if (isChosen) return;
                     setIndiceDelColorElegido(0);
                     cambiarApariencia(
                       tipo === "degradado"
-                        ? aparienciaConDegradado(apariencia, degradadoParaEmpezar(apariencia))
-                        : aparienciaConFondoSolido(apariencia, { fondo: colorDeLaApariencia(apariencia, "fondo"), "fondo-bajo": colorDeLaApariencia(apariencia, "fondo-bajo") }),
+                        ? appearanceWithGradient(apariencia, startingGradient(apariencia))
+                        : appearanceWithSolidBackground(apariencia, { fondo: appearanceColor(apariencia, "fondo"), "fondo-bajo": appearanceColor(apariencia, "fondo-bajo") }),
                     );
                   }}
                 >
-                  {textosDeLaInterfaz.tiposDeFondo[tipo]}
+                  {uiText.backgroundKinds[tipo]}
                 </button>
               );
             })}
@@ -339,33 +339,33 @@ function PestanaDeColores({
         </div>
         {apariencia.fondo_propio ? (
           <>
-            <RuedaDeColores
-              fondo={apariencia.fondo_propio}
-              indiceElegido={Math.min(indiceDelColorElegido, apariencia.fondo_propio.colores.length - 1)}
-              alElegirColor={setIndiceDelColorElegido}
-              alCambiar={(fondoNuevo) => cambiarApariencia(aparienciaConDegradado(apariencia, fondoNuevo), true)}
-              alRestablecer={() => {
+            <ColorWheel
+              background={apariencia.fondo_propio}
+              chosenIndex={Math.min(indiceDelColorElegido, apariencia.fondo_propio.colores.length - 1)}
+              onChooseColor={setIndiceDelColorElegido}
+              onChange={(newBackground) => cambiarApariencia(appearanceWithGradient(apariencia, newBackground), true)}
+              onReset={() => {
                 setIndiceDelColorElegido(0);
-                cambiarApariencia(aparienciaConTema(apariencia, TEMAS[0].id));
+                cambiarApariencia(appearanceWithTheme(apariencia, THEMES[0].id));
               }}
             />
-            <p className="ajuste-ayuda apariencia-nota">{textosDeLaInterfaz.barrasDelDegradado}</p>
+            <p className="ajuste-ayuda apariencia-nota">{uiText.gradientBars}</p>
           </>
         ) : (
           <div className="apariencia-solidos">
-            {(["fondo", "fondo-bajo"] as const).map((nombreDeLaVariable) => (
-              <label key={nombreDeLaVariable} className="apariencia-solido">
+            {(["fondo", "fondo-bajo"] as const).map((variableName) => (
+              <label key={variableName} className="apariencia-solido">
                 <input
                   type="color"
                   className="apariencia-muestra grande"
-                  value={colorDeLaApariencia(apariencia, nombreDeLaVariable)}
-                  onChange={(evento) => cambiarApariencia(aparienciaConFondoSolido(apariencia, { [nombreDeLaVariable]: evento.target.value }), true)}
+                  value={appearanceColor(apariencia, variableName)}
+                  onChange={(evento) => cambiarApariencia(appearanceWithSolidBackground(apariencia, { [variableName]: evento.target.value }), true)}
                 />
                 <span className="apariencia-solido-texto">
-                  <span>{nombreDeLaVariable === "fondo" ? textosDeLaInterfaz.ventana : textosDeLaInterfaz.barras}</span>
-                  <small>{nombreDeLaVariable === "fondo" ? textosDeLaInterfaz.ventanaAyuda : textosDeLaInterfaz.barrasAyuda}</small>
+                  <span>{variableName === "fondo" ? uiText.window : uiText.barras}</span>
+                  <small>{variableName === "fondo" ? uiText.windowHelp : uiText.barsHelp}</small>
                 </span>
-                <code>{colorDeLaApariencia(apariencia, nombreDeLaVariable)}</code>
+                <code>{appearanceColor(apariencia, variableName)}</code>
               </label>
             ))}
           </div>
@@ -374,35 +374,35 @@ function PestanaDeColores({
 
       <div className="ajuste">
         <div className="apariencia-fila-titulo">
-          <span className="ajuste-titulo">{textosDeLaInterfaz.coloresDelTexto}</span>
-          <small className="ajuste-ayuda apariencia-nota">{textosDeLaInterfaz.coloresDelTextoAyuda}</small>
+          <span className="ajuste-titulo">{uiText.textColors}</span>
+          <small className="ajuste-ayuda apariencia-nota">{uiText.textColorsHelp}</small>
         </div>
         <div className="apariencia-colores-del-texto">
-          {VARIABLES_DEL_TEXTO.map((nombreDeLaVariable) => {
-            const esAutomatico = !apariencia.colores_fijos.includes(nombreDeLaVariable);
-            const color = colorDeLaApariencia(apariencia, nombreDeLaVariable);
+          {TEXT_VARIABLES.map((variableName) => {
+            const isAutomatic = !apariencia.colores_fijos.includes(variableName);
+            const color = appearanceColor(apariencia, variableName);
             return (
-              <div key={nombreDeLaVariable} className="apariencia-color-del-texto">
+              <div key={variableName} className="apariencia-color-del-texto">
                 <input
                   type="color"
                   className="apariencia-muestra"
-                  aria-label={textosDeLaInterfaz.nombresColores[nombreDeLaVariable]}
+                  aria-label={uiText.colorNames[variableName]}
                   value={color}
-                  onChange={(evento) => cambiarApariencia(aparienciaConColorFijo(apariencia, nombreDeLaVariable, evento.target.value), true)}
+                  onChange={(evento) => cambiarApariencia(appearanceWithFixedColor(apariencia, variableName, evento.target.value), true)}
                 />
-                <span>{textosDeLaInterfaz.nombresColores[nombreDeLaVariable]}</span>
+                <span>{uiText.colorNames[variableName]}</span>
                 <button
                   type="button"
-                  className={`apariencia-auto${esAutomatico ? " activo" : ""}`}
-                  aria-pressed={esAutomatico}
-                  title={esAutomatico ? textosDeLaInterfaz.sigueAlFondo : textosDeLaInterfaz.elegidoAMano}
+                  className={`apariencia-auto${isAutomatic ? " activo" : ""}`}
+                  aria-pressed={isAutomatic}
+                  title={isAutomatic ? uiText.followsBackground : uiText.chosenByHand}
                   onClick={() =>
                     cambiarApariencia(
-                      esAutomatico ? aparienciaConColorFijo(apariencia, nombreDeLaVariable, color) : aparienciaConColorAutomatico(apariencia, nombreDeLaVariable),
+                      isAutomatic ? appearanceWithFixedColor(apariencia, variableName, color) : appearanceWithAutomaticColor(apariencia, variableName),
                     )
                   }
                 >
-                  {esAutomatico ? textosDeLaInterfaz.colorAutomatico : textosDeLaInterfaz.colorFijo}
+                  {isAutomatic ? uiText.automaticColor : uiText.fixedColor}
                 </button>
               </div>
             );
@@ -414,63 +414,63 @@ function PestanaDeColores({
 }
 
 /** Pestaña «Tipografía»: una fila por parte de la ventana, con su letra, una muestra y el tamaño. */
-function PestanaDeTipografia({ apariencia, cambiarApariencia }: PropsDeUnaPestana) {
-  const textosDeLaInterfaz = useTextos();
+function TypographyTab({ appearance: apariencia, changeAppearance: cambiarApariencia }: TabProps) {
+  const uiText = useUiText();
   return (
     <>
-      <p className="ajuste-ayuda apariencia-nota">{textosDeLaInterfaz.tipografiaDeLaApp}</p>
+      <p className="ajuste-ayuda apariencia-nota">{uiText.appTypography}</p>
       <div className="editor-lista">
-        {PARTES_CON_TIPOGRAFIA.map((parte: ParteConTipografia) => {
-          const { nombre, ayuda } = textosDeLaInterfaz.partesConTipografia[parte];
-          const tipografia = apariencia.tipografia[parte] ?? { fuente: null, tamano: null };
-          const tamano = tipografia.tamano ?? TAMANOS_POR_DEFECTO[parte];
-          const cambiarTamano = (diferencia: number) =>
+        {TYPOGRAPHY_PARTS.map((part: TypographyPart) => {
+          const { name: nombre, help: ayuda } = uiText.typographyParts[part];
+          const typography = apariencia.tipografia[part] ?? { fuente: null, tamano: null };
+          const size = typography.tamano ?? DEFAULT_SIZES[part];
+          const changeSize = (difference: number) =>
             cambiarApariencia(
-              aparienciaConTipografia(apariencia, parte, {
-                tamano: Math.min(TAMANO_MAXIMO_DE_LA_LETRA, Math.max(TAMANO_MINIMO_DE_LA_LETRA, tamano + diferencia)),
+              appearanceWithTypography(apariencia, part, {
+                tamano: Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, size + difference)),
               }),
             );
-          const tieneAlgoElegido = tipografia.fuente !== null || tipografia.tamano !== null;
+          const hasSomethingChosen = typography.fuente !== null || typography.tamano !== null;
           return (
-            <div key={parte} className="editor-fila apariencia-parte">
+            <div key={part} className="editor-fila apariencia-parte">
               <div className="editor-fila-texto">
                 <span>{nombre}</span>
                 <small>{ayuda}</small>
               </div>
-              <span className="apariencia-muestra-de-letra" aria-hidden="true" style={{ fontFamily: fuenteCss(tipografia.fuente) ?? "var(--fuente)" }}>
+              <span className="apariencia-muestra-de-letra" aria-hidden="true" style={{ fontFamily: cssFont(typography.fuente) ?? "var(--fuente)" }}>
                 Aa
               </span>
               <select
                 className="ajuste-select apariencia-fuente"
-                aria-label={textosDeLaInterfaz.letraDe(nombre)}
-                value={tipografia.fuente ?? ""}
-                onChange={(evento) => cambiarApariencia(aparienciaConTipografia(apariencia, parte, { fuente: evento.target.value || null }))}
+                aria-label={uiText.fontOf(nombre)}
+                value={typography.fuente ?? ""}
+                onChange={(evento) => cambiarApariencia(appearanceWithTypography(apariencia, part, { fuente: evento.target.value || null }))}
               >
-                <option value="">{textosDeLaInterfaz.nombresFuentes.porDefecto}</option>
-                {FUENTES.map((fuente) => (
-                  <option key={fuente.id} value={fuente.id}>{textosDeLaInterfaz.nombresFuentes[fuente.id]}</option>
+                <option value="">{uiText.fontNames.porDefecto}</option>
+                {FONTS.map((font) => (
+                  <option key={font.id} value={font.id}>{uiText.fontNames[font.id]}</option>
                 ))}
               </select>
-              <div className="apariencia-tamano" role="group" aria-label={textosDeLaInterfaz.tamanoDe(nombre)}>
-                <button type="button" aria-label={textosDeLaInterfaz.masChica} onClick={() => cambiarTamano(-1)}>−</button>
-                <span className={tipografia.tamano === null ? "por-defecto" : ""}>{tamano} px</span>
-                <button type="button" aria-label={textosDeLaInterfaz.masGrande} onClick={() => cambiarTamano(1)}>+</button>
+              <div className="apariencia-tamano" role="group" aria-label={uiText.sizeOf(nombre)}>
+                <button type="button" aria-label={uiText.smaller} onClick={() => changeSize(-1)}>−</button>
+                <span className={typography.tamano === null ? "por-defecto" : ""}>{size} px</span>
+                <button type="button" aria-label={uiText.larger} onClick={() => changeSize(1)}>+</button>
               </div>
               <button
                 type="button"
                 className="apariencia-restablecer"
-                title={textosDeLaInterfaz.volverALoDePorDefecto}
-                aria-label={textosDeLaInterfaz.volverALoDePorDefecto}
-                disabled={!tieneAlgoElegido}
-                onClick={() => cambiarApariencia(aparienciaConTipografia(apariencia, parte, { fuente: null, tamano: null }))}
+                title={uiText.backToDefaults}
+                aria-label={uiText.backToDefaults}
+                disabled={!hasSomethingChosen}
+                onClick={() => cambiarApariencia(appearanceWithTypography(apariencia, part, { fuente: null, tamano: null }))}
               >
-                <Icono nombreDelIcono="rotate-ccw" tamanoEnPixeles={14} />
+                <Icon iconName="rotate-ccw" sizeInPixels={14} />
               </button>
             </div>
           );
         })}
       </div>
-      <p className="ajuste-ayuda apariencia-nota">{textosDeLaInterfaz.letraDelEditorAutomatica}</p>
+      <p className="ajuste-ayuda apariencia-nota">{uiText.automaticEditorFont}</p>
     </>
   );
 }
@@ -479,37 +479,37 @@ function PestanaDeTipografia({ apariencia, cambiarApariencia }: PropsDeUnaPestan
  * Vista previa: una Ant en miniatura (barra lateral con la cámara, el editor con un título y un
  * párrafo, y la barra de estado) pintada con la apariencia que se está cambiando.
  */
-function VistaPrevia({ apariencia, nombreDeLaCamara }: { apariencia: Apariencia; nombreDeLaCamara: string }) {
-  const textosDeLaInterfaz = useTextos();
-  const color = (nombreDeLaVariable: string) => colorDeLaApariencia(apariencia, nombreDeLaVariable);
+function Preview({ appearance: apariencia, chamberName: chamberName }: { appearance: Appearance; chamberName: string }) {
+  const uiText = useUiText();
+  const color = (variableName: string) => appearanceColor(apariencia, variableName);
   /** Letra y tamaño (a escala de la miniatura) de una parte. */
-  const letraDe = (parte: ParteConTipografia): CSSProperties => {
-    const tipografia = apariencia.tipografia[parte];
+  const fontOf = (part: TypographyPart): CSSProperties => {
+    const typography = apariencia.tipografia[part];
     return {
-      fontFamily: fuenteCss(tipografia?.fuente) ?? "var(--fuente)",
-      fontSize: `${Math.round((tipografia?.tamano ?? TAMANOS_POR_DEFECTO[parte]) * 0.72)}px`,
+      fontFamily: cssFont(typography?.fuente) ?? "var(--fuente)",
+      fontSize: `${Math.round((typography?.tamano ?? DEFAULT_SIZES[part]) * 0.72)}px`,
     };
   };
   return (
-    <div className="apariencia-vista-previa" role="img" aria-label={textosDeLaInterfaz.vistaPrevia} style={{ background: fondoDeLaVentana(apariencia), color: color("texto") }}>
+    <div className="apariencia-vista-previa" role="img" aria-label={uiText.preview} style={{ background: windowBackground(apariencia), color: color("texto") }}>
       <div className="vista-previa-cuerpo">
-        <div className="vista-previa-barra" style={{ ...letraDe("barra"), color: color("tenue") }}>
-          <div className="vista-previa-camara" style={{ background: color("fondo-bajo"), color: color("titulo") }}>{nombreDeLaCamara || "Ant"}</div>
+        <div className="vista-previa-barra" style={{ ...fontOf("barra"), color: color("tenue") }}>
+          <div className="vista-previa-camara" style={{ background: color("fondo-bajo"), color: color("titulo") }}>{chamberName || "Ant"}</div>
           <div>01 – El hormiguero</div>
           <div style={{ color: color("titulo"), fontWeight: 700 }}>02 – La lluvia</div>
           <div style={{ color: color("acento"), paddingLeft: 10 }}>La cueva</div>
           <div>03 – La mudanza</div>
         </div>
         <div className="vista-previa-editor">
-          <div style={{ ...letraDe("titulos"), color: color("titulo"), fontWeight: 700, lineHeight: 1.3 }}>La lluvia</div>
-          <p style={{ ...letraDe("editor"), lineHeight: 1.6 }}>
+          <div style={{ ...fontOf("titulos"), color: color("titulo"), fontWeight: 700, lineHeight: 1.3 }}>La lluvia</div>
+          <p style={{ ...fontOf("editor"), lineHeight: 1.6 }}>
             Llovió toda la noche sobre el hormiguero. En la cámara más honda,{" "}
             <span style={{ background: color("seleccion") }}>alguien escribía</span> a la luz de una{" "}
             <span style={{ color: color("codigo") }}>`vela`</span>.
           </p>
         </div>
       </div>
-      <div className="vista-previa-estado" style={{ ...letraDe("estado"), background: color("fondo-bajo"), color: color("tenue") }}>
+      <div className="vista-previa-estado" style={{ ...fontOf("estado"), background: color("fondo-bajo"), color: color("tenue") }}>
         <span>02 – La lluvia.md</span>
         <span>214</span>
       </div>
@@ -518,15 +518,15 @@ function VistaPrevia({ apariencia, nombreDeLaCamara }: { apariencia: Apariencia;
 }
 
 /** Interruptor: un botón con `role="switch"`, que se lee y se maneja con el teclado. */
-function Interruptor({ estaActivo, nombre, alCambiar, pequeno }: { estaActivo: boolean; nombre: string; alCambiar(estaActivo: boolean): void; pequeno?: boolean }) {
+function Interruptor({ isActive: isActive, name: nombre, onChange: onChange, small: small }: { isActive: boolean; name: string; onChange(estaActivo: boolean): void; small?: boolean }) {
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={estaActivo}
+      aria-checked={isActive}
       aria-label={nombre}
-      className={`interruptor${estaActivo ? " activo" : ""}${pequeno ? " pequeno" : ""}`}
-      onClick={() => alCambiar(!estaActivo)}
+      className={`interruptor${isActive ? " activo" : ""}${small ? " pequeno" : ""}`}
+      onClick={() => onChange(!isActive)}
     >
       <span className="interruptor-perilla" />
     </button>

@@ -3,31 +3,31 @@
 // (un título `#` dentro de una nota). El icono elegido se guarda aparte, en `Ajustes.iconos`.
 
 /** Un fijado ya interpretado: su clave, la ruta de su nota o carpeta y, si es un capítulo, su título. */
-export interface Fijado {
+export interface Pin {
   clave: string;
   ruta: string;
-  tituloDelCapitulo: string | null;
+  chapterTitle: string | null;
 }
 
 /** `ruta-de-una-nota.md#Título`: lo que sigue al primer `#` después de la extensión es el título. */
-const FORMA_DE_LA_CLAVE_DE_UN_CAPITULO = /^(.*?\.(?:md|markdown|txt))#(.+)$/i;
+const CHAPTER_KEY_PATTERN = /^(.*?\.(?:md|markdown|txt))#(.+)$/i;
 
 /** Interpreta la clave de un fijado. */
-export function interpretarClaveDeFijado(clave: string): Fijado {
-  const partesDelCapitulo = FORMA_DE_LA_CLAVE_DE_UN_CAPITULO.exec(clave);
-  return partesDelCapitulo
-    ? { clave, ruta: partesDelCapitulo[1], tituloDelCapitulo: partesDelCapitulo[2] }
-    : { clave, ruta: clave, tituloDelCapitulo: null };
+export function parsePinKey(clave: string): Pin {
+  const chapterParts = CHAPTER_KEY_PATTERN.exec(clave);
+  return chapterParts
+    ? { clave, ruta: chapterParts[1], chapterTitle: chapterParts[2] }
+    : { clave, ruta: clave, chapterTitle: null };
 }
 
 /** Clave con la que se fija un capítulo de una nota. */
-export const claveDeCapitulo = (rutaDeLaNota: string, tituloDelCapitulo: string) => `${rutaDeLaNota}#${tituloDelCapitulo}`;
+export const chapterKey = (notePath: string, chapterTitle: string) => `${notePath}#${chapterTitle}`;
 
 /** Tipo de un fijado, que decide su icono por defecto. */
-export type TipoDeFijado = "carpeta" | "nota" | "capitulo";
+export type PinKind = "carpeta" | "nota" | "capitulo";
 
 /** Icono de cada tipo de fijado mientras el usuario no elija otro (nombres de `icons.ts`). */
-export const ICONO_POR_DEFECTO_DE_CADA_TIPO: Record<TipoDeFijado, string> = {
+export const DEFAULT_ICON_BY_KIND: Record<PinKind, string> = {
   carpeta: "folder",
   nota: "file-text",
   capitulo: "bookmark",

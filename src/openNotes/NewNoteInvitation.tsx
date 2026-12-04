@@ -2,28 +2,28 @@
 // vez, o al cerrar la última): una invitación a empezar una nota nueva, con un botón que la crea en
 // la raíz de la cámara abierta (pidiendo su nombre, como Cmd+N), o a abrir una desde el panel.
 
-import { Icono } from "../Icon";
-import { useTextos } from "../language";
+import { Icon } from "../Icon";
+import { useUiText } from "../language";
 
 interface Props {
   /** Nombre visible de la cámara abierta, donde se creará la nota. */
-  nombreDeLaCamara: string;
+  chamberName: string;
   /** Atajo de «Nota nueva» como se lee (`⌘N`, o el que eligió el usuario). */
-  atajoDeNotaNueva: string;
-  alCrearNotaNueva(): void;
+  newNoteShortcut: string;
+  onCreateNewNote(): void;
 }
 
-export function InvitacionANotaNueva({ nombreDeLaCamara, atajoDeNotaNueva, alCrearNotaNueva }: Props) {
-  const textosDeLaInterfaz = useTextos();
+export function NewNoteInvitation({ chamberName: nombreDeLaCamara, newNoteShortcut: atajoDeNotaNueva, onCreateNewNote: alCrearNotaNueva }: Props) {
+  const uiText = useUiText();
   return (
     <div className="invitacion">
       <div className="invitacion-icono">
-        <Icono nombreDelIcono="file-plus" tamanoEnPixeles={26} />
+        <Icon iconName="file-plus" sizeInPixels={26} />
       </div>
-      <h1>{textosDeLaInterfaz.sinNotaAbiertaTitulo}</h1>
-      <p>{textosDeLaInterfaz.sinNotaAbiertaTexto(nombreDeLaCamara)}</p>
+      <h1>{uiText.noOpenNoteTitle}</h1>
+      <p>{uiText.noOpenNoteText(nombreDeLaCamara)}</p>
       <button className="invitacion-boton" onClick={alCrearNotaNueva}>
-        {textosDeLaInterfaz.notaNuevaTitulo}
+        {uiText.newNoteTitle}
         <kbd>{atajoDeNotaNueva}</kbd>
       </button>
     </div>

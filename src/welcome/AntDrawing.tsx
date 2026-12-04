@@ -4,7 +4,7 @@
 
 import type { Ref } from "react";
 
-export function Hormiga({ className, ref }: { className?: string; ref?: Ref<SVGSVGElement> }) {
+export function AntDrawing({ className, ref }: { className?: string; ref?: Ref<SVGSVGElement> }) {
   return (
     <svg ref={ref} className={`hormiga ${className ?? ""}`} viewBox="0 0 64 40" aria-hidden="true">
       <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

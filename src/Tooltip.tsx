@@ -6,10 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** Cuánto hay que dejar el mouse encima antes de que aparezca el globo, en milisegundos. */
-const ESPERA_ANTES_DE_MOSTRAR_EL_GLOBO = 350;
+const TOOLTIP_DELAY = 350;
 
-interface GloboVisible {
-  texto: string;
+interface VisibleTooltip {
+  text: string;
   /** Centro horizontal del elemento, en la ventana. */
   x: number;
   /** Borde inferior del elemento (más un respiro), en la ventana. */
@@ -21,43 +21,43 @@ interface GloboVisible {
  * y `ocultarGlobo()` al salir, al hacer clic o al abrir un menú. `globoParaDibujar` es lo que hay
  * que poner en el JSX.
  */
-export function useGloboDeAyuda() {
-  const [globoVisible, setGloboVisible] = useState<GloboVisible | null>(null);
-  const temporizadorDeLaEspera = useRef<ReturnType<typeof setTimeout>>(undefined);
+export function useTooltip() {
+  const [visibleTooltip, setVisibleTooltip] = useState<VisibleTooltip | null>(null);
+  const delayTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const ocultarGlobo = useCallback(() => {
-    clearTimeout(temporizadorDeLaEspera.current);
-    setGloboVisible(null);
+  const hideTooltip = useCallback(() => {
+    clearTimeout(delayTimer.current);
+    setVisibleTooltip(null);
   }, []);
 
-  const mostrarGlobo = useCallback((elementoConElMouse: HTMLElement, texto: string) => {
-    clearTimeout(temporizadorDeLaEspera.current);
-    temporizadorDeLaEspera.current = setTimeout(() => {
-      const rectanguloDelElemento = elementoConElMouse.getBoundingClientRect();
-      setGloboVisible({
-        texto,
-        x: rectanguloDelElemento.left + rectanguloDelElemento.width / 2,
-        y: rectanguloDelElemento.bottom + 6,
+  const showTooltip = useCallback((hoveredElement: HTMLElement, texto: string) => {
+    clearTimeout(delayTimer.current);
+    delayTimer.current = setTimeout(() => {
+      const elementRect = hoveredElement.getBoundingClientRect();
+      setVisibleTooltip({
+        text: texto,
+        x: elementRect.left + elementRect.width / 2,
+        y: elementRect.bottom + 6,
       });
-    }, ESPERA_ANTES_DE_MOSTRAR_EL_GLOBO);
+    }, TOOLTIP_DELAY);
   }, []);
 
-  useEffect(() => () => clearTimeout(temporizadorDeLaEspera.current), []);
+  useEffect(() => () => clearTimeout(delayTimer.current), []);
 
-  const globoParaDibujar = globoVisible ? createPortal(<GloboFlotante {...globoVisible} />, document.body) : null;
-  return { mostrarGlobo, ocultarGlobo, globoParaDibujar };
+  const tooltipToRender = visibleTooltip ? createPortal(<FloatingTooltip {...visibleTooltip} />, document.body) : null;
+  return { showTooltip: showTooltip, hideTooltip: hideTooltip, tooltipToRender: tooltipToRender };
 }
 
 /** El rótulo en sí: centrado bajo el elemento, pero sin salirse de la ventana. */
-function GloboFlotante({ texto, x, y }: GloboVisible) {
-  const elementoDelGlobo = useRef<HTMLDivElement>(null);
-  const [distanciaAlBordeIzquierdo, setDistanciaAlBordeIzquierdo] = useState(x);
+function FloatingTooltip({ text: texto, x, y }: VisibleTooltip) {
+  const tooltipElement = useRef<HTMLDivElement>(null);
+  const [leftOffset, setLeftOffset] = useState(x);
   useEffect(() => {
-    const anchoDelGlobo = elementoDelGlobo.current?.offsetWidth ?? 0;
-    setDistanciaAlBordeIzquierdo(Math.max(8, Math.min(window.innerWidth - anchoDelGlobo - 8, x - anchoDelGlobo / 2)));
+    const tooltipWidth = tooltipElement.current?.offsetWidth ?? 0;
+    setLeftOffset(Math.max(8, Math.min(window.innerWidth - tooltipWidth - 8, x - tooltipWidth / 2)));
   }, [x, texto]);
   return (
-    <div ref={elementoDelGlobo} className="globo" role="tooltip" style={{ left: distanciaAlBordeIzquierdo, top: y }}>
+    <div ref={tooltipElement} className="globo" role="tooltip" style={{ left: leftOffset, top: y }}>
       {texto}
     </div>
   );

@@ -5,7 +5,7 @@
 // y sumarlo a su grupo en `GRUPOS_ICONOS` (los nombres de los grupos están en `language.tsx`).
 
 /** Elementos SVG de cada icono: etiqueta y atributos. */
-export const ICONOS: Record<string, [string, Record<string, string>][]> = {
+export const ICONS: Record<string, [string, Record<string, string>][]> = {
   "folder": [["path",{d:"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}]],
   "folder-open": [["path",{d:"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"}]],
   "folder-heart": [["path",{d:"M10.638 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v3.417"}],["path",{d:"M14.62 18.8A2.25 2.25 0 1 1 18 15.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"}]],
@@ -140,7 +140,7 @@ export const ICONOS: Record<string, [string, Record<string, string>][]> = {
 };
 
 /** Iconos agrupados, en el orden en que aparecen al elegir uno. */
-export const GRUPOS_ICONOS = {
+export const ICON_GROUPS = {
   lugares: ["folder", "folder-open", "folder-heart", "archive", "inbox", "library", "house", "castle", "tent"],
   escritura: ["file-text", "file", "notepad-text", "notebook", "notebook-pen", "sticky-note", "scroll", "scroll-text", "newspaper", "clipboard", "list-todo", "quote", "heading-1", "feather", "pen-line", "pencil", "pen-tool", "highlighter"],
   libros: ["book", "book-open", "book-text", "book-heart", "book-user", "book-key", "bookmark", "bookmark-check"],
@@ -151,5 +151,5 @@ export const GRUPOS_ICONOS = {
   codigo: ["code", "terminal", "rocket", "atom", "flask-conical", "hash", "tag", "anchor"],
 } as const;
 
-export type GrupoIconos = keyof typeof GRUPOS_ICONOS;
+export type IconGroup = keyof typeof ICON_GROUPS;
 

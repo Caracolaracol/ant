@@ -5,73 +5,73 @@
 //
 // Medidas en «twips» (1/20 de punto) y tamaños de letra en medios puntos, como los pide Word.
 
-import type { BloqueDelCapitulo, Libro, TramoDeTexto } from "./model.ts";
+import type { ChapterBlock, Book, TextRun } from "./model.ts";
 import {
-  encabezadoDelManuscrito,
-  tamanoDePaginaDelLibro,
-  textoDelConteoDePalabras,
-  textosQueAgregaLaExportacion,
-  type OpcionesDeExportacion,
+  manuscriptHeader,
+  bookPageSize,
+  wordCountText,
+  exportAddedTexts,
+  type ExportOptions,
 } from "./format.ts";
-import { crearZip } from "./zip.ts";
+import { createZip } from "./zip.ts";
 
 /** Medidas de cada estilo de libro, en las unidades de Word. */
-interface MedidasDelEstilo {
-  nombreDeLaFuente: string;
+interface StyleMeasures {
+  fontName: string;
   /** Tamaño de letra en medios puntos. */
-  tamanoDeLetra: number;
+  fontSize: number;
   /** Interlineado: 240 = sencillo, 480 = doble. */
-  interlineado: number;
-  sangriaDePrimeraLinea: number;
-  justificarElTexto: boolean;
-  margenes: { superior: number; inferior: number; izquierdo: number; derecho: number };
+  lineSpacing: number;
+  firstLineIndentation: number;
+  justifyText: boolean;
+  margins: { superior: number; inferior: number; left: number; right: number };
   /** Espacio antes del título de cada capítulo (para bajarlo en la página). */
-  espacioAntesDelCapitulo: number;
-  espacioDespuesDelCapitulo: number;
-  tamanoDelTituloDeCapitulo: number;
-  tamanoDelTituloDelLibro: number;
-  marcaDeCambioDeEscena: string;
+  spaceBeforeChapter: number;
+  spaceAfterChapter: number;
+  chapterTitleSize: number;
+  bookTitleSize: number;
+  sceneBreakMark: string;
   /** El primer párrafo de cada capítulo o escena va sin sangría (costumbre de los libros impresos). */
-  primerParrafoSinSangria: boolean;
+  firstParagraphUnindented: boolean;
 }
 
 /** Medidas del manuscrito estándar y del libro. */
-function medidasDelEstilo(opciones: OpcionesDeExportacion): MedidasDelEstilo {
-  if (opciones.estilo === "manuscrito") {
+function styleMeasures(options: ExportOptions): StyleMeasures {
+  if (options.style === "manuscrito") {
     return {
-      nombreDeLaFuente: "Times New Roman",
-      tamanoDeLetra: 24,
-      interlineado: 480,
-      sangriaDePrimeraLinea: 720,
-      justificarElTexto: false,
-      margenes: { superior: 1440, inferior: 1440, izquierdo: 1440, derecho: 1440 },
-      espacioAntesDelCapitulo: 3600,
-      espacioDespuesDelCapitulo: 480,
-      tamanoDelTituloDeCapitulo: 24,
-      tamanoDelTituloDelLibro: 24,
-      marcaDeCambioDeEscena: "#",
-      primerParrafoSinSangria: false,
+      fontName: "Times New Roman",
+      fontSize: 24,
+      lineSpacing: 480,
+      firstLineIndentation: 720,
+      justifyText: false,
+      margins: { superior: 1440, inferior: 1440, left: 1440, right: 1440 },
+      spaceBeforeChapter: 3600,
+      spaceAfterChapter: 480,
+      chapterTitleSize: 24,
+      bookTitleSize: 24,
+      sceneBreakMark: "#",
+      firstParagraphUnindented: false,
     };
   }
   return {
-    nombreDeLaFuente: "Georgia",
-    tamanoDeLetra: 21,
-    interlineado: 300,
-    sangriaDePrimeraLinea: 340,
-    justificarElTexto: true,
-    margenes: { superior: 1134, inferior: 1134, izquierdo: 1020, derecho: 1020 },
-    espacioAntesDelCapitulo: 1700,
-    espacioDespuesDelCapitulo: 700,
-    tamanoDelTituloDeCapitulo: 32,
-    tamanoDelTituloDelLibro: 44,
-    marcaDeCambioDeEscena: "*   *   *",
-    primerParrafoSinSangria: true,
+    fontName: "Georgia",
+    fontSize: 21,
+    lineSpacing: 300,
+    firstLineIndentation: 340,
+    justifyText: true,
+    margins: { superior: 1134, inferior: 1134, left: 1020, right: 1020 },
+    spaceBeforeChapter: 1700,
+    spaceAfterChapter: 700,
+    chapterTitleSize: 32,
+    bookTitleSize: 44,
+    sceneBreakMark: "*   *   *",
+    firstParagraphUnindented: true,
   };
 }
 
 /** Escapa el texto para XML y quita los caracteres de control que XML no admite. */
-const escaparParaXml = (texto: string) =>
-  texto
+const escapeXml = (text: string) =>
+  text
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -79,173 +79,173 @@ const escaparParaXml = (texto: string) =>
     .replace(/"/g, "&quot;");
 
 /** Un tramo de texto como «run» de Word, con su cursiva, negrita, tachado o letra de código. */
-function tramoComoRunDeWord(tramo: TramoDeTexto): string {
-  const propiedadesDelRun =
-    (tramo.esCodigo ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : "") +
-    (tramo.enNegrita ? "<w:b/>" : "") +
-    (tramo.enCursiva ? "<w:i/>" : "") +
-    (tramo.estaTachado ? "<w:strike/>" : "");
-  return `<w:r>${propiedadesDelRun ? `<w:rPr>${propiedadesDelRun}</w:rPr>` : ""}<w:t xml:space="preserve">${escaparParaXml(tramo.texto)}</w:t></w:r>`;
+function runAsWordRun(textRun: TextRun): string {
+  const runProperties =
+    (textRun.esCodigo ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : "") +
+    (textRun.enNegrita ? "<w:b/>" : "") +
+    (textRun.enCursiva ? "<w:i/>" : "") +
+    (textRun.estaTachado ? "<w:strike/>" : "");
+  return `<w:r>${runProperties ? `<w:rPr>${runProperties}</w:rPr>` : ""}<w:t xml:space="preserve">${escapeXml(textRun.texto)}</w:t></w:r>`;
 }
 
 /** Un párrafo con estilo y, si hace falta, salto de página antes. */
-function parrafoDeWord(nombreDelEstilo: string, contenido: string, conSaltoDePaginaAntes = false, propiedadesExtra = ""): string {
-  return `<w:p><w:pPr><w:pStyle w:val="${nombreDelEstilo}"/>${conSaltoDePaginaAntes ? "<w:pageBreakBefore/>" : ""}${propiedadesExtra}</w:pPr>${contenido}</w:p>`;
+function wordParagraph(styleName: string, content: string, withPageBreakBefore = false, extraProperties = ""): string {
+  return `<w:p><w:pPr><w:pStyle w:val="${styleName}"/>${withPageBreakBefore ? "<w:pageBreakBefore/>" : ""}${extraProperties}</w:pPr>${content}</w:p>`;
 }
 
 /** Los bloques de un capítulo como párrafos de Word. */
-function bloquesComoParrafosDeWord(bloques: BloqueDelCapitulo[], medidas: MedidasDelEstilo, saltoDePaginaEnElPrimero: boolean): string {
-  let parrafos = "";
-  let llevaSaltoDePagina = saltoDePaginaEnElPrimero;
+function blocksAsWordParagraphs(blocks: ChapterBlock[], measures: StyleMeasures, pageBreakOnFirst: boolean): string {
+  let paragraphs = "";
+  let hasPageBreak = pageBreakOnFirst;
   // Tras un título o un cambio de escena, el párrafo siguiente puede ir sin sangría.
-  let esElComienzoDeUnaSeccion = true;
-  for (const bloque of bloques) {
-    if (bloque.tipo === "parrafo") {
-      const nombreDelEstilo = bloque.esCita
+  let isSectionStart = true;
+  for (const block of blocks) {
+    if (block.tipo === "parrafo") {
+      const styleName = block.esCita
         ? "Cita"
-        : bloque.sinSangria || (esElComienzoDeUnaSeccion && medidas.primerParrafoSinSangria)
+        : block.sinSangria || (isSectionStart && measures.firstParagraphUnindented)
           ? "SinSangria"
           : "Normal";
-      parrafos += parrafoDeWord(nombreDelEstilo, bloque.tramos.map(tramoComoRunDeWord).join(""), llevaSaltoDePagina);
-      esElComienzoDeUnaSeccion = false;
-    } else if (bloque.tipo === "titulo") {
-      parrafos += parrafoDeWord(bloque.nivel <= 2 ? "Heading2" : "Heading3", bloque.tramos.map(tramoComoRunDeWord).join(""), llevaSaltoDePagina);
-      esElComienzoDeUnaSeccion = true;
-    } else if (bloque.tipo === "escena") {
-      parrafos += parrafoDeWord("Escena", tramoComoRunDeWord({ texto: medidas.marcaDeCambioDeEscena }), llevaSaltoDePagina);
-      esElComienzoDeUnaSeccion = true;
+      paragraphs += wordParagraph(styleName, block.tramos.map(runAsWordRun).join(""), hasPageBreak);
+      isSectionStart = false;
+    } else if (block.tipo === "titulo") {
+      paragraphs += wordParagraph(block.nivel <= 2 ? "Heading2" : "Heading3", block.tramos.map(runAsWordRun).join(""), hasPageBreak);
+      isSectionStart = true;
+    } else if (block.tipo === "escena") {
+      paragraphs += wordParagraph("Escena", runAsWordRun({ texto: measures.sceneBreakMark }), hasPageBreak);
+      isSectionStart = true;
     } else {
-      for (const lineaDeCodigo of bloque.lineas) {
-        parrafos += parrafoDeWord("Codigo", tramoComoRunDeWord({ texto: lineaDeCodigo || " " }), llevaSaltoDePagina);
+      for (const codeLine of block.lineas) {
+        paragraphs += wordParagraph("Codigo", runAsWordRun({ texto: codeLine || " " }), hasPageBreak);
       }
-      esElComienzoDeUnaSeccion = false;
+      isSectionStart = false;
     }
-    llevaSaltoDePagina = false;
+    hasPageBreak = false;
   }
-  return parrafos;
+  return paragraphs;
 }
 
 /** Hoja de estilos del documento. */
-function hojaDeEstilos(medidas: MedidasDelEstilo, codigoDeIdioma: string): string {
-  const fuente = medidas.nombreDeLaFuente;
-  const fuenteDeWord = `<w:rFonts w:ascii="${fuente}" w:hAnsi="${fuente}" w:eastAsia="${fuente}" w:cs="${fuente}"/>`;
-  const justificacion = medidas.justificarElTexto ? '<w:jc w:val="both"/>' : "";
-  const estiloDeParrafo = (idDelEstilo: string, nombreVisible: string, propiedadesDelParrafo: string, propiedadesDelTexto = "", extra = "") =>
-    `<w:style w:type="paragraph" w:styleId="${idDelEstilo}"><w:name w:val="${nombreVisible}"/><w:basedOn w:val="Normal"/>${extra}<w:qFormat/><w:pPr>${propiedadesDelParrafo}</w:pPr>${propiedadesDelTexto ? `<w:rPr>${propiedadesDelTexto}</w:rPr>` : ""}</w:style>`;
+function stylesheet(measures: StyleMeasures, languageCode: string): string {
+  const font = measures.fontName;
+  const wordFont = `<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:eastAsia="${font}" w:cs="${font}"/>`;
+  const justification = measures.justifyText ? '<w:jc w:val="both"/>' : "";
+  const paragraphStyle = (styleId: string, displayName: string, paragraphProperties: string, textProperties = "", extra = "") =>
+    `<w:style w:type="paragraph" w:styleId="${styleId}"><w:name w:val="${displayName}"/><w:basedOn w:val="Normal"/>${extra}<w:qFormat/><w:pPr>${paragraphProperties}</w:pPr>${textProperties ? `<w:rPr>${textProperties}</w:rPr>` : ""}</w:style>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-<w:docDefaults><w:rPrDefault><w:rPr>${fuenteDeWord}<w:sz w:val="${medidas.tamanoDeLetra}"/><w:szCs w:val="${medidas.tamanoDeLetra}"/><w:lang w:val="${codigoDeIdioma}"/></w:rPr></w:rPrDefault>
-<w:pPrDefault><w:pPr><w:widowControl/><w:spacing w:before="0" w:after="0" w:line="${medidas.interlineado}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
-<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:firstLine="${medidas.sangriaDePrimeraLinea}"/>${justificacion}</w:pPr></w:style>
-${estiloDeParrafo("SinSangria", "No Indent", '<w:ind w:firstLine="0"/>')}
-${estiloDeParrafo("Title", "Title", '<w:spacing w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>', `<w:sz w:val="${medidas.tamanoDelTituloDelLibro}"/><w:szCs w:val="${medidas.tamanoDelTituloDelLibro}"/>`)}
-${estiloDeParrafo("Autor", "Author", '<w:ind w:firstLine="0"/><w:jc w:val="center"/>')}
-${estiloDeParrafo("Heading1", "heading 1", `<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="${medidas.espacioAntesDelCapitulo}" w:after="${medidas.espacioDespuesDelCapitulo}"/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>`, `<w:sz w:val="${medidas.tamanoDelTituloDeCapitulo}"/><w:szCs w:val="${medidas.tamanoDelTituloDeCapitulo}"/>`, '<w:next w:val="SinSangria"/>')}
-${estiloDeParrafo("Heading2", "heading 2", `<w:keepNext/><w:spacing w:before="${medidas.interlineado}" w:after="120"/><w:ind w:firstLine="0"/><w:outlineLvl w:val="1"/>`, "<w:b/>", '<w:next w:val="SinSangria"/>')}
-${estiloDeParrafo("Heading3", "heading 3", `<w:keepNext/><w:spacing w:before="240"/><w:ind w:firstLine="0"/><w:outlineLvl w:val="2"/>`, "<w:b/><w:i/>", '<w:next w:val="SinSangria"/>')}
-${estiloDeParrafo("Escena", "Scene Break", '<w:keepNext/><w:ind w:firstLine="0"/><w:jc w:val="center"/>')}
-${estiloDeParrafo("Cita", "Quote", '<w:ind w:left="720" w:right="720" w:firstLine="0"/>')}
-${estiloDeParrafo("Codigo", "Code", '<w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="left"/>', '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:sz w:val="20"/>')}
-${estiloDeParrafo("Encabezado", "header", '<w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/>')}
+<w:docDefaults><w:rPrDefault><w:rPr>${wordFont}<w:sz w:val="${measures.fontSize}"/><w:szCs w:val="${measures.fontSize}"/><w:lang w:val="${languageCode}"/></w:rPr></w:rPrDefault>
+<w:pPrDefault><w:pPr><w:widowControl/><w:spacing w:before="0" w:after="0" w:line="${measures.lineSpacing}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:firstLine="${measures.firstLineIndentation}"/>${justification}</w:pPr></w:style>
+${paragraphStyle("SinSangria", "No Indent", '<w:ind w:firstLine="0"/>')}
+${paragraphStyle("Title", "Title", '<w:spacing w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>', `<w:sz w:val="${measures.bookTitleSize}"/><w:szCs w:val="${measures.bookTitleSize}"/>`)}
+${paragraphStyle("Autor", "Author", '<w:ind w:firstLine="0"/><w:jc w:val="center"/>')}
+${paragraphStyle("Heading1", "heading 1", `<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="${measures.spaceBeforeChapter}" w:after="${measures.spaceAfterChapter}"/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>`, `<w:sz w:val="${measures.chapterTitleSize}"/><w:szCs w:val="${measures.chapterTitleSize}"/>`, '<w:next w:val="SinSangria"/>')}
+${paragraphStyle("Heading2", "heading 2", `<w:keepNext/><w:spacing w:before="${measures.lineSpacing}" w:after="120"/><w:ind w:firstLine="0"/><w:outlineLvl w:val="1"/>`, "<w:b/>", '<w:next w:val="SinSangria"/>')}
+${paragraphStyle("Heading3", "heading 3", `<w:keepNext/><w:spacing w:before="240"/><w:ind w:firstLine="0"/><w:outlineLvl w:val="2"/>`, "<w:b/><w:i/>", '<w:next w:val="SinSangria"/>')}
+${paragraphStyle("Escena", "Scene Break", '<w:keepNext/><w:ind w:firstLine="0"/><w:jc w:val="center"/>')}
+${paragraphStyle("Cita", "Quote", '<w:ind w:left="720" w:right="720" w:firstLine="0"/>')}
+${paragraphStyle("Codigo", "Code", '<w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="left"/>', '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:sz w:val="20"/>')}
+${paragraphStyle("Encabezado", "header", '<w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/>')}
 </w:styles>`;
 }
 
 /** Espacios de nombres XML de los documentos de Word. */
-const ESPACIOS_DE_NOMBRES_DE_WORD =
+const WORD_NAMESPACES =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
 /** Número de página como campo de Word (se actualiza solo). */
 const CAMPO_NUMERO_DE_PAGINA = '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>';
 
 /** Genera el .docx del libro. */
-export async function crearDocx(libro: Libro, opciones: OpcionesDeExportacion): Promise<Uint8Array> {
-  const medidas = medidasDelEstilo(opciones);
-  const textosDeLaExportacion = textosQueAgregaLaExportacion(opciones.idioma);
-  const tamanoDePagina = tamanoDePaginaDelLibro(opciones);
-  const puntosATwips = (puntos: number) => Math.round(puntos * 20);
-  const anchoDePagina = puntosATwips(tamanoDePagina.ancho);
-  const altoDePagina = puntosATwips(tamanoDePagina.alto);
-  const altoDelTexto = altoDePagina - medidas.margenes.superior - medidas.margenes.inferior;
-  const anchoDelTexto = anchoDePagina - medidas.margenes.izquierdo - medidas.margenes.derecho;
-  const codigoDeIdioma = opciones.idioma === "es" ? "es-ES" : "en-US";
+export async function createDocx(book: Book, options: ExportOptions): Promise<Uint8Array> {
+  const measures = styleMeasures(options);
+  const exportTexts = exportAddedTexts(options.language);
+  const pageSize = bookPageSize(options);
+  const pointsToTwips = (dots: number) => Math.round(dots * 20);
+  const pageWidth = pointsToTwips(pageSize.ancho);
+  const altoDePagina = pointsToTwips(pageSize.alto);
+  const textHeight = altoDePagina - measures.margins.superior - measures.margins.inferior;
+  const textWidth = pageWidth - measures.margins.left - measures.margins.right;
+  const languageCode = options.language === "es" ? "es-ES" : "en-US";
 
   // Portada. Manuscrito: autor arriba a la izquierda y palabras a la derecha; título y autor al
   // centro de la página. Libro: título y autor a un tercio de la página.
-  let portada = "";
-  if (opciones.estilo === "manuscrito") {
-    portada += parrafoDeWord(
+  let titlePage = "";
+  if (options.style === "manuscrito") {
+    titlePage += wordParagraph(
       "SinSangria",
-      tramoComoRunDeWord({ texto: libro.nombreDelAutor }) +
+      runAsWordRun({ texto: book.authorName }) +
         "<w:r><w:tab/></w:r>" +
-        tramoComoRunDeWord({ texto: textoDelConteoDePalabras(libro.cantidadDePalabras, textosDeLaExportacion) }),
+        runAsWordRun({ texto: wordCountText(book.wordCount, exportTexts) }),
       false,
-      `<w:tabs><w:tab w:val="right" w:pos="${anchoDelTexto}"/></w:tabs>`,
+      `<w:tabs><w:tab w:val="right" w:pos="${textWidth}"/></w:tabs>`,
     );
-    portada += parrafoDeWord(
+    titlePage += wordParagraph(
       "Title",
-      tramoComoRunDeWord({ texto: libro.titulo }),
+      runAsWordRun({ texto: book.title }),
       false,
-      `<w:spacing w:before="${Math.round(altoDelTexto / 2 - 2 * medidas.interlineado)}"/>`,
+      `<w:spacing w:before="${Math.round(textHeight / 2 - 2 * measures.lineSpacing)}"/>`,
     );
   } else {
-    portada += parrafoDeWord("Title", tramoComoRunDeWord({ texto: libro.titulo }), false, `<w:spacing w:before="${Math.round(altoDelTexto / 3)}"/>`);
+    titlePage += wordParagraph("Title", runAsWordRun({ texto: book.title }), false, `<w:spacing w:before="${Math.round(textHeight / 3)}"/>`);
   }
-  if (libro.nombreDelAutor) {
-    const lineaDelAutor = opciones.estilo === "manuscrito" ? `${textosDeLaExportacion.antesDelAutor} ${libro.nombreDelAutor}` : libro.nombreDelAutor;
-    portada += parrafoDeWord("Autor", tramoComoRunDeWord({ texto: lineaDelAutor }));
+  if (book.authorName) {
+    const authorLine = options.style === "manuscrito" ? `${exportTexts.beforeAuthor} ${book.authorName}` : book.authorName;
+    titlePage += wordParagraph("Autor", runAsWordRun({ texto: authorLine }));
   }
 
   // Capítulos: el título (estilo «Heading 1») empieza página nueva; sin título, el salto va en el primer párrafo.
-  let capitulos = "";
-  for (const capitulo of libro.capitulos) {
-    if (!capitulo.titulo && !capitulo.bloques.length) continue;
-    if (capitulo.titulo) capitulos += parrafoDeWord("Heading1", tramoComoRunDeWord({ texto: capitulo.titulo }));
-    capitulos += bloquesComoParrafosDeWord(capitulo.bloques, medidas, !capitulo.titulo);
+  let chapters = "";
+  for (const chapter of book.chapters) {
+    if (!chapter.title && !chapter.blocks.length) continue;
+    if (chapter.title) chapters += wordParagraph("Heading1", runAsWordRun({ texto: chapter.title }));
+    chapters += blocksAsWordParagraphs(chapter.blocks, measures, !chapter.title);
   }
-  if (opciones.estilo === "manuscrito") {
-    capitulos += parrafoDeWord("Escena", tramoComoRunDeWord({ texto: textosDeLaExportacion.alFinal }), false, `<w:spacing w:before="${medidas.interlineado}"/>`);
+  if (options.style === "manuscrito") {
+    chapters += wordParagraph("Escena", runAsWordRun({ texto: exportTexts.alFinal }), false, `<w:spacing w:before="${measures.lineSpacing}"/>`);
   }
 
   // Manuscrito: encabezado «Apellido / Título / página» arriba a la derecha.
   // Libro: número de página al pie, centrado. En los dos, la portada va sin ninguno (`titlePg`).
-  const referenciaAlEncabezadoOPie =
-    opciones.estilo === "manuscrito" ? '<w:headerReference w:type="default" r:id="rId3"/>' : '<w:footerReference w:type="default" r:id="rId4"/>';
-  const propiedadesDeLaSeccion = `<w:sectPr>${referenciaAlEncabezadoOPie}<w:pgSz w:w="${anchoDePagina}" w:h="${altoDePagina}"/><w:pgMar w:top="${medidas.margenes.superior}" w:right="${medidas.margenes.derecho}" w:bottom="${medidas.margenes.inferior}" w:left="${medidas.margenes.izquierdo}" w:header="720" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
+  const headerOrFooterReference =
+    options.style === "manuscrito" ? '<w:headerReference w:type="default" r:id="rId3"/>' : '<w:footerReference w:type="default" r:id="rId4"/>';
+  const sectionProperties = `<w:sectPr>${headerOrFooterReference}<w:pgSz w:w="${pageWidth}" w:h="${altoDePagina}"/><w:pgMar w:top="${measures.margins.superior}" w:right="${measures.margins.right}" w:bottom="${measures.margins.inferior}" w:left="${measures.margins.left}" w:header="720" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
 
-  const documentoXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${ESPACIOS_DE_NOMBRES_DE_WORD}><w:body>${portada}${capitulos}${propiedadesDeLaSeccion}</w:body></w:document>`;
-  const encabezadoXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${ESPACIOS_DE_NOMBRES_DE_WORD}>${parrafoDeWord("Encabezado", tramoComoRunDeWord({ texto: encabezadoDelManuscrito(libro.nombreDelAutor, libro.titulo) }) + CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="right"/>')}</w:hdr>`;
-  const pieXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${ESPACIOS_DE_NOMBRES_DE_WORD}>${parrafoDeWord("Encabezado", CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="center"/>')}</w:ftr>`;
-  const fechaDeCreacion = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${WORD_NAMESPACES}><w:body>${titlePage}${chapters}${sectionProperties}</w:body></w:document>`;
+  const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", runAsWordRun({ texto: manuscriptHeader(book.authorName, book.title) }) + CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="right"/>')}</w:hdr>`;
+  const pieXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="center"/>')}</w:ftr>`;
+  const creationDate = new Date().toISOString().replace(/\.\d+Z$/, "Z");
 
-  return crearZip([
+  return createZip([
     {
-      nombre: "[Content_Types].xml",
-      contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      name: "[Content_Types].xml",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
     },
     {
-      nombre: "_rels/.rels",
-      contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      name: "_rels/.rels",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
     },
     {
-      nombre: "word/_rels/document.xml.rels",
-      contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      name: "word/_rels/document.xml.rels",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>`,
     },
-    { nombre: "word/document.xml", contenido: documentoXml },
-    { nombre: "word/styles.xml", contenido: hojaDeEstilos(medidas, codigoDeIdioma) },
+    { name: "word/document.xml", content: documentXml },
+    { name: "word/styles.xml", content: stylesheet(measures, languageCode) },
     {
-      nombre: "word/settings.xml",
-      contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      name: "word/settings.xml",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`,
     },
-    { nombre: "word/header1.xml", contenido: encabezadoXml },
-    { nombre: "word/footer1.xml", contenido: pieXml },
+    { name: "word/header1.xml", content: headerXml },
+    { name: "word/footer1.xml", content: pieXml },
     {
-      nombre: "docProps/core.xml",
-      contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${escaparParaXml(libro.titulo)}</dc:title><dc:creator>${escaparParaXml(libro.nombreDelAutor)}</dc:creator><dc:language>${codigoDeIdioma}</dc:language><dcterms:created xsi:type="dcterms:W3CDTF">${fechaDeCreacion}</dcterms:created></cp:coreProperties>`,
+      name: "docProps/core.xml",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${escapeXml(book.title)}</dc:title><dc:creator>${escapeXml(book.authorName)}</dc:creator><dc:language>${languageCode}</dc:language><dcterms:created xsi:type="dcterms:W3CDTF">${creationDate}</dcterms:created></cp:coreProperties>`,
     },
   ]);
 }

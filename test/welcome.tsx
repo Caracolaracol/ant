@@ -7,37 +7,37 @@
 import { useState } from "react";
 import ReactDOM from "react-dom/client";
 import "../src/App.css";
-import { Bienvenida } from "../src/welcome/Welcome";
-import { ContextoDeTextos, Idioma, textosDelIdioma } from "../src/language";
+import { Welcome } from "../src/welcome/Welcome";
+import { UiTextsContext, Language, textsForLanguage } from "../src/language";
 
-const parametros = new URLSearchParams(location.search);
-const hayHormiguero = parametros.has("hormiguero") || parametros.has("vuelta");
+const params = new URLSearchParams(location.search);
+const hasAnthill = params.has("hormiguero") || params.has("vuelta");
 
-function Prueba() {
-  const [idioma, setIdioma] = useState<Idioma>(parametros.has("es") ? "es" : "en");
+function TestPage() {
+  const [language, setLanguage] = useState<Language>(params.has("es") ? "es" : "en");
   return (
-    <ContextoDeTextos.Provider value={textosDelIdioma(idioma)}>
-      <Bienvenida
-        idioma={idioma}
-        alCambiarIdioma={setIdioma}
-        carpetaDelHormiguero={hayHormiguero ? "/Users/yo/Documents/Hormiguero" : null}
-        camarasDelHormiguero={hayHormiguero ? ["Novela", "Personal"] : []}
-        alElegirHormiguero={(carpeta) => console.log("hormiguero", carpeta)}
-        alElegirCamara={(camara) => console.log("cámara", camara)}
-        alCerrar={parametros.has("vuelta") ? () => console.log("cerrar") : undefined}
+    <UiTextsContext.Provider value={textsForLanguage(language)}>
+      <Welcome
+        language={language}
+        onChangeLanguage={setLanguage}
+        anthillFolder={hasAnthill ? "/Users/yo/Documents/Hormiguero" : null}
+        anthillChambers={hasAnthill ? ["Novela", "Personal"] : []}
+        onChooseAnthill={(folder) => console.log("hormiguero", folder)}
+        onChooseChamber={(chamber) => console.log("cámara", chamber)}
+        onClose={params.has("vuelta") ? () => console.log("cerrar") : undefined}
       />
-    </ContextoDeTextos.Provider>
+    </UiTextsContext.Provider>
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(<Prueba />);
+ReactDOM.createRoot(document.getElementById("root")!).render(<TestPage />);
 
 // Abre en la página pedida (`?n=`), sin animación.
-const camaraInicial = Number(parametros.get("n") ?? 1) - 1;
-if (camaraInicial > 0) {
+const initialChamber = Number(params.get("n") ?? 1) - 1;
+if (initialChamber > 0) {
   setTimeout(() => {
-    const nido = document.querySelector<HTMLElement>(".bienvenida-nido")!;
-    nido.style.scrollSnapType = "none";
-    nido.scrollLeft = camaraInicial * nido.clientWidth;
+    const nest = document.querySelector<HTMLElement>(".bienvenida-nido")!;
+    nest.style.scrollSnapType = "none";
+    nest.scrollLeft = initialChamber * nest.clientWidth;
   }, 50);
 }

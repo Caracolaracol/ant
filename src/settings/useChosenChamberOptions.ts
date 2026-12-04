@@ -9,120 +9,120 @@
 // al abrirla), para que no se pierda.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { opcionesDelEditorDeLaCamara, type Ajustes, type OpcionesDelEditor } from "../settings";
+import { chamberEditorOptions, type Settings, type EditorOptions } from "../settings";
 import {
-  DATOS_VACIOS_DE_LA_CAMARA,
-  datosParaGuardar,
-  datosQueQuedabanEnLosAjustes,
-  guardarDatosDeLaCamara,
-  leerDatosDeLaCamara,
-  modoDiarioDeLaCamara,
-  modoTareasDeLaCamara,
-  type DatosDeLaCamara,
+  EMPTY_CHAMBER_DATA,
+  dataToSave,
+  dataLeftInSettings,
+  saveChamberData,
+  readChamberData,
+  chamberDiaryMode,
+  chamberTasksMode,
+  type ChamberData,
 } from "../anthill/chamberData";
-import { esLaEntrada, rutaDeLaCamara } from "../anthill/anthill";
-import { aparienciaCompleta, type Apariencia } from "../appearance";
-import { opcionesCompletas, type OpcionesDeLasTareas } from "../tasks/taskOptions";
+import { isEntrance, chamberPath } from "../anthill/anthill";
+import { fullAppearance, type Appearance } from "../appearance";
+import { completeOptions, type TaskOptions } from "../tasks/taskOptions";
 
 /** Lo que el área Editor necesita de una cámara. */
-export interface OpcionesDeUnaCamara {
-  opcionesDelEditor: OpcionesDelEditor;
-  cambiarOpcionesDelEditor(cambios: Partial<OpcionesDelEditor>): void;
+export interface ChamberOptions {
+  editorOptions: EditorOptions;
+  changeEditorOptions(changes: Partial<EditorOptions>): void;
   /** Si tiene diario propio, o `null` si no puede tenerlo (la «Entrada»: su `Daily` sería otra cámara). */
-  modoDiario: boolean | null;
-  cambiarModoDiario(estaActivo: boolean): void;
+  diaryMode: boolean | null;
+  changeDiaryMode(isActive: boolean): void;
   /** Si tiene lista de tareas, o `null` si no puede tenerla (la «Entrada»: su `todo.txt` sería una nota suelta). */
-  modoTareas: boolean | null;
-  cambiarModoTareas(estaActivo: boolean): void;
+  tasksMode: boolean | null;
+  changeTasksMode(estaActivo: boolean): void;
   /** Cómo se ve su lista de tareas (aquí importa si suma las casillas de las notas). */
-  opcionesDeTareas: OpcionesDeLasTareas;
-  cambiarOpcionesDeTareas(cambios: Partial<OpcionesDeLasTareas>): void;
+  taskOptionsState: TaskOptions;
+  changeTaskOptionsOf(cambios: Partial<TaskOptions>): void;
   /** Su apariencia propia, o `null` si usa la de todo el hormiguero. */
-  apariencia: Apariencia | null;
+  appearance: Appearance | null;
   /** Le da una apariencia propia (o `null`: vuelve a usar la del hormiguero). */
-  cambiarApariencia(apariencia: Apariencia | null): void;
+  changeAppearance(apariencia: Appearance | null): void;
 }
 
-interface Parametros {
-  ajustes: Ajustes;
-  cambiarAjustes(cambios: Partial<Ajustes>): void;
+interface Params {
+  settings: Settings;
+  changeSettings(cambios: Partial<Settings>): void;
   /** Cámara que se configura (`CAMARA_DE_ENTRADA` para la «Entrada»). */
-  camaraElegida: string | null;
+  chosenChamber: string | null;
   /** Lo de la cámara abierta, que maneja App. */
-  deLaCamaraAbierta: OpcionesDeUnaCamara;
-  mostrarError(error: unknown): void;
+  ofOpenChamber: ChamberOptions;
+  showError(error: unknown): void;
 }
 
-export function useOpcionesDeLaCamaraElegida({ ajustes, cambiarAjustes, camaraElegida, deLaCamaraAbierta, mostrarError }: Parametros): OpcionesDeUnaCamara {
-  const carpetaDelHormiguero = ajustes.hormiguero;
-  const esLaAbierta = camaraElegida === null || camaraElegida === ajustes.camara_abierta;
+export function useChosenChamberOptions({ settings: ajustes, changeSettings: cambiarAjustes, chosenChamber: camaraElegida, ofOpenChamber: deLaCamaraAbierta, showError: mostrarError }: Params): ChamberOptions {
+  const anthillFolder = ajustes.hormiguero;
+  const isTheOpenOne = camaraElegida === null || camaraElegida === ajustes.camara_abierta;
 
   // Lo leído del archivo de la otra cámara: `null` en `datos` si todavía no tiene archivo.
-  const [archivoLeido, setArchivoLeido] = useState<{ camara: string; datos: DatosDeLaCamara | null } | null>(null);
-  const ajustesVigentes = useRef(ajustes);
-  ajustesVigentes.current = ajustes;
+  const [fileRead, setFileRead] = useState<{ chamber: string; data: ChamberData | null } | null>(null);
+  const latestSettings = useRef(ajustes);
+  latestSettings.current = ajustes;
   // Las escrituras se encadenan: dos cambios seguidos no se pisan.
-  const ultimoGuardado = useRef<Promise<void>>(Promise.resolve());
+  const lastSaved = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    if (esLaAbierta || !carpetaDelHormiguero || !camaraElegida) return;
-    let sigueVigente = true;
-    leerDatosDeLaCamara(carpetaDelHormiguero, camaraElegida).then(
-      (datos) => sigueVigente && setArchivoLeido({ camara: camaraElegida, datos }),
+    if (isTheOpenOne || !anthillFolder || !camaraElegida) return;
+    let isStillCurrent = true;
+    readChamberData(anthillFolder, camaraElegida).then(
+      (datos) => isStillCurrent && setFileRead({ chamber: camaraElegida, data: datos }),
       mostrarError,
     );
     return () => {
-      sigueVigente = false;
+      isStillCurrent = false;
     };
-  }, [esLaAbierta, carpetaDelHormiguero, camaraElegida, mostrarError]);
+  }, [isTheOpenOne, anthillFolder, camaraElegida, mostrarError]);
 
-  const datosDeLaOtra = archivoLeido && archivoLeido.camara === camaraElegida ? archivoLeido : null;
+  const otherData = fileRead && fileRead.chamber === camaraElegida ? fileRead : null;
 
   /** Cambia unos datos de la otra cámara y los guarda en su archivo. */
-  const cambiarDatosDeLaOtra = useCallback(
-    (calcularCambios: (datosDeAhora: DatosDeLaCamara) => Partial<DatosDeLaCamara>) => {
-      if (!carpetaDelHormiguero || !camaraElegida || !datosDeLaOtra) return;
-      let base = datosDeLaOtra.datos;
-      let ajustesSinLoQuePaso: Partial<Ajustes> | null = null;
+  const changeOtherData = useCallback(
+    (computeChanges: (currentData: ChamberData) => Partial<ChamberData>) => {
+      if (!anthillFolder || !camaraElegida || !otherData) return;
+      let base = otherData.data;
+      let settingsWithoutMoved: Partial<Settings> | null = null;
       if (!base) {
         // Sin archivo todavía: va en él lo que esa cámara tenía en los ajustes (con rutas relativas).
-        const carpetaDeLaCamara = rutaDeLaCamara(carpetaDelHormiguero, camaraElegida);
-        const { datosDeLaCamara, ajustesSinEsosDatos } = datosQueQuedabanEnLosAjustes(ajustesVigentes.current, carpetaDeLaCamara, esLaEntrada(camaraElegida));
-        base = datosParaGuardar(datosDeLaCamara, carpetaDeLaCamara);
-        ajustesSinLoQuePaso = ajustesSinEsosDatos;
+        const chamberFolder = chamberPath(anthillFolder, camaraElegida);
+        const { chamberData: datosDeLaCamara, settingsWithoutThatData: ajustesSinEsosDatos } = dataLeftInSettings(latestSettings.current, chamberFolder, isEntrance(camaraElegida));
+        base = dataToSave(datosDeLaCamara, chamberFolder);
+        settingsWithoutMoved = ajustesSinEsosDatos;
       }
-      const datosNuevos = { ...base, ...calcularCambios(base) };
-      setArchivoLeido({ camara: camaraElegida, datos: datosNuevos });
-      ultimoGuardado.current = ultimoGuardado.current
+      const newData = { ...base, ...computeChanges(base) };
+      setFileRead({ chamber: camaraElegida, data: newData });
+      lastSaved.current = lastSaved.current
         .catch(() => {})
-        .then(() => guardarDatosDeLaCamara(carpetaDelHormiguero, camaraElegida, datosNuevos))
+        .then(() => saveChamberData(anthillFolder, camaraElegida, newData))
         .then(() => {
           // Primero el archivo y después se quita de los ajustes: si falla, no se pierde nada.
-          if (ajustesSinLoQuePaso) cambiarAjustes(ajustesSinLoQuePaso);
+          if (settingsWithoutMoved) cambiarAjustes(settingsWithoutMoved);
         });
-      ultimoGuardado.current.catch(mostrarError);
+      lastSaved.current.catch(mostrarError);
     },
-    [carpetaDelHormiguero, camaraElegida, datosDeLaOtra, cambiarAjustes, mostrarError],
+    [anthillFolder, camaraElegida, otherData, cambiarAjustes, mostrarError],
   );
 
-  if (esLaAbierta) return deLaCamaraAbierta;
-  const datos = datosDeLaOtra?.datos ?? DATOS_VACIOS_DE_LA_CAMARA;
-  const opcionesDelEditor = opcionesDelEditorDeLaCamara(datos, ajustes);
+  if (isTheOpenOne) return deLaCamaraAbierta;
+  const datos = otherData?.data ?? EMPTY_CHAMBER_DATA;
+  const opcionesDelEditor = chamberEditorOptions(datos, ajustes);
   return {
-    opcionesDelEditor,
-    cambiarOpcionesDelEditor: (cambios) =>
-      cambiarDatosDeLaOtra((datosDeAhora) => ({
-        opciones_del_editor: { ...opcionesDelEditorDeLaCamara(datosDeAhora, ajustesVigentes.current), ...cambios },
+    editorOptions: opcionesDelEditor,
+    changeEditorOptions: (changes) =>
+      changeOtherData((currentData) => ({
+        opciones_del_editor: { ...chamberEditorOptions(currentData, latestSettings.current), ...changes },
         editor: null,
       })),
-    modoDiario: camaraElegida && esLaEntrada(camaraElegida) ? null : modoDiarioDeLaCamara(datos, ajustes),
-    cambiarModoDiario: (estaActivo) => cambiarDatosDeLaOtra(() => ({ modo_diario: estaActivo })),
-    modoTareas: camaraElegida && esLaEntrada(camaraElegida) ? null : modoTareasDeLaCamara(datos),
-    cambiarModoTareas: (estaActivo) => cambiarDatosDeLaOtra(() => ({ modo_tareas: estaActivo })),
-    opcionesDeTareas: opcionesCompletas(datos.opciones_de_tareas),
-    cambiarOpcionesDeTareas: (cambios) =>
-      cambiarDatosDeLaOtra((datosDeAhora) => ({ opciones_de_tareas: { ...opcionesCompletas(datosDeAhora.opciones_de_tareas), ...cambios } })),
-    apariencia: datos.apariencia ? aparienciaCompleta(datos.apariencia) : null,
-    cambiarApariencia: (apariencia) => cambiarDatosDeLaOtra(() => ({ apariencia })),
+    diaryMode: camaraElegida && isEntrance(camaraElegida) ? null : chamberDiaryMode(datos, ajustes),
+    changeDiaryMode: (isActive) => changeOtherData(() => ({ modo_diario: isActive })),
+    tasksMode: camaraElegida && isEntrance(camaraElegida) ? null : chamberTasksMode(datos),
+    changeTasksMode: (isActive) => changeOtherData(() => ({ modo_tareas: isActive })),
+    taskOptionsState: completeOptions(datos.opciones_de_tareas),
+    changeTaskOptionsOf: (changes) =>
+      changeOtherData((currentData) => ({ opciones_de_tareas: { ...completeOptions(currentData.opciones_de_tareas), ...changes } })),
+    appearance: datos.apariencia ? fullAppearance(datos.apariencia) : null,
+    changeAppearance: (appearance) => changeOtherData(() => ({ apariencia: appearance })),
   };
 }

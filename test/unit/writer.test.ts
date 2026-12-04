@@ -3,48 +3,48 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crearConfiguracionModoEscritor, reemplazoTipografico } from "../../src/editor/writer.ts";
-import { OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO } from "../../src/settings.ts";
+import { createWriterModeConfiguration, typographicReplacement } from "../../src/editor/writer.ts";
+import { DEFAULT_WRITER_MODE_OPTIONS } from "../../src/settings.ts";
 
-const configuracionEnEspanol = crearConfiguracionModoEscritor(OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO, "es");
-const configuracionEnIngles = crearConfiguracionModoEscritor(OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO, "en");
+const spanishConfiguration = createWriterModeConfiguration(DEFAULT_WRITER_MODE_OPTIONS, "es");
+const englishConfiguration = createWriterModeConfiguration(DEFAULT_WRITER_MODE_OPTIONS, "en");
 
 /** Simula teclear `textoTecleado` letra por letra con el modo escritor y devuelve lo que queda. */
-function teclear(textoTecleado: string, configuracion = configuracionEnEspanol): string {
-  let lineaEscrita = "";
-  for (const caracter of textoTecleado) {
-    const reemplazo = reemplazoTipografico(lineaEscrita, caracter, configuracion);
-    lineaEscrita = reemplazo
-      ? lineaEscrita.slice(0, lineaEscrita.length - reemplazo.caracteresQueSeBorran) + reemplazo.textoQueSeInserta
-      : lineaEscrita + caracter;
+function type(typedText: string, configuration = spanishConfiguration): string {
+  let writtenLine = "";
+  for (const caracter of typedText) {
+    const replacement = typographicReplacement(writtenLine, caracter, configuration);
+    writtenLine = replacement
+      ? writtenLine.slice(0, writtenLine.length - replacement.deletedCharacters) + replacement.insertedText
+      : writtenLine + caracter;
   }
-  return lineaEscrita;
+  return writtenLine;
 }
 
 test("comillas según el idioma: latinas en español, curvas en inglés", () => {
-  assert.equal(teclear('dijo "hola"'), "dijo «hola»");
-  assert.equal(teclear('said "hi"', configuracionEnIngles), "said “hi”");
-  assert.equal(teclear("it's"), "it’s");
-  assert.equal(teclear("('sí')"), "(‘sí’)");
+  assert.equal(type('dijo "hola"'), "dijo «hola»");
+  assert.equal(type('said "hi"', englishConfiguration), "said “hi”");
+  assert.equal(type("it's"), "it’s");
+  assert.equal(type("('sí')"), "(‘sí’)");
 });
 
 test("rayas, puntos suspensivos, comillas angulares y flechas", () => {
-  assert.equal(teclear("--¿Hay alguien?"), "—¿Hay alguien?");
-  assert.equal(teclear("y entonces..."), "y entonces…");
-  assert.equal(teclear("<<hola>>"), "«hola»");
-  assert.equal(teclear("a -> b <- c"), "a → b ← c");
+  assert.equal(type("--¿Hay alguien?"), "—¿Hay alguien?");
+  assert.equal(type("y entonces..."), "y entonces…");
+  assert.equal(type("<<hola>>"), "«hola»");
+  assert.equal(type("a -> b <- c"), "a → b ← c");
 });
 
 test("respeta la sintaxis de Markdown: separadores, tablas y citas", () => {
-  assert.equal(teclear("---"), "---");
-  assert.equal(teclear("|---|---|"), "|---|---|");
-  assert.equal(teclear(">> cita dentro de cita"), ">> cita dentro de cita");
+  assert.equal(type("---"), "---");
+  assert.equal(type("|---|---|"), "|---|---|");
+  assert.equal(type(">> cita dentro de cita"), ">> cita dentro de cita");
 });
 
 test("cada opción apagada deja el texto tal cual", () => {
-  const todoApagado = crearConfiguracionModoEscritor(
+  const everythingOff = createWriterModeConfiguration(
     {
-      ...OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO,
+      ...DEFAULT_WRITER_MODE_OPTIONS,
       comillas_tipograficas: false,
       rayas_de_dialogo: false,
       puntos_suspensivos: false,
@@ -53,11 +53,11 @@ test("cada opción apagada deja el texto tal cual", () => {
     },
     "es",
   );
-  const textoConTodo = '"hola" -- ... << >> -> <-';
-  assert.equal(teclear(textoConTodo, todoApagado), textoConTodo);
+  const textWithEverything = '"hola" -- ... << >> -> <-';
+  assert.equal(type(textWithEverything, everythingOff), textWithEverything);
 });
 
 test("el estilo de comillas elegido le gana al idioma", () => {
-  const curvasEnEspanol = crearConfiguracionModoEscritor({ ...OPCIONES_DEL_MODO_ESCRITOR_POR_DEFECTO, estilo_de_comillas: "curvas" }, "es");
-  assert.equal(teclear('"hola"', curvasEnEspanol), "“hola”");
+  const spanishCurly = createWriterModeConfiguration({ ...DEFAULT_WRITER_MODE_OPTIONS, estilo_de_comillas: "curvas" }, "es");
+  assert.equal(type('"hola"', spanishCurly), "“hola”");
 });

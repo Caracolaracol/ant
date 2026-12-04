@@ -7,49 +7,49 @@
 //     párrafo de cada capítulo y escena sin sangría y número de página al pie.
 
 /** Estilo del libro exportado (se guarda en las opciones de compilación de cada carpeta). */
-export type EstiloDelLibro = "manuscrito" | "libro";
+export type BookStyle = "manuscrito" | "libro";
 /** Tamaño de página del manuscrito (se guarda en las opciones de compilación de cada carpeta). */
-export type TamanoDePagina = "carta" | "a4";
+export type PageSize = "carta" | "a4";
 
-export interface OpcionesDeExportacion {
-  estilo: EstiloDelLibro;
+export interface ExportOptions {
+  style: BookStyle;
   /** Tamaño de página del manuscrito (el estilo libro siempre usa A5). */
-  tamanoDePagina: TamanoDePagina;
+  pageSize: PageSize;
   /** Idioma de los textos que agrega la exportación y del corrector de Word. */
-  idioma: "en" | "es";
+  language: "en" | "es";
 }
 
 /** Tamaños de página en puntos (1/72 de pulgada). */
-export const TAMANOS_DE_PAGINA_EN_PUNTOS = {
+export const PAGE_SIZES_IN_POINTS = {
   carta: { ancho: 612, alto: 792 },
   a4: { ancho: 595.28, alto: 841.89 },
   a5: { ancho: 419.53, alto: 595.28 },
 } as const;
 
 /** Tamaño de página que corresponde a las opciones: A5 para el estilo libro, el elegido para el manuscrito. */
-export const tamanoDePaginaDelLibro = (opciones: OpcionesDeExportacion) =>
-  opciones.estilo === "libro" ? TAMANOS_DE_PAGINA_EN_PUNTOS.a5 : TAMANOS_DE_PAGINA_EN_PUNTOS[opciones.tamanoDePagina];
+export const bookPageSize = (options: ExportOptions) =>
+  options.style === "libro" ? PAGE_SIZES_IN_POINTS.a5 : PAGE_SIZES_IN_POINTS[options.pageSize];
 
 /** Textos que agrega la exportación (portada y final), en el idioma del libro. */
-export function textosQueAgregaLaExportacion(idioma: "en" | "es") {
-  return idioma === "es"
-    ? { antesDelAutor: "por", alFinal: "FIN", conteoDePalabras: (cantidad: number) => `aprox. ${cantidad.toLocaleString("es")} palabras` }
-    : { antesDelAutor: "by", alFinal: "END", conteoDePalabras: (cantidad: number) => `about ${cantidad.toLocaleString("en-US")} words` };
+export function exportAddedTexts(language: "en" | "es") {
+  return language === "es"
+    ? { beforeAuthor: "por", alFinal: "FIN", wordCountLabel: (amount: number) => `aprox. ${amount.toLocaleString("es")} palabras` }
+    : { beforeAuthor: "by", alFinal: "END", wordCountLabel: (amount: number) => `about ${amount.toLocaleString("en-US")} words` };
 }
 
 /** Apellido del autor para el encabezado del manuscrito (la última palabra del nombre). */
-export const apellidoDelAutor = (nombreDelAutor: string) => nombreDelAutor.trim().split(/\s+/).pop() ?? "";
+export const authorSurname = (authorName: string) => authorName.trim().split(/\s+/).pop() ?? "";
 
 /** Encabezado del manuscrito sin el número de página: «Apellido / Título / ». */
-export const encabezadoDelManuscrito = (nombreDelAutor: string, tituloDelLibro: string) =>
-  [apellidoDelAutor(nombreDelAutor), tituloDelLibro].filter(Boolean).join(" / ") + " / ";
+export const manuscriptHeader = (authorName: string, bookTitle: string) =>
+  [authorSurname(authorName), bookTitle].filter(Boolean).join(" / ") + " / ";
 
 /** Palabras redondeadas para la portada del manuscrito: a la centena en textos cortos, al millar en novelas. */
-export function palabrasRedondeadasParaLaPortada(cantidadDePalabras: number): number {
-  if (cantidadDePalabras < 1000) return Math.max(100, Math.round(cantidadDePalabras / 100) * 100);
-  return cantidadDePalabras < 17500 ? Math.round(cantidadDePalabras / 100) * 100 : Math.round(cantidadDePalabras / 1000) * 1000;
+export function roundedWordsForTitlePage(wordCount: number): number {
+  if (wordCount < 1000) return Math.max(100, Math.round(wordCount / 100) * 100);
+  return wordCount < 17500 ? Math.round(wordCount / 100) * 100 : Math.round(wordCount / 1000) * 1000;
 }
 
 /** Texto del conteo de la portada, por ejemplo «aprox. 82.000 palabras». */
-export const textoDelConteoDePalabras = (cantidadDePalabras: number, textos: ReturnType<typeof textosQueAgregaLaExportacion>) =>
-  textos.conteoDePalabras(palabrasRedondeadasParaLaPortada(cantidadDePalabras));
+export const wordCountText = (wordCount: number, texts: ReturnType<typeof exportAddedTexts>) =>
+  texts.wordCountLabel(roundedWordsForTitlePage(wordCount));

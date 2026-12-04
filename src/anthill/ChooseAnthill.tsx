@@ -5,111 +5,111 @@
 // (`exampleAnthill.ts`); una carpeta que ya existe nunca se toca.
 
 import { FormEvent, useEffect, useState } from "react";
-import { type Idioma, useTextos } from "../language";
-import { marcarComoTextoDeIzquierdaADerecha } from "../folderTree";
-import { carpetaDondeProponerCrearElHormiguero, crearCarpetaNueva, elegirCarpetaConElDialogo, llenarHormigueroDeEjemplo } from "./anthill";
+import { type Language, useUiText } from "../language";
+import { markAsLeftToRight } from "../folderTree";
+import { proposedAnthillParent, createNewFolder, chooseFolderWithDialog, fillExampleAnthill } from "./anthill";
 import "./Anthill.css";
 
 interface Props {
   /** Idioma de la interfaz: el del hormiguero de ejemplo. */
-  idioma: Idioma;
+  language: Language;
   /** Recibe la carpeta del hormiguero, creada o elegida. */
-  alElegirCarpeta(carpetaDelHormiguero: string): void | Promise<void>;
+  onChooseFolder(anthillFolder: string): void | Promise<void>;
 }
 
-export function ElegirHormiguero({ idioma, alElegirCarpeta }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const [nombreDelHormiguero, setNombreDelHormiguero] = useState(textosDeLaInterfaz.hormigueroPorDefecto);
-  const [carpetaDondeCrearlo, setCarpetaDondeCrearlo] = useState<string | null>(null);
-  const [llenarConElEjemplo, setLlenarConElEjemplo] = useState(false);
-  const [estaTrabajando, setEstaTrabajando] = useState(false);
-  const [mensajeDeError, setMensajeDeError] = useState<string | null>(null);
+export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpeta }: Props) {
+  const uiText = useUiText();
+  const [anthillName, setAnthillName] = useState(uiText.defaultAnthill);
+  const [parentFolderForAnthill, setParentFolderForAnthill] = useState<string | null>(null);
+  const [shouldFillWithExample, setShouldFillWithExample] = useState(false);
+  const [isWorking, setIsWorking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Propone crear el hormiguero en Documentos.
   useEffect(() => {
-    carpetaDondeProponerCrearElHormiguero().then(setCarpetaDondeCrearlo, () => {});
+    proposedAnthillParent().then(setParentFolderForAnthill, () => {});
   }, []);
 
   /** Corre una acción que entrega una carpeta, mostrando el error si falla y sin dejar pulsar dos veces. */
-  async function obtenerCarpetaYEntregarla(obtenerCarpeta: () => Promise<string | null>) {
-    setEstaTrabajando(true);
-    setMensajeDeError(null);
+  async function obtainAndDeliverFolder(obtainFolder: () => Promise<string | null>) {
+    setIsWorking(true);
+    setErrorMessage(null);
     try {
-      const carpetaObtenida = await obtenerCarpeta();
-      if (carpetaObtenida) await alElegirCarpeta(carpetaObtenida);
+      const obtainedFolder = await obtainFolder();
+      if (obtainedFolder) await alElegirCarpeta(obtainedFolder);
     } catch (error) {
-      setMensajeDeError(String(error));
+      setErrorMessage(String(error));
     } finally {
-      setEstaTrabajando(false);
+      setIsWorking(false);
     }
   }
 
   /** Crea la carpeta nueva y, si se pidió, le escribe el hormiguero de ejemplo. */
-  const cavarHormigueroNuevo = (evento: FormEvent) => {
+  const digNewAnthill = (evento: FormEvent) => {
     evento.preventDefault();
-    if (carpetaDondeCrearlo && nombreDelHormiguero.trim()) {
-      obtenerCarpetaYEntregarla(async () => {
-        const carpetaCreada = await crearCarpetaNueva(carpetaDondeCrearlo, nombreDelHormiguero);
-        if (llenarConElEjemplo) await llenarHormigueroDeEjemplo(carpetaCreada, idioma);
-        return carpetaCreada;
+    if (parentFolderForAnthill && anthillName.trim()) {
+      obtainAndDeliverFolder(async () => {
+        const createdFolder = await createNewFolder(parentFolderForAnthill, anthillName);
+        if (shouldFillWithExample) await fillExampleAnthill(createdFolder, idioma);
+        return createdFolder;
       });
     }
   };
 
   /** Cambia dónde se creará la carpeta. */
-  const cambiarCarpetaDondeCrearlo = () =>
-    elegirCarpetaConElDialogo(carpetaDondeCrearlo).then(
-      (carpetaElegida) => carpetaElegida && setCarpetaDondeCrearlo(carpetaElegida),
-      (error) => setMensajeDeError(String(error)),
+  const changeParentFolder = () =>
+    chooseFolderWithDialog(parentFolderForAnthill).then(
+      (chosenFolder) => chosenFolder && setParentFolderForAnthill(chosenFolder),
+      (error) => setErrorMessage(String(error)),
     );
 
   return (
     <div className="elegir-hormiguero">
-      <form className="elegir-hormiguero-nuevo" onSubmit={cavarHormigueroNuevo}>
+      <form className="elegir-hormiguero-nuevo" onSubmit={digNewAnthill}>
         <label className="elegir-hormiguero-campo">
-          <span>{textosDeLaInterfaz.nombreDeLaCarpeta}</span>
+          <span>{uiText.folderName}</span>
           <input
-            value={nombreDelHormiguero}
+            value={anthillName}
             spellCheck={false}
-            placeholder={textosDeLaInterfaz.hormigueroPorDefecto}
-            onChange={(evento) => setNombreDelHormiguero(evento.target.value)}
+            placeholder={uiText.defaultAnthill}
+            onChange={(evento) => setAnthillName(evento.target.value)}
           />
         </label>
         <div className="elegir-hormiguero-campo">
-          <span>{textosDeLaInterfaz.dentroDe}</span>
+          <span>{uiText.inside}</span>
           <div className="elegir-hormiguero-donde">
-            <code title={carpetaDondeCrearlo ?? undefined}>
-              {carpetaDondeCrearlo ? marcarComoTextoDeIzquierdaADerecha(carpetaDondeCrearlo) : "…"}
+            <code title={parentFolderForAnthill ?? undefined}>
+              {parentFolderForAnthill ? markAsLeftToRight(parentFolderForAnthill) : "…"}
             </code>
-            <button type="button" onClick={cambiarCarpetaDondeCrearlo}>
-              {textosDeLaInterfaz.cambiar}
+            <button type="button" onClick={changeParentFolder}>
+              {uiText.change}
             </button>
           </div>
         </div>
         <label className="elegir-hormiguero-ejemplo">
-          <input type="checkbox" checked={llenarConElEjemplo} onChange={(evento) => setLlenarConElEjemplo(evento.target.checked)} />
+          <input type="checkbox" checked={shouldFillWithExample} onChange={(evento) => setShouldFillWithExample(evento.target.checked)} />
           <span>
-            {textosDeLaInterfaz.llenarConEjemplo}
-            <small>{textosDeLaInterfaz.llenarConEjemploAyuda}</small>
+            {uiText.fillWithExample}
+            <small>{uiText.fillWithExampleHelp}</small>
           </span>
         </label>
         <button
           type="submit"
           className="elegir-hormiguero-cavar"
-          disabled={estaTrabajando || !carpetaDondeCrearlo || !nombreDelHormiguero.trim()}
+          disabled={isWorking || !parentFolderForAnthill || !anthillName.trim()}
         >
-          {textosDeLaInterfaz.cavarHormiguero}
+          {uiText.digAnthill}
         </button>
       </form>
-      <div className="elegir-hormiguero-o"><span>{textosDeLaInterfaz.o}</span></div>
+      <div className="elegir-hormiguero-o"><span>{uiText.o}</span></div>
       <button
         className="elegir-hormiguero-existente"
-        disabled={estaTrabajando}
-        onClick={() => obtenerCarpetaYEntregarla(() => elegirCarpetaConElDialogo(carpetaDondeCrearlo))}
+        disabled={isWorking}
+        onClick={() => obtainAndDeliverFolder(() => chooseFolderWithDialog(parentFolderForAnthill))}
       >
-        {textosDeLaInterfaz.usarCarpeta}
+        {uiText.useFolder}
       </button>
-      {mensajeDeError && <p className="elegir-hormiguero-error">{mensajeDeError}</p>}
+      {errorMessage && <p className="elegir-hormiguero-error">{errorMessage}</p>}
     </div>
   );
 }

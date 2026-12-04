@@ -5,34 +5,34 @@
 import { invoke } from "@tauri-apps/api/core";
 
 /** Una carpeta o nota del árbol. Debe coincidir con la estructura `EntradaDelArbol` de Rust. */
-export interface EntradaDelArbol {
+export interface TreeEntry {
   nombre: string;
   ruta: string;
   esCarpeta: boolean;
   /** Contenido de la carpeta (vacío en las notas). */
-  hijos: EntradaDelArbol[];
+  hijos: TreeEntry[];
 }
 
 /**
  * Devuelve el árbol de notas (.md, .markdown, .txt) de una carpeta, con las carpetas primero. Con
  * `soloNotasSueltas` (la «Entrada» del hormiguero) devuelve solo las notas de su primer nivel.
  */
-export const leerArbolDeCarpeta = (rutaDeLaCarpeta: string, soloNotasSueltas = false) =>
-  invoke<EntradaDelArbol[]>("leer_arbol_de_carpeta", { rutaDeLaCarpeta, soloNotasSueltas });
+export const readFolderTree = (folderPath: string, onlyLooseNotes = false) =>
+  invoke<TreeEntry[]>("leer_arbol_de_carpeta", { rutaDeLaCarpeta: folderPath, soloNotasSueltas: onlyLooseNotes });
 
 /** Quita las barras del final de una ruta de carpeta. */
-const sinBarraFinal = (rutaDeLaCarpeta: string) => rutaDeLaCarpeta.replace(/[\\/]+$/, "");
+const sinBarraFinal = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
 
 /** Indica si `ruta` está dentro de `rutaDeLaCarpeta` (o es la carpeta misma). */
-export function estaDentroDe(ruta: string, rutaDeLaCarpeta: string): boolean {
-  const carpeta = sinBarraFinal(rutaDeLaCarpeta);
-  return ruta === carpeta || ruta.startsWith(carpeta + "/") || ruta.startsWith(carpeta + "\\");
+export function isInside(ruta: string, folderPath: string): boolean {
+  const folder = sinBarraFinal(folderPath);
+  return ruta === folder || ruta.startsWith(folder + "/") || ruta.startsWith(folder + "\\");
 }
 
 /** Carpeta que contiene a `ruta` (sin la barra del final), o `""` si no tiene. */
-export function carpetaQueContieneA(ruta: string): string {
-  const posicionDeLaUltimaBarra = Math.max(ruta.lastIndexOf("/"), ruta.lastIndexOf("\\"));
-  return posicionDeLaUltimaBarra < 0 ? "" : ruta.slice(0, posicionDeLaUltimaBarra);
+export function folderContaining(ruta: string): string {
+  const lastSlashPosition = Math.max(ruta.lastIndexOf("/"), ruta.lastIndexOf("\\"));
+  return lastSlashPosition < 0 ? "" : ruta.slice(0, lastSlashPosition);
 }
 
 /**
@@ -40,36 +40,36 @@ export function carpetaQueContieneA(ruta: string): string {
  * (`soloNotasSueltas`), si es la raíz del hormiguero o una nota suelta en ella (lo que está en sus
  * subcarpetas es de las otras cámaras).
  */
-export function estaEnLaCamara(ruta: string, carpetaDeLaCamara: string, soloNotasSueltas: boolean): boolean {
-  if (!soloNotasSueltas) return estaDentroDe(ruta, carpetaDeLaCamara);
-  const carpeta = sinBarraFinal(carpetaDeLaCamara);
-  return ruta === carpeta || carpetaQueContieneA(ruta) === carpeta;
+export function isInChamber(ruta: string, chamberFolder: string, onlyLooseNotes: boolean): boolean {
+  if (!onlyLooseNotes) return isInside(ruta, chamberFolder);
+  const folder = sinBarraFinal(chamberFolder);
+  return ruta === folder || folderContaining(ruta) === folder;
 }
 
 /**
  * Devuelve las carpetas que contienen a `ruta` dentro de `carpetaDeLaCamara`, de la más honda
  * a la más alta (para desplegarlas en el árbol al abrir una nota).
  */
-export function carpetasQueContienenA(ruta: string, carpetaDeLaCamara: string): string[] {
-  const carpetasQueLaContienen: string[] = [];
+export function foldersContaining(ruta: string, chamberFolder: string): string[] {
+  const containingFolders: string[] = [];
   let rutaActual = ruta;
   for (;;) {
-    const posicionDeLaUltimaBarra = Math.max(rutaActual.lastIndexOf("/"), rutaActual.lastIndexOf("\\"));
-    if (posicionDeLaUltimaBarra <= 0) break;
-    rutaActual = rutaActual.slice(0, posicionDeLaUltimaBarra);
-    if (!estaDentroDe(rutaActual, carpetaDeLaCamara) || rutaActual === sinBarraFinal(carpetaDeLaCamara)) break;
-    carpetasQueLaContienen.push(rutaActual);
+    const lastSlashPosition = Math.max(rutaActual.lastIndexOf("/"), rutaActual.lastIndexOf("\\"));
+    if (lastSlashPosition <= 0) break;
+    rutaActual = rutaActual.slice(0, lastSlashPosition);
+    if (!isInside(rutaActual, chamberFolder) || rutaActual === sinBarraFinal(chamberFolder)) break;
+    containingFolders.push(rutaActual);
   }
-  return carpetasQueLaContienen;
+  return containingFolders;
 }
 
 /** Busca en el árbol la entrada (carpeta o nota) de `rutaBuscada`, a cualquier profundidad. */
-export function buscarEntradaPorRuta(entradas: EntradaDelArbol[], rutaBuscada: string): EntradaDelArbol | undefined {
-  for (const entrada of entradas) {
-    if (entrada.ruta === rutaBuscada) return entrada;
-    if (entrada.esCarpeta && estaDentroDe(rutaBuscada, entrada.ruta)) {
-      const entradaEncontrada = buscarEntradaPorRuta(entrada.hijos, rutaBuscada);
-      if (entradaEncontrada) return entradaEncontrada;
+export function findEntryByPath(entries: TreeEntry[], soughtPath: string): TreeEntry | undefined {
+  for (const entry of entries) {
+    if (entry.ruta === soughtPath) return entry;
+    if (entry.esCarpeta && isInside(soughtPath, entry.ruta)) {
+      const foundEntry = findEntryByPath(entry.hijos, soughtPath);
+      if (foundEntry) return foundEntry;
     }
   }
   return undefined;
@@ -80,4 +80,4 @@ export function buscarEntradaPorRuta(entradas: EntradaDelArbol[], rutaBuscada: s
  * `direction: rtl` para que, si no caben, se corte el principio y se vea el final; sin esta marca
  * la `/` del principio aparecería al final.
  */
-export const marcarComoTextoDeIzquierdaADerecha = (ruta: string) => `‎${ruta}‎`;
+export const markAsLeftToRight = (ruta: string) => `‎${ruta}‎`;

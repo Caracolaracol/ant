@@ -15,14 +15,14 @@
 export const ES_MAC = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
 
 /** Una acción que se puede hacer con un atajo. Su nombre visible está en `language.tsx` (`accionesConAtajo`). */
-export interface AccionConAtajo {
-  id: IdDeAccion;
-  porDefecto: string;
+export interface ShortcutAction {
+  id: ActionId;
+  byDefault: string;
   /** Si la atiende el menú de la app (Rust) y no la ventana. */
   esDelMenu?: boolean;
 }
 
-export type IdDeAccion =
+export type ActionId =
   | "nota_nueva"
   | "abrir_nota"
   | "guardar"
@@ -36,43 +36,43 @@ export type IdDeAccion =
   | "ajustes";
 
 /** Acciones con atajo, en el orden en que aparecen en Ajustes. */
-export const ACCIONES_CON_ATAJO: AccionConAtajo[] = [
-  { id: "nota_nueva", porDefecto: "CmdOrCtrl+KeyN" },
-  { id: "abrir_nota", porDefecto: "CmdOrCtrl+KeyO" },
-  { id: "guardar", porDefecto: "CmdOrCtrl+KeyS" },
-  { id: "guardar_como", porDefecto: "CmdOrCtrl+Shift+KeyS" },
-  { id: "nota_siguiente", porDefecto: "CmdOrCtrl+Shift+BracketRight" },
-  { id: "nota_anterior", porDefecto: "CmdOrCtrl+Shift+BracketLeft" },
-  { id: "mostrar_panel", porDefecto: "CmdOrCtrl+Backslash" },
-  { id: "mostrar_tareas", porDefecto: "CmdOrCtrl+KeyT" },
-  { id: "camara_nueva", porDefecto: "CmdOrCtrl+Shift+KeyN", esDelMenu: true },
-  { id: "compilar", porDefecto: "CmdOrCtrl+Shift+KeyE", esDelMenu: true },
-  { id: "ajustes", porDefecto: "CmdOrCtrl+Comma", esDelMenu: true },
+export const SHORTCUT_ACTIONS: ShortcutAction[] = [
+  { id: "nota_nueva", byDefault: "CmdOrCtrl+KeyN" },
+  { id: "abrir_nota", byDefault: "CmdOrCtrl+KeyO" },
+  { id: "guardar", byDefault: "CmdOrCtrl+KeyS" },
+  { id: "guardar_como", byDefault: "CmdOrCtrl+Shift+KeyS" },
+  { id: "nota_siguiente", byDefault: "CmdOrCtrl+Shift+BracketRight" },
+  { id: "nota_anterior", byDefault: "CmdOrCtrl+Shift+BracketLeft" },
+  { id: "mostrar_panel", byDefault: "CmdOrCtrl+Backslash" },
+  { id: "mostrar_tareas", byDefault: "CmdOrCtrl+KeyT" },
+  { id: "camara_nueva", byDefault: "CmdOrCtrl+Shift+KeyN", esDelMenu: true },
+  { id: "compilar", byDefault: "CmdOrCtrl+Shift+KeyE", esDelMenu: true },
+  { id: "ajustes", byDefault: "CmdOrCtrl+Comma", esDelMenu: true },
 ];
 
 /**
  * Atajos que no se pueden elegir porque ya los usa el sistema o el editor (salir, cerrar, copiar,
  * pegar, cortar, deshacer, rehacer, seleccionar todo, buscar, ocultar, minimizar).
  */
-export const ATAJOS_RESERVADOS = [
+export const RESERVED_SHORTCUTS = [
   "CmdOrCtrl+KeyQ", "CmdOrCtrl+KeyW", "CmdOrCtrl+KeyC", "CmdOrCtrl+KeyV", "CmdOrCtrl+KeyX", "CmdOrCtrl+KeyZ",
   "CmdOrCtrl+Shift+KeyZ", "CmdOrCtrl+KeyA", "CmdOrCtrl+KeyF", "CmdOrCtrl+KeyH", "CmdOrCtrl+KeyM",
 ];
 
 /** Atajos fijos del editor, que se muestran en Ajustes pero no se cambian (nombres en `language.tsx`). */
-export const ATAJOS_DEL_EDITOR = [
-  { id: "buscar", atajo: "CmdOrCtrl+KeyF" },
-  { id: "deshacer", atajo: "CmdOrCtrl+KeyZ" },
-  { id: "rehacer", atajo: "CmdOrCtrl+Shift+KeyZ" },
+export const EDITOR_SHORTCUTS = [
+  { id: "buscar", shortcut: "CmdOrCtrl+KeyF" },
+  { id: "deshacer", shortcut: "CmdOrCtrl+KeyZ" },
+  { id: "rehacer", shortcut: "CmdOrCtrl+Shift+KeyZ" },
 ] as const;
 
 /** Atajo vigente de una acción: el que eligió el usuario o el de por defecto. */
-export function atajoDeLaAccion(atajosElegidos: Record<string, string>, id: IdDeAccion): string {
-  return atajosElegidos[id] ?? ACCIONES_CON_ATAJO.find((accion) => accion.id === id)!.porDefecto;
+export function actionShortcut(chosenShortcuts: Record<string, string>, id: ActionId): string {
+  return chosenShortcuts[id] ?? SHORTCUT_ACTIONS.find((action) => action.id === id)!.byDefault;
 }
 
 /** Lo que importa de una tecla pulsada (un `KeyboardEvent` sirve tal cual). */
-export interface TeclaPulsada {
+export interface PressedKey {
   code: string;
   metaKey: boolean;
   ctrlKey: boolean;
@@ -81,31 +81,31 @@ export interface TeclaPulsada {
 }
 
 /** Teclas que solo son modificadores: pulsarlas solas todavía no forma un atajo. */
-const TECLAS_MODIFICADORAS = /^(Meta|Control|Alt|Shift|OS|CapsLock)/;
+const MODIFIER_KEYS = /^(Meta|Control|Alt|Shift|OS|CapsLock)/;
 
 /**
  * Atajo de una tecla pulsada, escrito como los de `ACCIONES_CON_ATAJO`, o `null` si no forma uno:
  * tiene que llevar ⌘ (en macOS) o Ctrl (en los demás), y una tecla que no sea un modificador. En
  * macOS, Ctrl también vale como modificador aparte.
  */
-export function atajoDeLaTecla(tecla: TeclaPulsada, esMac: boolean): string | null {
-  if (!tecla.code || TECLAS_MODIFICADORAS.test(tecla.code)) return null;
-  const tieneLaTeclaPrincipal = esMac ? tecla.metaKey : tecla.ctrlKey;
-  if (!tieneLaTeclaPrincipal) return null;
-  const partes = ["CmdOrCtrl"];
-  if (esMac && tecla.ctrlKey) partes.push("Ctrl");
-  if (!esMac && tecla.metaKey) partes.push("Super");
-  if (tecla.altKey) partes.push("Alt");
-  if (tecla.shiftKey) partes.push("Shift");
-  partes.push(tecla.code);
-  return partes.join("+");
+export function keyShortcut(tecla: PressedKey, esMac: boolean): string | null {
+  if (!tecla.code || MODIFIER_KEYS.test(tecla.code)) return null;
+  const hasMainKey = esMac ? tecla.metaKey : tecla.ctrlKey;
+  if (!hasMainKey) return null;
+  const parts = ["CmdOrCtrl"];
+  if (esMac && tecla.ctrlKey) parts.push("Ctrl");
+  if (!esMac && tecla.metaKey) parts.push("Super");
+  if (tecla.altKey) parts.push("Alt");
+  if (tecla.shiftKey) parts.push("Shift");
+  parts.push(tecla.code);
+  return parts.join("+");
 }
 
 /** Si una tecla pulsada es el atajo `atajo`. */
-export const esElAtajo = (tecla: TeclaPulsada, atajo: string, esMac: boolean) => atajoDeLaTecla(tecla, esMac) === atajo;
+export const isTheShortcut = (tecla: PressedKey, shortcut: string, esMac: boolean) => keyShortcut(tecla, esMac) === shortcut;
 
 /** Cómo se lee cada tecla en pantalla (las demás, con su nombre sin `Key` ni `Digit`). */
-const TEXTO_DE_LAS_TECLAS: Record<string, string> = {
+const KEY_TEXT: Record<string, string> = {
   Comma: ",", Period: ".", Slash: "/", Backslash: "\\", BracketLeft: "[", BracketRight: "]", Semicolon: ";",
   Quote: "'", Backquote: "`", Minus: "-", Equal: "=", Space: "Space", Enter: "↩", Backspace: "⌫", Tab: "⇥",
   ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Escape: "Esc", Delete: "⌦",
@@ -115,36 +115,36 @@ const TEXTO_DE_LAS_TECLAS: Record<string, string> = {
  * Atajo como se lee en pantalla: `⌃⌥⇧⌘N` en macOS (en el orden de Apple) y `Ctrl+Alt+Shift+N`
  * en Windows y Linux.
  */
-export function textoDelAtajo(atajo: string, esMac: boolean): string {
-  const partes = atajo.split("+");
-  const codigoDeLaTecla = partes.pop() ?? "";
-  const tecla = TEXTO_DE_LAS_TECLAS[codigoDeLaTecla] ?? codigoDeLaTecla.replace(/^(Key|Digit|Numpad)/, "");
-  const tiene = (modificador: string) => partes.includes(modificador);
+export function shortcutText(shortcut: string, esMac: boolean): string {
+  const parts = shortcut.split("+");
+  const keyCode = parts.pop() ?? "";
+  const tecla = KEY_TEXT[keyCode] ?? keyCode.replace(/^(Key|Digit|Numpad)/, "");
+  const has = (modifier: string) => parts.includes(modifier);
   if (esMac) {
-    return `${tiene("Ctrl") ? "⌃" : ""}${tiene("Alt") ? "⌥" : ""}${tiene("Shift") ? "⇧" : ""}${tiene("CmdOrCtrl") ? "⌘" : ""}${tecla}`;
+    return `${has("Ctrl") ? "⌃" : ""}${has("Alt") ? "⌥" : ""}${has("Shift") ? "⇧" : ""}${has("CmdOrCtrl") ? "⌘" : ""}${tecla}`;
   }
-  const modificadores = [tiene("CmdOrCtrl") && "Ctrl", tiene("Super") && "Win", tiene("Alt") && "Alt", tiene("Shift") && "Shift"].filter(Boolean);
-  return [...modificadores, tecla].join("+");
+  const modifiers = [has("CmdOrCtrl") && "Ctrl", has("Super") && "Win", has("Alt") && "Alt", has("Shift") && "Shift"].filter(Boolean);
+  return [...modifiers, tecla].join("+");
 }
 
 /** Qué impide usar un atajo para una acción: otra acción que ya lo tiene, o que lo usa el sistema. */
-export type MotivoParaNoUsarElAtajo = { tipo: "reservado" } | { tipo: "en_uso"; id: IdDeAccion | (typeof ATAJOS_DEL_EDITOR)[number]["id"] };
+export type ShortcutRejection = { type: "reservado" } | { type: "en_uso"; id: ActionId | (typeof EDITOR_SHORTCUTS)[number]["id"] };
 
 /** Por qué no se puede usar `atajo` para la acción `id`, o `null` si se puede. */
-export function motivoParaNoUsarElAtajo(atajosElegidos: Record<string, string>, id: IdDeAccion, atajo: string): MotivoParaNoUsarElAtajo | null {
-  const delEditor = ATAJOS_DEL_EDITOR.find((atajoDelEditor) => atajoDelEditor.atajo === atajo);
-  if (delEditor) return { tipo: "en_uso", id: delEditor.id };
-  if (ATAJOS_RESERVADOS.includes(atajo)) return { tipo: "reservado" };
-  const otraAccion = ACCIONES_CON_ATAJO.find((accion) => accion.id !== id && atajoDeLaAccion(atajosElegidos, accion.id) === atajo);
-  return otraAccion ? { tipo: "en_uso", id: otraAccion.id } : null;
+export function shortcutRejection(chosenShortcuts: Record<string, string>, id: ActionId, shortcut: string): ShortcutRejection | null {
+  const delEditor = EDITOR_SHORTCUTS.find((editorShortcut) => editorShortcut.shortcut === shortcut);
+  if (delEditor) return { type: "en_uso", id: delEditor.id };
+  if (RESERVED_SHORTCUTS.includes(shortcut)) return { type: "reservado" };
+  const otherAction = SHORTCUT_ACTIONS.find((action) => action.id !== id && actionShortcut(chosenShortcuts, action.id) === shortcut);
+  return otherAction ? { type: "en_uso", id: otherAction.id } : null;
 }
 
 /**
  * Atajos elegidos después de poner `atajo` a la acción `id`: si es el de por defecto, se quita de
  * los elegidos (así un cambio futuro del valor por defecto le llega).
  */
-export function atajosConElCambio(atajosElegidos: Record<string, string>, id: IdDeAccion, atajo: string | null): Record<string, string> {
-  const { [id]: _anterior, ...losDemas } = atajosElegidos;
-  const porDefecto = ACCIONES_CON_ATAJO.find((accion) => accion.id === id)!.porDefecto;
-  return atajo && atajo !== porDefecto ? { ...losDemas, [id]: atajo } : losDemas;
+export function shortcutsWithChange(chosenShortcuts: Record<string, string>, id: ActionId, shortcut: string | null): Record<string, string> {
+  const { [id]: _anterior, ...others } = chosenShortcuts;
+  const byDefault = SHORTCUT_ACTIONS.find((action) => action.id === id)!.byDefault;
+  return shortcut && shortcut !== byDefault ? { ...others, [id]: shortcut } : others;
 }

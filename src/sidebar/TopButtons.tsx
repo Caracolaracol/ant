@@ -3,28 +3,28 @@
 // cambia el editor por la lista y muestra cuántas quedan abiertas, y el engranaje, que abre los
 // Ajustes. Son cajitas como los fijados, solo con su icono; el nombre va en el globo de ayuda.
 
-import { useGloboDeAyuda } from "../Tooltip";
-import { Icono } from "../Icon";
-import { useTextos } from "../language";
+import { useTooltip } from "../Tooltip";
+import { Icon } from "../Icon";
+import { useUiText } from "../language";
 
 /** El engranaje de los Ajustes, junto al selector de cámaras. */
-export function BotonDeAjustes({ alAbrirAjustes }: { alAbrirAjustes(): void }) {
-  const textosDeLaInterfaz = useTextos();
-  const { mostrarGlobo, ocultarGlobo, globoParaDibujar } = useGloboDeAyuda();
+export function SettingsButton({ onOpenSettings: onOpenSettings }: { onOpenSettings(): void }) {
+  const uiText = useUiText();
+  const { showTooltip: mostrarGlobo, hideTooltip: ocultarGlobo, tooltipToRender: globoParaDibujar } = useTooltip();
   return (
     <>
       <button
         type="button"
         className="barra-boton-de-arriba barra-boton-ajustes"
-        aria-label={textosDeLaInterfaz.ajustes}
-        onMouseEnter={(evento) => mostrarGlobo(evento.currentTarget, textosDeLaInterfaz.ajustes)}
+        aria-label={uiText.settings}
+        onMouseEnter={(evento) => mostrarGlobo(evento.currentTarget, uiText.settings)}
         onMouseLeave={ocultarGlobo}
         onClick={() => {
           ocultarGlobo();
-          alAbrirAjustes();
+          onOpenSettings();
         }}
       >
-        <Icono nombreDelIcono="settings" tamanoEnPixeles={16} />
+        <Icon iconName="settings" sizeInPixels={16} />
       </button>
       {globoParaDibujar}
     </>
@@ -32,33 +32,33 @@ export function BotonDeAjustes({ alAbrirAjustes }: { alAbrirAjustes(): void }) {
 }
 
 /** Lo que el botón Tareas necesita saber: si la lista se ve ahora y cuántas tareas hay abiertas. */
-export interface EstadoDeLasTareas {
-  estanAbiertas: boolean;
-  cuantasAbiertas: number | null;
-  alTocar(): void;
+export interface TasksState {
+  areOpen: boolean;
+  openCount: number | null;
+  onPress(): void;
 }
 
 /** «Tareas», entre el selector de cámaras y el engranaje: su icono y la cuenta de las abiertas. */
-export function BotonDeTareas({ tareas }: { tareas: EstadoDeLasTareas }) {
-  const textosDeLaInterfaz = useTextos();
-  const { mostrarGlobo, ocultarGlobo, globoParaDibujar } = useGloboDeAyuda();
-  const ayuda = tareas.cuantasAbiertas !== null ? textosDeLaInterfaz.tareas.botonDeLaBarraAyuda(tareas.cuantasAbiertas) : textosDeLaInterfaz.tareas.titulo;
+export function TasksButton({ tasks: tasks }: { tasks: TasksState }) {
+  const uiText = useUiText();
+  const { showTooltip: mostrarGlobo, hideTooltip: ocultarGlobo, tooltipToRender: globoParaDibujar } = useTooltip();
+  const help = tasks.openCount !== null ? uiText.tasks.sidebarButtonHelp(tasks.openCount) : uiText.tasks.title;
   return (
     <>
       <button
         type="button"
-        className={`barra-boton-de-arriba barra-boton-tareas${tareas.estanAbiertas ? " activo" : ""}`}
-        aria-pressed={tareas.estanAbiertas}
-        aria-label={ayuda}
-        onMouseEnter={(evento) => mostrarGlobo(evento.currentTarget, tareas.estanAbiertas ? textosDeLaInterfaz.tareas.volverALasNotas : ayuda)}
+        className={`barra-boton-de-arriba barra-boton-tareas${tasks.areOpen ? " activo" : ""}`}
+        aria-pressed={tasks.areOpen}
+        aria-label={help}
+        onMouseEnter={(evento) => mostrarGlobo(evento.currentTarget, tasks.areOpen ? uiText.tasks.backToNotes : help)}
         onMouseLeave={ocultarGlobo}
         onClick={() => {
           ocultarGlobo();
-          tareas.alTocar();
+          tasks.onPress();
         }}
       >
-        <Icono nombreDelIcono="list-todo" tamanoEnPixeles={16} />
-        {tareas.cuantasAbiertas !== null && tareas.cuantasAbiertas > 0 && <span className="barra-boton-cuenta">{tareas.cuantasAbiertas}</span>}
+        <Icon iconName="list-todo" sizeInPixels={16} />
+        {tasks.openCount !== null && tasks.openCount > 0 && <span className="barra-boton-cuenta">{tasks.openCount}</span>}
       </button>
       {globoParaDibujar}
     </>

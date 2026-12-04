@@ -24,280 +24,280 @@
 // `ContextoDeLaBarraLateral`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EntradaDelArbol, carpetaQueContieneA, carpetasQueContienenA, estaDentroDe, estaEnLaCamara } from "../folderTree";
-import { diaDeLaNotaDiaria, diasConNotaEnLaCarpetaDelDiario, diasQueTienenNota, buscarCarpetaDelDiario, rutaDeLaCarpetaDelDiario } from "../diary";
-import { useTextos } from "../language";
-import { SeccionPlegable } from "./CollapsibleSection";
-import type { TituloDeLaNota } from "../noteHeadings";
-import { MenuContextual, OpcionDelMenu } from "../ContextMenu";
-import { mostrarArchivoEnSuCarpeta } from "../noteFiles";
-import type { QueSeCrea } from "../anthill/NewNoteOrFolder";
-import type { NotaAbierta } from "../openNotes/openNote";
-import { Calendario } from "./Calendar";
-import { ContextoDeLaBarraLateral, DatosDeLaBarraLateral } from "./sidebarContext";
-import { EntradasDelArbol } from "./TreeRows";
-import { Fijados } from "./Pinned";
-import { SelectorDeCamara } from "./ChamberSelector";
-import { BotonDeAjustes, BotonDeTareas, type EstadoDeLasTareas } from "./TopButtons";
-import { interpretarClaveDeFijado } from "./pinKeys";
-import { useArrastreDelBorde } from "./useEdgeDrag";
+import { TreeEntry, folderContaining, foldersContaining, isInside, isInChamber } from "../folderTree";
+import { dailyNoteDay, daysWithNoteInDiaryFolder, daysWithNote, findDiaryFolder, diaryFolderPath } from "../diary";
+import { useUiText } from "../language";
+import { CollapsibleSection } from "./CollapsibleSection";
+import type { NoteHeading } from "../noteHeadings";
+import { MenuContextual, MenuOption } from "../ContextMenu";
+import { showFileInFolder } from "../noteFiles";
+import type { WhatIsCreated } from "../anthill/NewNoteOrFolder";
+import type { OpenNote } from "../openNotes/openNote";
+import { Calendar } from "./Calendar";
+import { SidebarContext, SidebarData } from "./sidebarContext";
+import { TreeEntries } from "./TreeRows";
+import { Pinned } from "./Pinned";
+import { ChamberSelector } from "./ChamberSelector";
+import { SettingsButton, TasksButton, type TasksState } from "./TopButtons";
+import { parsePinKey } from "./pinKeys";
+import { useEdgeDrag } from "./useEdgeDrag";
 
 interface Props {
   /** Carpeta de la cámara abierta, o `null` si no hay ninguna. */
-  carpetaDeLaCamara: string | null;
+  chamberFolder: string | null;
   /** Nombre de la cámara abierta (`CAMARA_DE_ENTRADA` para la «Entrada»), o `null`. */
-  nombreDeLaCamaraAbierta: string | null;
+  openChamberName: string | null;
   /** Si la cámara abierta es la «Entrada»: solo son suyas las notas sueltas de la raíz del hormiguero. */
-  laCamaraEsLaEntrada: boolean;
+  isChamberEntrance: boolean;
   /**
    * Si la cámara abierta es cifrada y está bloqueada (o todavía no se sabe): la barra muestra solo
    * el selector de cámaras, nada de lo que hay dentro.
    */
-  laCamaraEstaBloqueada: boolean;
+  isChamberLocked: boolean;
   /** Las cámaras del hormiguero, para el selector, y cuáles están cifradas (llevan candado). */
-  camarasDelHormiguero: string[];
-  camarasCifradas: string[];
+  anthillChambers: string[];
+  encryptedChambers: string[];
   /** Bloquea la cámara abierta (si es cifrada y está desbloqueada; si no, `null`). */
-  alBloquearLaCamara: (() => void) | null;
-  arbolDeLaCamara: EntradaDelArbol[];
+  onLockChamber: (() => void) | null;
+  chamberTree: TreeEntry[];
   /** Claves de todo lo fijado (de los ajustes); solo se muestran las de la cámara abierta. */
-  clavesDeFijados: string[];
+  pinKeys: string[];
   /** Icono elegido para cada fijado, por su clave. */
-  iconosElegidosPorFijado: Record<string, string>;
+  chosenIconsByPin: Record<string, string>;
   /** Si la cámara abierta tiene el modo diario (muestra el calendario). */
-  modoDiarioActivo: boolean;
+  isDiaryModeOn: boolean;
   /**
    * Diario para todo el hormiguero (pisa a `modoDiarioActivo`): la carpeta `Daily` de la raíz y lo
    * que tiene adentro. Con él, el calendario está en todas las cámaras, también en la «Entrada».
    */
-  diarioParaTodoElHormiguero: { carpeta: string; entradas: EntradaDelArbol[] } | null;
+  diaryForWholeAnthill: { folder: string; entries: TreeEntry[] } | null;
   /** Nota del editor; la barra solo la resalta si pertenece a la cámara abierta. */
-  notaVisible: NotaAbierta | null;
+  visibleNote: OpenNote | null;
   /** Con pestañas, las rutas de las notas abiertas, que se resaltan en el árbol; sin ellas, `null`. */
-  rutasDeLasNotasAbiertas: Set<string> | null;
+  openNotePaths: Set<string> | null;
   /** Títulos de la nota visible (los calcula App tras una pausa al escribir). */
-  titulosDeLaNotaVisible: TituloDeLaNota[];
+  visibleNoteHeadings: NoteHeading[];
   /** Índice del título donde está el cursor, o -1. */
-  indiceDelTituloConElCursor: number;
+  cursorHeadingIndex: number;
   /** Ancho de la barra en píxeles. */
-  anchoEnPixeles: number;
+  widthInPixels: number;
   /** Se llama al soltar el borde tras arrastrarlo, con el ancho nuevo (o `null` para el de por defecto). */
-  alCambiarAncho(anchoEnPixeles: number | null): void;
-  alAbrirNotaDeArchivo(rutaDelArchivo: string): void;
+  onChangeWidth(anchoEnPixeles: number | null): void;
+  onOpenNoteFromFile(filePath: string): void;
   /** Abre una nota y lleva el cursor a su título `tituloDelCapitulo` (un capítulo fijado). */
-  alAbrirCapitulo(rutaDeLaNota: string, tituloDelCapitulo: string): void;
+  onOpenChapter(notePath: string, chapterTitle: string): void;
   /** Abre (o crea) la nota diaria de `diaElegido`. */
-  alAbrirNotaDelDia(diaElegido: Date): void;
-  alSaltarATitulo(posicionDelTitulo: number): void;
-  alFijar(clave: string): void;
-  alQuitarFijado(clave: string): void;
+  onOpenDailyNote(chosenDay: Date): void;
+  onJumpToHeading(headingPosition: number): void;
+  onPin(clave: string): void;
+  onUnpin(clave: string): void;
   /** Cambia el icono de un fijado (`null` vuelve al de por defecto). */
-  alCambiarIconoDeFijado(clave: string, icono: string | null): void;
-  alAbrirCamara(nombreDeLaCamara: string): void;
-  alPedirCamaraNueva(): void;
+  onChangePinIcon(clave: string, icono: string | null): void;
+  onOpenChamber(chamberName: string): void;
+  onRequestNewChamber(): void;
   /** Pide crear una nota o carpeta dentro de `carpetaDondeCrearla` (abre la ventanita del nombre). */
-  alPedirCrear(queSeCrea: QueSeCrea, carpetaDondeCrearla: string): void;
+  onRequestCreate(whatIsCreated: WhatIsCreated, parentFolder: string): void;
   /** Carpeta recién creada: se despliega (y las que la contienen) para que se vea. */
-  carpetaRecienCreada: string | null;
+  justCreatedFolder: string | null;
   /**
    * Las tareas de la cámara abierta (si tiene lista): si se ven ahora, cuántas quedan abiertas y
    * qué hacer al tocar su botón; `null` si no tiene. Sus archivos no se muestran en el árbol.
    */
-  tareas: (EstadoDeLasTareas & { rutasQueNoSeMuestran: string[] }) | null;
-  alAbrirAjustes(): void;
+  tasks: (TasksState & { hiddenPaths: string[] }) | null;
+  onOpenSettings(): void;
 }
 
 export function BarraLateral(props: Props) {
-  const { carpetaDeLaCamara, laCamaraEsLaEntrada, arbolDeLaCamara } = props;
+  const { chamberFolder: carpetaDeLaCamara, isChamberEntrance: laCamaraEsLaEntrada, chamberTree: arbolDeLaCamara } = props;
   /** Si una ruta es de la cámara abierta (en la «Entrada», solo lo que está suelto en la raíz). */
-  const esDeLaCamara = (ruta: string) => carpetaDeLaCamara !== null && estaEnLaCamara(ruta, carpetaDeLaCamara, laCamaraEsLaEntrada);
-  const textosDeLaInterfaz = useTextos();
-  const notaVisible = props.notaVisible?.rutaDelArchivo && esDeLaCamara(props.notaVisible.rutaDelArchivo) ? props.notaVisible : undefined;
-  const rutaDeLaNotaVisible = notaVisible?.rutaDelArchivo ?? null;
+  const isFromChamber = (ruta: string) => carpetaDeLaCamara !== null && isInChamber(ruta, carpetaDeLaCamara, laCamaraEsLaEntrada);
+  const uiText = useUiText();
+  const notaVisible = props.visibleNote?.filePath && isFromChamber(props.visibleNote.filePath) ? props.visibleNote : undefined;
+  const rutaDeLaNotaVisible = notaVisible?.filePath ?? null;
 
-  const elementoDeLaBarra = useRef<HTMLElement>(null);
-  const alPresionarElBorde = useArrastreDelBorde(elementoDeLaBarra, props.alCambiarAncho);
+  const sidebarElement = useRef<HTMLElement>(null);
+  const onEdgePress = useEdgeDrag(sidebarElement, props.onChangeWidth);
 
   // Días con nota en `Daily/` (el de la cámara o el de todo el hormiguero), para marcarlos en el
   // calendario (solo se recalcula si cambia el árbol).
-  const { diarioParaTodoElHormiguero } = props;
-  const diasConNotaEnElDiario = useMemo(
-    () => (diarioParaTodoElHormiguero ? diasConNotaEnLaCarpetaDelDiario(diarioParaTodoElHormiguero.entradas) : diasQueTienenNota(arbolDeLaCamara)),
+  const { diaryForWholeAnthill: diarioParaTodoElHormiguero } = props;
+  const daysWithDiaryNote = useMemo(
+    () => (diarioParaTodoElHormiguero ? daysWithNoteInDiaryFolder(diarioParaTodoElHormiguero.entries) : daysWithNote(arbolDeLaCamara)),
     [diarioParaTodoElHormiguero, arbolDeLaCamara],
   );
 
   // Carpetas desplegadas. Al abrir una nota se despliegan las que la contienen.
-  const [carpetasDesplegadas, setCarpetasDesplegadas] = useState<Set<string>>(new Set());
+  const [carpetasDesplegadas, setExpandedFolders] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!carpetaDeLaCamara || !rutaDeLaNotaVisible) return;
-    const carpetasQueLaContienen = carpetasQueContienenA(rutaDeLaNotaVisible, carpetaDeLaCamara);
-    setCarpetasDesplegadas((desplegadas) =>
-      carpetasQueLaContienen.every((carpeta) => desplegadas.has(carpeta)) ? desplegadas : new Set([...desplegadas, ...carpetasQueLaContienen]),
+    const containingFolders = foldersContaining(rutaDeLaNotaVisible, carpetaDeLaCamara);
+    setExpandedFolders((expandedSet) =>
+      containingFolders.every((folder) => expandedSet.has(folder)) ? expandedSet : new Set([...expandedSet, ...containingFolders]),
     );
   }, [carpetaDeLaCamara, rutaDeLaNotaVisible]);
 
   // Notas que muestran sus títulos: empiezan plegadas y el usuario las despliega con el botón que
   // aparece en la nota activa. Se recuerdan mientras la app esté abierta.
-  const [notasConTitulosDesplegados, setNotasConTitulosDesplegados] = useState<Set<string>>(new Set());
+  const [notasConTitulosDesplegados, setNotesWithExpandedHeadings] = useState<Set<string>>(new Set());
   /** Muestra u oculta los títulos de una nota. */
-  const desplegarOPlegarTitulos = (rutaDeLaNota: string) =>
-    setNotasConTitulosDesplegados((desplegadas) => {
-      const nuevas = new Set(desplegadas);
-      if (!nuevas.delete(rutaDeLaNota)) nuevas.add(rutaDeLaNota);
-      return nuevas;
+  const desplegarOPlegarTitulos = (notePath: string) =>
+    setNotesWithExpandedHeadings((expandedSet) => {
+      const newOnes = new Set(expandedSet);
+      if (!newOnes.delete(notePath)) newOnes.add(notePath);
+      return newOnes;
     });
 
   // Al crear una carpeta, se despliegan ella y las que la contienen, para que se vea en el árbol.
-  const { carpetaRecienCreada } = props;
+  const { justCreatedFolder: carpetaRecienCreada } = props;
   useEffect(() => {
     if (!carpetaDeLaCamara || !carpetaRecienCreada) return;
-    const carpetasParaDesplegar = [carpetaRecienCreada, ...carpetasQueContienenA(carpetaRecienCreada, carpetaDeLaCamara)];
-    setCarpetasDesplegadas((desplegadas) => new Set([...desplegadas, ...carpetasParaDesplegar]));
+    const foldersToExpand = [carpetaRecienCreada, ...foldersContaining(carpetaRecienCreada, carpetaDeLaCamara)];
+    setExpandedFolders((expandedSet) => new Set([...expandedSet, ...foldersToExpand]));
   }, [carpetaDeLaCamara, carpetaRecienCreada]);
 
   /** Despliega o pliega una carpeta. */
-  const desplegarOPlegarCarpeta = useCallback((rutaDeLaCarpeta: string) => {
-    setCarpetasDesplegadas((desplegadas) => {
-      const nuevas = new Set(desplegadas);
-      if (!nuevas.delete(rutaDeLaCarpeta)) nuevas.add(rutaDeLaCarpeta);
-      return nuevas;
+  const desplegarOPlegarCarpeta = useCallback((folderPath: string) => {
+    setExpandedFolders((expandedSet) => {
+      const newOnes = new Set(expandedSet);
+      if (!newOnes.delete(folderPath)) newOnes.add(folderPath);
+      return newOnes;
     });
   }, []);
 
   // Menú de clic derecho abierto (posición y opciones), o null.
-  const [menuContextual, setMenuContextual] = useState<{ x: number; y: number; opciones: OpcionDelMenu[] } | null>(null);
-  const cerrarMenuContextual = useCallback(() => setMenuContextual(null), []);
+  const [menuContextual, setMenuContextual] = useState<{ x: number; y: number; options: MenuOption[] } | null>(null);
+  const closeContextMenu = useCallback(() => setMenuContextual(null), []);
 
   // Solo cuentan los fijados que están dentro de la cámara abierta: al cambiar de cámara,
   // cada uno muestra los suyos.
   const fijadosVisibles = carpetaDeLaCamara
-    ? props.clavesDeFijados.map(interpretarClaveDeFijado).filter((fijado) => esDeLaCamara(fijado.ruta))
+    ? props.pinKeys.map(parsePinKey).filter((pinnedItem) => isFromChamber(pinnedItem.ruta))
     : [];
 
   // Con el modo diario activo, la carpeta `Daily` se esconde del árbol y su nota abierta se muestra
   // bajo el calendario. Se usa la carpeta `Daily` que ya exista (aunque esté en minúsculas) o, si
   // no, donde se creará. Con un diario por cámara, la «Entrada» no tiene: su `Daily` sería otra
   // cámara. El diario para todo el hormiguero está fuera de las cámaras, así que no está en el árbol.
-  const carpetaDelDiario = diarioParaTodoElHormiguero
-    ? diarioParaTodoElHormiguero.carpeta
-    : props.modoDiarioActivo && carpetaDeLaCamara && !laCamaraEsLaEntrada
-      ? (buscarCarpetaDelDiario(arbolDeLaCamara)?.ruta ?? rutaDeLaCarpetaDelDiario(carpetaDeLaCamara))
+  const diaryFolder = diarioParaTodoElHormiguero
+    ? diarioParaTodoElHormiguero.folder
+    : props.isDiaryModeOn && carpetaDeLaCamara && !laCamaraEsLaEntrada
+      ? (findDiaryFolder(arbolDeLaCamara)?.ruta ?? diaryFolderPath(carpetaDeLaCamara))
       : null;
   // Con lista de tareas, su `todo.txt` y `done.txt` tampoco aparecen: se ven con el botón Tareas.
-  const rutasEscondidas = new Set([...(carpetaDelDiario ? [carpetaDelDiario] : []), ...(props.tareas?.rutasQueNoSeMuestran ?? [])]);
-  const arbolSinLoEscondido = rutasEscondidas.size ? arbolDeLaCamara.filter((entrada) => !rutasEscondidas.has(entrada.ruta)) : arbolDeLaCamara;
+  const hiddenPathSet = new Set([...(diaryFolder ? [diaryFolder] : []), ...(props.tasks?.hiddenPaths ?? [])]);
+  const treeWithoutHidden = hiddenPathSet.size ? arbolDeLaCamara.filter((entry) => !hiddenPathSet.has(entry.ruta)) : arbolDeLaCamara;
   // La nota diaria del editor (también la del diario para todo, que no es de la cámara abierta).
-  const rutaDelEditor = props.notaVisible?.rutaDelArchivo ?? null;
-  const rutaDeLaNotaDiariaVisible = carpetaDelDiario && rutaDelEditor && estaDentroDe(rutaDelEditor, carpetaDelDiario)
+  const rutaDelEditor = props.visibleNote?.filePath ?? null;
+  const visibleDailyNotePath = diaryFolder && rutaDelEditor && isInside(rutaDelEditor, diaryFolder)
     ? rutaDelEditor : null;
 
   /** Opciones del clic derecho para fijar algo, o para quitarlo si ya está fijado. */
-  function opcionesParaFijarOQuitar(clave: string): OpcionDelMenu[] {
-    return props.clavesDeFijados.includes(clave)
-      ? [{ texto: textosDeLaInterfaz.quitarFijado, icono: "pin-off", alElegir: () => props.alQuitarFijado(clave) }]
-      : [{ texto: textosDeLaInterfaz.fijarArriba, icono: "pin", alElegir: () => props.alFijar(clave) }];
+  function opcionesParaFijarOQuitar(clave: string): MenuOption[] {
+    return props.pinKeys.includes(clave)
+      ? [{ text: uiText.unpin, icon: "pin-off", onChoose: () => props.onUnpin(clave) }]
+      : [{ text: uiText.pinToTop, icon: "pin", onChoose: () => props.onPin(clave) }];
   }
 
   /**
    * Opciones del clic derecho para crear una nota o carpeta en `carpetaDondeCrear`. En la
    * «Entrada» no se crean carpetas: una carpeta en la raíz del hormiguero sería otra cámara.
    */
-  function opcionesParaCrearEn(carpetaDondeCrear: string): OpcionDelMenu[] {
-    const opciones: OpcionDelMenu[] = [
-      { texto: textosDeLaInterfaz.notaNuevaMenu, icono: "file-plus", alElegir: () => props.alPedirCrear("nota", carpetaDondeCrear) },
+  function createOptionsIn(createFolderTarget: string): MenuOption[] {
+    const options: MenuOption[] = [
+      { text: uiText.newNoteMenu, icon: "file-plus", onChoose: () => props.onRequestCreate("nota", createFolderTarget) },
     ];
     if (!laCamaraEsLaEntrada) {
-      opciones.push({ texto: textosDeLaInterfaz.carpetaNuevaMenu, icono: "folder-plus", alElegir: () => props.alPedirCrear("carpeta", carpetaDondeCrear) });
+      options.push({ text: uiText.newFolderMenu, icon: "folder-plus", onChoose: () => props.onRequestCreate("carpeta", createFolderTarget) });
     }
-    return opciones;
+    return options;
   }
 
   // Lo que comparten las filas del árbol y los fijados. La nota diaria abierta no se repite bajo el
   // calendario: ahí basta con el día marcado.
-  const datosCompartidos: DatosDeLaBarraLateral = {
-    notaVisible,
-    rutaDeLaNotaVisible,
-    rutasDeLasNotasAbiertas: props.rutasDeLasNotasAbiertas ?? new Set(),
-    titulosDeLaNotaVisible: props.titulosDeLaNotaVisible,
-    indiceDelTituloConElCursor: props.indiceDelTituloConElCursor,
-    notasConTitulosDesplegados,
-    desplegarOPlegarTitulos,
-    carpetasDesplegadas,
-    desplegarOPlegarCarpeta,
-    clavesFijadasVisibles: new Set(fijadosVisibles.map((fijado) => fijado.clave)),
-    abrirMenuContextual(evento, opciones) {
+  const sharedData: SidebarData = {
+    visibleNote: notaVisible,
+    visibleNotePath: rutaDeLaNotaVisible,
+    openNotePaths: props.openNotePaths ?? new Set(),
+    visibleNoteHeadings: props.visibleNoteHeadings,
+    cursorHeadingIndex: props.cursorHeadingIndex,
+    notesWithExpandedHeadings: notasConTitulosDesplegados,
+    toggleHeadings: desplegarOPlegarTitulos,
+    expandedFolders: carpetasDesplegadas,
+    toggleFolder: desplegarOPlegarCarpeta,
+    visiblePinnedKeys: new Set(fijadosVisibles.map((pinnedItem) => pinnedItem.clave)),
+    openContextMenu(evento, opciones) {
       evento.preventDefault();
       evento.stopPropagation();
-      setMenuContextual({ x: evento.clientX, y: evento.clientY, opciones });
+      setMenuContextual({ x: evento.clientX, y: evento.clientY, options: opciones });
     },
-    opcionesParaFijarOQuitar,
-    opcionesDeUnaEntrada: (ruta, esCarpeta) => [
+    pinOrUnpinOptions: opcionesParaFijarOQuitar,
+    entryOptions: (ruta, isFolder) => [
       // Dentro de la carpeta, o junto a la nota.
-      ...opcionesParaCrearEn(esCarpeta ? ruta : carpetaQueContieneA(ruta)),
-      ...opcionesParaFijarOQuitar(ruta).map((opcion, i) => (i === 0 ? { ...opcion, vaSeparadaDeLaAnterior: true } : opcion)),
-      { texto: textosDeLaInterfaz.mostrarEnFinder, icono: "folder-open", alElegir: () => void mostrarArchivoEnSuCarpeta(ruta).catch(() => {}) },
+      ...createOptionsIn(isFolder ? ruta : folderContaining(ruta)),
+      ...opcionesParaFijarOQuitar(ruta).map((option, i) => (i === 0 ? { ...option, isSeparatedFromPrevious: true } : option)),
+      { text: uiText.showInFinder, icon: "folder-open", onChoose: () => void showFileInFolder(ruta).catch(() => {}) },
     ],
-    alAbrirNotaDeArchivo: props.alAbrirNotaDeArchivo,
-    alSaltarATitulo: props.alSaltarATitulo,
+    onOpenNoteFromFile: props.onOpenNoteFromFile,
+    onJumpToHeading: props.onJumpToHeading,
   };
 
   return (
-    <ContextoDeLaBarraLateral.Provider value={datosCompartidos}>
-      <nav className="barra" ref={elementoDeLaBarra} style={{ width: props.anchoEnPixeles }}>
+    <SidebarContext.Provider value={sharedData}>
+      <nav className="barra" ref={sidebarElement} style={{ width: props.widthInPixels }}>
         {/* Clic derecho en el espacio libre: crear una nota o carpeta en la cámara. Las filas
             tienen su propio menú (y detienen el evento). */}
         <div
           className="barra-contenido"
           onContextMenu={(evento) =>
-            carpetaDeLaCamara && !props.laCamaraEstaBloqueada && datosCompartidos.abrirMenuContextual(evento, opcionesParaCrearEn(carpetaDeLaCamara))
+            carpetaDeLaCamara && !props.isChamberLocked && sharedData.openContextMenu(evento, createOptionsIn(carpetaDeLaCamara))
           }
         >
           {/* En una fila: el selector de cámaras, el botón Tareas (si hay lista) y el engranaje. */}
           <div className="barra-cabecera">
-            {carpetaDeLaCamara && props.nombreDeLaCamaraAbierta && (
-              <SelectorDeCamara
-                nombreDeLaCamaraAbierta={props.nombreDeLaCamaraAbierta}
-                carpetaDeLaCamara={carpetaDeLaCamara}
-                camarasDelHormiguero={props.camarasDelHormiguero}
-                camarasCifradas={props.camarasCifradas}
-                alAbrirCamara={props.alAbrirCamara}
-                alPedirCamaraNueva={props.alPedirCamaraNueva}
-                alBloquearLaCamara={props.alBloquearLaCamara}
+            {carpetaDeLaCamara && props.openChamberName && (
+              <ChamberSelector
+                openChamberName={props.openChamberName}
+                chamberFolder={carpetaDeLaCamara}
+                anthillChambers={props.anthillChambers}
+                encryptedChambers={props.encryptedChambers}
+                onOpenChamber={props.onOpenChamber}
+                onRequestNewChamber={props.onRequestNewChamber}
+                onLockChamber={props.onLockChamber}
               />
             )}
-            {props.tareas && <BotonDeTareas tareas={props.tareas} />}
-            <BotonDeAjustes alAbrirAjustes={props.alAbrirAjustes} />
+            {props.tasks && <TasksButton tasks={props.tasks} />}
+            <SettingsButton onOpenSettings={props.onOpenSettings} />
           </div>
-          {!props.laCamaraEstaBloqueada && (
+          {!props.isChamberLocked && (
           <>
           {/* El calendario se pliega al cambiar a una cámara sin modo diario (y se despliega al
               volver a una con diario): lo de abajo sube suave en vez de saltar. */}
-          <SeccionPlegable estaVisible={carpetaDelDiario !== null}>
+          <CollapsibleSection isVisible={diaryFolder !== null}>
             <section className="barra-diario">
-              <Calendario
-                diasQueTienenNota={diasConNotaEnElDiario}
-                diaDeLaNotaVisible={diaDeLaNotaDiaria(rutaDeLaNotaDiariaVisible)}
-                alElegirDia={props.alAbrirNotaDelDia}
+              <Calendar
+                daysWithNote={daysWithDiaryNote}
+                visibleNoteDay={dailyNoteDay(visibleDailyNotePath)}
+                onChooseDay={props.onOpenDailyNote}
               />
             </section>
-          </SeccionPlegable>
+          </CollapsibleSection>
           {fijadosVisibles.length > 0 && (
-            <Fijados
-              fijadosVisibles={fijadosVisibles}
-              arbolDeLaCamara={arbolDeLaCamara}
-              iconosElegidosPorFijado={props.iconosElegidosPorFijado}
-              alAbrirCapitulo={props.alAbrirCapitulo}
-              alQuitarFijado={props.alQuitarFijado}
-              alCambiarIconoDeFijado={props.alCambiarIconoDeFijado}
+            <Pinned
+              visiblePinned={fijadosVisibles}
+              chamberTree={arbolDeLaCamara}
+              chosenIconsByPin={props.chosenIconsByPin}
+              onOpenChapter={props.onOpenChapter}
+              onUnpin={props.onUnpin}
+              onChangePinIcon={props.onChangePinIcon}
             />
           )}
           {carpetaDeLaCamara && (
             // Sin encabezado: el nombre de la cámara ya está arriba, en el selector.
             <section className="barra-seccion">
-              {arbolSinLoEscondido.length ? (
-                <EntradasDelArbol entradas={arbolSinLoEscondido} nivelDeProfundidad={0} />
+              {treeWithoutHidden.length ? (
+                <TreeEntries entries={treeWithoutHidden} depthLevel={0} />
               ) : (
-                <div className="barra-vacia">{textosDeLaInterfaz.carpetaVacia}</div>
+                <div className="barra-vacia">{uiText.emptyFolder}</div>
               )}
             </section>
           )}
@@ -307,14 +307,14 @@ export function BarraLateral(props: Props) {
         {/* Borde invisible para cambiar el ancho; doble clic vuelve al ancho por defecto. */}
         <div
           className="barra-tirador"
-          title={textosDeLaInterfaz.bordeBarra}
-          onPointerDown={alPresionarElBorde}
-          onDoubleClick={() => props.alCambiarAncho(null)}
+          title={uiText.barBorder}
+          onPointerDown={onEdgePress}
+          onDoubleClick={() => props.onChangeWidth(null)}
         />
         {menuContextual && (
-          <MenuContextual x={menuContextual.x} y={menuContextual.y} alCerrar={cerrarMenuContextual} opciones={menuContextual.opciones} />
+          <MenuContextual x={menuContextual.x} y={menuContextual.y} onClose={closeContextMenu} options={menuContextual.options} />
         )}
       </nav>
-    </ContextoDeLaBarraLateral.Provider>
+    </SidebarContext.Provider>
   );
 }

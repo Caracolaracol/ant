@@ -10,94 +10,94 @@
 import { useCallback, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { carpetaQueContieneA, estaDentroDe } from "../folderTree";
-import { useTextos } from "../language";
+import { folderContaining, isInside } from "../folderTree";
+import { useUiText } from "../language";
 import type { ControlDelEditor } from "./Editor";
-import { enlaceDeImagen, esArchivoDeImagen, rutaRelativaDesde } from "./imagesInText";
+import { imageLink, isImageFile, relativePathFrom } from "./imagesInText";
 
 /** Extensiones de las notas que se abren al soltarlas sobre la ventana. */
-const ES_ARCHIVO_DE_NOTA = /\.(md|markdown|txt)$/i;
+const NOTE_FILE_PATTERN = /\.(md|markdown|txt)$/i;
 
-interface Parametros {
+interface Params {
   controlDelEditor: { current: ControlDelEditor | null };
-  rutaDeLaNotaVisible: string | null;
-  carpetaDelHormiguero: string | null;
-  abrirNotaDeArchivo(rutaDelArchivo: string): Promise<void>;
+  visibleNotePath: string | null;
+  anthillFolder: string | null;
+  openNoteFromFile(filePath: string): Promise<void>;
   /** Corre una acción y muestra su error en la barra de estado si falla. */
-  ejecutarMostrandoErrores(accion: Promise<unknown>): void;
+  runShowingErrors(action: Promise<unknown>): void;
 }
 
 /** Fecha y hora para el nombre de una imagen pegada: `2026-11-22 10.30.05`. */
-function fechaParaElNombre(): string {
-  const ahora = new Date();
-  const dosCifras = (numero: number) => String(numero).padStart(2, "0");
-  return `${ahora.getFullYear()}-${dosCifras(ahora.getMonth() + 1)}-${dosCifras(ahora.getDate())} ${dosCifras(ahora.getHours())}.${dosCifras(ahora.getMinutes())}.${dosCifras(ahora.getSeconds())}`;
+function dateForName(): string {
+  const now = new Date();
+  const twoDigitsOf = (numero: number) => String(numero).padStart(2, "0");
+  return `${now.getFullYear()}-${twoDigitsOf(now.getMonth() + 1)}-${twoDigitsOf(now.getDate())} ${twoDigitsOf(now.getHours())}.${twoDigitsOf(now.getMinutes())}.${twoDigitsOf(now.getSeconds())}`;
 }
 
-export function useImagenesEnLaNota({ controlDelEditor, rutaDeLaNotaVisible, carpetaDelHormiguero, abrirNotaDeArchivo, ejecutarMostrandoErrores }: Parametros) {
-  const textosDeLaInterfaz = useTextos();
-  const vigentes = useRef({ rutaDeLaNotaVisible, carpetaDelHormiguero, abrirNotaDeArchivo, ejecutarMostrandoErrores, textosDeLaInterfaz });
-  vigentes.current = { rutaDeLaNotaVisible, carpetaDelHormiguero, abrirNotaDeArchivo, ejecutarMostrandoErrores, textosDeLaInterfaz };
+export function useNoteImages({ controlDelEditor, visibleNotePath: rutaDeLaNotaVisible, anthillFolder: carpetaDelHormiguero, openNoteFromFile: abrirNotaDeArchivo, runShowingErrors: ejecutarMostrandoErrores }: Params) {
+  const uiText = useUiText();
+  const current = useRef({ rutaDeLaNotaVisible, carpetaDelHormiguero, abrirNotaDeArchivo, ejecutarMostrandoErrores, textosDeLaInterfaz: uiText });
+  current.current = { rutaDeLaNotaVisible, carpetaDelHormiguero, abrirNotaDeArchivo, ejecutarMostrandoErrores, textosDeLaInterfaz: uiText };
 
   /** Carpeta de la nota visible; falla con un aviso si la nota todavía no tiene archivo. */
-  const carpetaDeLaNotaVisible = () => {
-    const { rutaDeLaNotaVisible: rutaDeLaNota, textosDeLaInterfaz: textos } = vigentes.current;
-    if (!rutaDeLaNota) throw new Error(textos.imagenSinArchivo);
-    return carpetaQueContieneA(rutaDeLaNota);
+  const visibleNoteFolder = () => {
+    const { rutaDeLaNotaVisible: notePath, textosDeLaInterfaz: texts } = current.current;
+    if (!notePath) throw new Error(texts.imageWithoutFile);
+    return folderContaining(notePath);
   };
 
   /** Agrega imágenes que están en el disco (arrastradas), debajo de la línea donde se soltaron. */
-  const agregarImagenesDelDisco = useCallback(async (rutasDeLasImagenes: string[], coordenadas: { x: number; y: number }) => {
-    const carpetaDeLaNota = carpetaDeLaNotaVisible();
-    const { carpetaDelHormiguero: hormiguero } = vigentes.current;
-    const enlaces: string[] = [];
-    for (const rutaDeLaImagen of rutasDeLasImagenes) {
-      const yaEstaEnElHormiguero = hormiguero && estaDentroDe(rutaDeLaImagen, hormiguero);
-      const rutaRelativa = yaEstaEnElHormiguero
-        ? rutaRelativaDesde(carpetaDeLaNota, rutaDeLaImagen)
-        : await invoke<string>("copiar_imagen_junto_a_la_nota", { rutaDeLaImagen, carpetaDeLaNota });
-      enlaces.push(enlaceDeImagen(rutaRelativa));
+  const addImagesFromDisk = useCallback(async (imagePaths: string[], coordinates: { x: number; y: number }) => {
+    const noteFolder = visibleNoteFolder();
+    const { carpetaDelHormiguero: anthill } = current.current;
+    const links: string[] = [];
+    for (const imagePath of imagePaths) {
+      const isAlreadyInAnthill = anthill && isInside(imagePath, anthill);
+      const relativePath = isAlreadyInAnthill
+        ? relativePathFrom(noteFolder, imagePath)
+        : await invoke<string>("copiar_imagen_junto_a_la_nota", { rutaDeLaImagen: imagePath, carpetaDeLaNota: noteFolder });
+      links.push(imageLink(relativePath));
     }
-    controlDelEditor.current?.insertarEnLineaPropia(enlaces.join("\n"), coordenadas);
+    controlDelEditor.current?.insertOnOwnLine(links.join("\n"), coordinates);
   }, [controlDelEditor]);
 
   // Archivos soltados sobre la ventana: imágenes a la nota visible, o abrir una nota.
   useEffect(() => {
-    const dejarDeEscuchar = getCurrentWebview().onDragDropEvent(({ payload: eventoDeArrastre }) => {
-      if (eventoDeArrastre.type !== "drop") return;
-      const { ejecutarMostrandoErrores: ejecutar, abrirNotaDeArchivo: abrirNota } = vigentes.current;
-      const imagenes = eventoDeArrastre.paths.filter(esArchivoDeImagen);
-      const notas = eventoDeArrastre.paths.filter((ruta) => ES_ARCHIVO_DE_NOTA.test(ruta));
+    const stopListening = getCurrentWebview().onDragDropEvent(({ payload: dragEvent }) => {
+      if (dragEvent.type !== "drop") return;
+      const { ejecutarMostrandoErrores: execute, abrirNotaDeArchivo: openNote } = current.current;
+      const images = dragEvent.paths.filter(isImageFile);
+      const notes = dragEvent.paths.filter((ruta) => NOTE_FILE_PATTERN.test(ruta));
       // Tauri da la posición en píxeles físicos; el editor la quiere en los de la página.
-      const escala = window.devicePixelRatio || 1;
-      const coordenadas = { x: eventoDeArrastre.position.x / escala, y: eventoDeArrastre.position.y / escala };
-      if (imagenes.length) ejecutar(agregarImagenesDelDisco(imagenes, coordenadas));
-      else if (notas.length) ejecutar(abrirNota(notas[0]));
+      const scale = window.devicePixelRatio || 1;
+      const coordinates = { x: dragEvent.position.x / scale, y: dragEvent.position.y / scale };
+      if (images.length) execute(addImagesFromDisk(images, coordinates));
+      else if (notes.length) execute(openNote(notes[0]));
     });
-    return () => void dejarDeEscuchar.then((dejar) => dejar());
-  }, [agregarImagenesDelDisco]);
+    return () => void stopListening.then((dejar) => dejar());
+  }, [addImagesFromDisk]);
 
   /** Guarda imágenes pegadas en `Images/` junto a la nota y agrega sus enlaces debajo del cursor. */
-  const pegarImagenes = useCallback((archivos: File[]) => {
-    const guardarYEnlazar = async () => {
-      const carpetaDeLaNota = carpetaDeLaNotaVisible();
-      const enlaces: string[] = [];
-      for (const archivo of archivos) {
-        const extension = archivo.type.split("/")[1]?.replace("jpeg", "jpg").replace("svg+xml", "svg") || "png";
+  const pasteImages = useCallback((files: File[]) => {
+    const saveAndLink = async () => {
+      const noteFolder = visibleNoteFolder();
+      const links: string[] = [];
+      for (const file of files) {
+        const extension = file.type.split("/")[1]?.replace("jpeg", "jpg").replace("svg+xml", "svg") || "png";
         // Las capturas llegan como «image.png»: se nombran con la fecha para no repetir.
-        const nombreDelArchivo = archivo.name && archivo.name !== "image.png"
-          ? archivo.name
-          : `${vigentes.current.textosDeLaInterfaz.imagenPegada} ${fechaParaElNombre()}.${extension}`;
-        const bytesDeLaImagen = new Uint8Array(await archivo.arrayBuffer());
-        const rutaRelativa = await invoke<string>("guardar_imagen_pegada", bytesDeLaImagen, {
-          headers: { carpeta: encodeURIComponent(carpetaDeLaNota), nombre: encodeURIComponent(nombreDelArchivo) },
+        const fileName = file.name && file.name !== "image.png"
+          ? file.name
+          : `${current.current.textosDeLaInterfaz.pastedImage} ${dateForName()}.${extension}`;
+        const imageBytes = new Uint8Array(await file.arrayBuffer());
+        const relativePath = await invoke<string>("guardar_imagen_pegada", imageBytes, {
+          headers: { carpeta: encodeURIComponent(noteFolder), nombre: encodeURIComponent(fileName) },
         });
-        enlaces.push(enlaceDeImagen(rutaRelativa));
+        links.push(imageLink(relativePath));
       }
-      controlDelEditor.current?.insertarEnLineaPropia(enlaces.join("\n"));
+      controlDelEditor.current?.insertOnOwnLine(links.join("\n"));
     };
-    vigentes.current.ejecutarMostrandoErrores(guardarYEnlazar());
+    current.current.ejecutarMostrandoErrores(saveAndLink());
   }, [controlDelEditor]);
 
-  return { pegarImagenes };
+  return { pasteImages: pasteImages };
 }

@@ -8,21 +8,21 @@
 // Límite conocido: estas fuentes solo cubren la codificación WinAnsi (alfabeto latino, con
 // acentos, ñ, ¿ ¡ « » “ ” — …). Otros caracteres se reemplazan por uno parecido o por «?».
 
-import { ANCHOS_DE_CARACTERES_POR_FUENTE } from "./metrics.ts";
-import type { BloqueDelCapitulo, Libro, TramoDeTexto } from "./model.ts";
+import { CHARACTER_WIDTHS_BY_FONT } from "./metrics.ts";
+import type { ChapterBlock, Book, TextRun } from "./model.ts";
 import {
-  encabezadoDelManuscrito,
-  tamanoDePaginaDelLibro,
-  textoDelConteoDePalabras,
-  textosQueAgregaLaExportacion,
-  type OpcionesDeExportacion,
+  manuscriptHeader,
+  bookPageSize,
+  wordCountText,
+  exportAddedTexts,
+  type ExportOptions,
 } from "./format.ts";
-import { comprimirBytes, unirBytes } from "./zip.ts";
+import { compressBytes, joinBytes } from "./zip.ts";
 
-type FuenteDelPdf = "normal" | "cursiva" | "negrita" | "negritaCursiva" | "mono";
+type PdfFont = "normal" | "cursiva" | "negrita" | "negritaCursiva" | "mono";
 
 /** Nombre de cada fuente en el PDF y su identificador en las páginas. */
-const FUENTES_DEL_PDF: Record<FuenteDelPdf, { nombreEnElPdf: string; identificador: string }> = {
+const PDF_FONTS: Record<PdfFont, { nombreEnElPdf: string; identificador: string }> = {
   normal: { nombreEnElPdf: "Times-Roman", identificador: "F1" },
   cursiva: { nombreEnElPdf: "Times-Italic", identificador: "F2" },
   negrita: { nombreEnElPdf: "Times-Bold", identificador: "F3" },
@@ -31,477 +31,477 @@ const FUENTES_DEL_PDF: Record<FuenteDelPdf, { nombreEnElPdf: string; identificad
 };
 
 /** Caracteres de WinAnsi entre 128 y 159 (los que no coinciden con Unicode). */
-const CODIGOS_WINANSI_ESPECIALES: Record<string, number> = {
+const SPECIAL_WINANSI_CODES: Record<string, number> = {
   "€": 128, "‚": 130, "ƒ": 131, "„": 132, "…": 133, "†": 134, "‡": 135, "ˆ": 136, "‰": 137, "Š": 138, "‹": 139,
   "Œ": 140, "Ž": 142, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "˜": 152, "™": 153,
   "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159,
 };
 
 /** Reemplazos para caracteres que WinAnsi no tiene. */
-const SUSTITUTOS_DE_CARACTERES_SIN_WINANSI: Record<string, string> = {
+const NON_WINANSI_SUBSTITUTES: Record<string, string> = {
   "→": "->", "←": "<-", "⁂": "* * *", "≤": "<=", "≥": ">=", "≠": "!=", "−": "-", "‐": "-", "‑": "-",
   "′": "'", "″": '"', "\t": "    ", "\u2009": " ", "\u202f": " ", "\u200b": "",
 };
 
 /** Código WinAnsi del signo «?», para lo que no se puede representar. */
-const CODIGO_DEL_SIGNO_DE_PREGUNTA = 63;
+const QUESTION_MARK_CODE = 63;
 
 /** Convierte texto a códigos WinAnsi (un byte por carácter). */
-function codigosWinAnsi(texto: string): number[] {
-  const codigos: number[] = [];
-  for (const caracter of texto.normalize("NFC")) {
-    const sustituto = SUSTITUTOS_DE_CARACTERES_SIN_WINANSI[caracter];
-    if (sustituto !== undefined) {
-      for (const caracterDelSustituto of sustituto) codigos.push(caracterDelSustituto.charCodeAt(0));
+function winAnsiCodes(text: string): number[] {
+  const codes: number[] = [];
+  for (const caracter of text.normalize("NFC")) {
+    const substitute = NON_WINANSI_SUBSTITUTES[caracter];
+    if (substitute !== undefined) {
+      for (const substituteCharacter of substitute) codes.push(substituteCharacter.charCodeAt(0));
       continue;
     }
-    const puntoDeCodigo = caracter.codePointAt(0)!;
-    if ((puntoDeCodigo >= 32 && puntoDeCodigo <= 126) || (puntoDeCodigo >= 160 && puntoDeCodigo <= 255)) codigos.push(puntoDeCodigo);
-    else codigos.push(CODIGOS_WINANSI_ESPECIALES[caracter] ?? CODIGO_DEL_SIGNO_DE_PREGUNTA);
+    const codePoint = caracter.codePointAt(0)!;
+    if ((codePoint >= 32 && codePoint <= 126) || (codePoint >= 160 && codePoint <= 255)) codes.push(codePoint);
+    else codes.push(SPECIAL_WINANSI_CODES[caracter] ?? QUESTION_MARK_CODE);
   }
-  return codigos;
+  return codes;
 }
 
 /** Ancho en puntos de unos códigos en una fuente y tamaño. */
-function anchoEnPuntos(codigos: number[], fuente: FuenteDelPdf, tamanoDeLetra: number): number {
-  if (fuente === "mono") return (codigos.length * 600 * tamanoDeLetra) / 1000;
-  const anchosDeLaFuente = ANCHOS_DE_CARACTERES_POR_FUENTE[fuente];
-  let sumaDeAnchos = 0;
-  for (const codigo of codigos) sumaDeAnchos += anchosDeLaFuente[codigo - 32] || 500;
-  return (sumaDeAnchos * tamanoDeLetra) / 1000;
+function widthInPoints(codes: number[], font: PdfFont, fontSize: number): number {
+  if (font === "mono") return (codes.length * 600 * fontSize) / 1000;
+  const fontWidths = CHARACTER_WIDTHS_BY_FONT[font];
+  let widthSum = 0;
+  for (const codigo of codes) widthSum += fontWidths[codigo - 32] || 500;
+  return (widthSum * fontSize) / 1000;
 }
 
 /** Cadena de texto de PDF: `(…)` con paréntesis y barras escapados y los bytes altos en octal. */
-function cadenaDelPdf(codigos: number[]): string {
-  let cadena = "(";
-  for (const codigo of codigos) {
-    if (codigo === 40 || codigo === 41 || codigo === 92) cadena += "\\" + String.fromCharCode(codigo);
-    else if (codigo < 32 || codigo > 126) cadena += "\\" + codigo.toString(8).padStart(3, "0");
-    else cadena += String.fromCharCode(codigo);
+function toPdfString(codes: number[]): string {
+  let pdfString = "(";
+  for (const codigo of codes) {
+    if (codigo === 40 || codigo === 41 || codigo === 92) pdfString += "\\" + String.fromCharCode(codigo);
+    else if (codigo < 32 || codigo > 126) pdfString += "\\" + codigo.toString(8).padStart(3, "0");
+    else pdfString += String.fromCharCode(codigo);
   }
-  return cadena + ")";
+  return pdfString + ")";
 }
 
 /** Número con dos decimales como máximo, como los escribe un PDF. */
 const numeroDelPdf = (numero: number) => String(Math.round(numero * 100) / 100);
 
 /** Fuente de un tramo según su estilo. */
-const fuenteDelTramo = (tramo: TramoDeTexto): FuenteDelPdf =>
-  tramo.esCodigo
+const runFont = (textRun: TextRun): PdfFont =>
+  textRun.esCodigo
     ? "mono"
-    : tramo.enNegrita && tramo.enCursiva
+    : textRun.enNegrita && textRun.enCursiva
       ? "negritaCursiva"
-      : tramo.enNegrita
+      : textRun.enNegrita
         ? "negrita"
-        : tramo.enCursiva
+        : textRun.enCursiva
           ? "cursiva"
           : "normal";
 
 /** Un trozo de palabra con una misma fuente. */
-interface TrozoDePalabra {
-  codigos: number[];
-  fuente: FuenteDelPdf;
-  ancho: number;
-  estaTachado?: boolean;
+interface WordChunk {
+  codes: number[];
+  font: PdfFont;
+  width: number;
+  isStrikethrough?: boolean;
 }
 
 /** Una palabra (puede mezclar estilos, como «*hola*,») y el ancho del espacio que la sigue. */
-interface PalabraMedida {
-  trozos: TrozoDePalabra[];
-  ancho: number;
-  anchoDelEspacioQueLaSigue: number;
+interface MeasuredWord {
+  chunks: WordChunk[];
+  width: number;
+  followingSpaceWidth: number;
 }
 
-interface LineaDeTexto {
-  palabras: PalabraMedida[];
+interface TextLine {
+  words: MeasuredWord[];
   /** Ancho natural de la línea (palabras y espacios normales). */
-  ancho: number;
+  width: number;
 }
 
 /** Parte unos tramos en palabras medidas. */
-function palabrasMedidas(tramos: TramoDeTexto[], tamanoDeLetra: number, fuenteObligada?: FuenteDelPdf): PalabraMedida[] {
-  const palabras: PalabraMedida[] = [];
-  let palabraEnCurso: PalabraMedida | null = null;
-  for (const tramo of tramos) {
-    const fuente = fuenteObligada ?? fuenteDelTramo(tramo);
-    for (const pieza of tramo.texto.split(/(\s+)/)) {
-      if (!pieza) continue;
-      if (/^\s+$/.test(pieza)) {
-        if (palabraEnCurso) {
-          palabraEnCurso.anchoDelEspacioQueLaSigue = anchoEnPuntos([32], fuente, tamanoDeLetra);
-          palabras.push(palabraEnCurso);
-          palabraEnCurso = null;
+function measuredWords(textRuns: TextRun[], fontSize: number, forcedFont?: PdfFont): MeasuredWord[] {
+  const words: MeasuredWord[] = [];
+  let currentWord: MeasuredWord | null = null;
+  for (const textRun of textRuns) {
+    const font = forcedFont ?? runFont(textRun);
+    for (const piece of textRun.texto.split(/(\s+)/)) {
+      if (!piece) continue;
+      if (/^\s+$/.test(piece)) {
+        if (currentWord) {
+          currentWord.followingSpaceWidth = widthInPoints([32], font, fontSize);
+          words.push(currentWord);
+          currentWord = null;
         }
         continue;
       }
-      const codigos = codigosWinAnsi(pieza);
-      const trozo = { codigos, fuente, ancho: anchoEnPuntos(codigos, fuente, tamanoDeLetra), estaTachado: tramo.estaTachado };
-      palabraEnCurso ??= { trozos: [], ancho: 0, anchoDelEspacioQueLaSigue: 0 };
-      palabraEnCurso.trozos.push(trozo);
-      palabraEnCurso.ancho += trozo.ancho;
+      const codes = winAnsiCodes(piece);
+      const chunk = { codes: codes, font: font, width: widthInPoints(codes, font, fontSize), isStrikethrough: textRun.estaTachado };
+      currentWord ??= { chunks: [], width: 0, followingSpaceWidth: 0 };
+      currentWord.chunks.push(chunk);
+      currentWord.width += chunk.width;
     }
   }
-  if (palabraEnCurso) palabras.push(palabraEnCurso);
-  return palabras;
+  if (currentWord) words.push(currentWord);
+  return words;
 }
 
 /** Corta las palabras en líneas que quepan en `anchoDisponible` (la primera, menos la sangría). */
-function cortarEnLineas(palabras: PalabraMedida[], anchoDisponible: number, sangriaDeLaPrimeraLinea: number): LineaDeTexto[] {
-  const lineas: LineaDeTexto[] = [];
-  let palabrasDeLaLinea: PalabraMedida[] = [];
-  let anchoDeLaLinea = 0;
-  for (const palabra of palabras) {
-    const anchoParaEstaLinea = anchoDisponible - (lineas.length === 0 ? sangriaDeLaPrimeraLinea : 0);
-    const anchoQueAgrega = palabrasDeLaLinea.length
-      ? palabrasDeLaLinea[palabrasDeLaLinea.length - 1].anchoDelEspacioQueLaSigue + palabra.ancho
-      : palabra.ancho;
-    if (palabrasDeLaLinea.length && anchoDeLaLinea + anchoQueAgrega > anchoParaEstaLinea) {
-      lineas.push({ palabras: palabrasDeLaLinea, ancho: anchoDeLaLinea });
-      palabrasDeLaLinea = [palabra];
-      anchoDeLaLinea = palabra.ancho;
+function breakIntoLines(palabras: MeasuredWord[], availableWidth: number, firstLineIndent: number): TextLine[] {
+  const lines: TextLine[] = [];
+  let lineWords: MeasuredWord[] = [];
+  let lineWidth = 0;
+  for (const word of palabras) {
+    const widthForThisLine = availableWidth - (lines.length === 0 ? firstLineIndent : 0);
+    const addedWidth = lineWords.length
+      ? lineWords[lineWords.length - 1].followingSpaceWidth + word.width
+      : word.width;
+    if (lineWords.length && lineWidth + addedWidth > widthForThisLine) {
+      lines.push({ words: lineWords, width: lineWidth });
+      lineWords = [word];
+      lineWidth = word.width;
     } else {
-      palabrasDeLaLinea.push(palabra);
-      anchoDeLaLinea += anchoQueAgrega;
+      lineWords.push(word);
+      lineWidth += addedWidth;
     }
   }
-  if (palabrasDeLaLinea.length) lineas.push({ palabras: palabrasDeLaLinea, ancho: anchoDeLaLinea });
-  return lineas;
+  if (lineWords.length) lines.push({ words: lineWords, width: lineWidth });
+  return lines;
 }
 
 /** Medidas de la página y del texto para cada estilo (en puntos). */
-function disenoDeLaPagina(opciones: OpcionesDeExportacion) {
-  const tamanoDePagina = tamanoDePaginaDelLibro(opciones);
-  if (opciones.estilo === "manuscrito") {
+function pageLayout(options: ExportOptions) {
+  const pageSize = bookPageSize(options);
+  if (options.style === "manuscrito") {
     return {
-      ...tamanoDePagina,
-      margenes: { superior: 72, inferior: 72, izquierdo: 72, derecho: 72 },
-      tamanoDeLetra: 12,
-      interlineado: 24,
-      sangriaDePrimeraLinea: 36,
-      justificarElTexto: false,
-      sangriaDeLasCitas: 36,
-      bajadaDelTituloDeCapitulo: (tamanoDePagina.alto - 144) / 3,
-      tamanoDelTituloDeCapitulo: 12,
-      espacioDespuesDelTituloDeCapitulo: 24,
-      marcaDeCambioDeEscena: "#",
-      primerParrafoSinSangria: false,
+      ...pageSize,
+      margins: { superior: 72, inferior: 72, left: 72, right: 72 },
+      fontSize: 12,
+      lineSpacing: 24,
+      firstLineIndentation: 36,
+      justifyText: false,
+      quoteIndent: 36,
+      chapterTitleDrop: (pageSize.alto - 144) / 3,
+      chapterTitleSize: 12,
+      spaceAfterChapterTitle: 24,
+      sceneBreakMark: "#",
+      firstParagraphUnindented: false,
     };
   }
   return {
-    ...tamanoDePagina,
-    margenes: { superior: 56, inferior: 60, izquierdo: 51, derecho: 51 },
-    tamanoDeLetra: 10.5,
-    interlineado: 14.5,
-    sangriaDePrimeraLinea: 15,
-    justificarElTexto: true,
-    sangriaDeLasCitas: 20,
-    bajadaDelTituloDeCapitulo: 85,
-    tamanoDelTituloDeCapitulo: 16,
-    espacioDespuesDelTituloDeCapitulo: 30,
-    marcaDeCambioDeEscena: "*   *   *",
-    primerParrafoSinSangria: true,
+    ...pageSize,
+    margins: { superior: 56, inferior: 60, left: 51, right: 51 },
+    fontSize: 10.5,
+    lineSpacing: 14.5,
+    firstLineIndentation: 15,
+    justifyText: true,
+    quoteIndent: 20,
+    chapterTitleDrop: 85,
+    chapterTitleSize: 16,
+    spaceAfterChapterTitle: 30,
+    sceneBreakMark: "*   *   *",
+    firstParagraphUnindented: true,
   };
 }
 
-type DisenoDeLaPagina = ReturnType<typeof disenoDeLaPagina>;
-type Alineacion = "izquierda" | "centro" | "derecha" | "justificado";
+type PageLayout = ReturnType<typeof pageLayout>;
+type Alignment = "izquierda" | "centro" | "derecha" | "justificado";
 
 /** Opciones para dibujar un párrafo. */
-interface OpcionesDeParrafo {
-  tamanoDeLetra: number;
+interface ParagraphOptions {
+  fontSize: number;
   altoDeLinea: number;
-  sangriaDePrimeraLinea?: number;
-  margenIzquierdoExtra?: number;
-  margenDerechoExtra?: number;
-  alineacion: Alineacion;
-  fuenteObligada?: FuenteDelPdf;
+  firstLineIndentation?: number;
+  extraLeftMargin?: number;
+  extraRightMargin?: number;
+  alignment: Alignment;
+  forcedFont?: PdfFont;
 }
 
 /** Lleva la cuenta de las páginas y de dónde va el texto mientras se maqueta. */
-class Maquetador {
+class Typesetter {
   /** Operaciones de dibujo de cada página. */
-  operacionesPorPagina: string[][] = [];
+  operationsByPage: string[][] = [];
   /** Altura de la próxima línea, desde abajo de la página (así mide el PDF). */
-  alturaDelCursor = 0;
-  private diseno: DisenoDeLaPagina;
+  cursorY = 0;
+  private layout: PageLayout;
 
-  constructor(diseno: DisenoDeLaPagina) {
-    this.diseno = diseno;
+  constructor(layout: PageLayout) {
+    this.layout = layout;
   }
 
-  get anchoDelTexto() {
-    return this.diseno.ancho - this.diseno.margenes.izquierdo - this.diseno.margenes.derecho;
+  get textWidth() {
+    return this.layout.ancho - this.layout.margins.left - this.layout.margins.right;
   }
 
   /** Empieza una página nueva, con el cursor arriba del todo. */
-  empezarPaginaNueva() {
-    this.operacionesPorPagina.push([]);
-    this.alturaDelCursor = this.diseno.alto - this.diseno.margenes.superior;
+  startNewPage() {
+    this.operationsByPage.push([]);
+    this.cursorY = this.layout.alto - this.layout.margins.superior;
   }
 
   /** Indica si caben `alto` puntos más en la página actual. */
-  caben(alto: number) {
-    return this.alturaDelCursor - alto >= this.diseno.margenes.inferior - 0.01;
+  fits(alto: number) {
+    return this.cursorY - alto >= this.layout.margins.inferior - 0.01;
   }
 
   /** Baja el cursor (un espacio en blanco); si no cabe, no pasa a la página siguiente. */
-  dejarEspacio(alto: number) {
-    this.alturaDelCursor = Math.max(this.alturaDelCursor - alto, this.diseno.margenes.inferior);
+  leaveSpace(alto: number) {
+    this.cursorY = Math.max(this.cursorY - alto, this.layout.margins.inferior);
   }
 
   /** Dibuja una línea con su alineación; `bordeIzquierdo` y `anchoDisponible` delimitan dónde va. */
-  dibujarLinea(
-    linea: LineaDeTexto,
-    bordeIzquierdo: number,
-    anchoDisponible: number,
-    alineacion: Alineacion,
-    tamanoDeLetra: number,
+  drawLine(
+    linea: TextLine,
+    leftEdge: number,
+    availableWidth: number,
+    alignment: Alignment,
+    fontSize: number,
     altoDeLinea: number,
   ) {
-    const operaciones = this.operacionesPorPagina[this.operacionesPorPagina.length - 1];
-    const lineaBase = this.alturaDelCursor - tamanoDeLetra;
-    let posicionHorizontal = bordeIzquierdo;
-    let espacioExtraEntrePalabras = 0;
-    if (alineacion === "centro") posicionHorizontal += (anchoDisponible - linea.ancho) / 2;
-    else if (alineacion === "derecha") posicionHorizontal += anchoDisponible - linea.ancho;
-    else if (alineacion === "justificado" && linea.palabras.length > 1) {
-      espacioExtraEntrePalabras = (anchoDisponible - linea.ancho) / (linea.palabras.length - 1);
+    const operations = this.operationsByPage[this.operationsByPage.length - 1];
+    const lineaBase = this.cursorY - fontSize;
+    let horizontalPosition = leftEdge;
+    let extraWordSpacing = 0;
+    if (alignment === "centro") horizontalPosition += (availableWidth - linea.width) / 2;
+    else if (alignment === "derecha") horizontalPosition += availableWidth - linea.width;
+    else if (alignment === "justificado" && linea.words.length > 1) {
+      extraWordSpacing = (availableWidth - linea.width) / (linea.words.length - 1);
       // Si la línea quedaría demasiado estirada (palabras muy largas), mejor no justificarla.
-      if (espacioExtraEntrePalabras > tamanoDeLetra * 1.2) espacioExtraEntrePalabras = 0;
+      if (extraWordSpacing > fontSize * 1.2) extraWordSpacing = 0;
     }
-    const lineasDeTachado: string[] = [];
-    operaciones.push("BT");
-    let fuenteEnUso = "";
-    linea.palabras.forEach((palabra, posicionDeLaPalabra) => {
-      for (const trozo of palabra.trozos) {
-        const cambioDeFuente = `/${FUENTES_DEL_PDF[trozo.fuente].identificador} ${numeroDelPdf(tamanoDeLetra)} Tf`;
-        if (cambioDeFuente !== fuenteEnUso) {
-          operaciones.push(cambioDeFuente);
-          fuenteEnUso = cambioDeFuente;
+    const strikeLines: string[] = [];
+    operations.push("BT");
+    let currentFont = "";
+    linea.words.forEach((word, wordPosition) => {
+      for (const chunk of word.chunks) {
+        const fontChange = `/${PDF_FONTS[chunk.font].identificador} ${numeroDelPdf(fontSize)} Tf`;
+        if (fontChange !== currentFont) {
+          operations.push(fontChange);
+          currentFont = fontChange;
         }
-        operaciones.push(`1 0 0 1 ${numeroDelPdf(posicionHorizontal)} ${numeroDelPdf(lineaBase)} Tm ${cadenaDelPdf(trozo.codigos)} Tj`);
-        if (trozo.estaTachado) {
-          const alturaDelTachado = numeroDelPdf(lineaBase + tamanoDeLetra * 0.28);
-          lineasDeTachado.push(
-            `${numeroDelPdf(posicionHorizontal)} ${alturaDelTachado} m ${numeroDelPdf(posicionHorizontal + trozo.ancho)} ${alturaDelTachado} l S`,
+        operations.push(`1 0 0 1 ${numeroDelPdf(horizontalPosition)} ${numeroDelPdf(lineaBase)} Tm ${toPdfString(chunk.codes)} Tj`);
+        if (chunk.isStrikethrough) {
+          const strikeY = numeroDelPdf(lineaBase + fontSize * 0.28);
+          strikeLines.push(
+            `${numeroDelPdf(horizontalPosition)} ${strikeY} m ${numeroDelPdf(horizontalPosition + chunk.width)} ${strikeY} l S`,
           );
         }
-        posicionHorizontal += trozo.ancho;
+        horizontalPosition += chunk.width;
       }
-      if (posicionDeLaPalabra < linea.palabras.length - 1) {
-        posicionHorizontal += palabra.anchoDelEspacioQueLaSigue + espacioExtraEntrePalabras;
+      if (wordPosition < linea.words.length - 1) {
+        horizontalPosition += word.followingSpaceWidth + extraWordSpacing;
       }
     });
-    operaciones.push("ET");
-    if (lineasDeTachado.length) operaciones.push(`${numeroDelPdf(tamanoDeLetra / 20)} w`, ...lineasDeTachado);
-    this.alturaDelCursor -= altoDeLinea;
+    operations.push("ET");
+    if (strikeLines.length) operations.push(`${numeroDelPdf(fontSize / 20)} w`, ...strikeLines);
+    this.cursorY -= altoDeLinea;
   }
 
   /**
    * Dibuja un párrafo. Evita que su primera línea quede sola al pie de una página y que su
    * última quede sola arriba de la siguiente, cuando se puede.
    */
-  dibujarParrafo(tramos: TramoDeTexto[], opciones: OpcionesDeParrafo) {
-    const palabras = palabrasMedidas(tramos, opciones.tamanoDeLetra, opciones.fuenteObligada);
-    if (!palabras.length) return;
-    const bordeIzquierdo = this.diseno.margenes.izquierdo + (opciones.margenIzquierdoExtra ?? 0);
-    const anchoDisponible = this.anchoDelTexto - (opciones.margenIzquierdoExtra ?? 0) - (opciones.margenDerechoExtra ?? 0);
-    const sangria = opciones.sangriaDePrimeraLinea ?? 0;
-    const lineas = cortarEnLineas(palabras, anchoDisponible, sangria);
-    const alto = opciones.altoDeLinea;
-    if (!this.caben(alto) || (lineas.length > 1 && !this.caben(2 * alto))) this.empezarPaginaNueva();
-    lineas.forEach((linea, posicionDeLaLinea) => {
-      const lineasQueQuedan = lineas.length - posicionDeLaLinea;
-      if (!this.caben(alto) || (lineasQueQuedan === 2 && posicionDeLaLinea >= 2 && !this.caben(2 * alto))) this.empezarPaginaNueva();
-      const sangriaDeEstaLinea = posicionDeLaLinea === 0 ? sangria : 0;
-      const esLaUltimaLinea = posicionDeLaLinea === lineas.length - 1;
-      const alineacion = opciones.alineacion === "justificado" && esLaUltimaLinea ? "izquierda" : opciones.alineacion;
-      this.dibujarLinea(linea, bordeIzquierdo + sangriaDeEstaLinea, anchoDisponible - sangriaDeEstaLinea, alineacion, opciones.tamanoDeLetra, alto);
+  drawParagraph(textRuns: TextRun[], options: ParagraphOptions) {
+    const words = measuredWords(textRuns, options.fontSize, options.forcedFont);
+    if (!words.length) return;
+    const leftEdge = this.layout.margins.left + (options.extraLeftMargin ?? 0);
+    const availableWidth = this.textWidth - (options.extraLeftMargin ?? 0) - (options.extraRightMargin ?? 0);
+    const indent = options.firstLineIndentation ?? 0;
+    const lines = breakIntoLines(words, availableWidth, indent);
+    const alto = options.altoDeLinea;
+    if (!this.fits(alto) || (lines.length > 1 && !this.fits(2 * alto))) this.startNewPage();
+    lines.forEach((linea, linePosition) => {
+      const remainingLines = lines.length - linePosition;
+      if (!this.fits(alto) || (remainingLines === 2 && linePosition >= 2 && !this.fits(2 * alto))) this.startNewPage();
+      const thisLineIndent = linePosition === 0 ? indent : 0;
+      const esLaUltimaLinea = linePosition === lines.length - 1;
+      const alignment = options.alignment === "justificado" && esLaUltimaLinea ? "izquierda" : options.alignment;
+      this.drawLine(linea, leftEdge + thisLineIndent, availableWidth - thisLineIndent, alignment, options.fontSize, alto);
     });
   }
 }
 
 /** Dibuja los bloques de un capítulo. */
-function dibujarBloquesDelCapitulo(maquetador: Maquetador, bloques: BloqueDelCapitulo[], diseno: DisenoDeLaPagina) {
-  let esElComienzoDeUnaSeccion = true;
-  const opcionesDelTextoNormal = { tamanoDeLetra: diseno.tamanoDeLetra, altoDeLinea: diseno.interlineado };
-  for (const bloque of bloques) {
-    if (bloque.tipo === "parrafo") {
-      const vaSinSangria = bloque.sinSangria || bloque.esCita || (esElComienzoDeUnaSeccion && diseno.primerParrafoSinSangria);
-      maquetador.dibujarParrafo(bloque.tramos, {
-        ...opcionesDelTextoNormal,
-        sangriaDePrimeraLinea: vaSinSangria ? 0 : diseno.sangriaDePrimeraLinea,
-        margenIzquierdoExtra: bloque.esCita ? diseno.sangriaDeLasCitas : 0,
-        margenDerechoExtra: bloque.esCita ? diseno.sangriaDeLasCitas : 0,
-        alineacion: diseno.justificarElTexto ? "justificado" : "izquierda",
+function drawChapterBlocks(typesetter: Typesetter, blocks: ChapterBlock[], layout: PageLayout) {
+  let isSectionStart = true;
+  const normalTextOptions = { fontSize: layout.fontSize, altoDeLinea: layout.lineSpacing };
+  for (const block of blocks) {
+    if (block.tipo === "parrafo") {
+      const isUnindented = block.sinSangria || block.esCita || (isSectionStart && layout.firstParagraphUnindented);
+      typesetter.drawParagraph(block.tramos, {
+        ...normalTextOptions,
+        firstLineIndentation: isUnindented ? 0 : layout.firstLineIndentation,
+        extraLeftMargin: block.esCita ? layout.quoteIndent : 0,
+        extraRightMargin: block.esCita ? layout.quoteIndent : 0,
+        alignment: layout.justifyText ? "justificado" : "izquierda",
       });
-      esElComienzoDeUnaSeccion = false;
-    } else if (bloque.tipo === "titulo") {
+      isSectionStart = false;
+    } else if (block.tipo === "titulo") {
       // Un título dentro del capítulo no queda solo al pie: necesita lugar para unas líneas más.
-      if (!maquetador.caben(diseno.interlineado * 3)) maquetador.empezarPaginaNueva();
-      else maquetador.dejarEspacio(diseno.interlineado * 0.5);
-      const fuenteDelTitulo: FuenteDelPdf = bloque.nivel <= 2 ? "negrita" : "negritaCursiva";
-      const tramosDelTitulo = bloque.tramos.map((tramo) => ({
-        ...tramo,
+      if (!typesetter.fits(layout.lineSpacing * 3)) typesetter.startNewPage();
+      else typesetter.leaveSpace(layout.lineSpacing * 0.5);
+      const titleFont: PdfFont = block.nivel <= 2 ? "negrita" : "negritaCursiva";
+      const titleRuns = block.tramos.map((textRun) => ({
+        ...textRun,
         enNegrita: true,
-        enCursiva: fuenteDelTitulo === "negritaCursiva" || tramo.enCursiva,
+        enCursiva: titleFont === "negritaCursiva" || textRun.enCursiva,
       }));
-      maquetador.dibujarParrafo(tramosDelTitulo, { ...opcionesDelTextoNormal, alineacion: "izquierda" });
-      esElComienzoDeUnaSeccion = true;
-    } else if (bloque.tipo === "escena") {
-      if (!maquetador.caben(diseno.interlineado * 3)) maquetador.empezarPaginaNueva();
-      else if (diseno.justificarElTexto) maquetador.dejarEspacio(diseno.interlineado * 0.5);
-      maquetador.dibujarParrafo([{ texto: diseno.marcaDeCambioDeEscena }], { ...opcionesDelTextoNormal, alineacion: "centro" });
-      if (diseno.justificarElTexto) maquetador.dejarEspacio(diseno.interlineado * 0.5);
-      esElComienzoDeUnaSeccion = true;
+      typesetter.drawParagraph(titleRuns, { ...normalTextOptions, alignment: "izquierda" });
+      isSectionStart = true;
+    } else if (block.tipo === "escena") {
+      if (!typesetter.fits(layout.lineSpacing * 3)) typesetter.startNewPage();
+      else if (layout.justifyText) typesetter.leaveSpace(layout.lineSpacing * 0.5);
+      typesetter.drawParagraph([{ texto: layout.sceneBreakMark }], { ...normalTextOptions, alignment: "centro" });
+      if (layout.justifyText) typesetter.leaveSpace(layout.lineSpacing * 0.5);
+      isSectionStart = true;
     } else {
-      const tamanoDelCodigo = diseno.tamanoDeLetra - 2;
-      for (const lineaDeCodigo of bloque.lineas) {
-        maquetador.dibujarParrafo([{ texto: lineaDeCodigo || " ", esCodigo: true }], {
-          tamanoDeLetra: tamanoDelCodigo,
-          altoDeLinea: tamanoDelCodigo * 1.25,
-          alineacion: "izquierda",
-          fuenteObligada: "mono",
+      const codeSize = layout.fontSize - 2;
+      for (const codeLine of block.lineas) {
+        typesetter.drawParagraph([{ texto: codeLine || " ", esCodigo: true }], {
+          fontSize: codeSize,
+          altoDeLinea: codeSize * 1.25,
+          alignment: "izquierda",
+          forcedFont: "mono",
         });
       }
-      esElComienzoDeUnaSeccion = false;
+      isSectionStart = false;
     }
   }
 }
 
 /** Texto para el diccionario de información del PDF: ASCII tal cual, o UTF-16 si tiene acentos. */
-function textoDeInformacionDelPdf(texto: string): string {
-  if (/^[\x20-\x7e]*$/.test(texto)) return "(" + texto.replace(/[()\\]/g, "\\$&") + ")";
+function pdfInfoText(text: string): string {
+  if (/^[\x20-\x7e]*$/.test(text)) return "(" + text.replace(/[()\\]/g, "\\$&") + ")";
   let hexadecimal = "<FEFF";
-  for (let i = 0; i < texto.length; i++) hexadecimal += texto.charCodeAt(i).toString(16).padStart(4, "0").toUpperCase();
+  for (let i = 0; i < text.length; i++) hexadecimal += text.charCodeAt(i).toString(16).padStart(4, "0").toUpperCase();
   return hexadecimal + ">";
 }
 
 /** Genera el PDF del libro. */
-export async function crearPdf(libro: Libro, opciones: OpcionesDeExportacion): Promise<Uint8Array> {
-  const diseno = disenoDeLaPagina(opciones);
-  const textosDeLaExportacion = textosQueAgregaLaExportacion(opciones.idioma);
-  const maquetador = new Maquetador(diseno);
-  const opcionesDelTextoNormal = { tamanoDeLetra: diseno.tamanoDeLetra, altoDeLinea: diseno.interlineado };
+export async function createPdf(book: Book, options: ExportOptions): Promise<Uint8Array> {
+  const layout = pageLayout(options);
+  const exportTexts = exportAddedTexts(options.language);
+  const typesetter = new Typesetter(layout);
+  const normalTextOptions = { fontSize: layout.fontSize, altoDeLinea: layout.lineSpacing };
 
   // Portada.
-  maquetador.empezarPaginaNueva();
-  if (opciones.estilo === "manuscrito") {
+  typesetter.startNewPage();
+  if (options.style === "manuscrito") {
     // Autor arriba a la izquierda y el conteo de palabras a la derecha, en la misma línea.
-    const conteoDePalabras = textoDelConteoDePalabras(libro.cantidadDePalabras, textosDeLaExportacion);
-    const alturaDeLaPrimeraLinea = maquetador.alturaDelCursor;
-    if (libro.nombreDelAutor) {
-      maquetador.dibujarParrafo([{ texto: libro.nombreDelAutor }], { ...opcionesDelTextoNormal, alineacion: "izquierda" });
+    const wordCountLabel = wordCountText(book.wordCount, exportTexts);
+    const firstLineHeight = typesetter.cursorY;
+    if (book.authorName) {
+      typesetter.drawParagraph([{ texto: book.authorName }], { ...normalTextOptions, alignment: "izquierda" });
     }
-    maquetador.alturaDelCursor = alturaDeLaPrimeraLinea;
-    maquetador.dibujarParrafo([{ texto: conteoDePalabras }], { ...opcionesDelTextoNormal, alineacion: "derecha" });
-    maquetador.alturaDelCursor = diseno.alto / 2 + diseno.interlineado;
-    maquetador.dibujarParrafo([{ texto: libro.titulo }], { ...opcionesDelTextoNormal, alineacion: "centro" });
-    if (libro.nombreDelAutor) {
-      maquetador.dibujarParrafo([{ texto: `${textosDeLaExportacion.antesDelAutor} ${libro.nombreDelAutor}` }], {
-        ...opcionesDelTextoNormal,
-        alineacion: "centro",
+    typesetter.cursorY = firstLineHeight;
+    typesetter.drawParagraph([{ texto: wordCountLabel }], { ...normalTextOptions, alignment: "derecha" });
+    typesetter.cursorY = layout.alto / 2 + layout.lineSpacing;
+    typesetter.drawParagraph([{ texto: book.title }], { ...normalTextOptions, alignment: "centro" });
+    if (book.authorName) {
+      typesetter.drawParagraph([{ texto: `${exportTexts.beforeAuthor} ${book.authorName}` }], {
+        ...normalTextOptions,
+        alignment: "centro",
       });
     }
   } else {
-    maquetador.dejarEspacio((diseno.alto - diseno.margenes.superior - diseno.margenes.inferior) / 3);
-    maquetador.dibujarParrafo([{ texto: libro.titulo }], { tamanoDeLetra: 22, altoDeLinea: 28, alineacion: "centro" });
-    maquetador.dejarEspacio(14);
-    if (libro.nombreDelAutor) {
-      maquetador.dibujarParrafo([{ texto: libro.nombreDelAutor }], { tamanoDeLetra: 13, altoDeLinea: 18, alineacion: "centro" });
+    typesetter.leaveSpace((layout.alto - layout.margins.superior - layout.margins.inferior) / 3);
+    typesetter.drawParagraph([{ texto: book.title }], { fontSize: 22, altoDeLinea: 28, alignment: "centro" });
+    typesetter.leaveSpace(14);
+    if (book.authorName) {
+      typesetter.drawParagraph([{ texto: book.authorName }], { fontSize: 13, altoDeLinea: 18, alignment: "centro" });
     }
   }
 
   // Capítulos, cada uno en página nueva y con el título a un tercio de la página (manuscrito)
   // o un poco más abajo del margen (libro).
-  for (const capitulo of libro.capitulos) {
-    if (!capitulo.titulo && !capitulo.bloques.length) continue;
-    maquetador.empezarPaginaNueva();
-    if (capitulo.titulo) {
-      maquetador.dejarEspacio(diseno.bajadaDelTituloDeCapitulo);
-      maquetador.dibujarParrafo([{ texto: capitulo.titulo }], {
-        tamanoDeLetra: diseno.tamanoDelTituloDeCapitulo,
-        altoDeLinea: Math.max(diseno.interlineado, diseno.tamanoDelTituloDeCapitulo * 1.3),
-        alineacion: "centro",
+  for (const chapter of book.chapters) {
+    if (!chapter.title && !chapter.blocks.length) continue;
+    typesetter.startNewPage();
+    if (chapter.title) {
+      typesetter.leaveSpace(layout.chapterTitleDrop);
+      typesetter.drawParagraph([{ texto: chapter.title }], {
+        fontSize: layout.chapterTitleSize,
+        altoDeLinea: Math.max(layout.lineSpacing, layout.chapterTitleSize * 1.3),
+        alignment: "centro",
       });
-      maquetador.dejarEspacio(diseno.espacioDespuesDelTituloDeCapitulo);
+      typesetter.leaveSpace(layout.spaceAfterChapterTitle);
     }
-    dibujarBloquesDelCapitulo(maquetador, capitulo.bloques, diseno);
+    drawChapterBlocks(typesetter, chapter.blocks, layout);
   }
-  if (opciones.estilo === "manuscrito") {
-    if (!maquetador.caben(diseno.interlineado * 2)) maquetador.empezarPaginaNueva();
-    else maquetador.dejarEspacio(diseno.interlineado);
-    maquetador.dibujarParrafo([{ texto: textosDeLaExportacion.alFinal }], { ...opcionesDelTextoNormal, alineacion: "centro" });
+  if (options.style === "manuscrito") {
+    if (!typesetter.fits(layout.lineSpacing * 2)) typesetter.startNewPage();
+    else typesetter.leaveSpace(layout.lineSpacing);
+    typesetter.drawParagraph([{ texto: exportTexts.alFinal }], { ...normalTextOptions, alignment: "centro" });
   }
 
   // Encabezado (manuscrito) o número de página al pie (libro), en todas menos la portada.
-  const encabezado = encabezadoDelManuscrito(libro.nombreDelAutor, libro.titulo);
-  maquetador.operacionesPorPagina.forEach((operaciones, posicionDeLaPagina) => {
-    if (posicionDeLaPagina === 0) return;
-    const numeroDePagina = String(posicionDeLaPagina + 1);
-    if (opciones.estilo === "manuscrito") {
-      const codigos = codigosWinAnsi(encabezado + numeroDePagina);
-      const posicionHorizontal = diseno.ancho - diseno.margenes.derecho - anchoEnPuntos(codigos, "normal", 12);
-      operaciones.push(
-        `BT /F1 12 Tf 1 0 0 1 ${numeroDelPdf(posicionHorizontal)} ${numeroDelPdf(diseno.alto - 36 - 12)} Tm ${cadenaDelPdf(codigos)} Tj ET`,
+  const header = manuscriptHeader(book.authorName, book.title);
+  typesetter.operationsByPage.forEach((operations, pagePosition) => {
+    if (pagePosition === 0) return;
+    const numeroDePagina = String(pagePosition + 1);
+    if (options.style === "manuscrito") {
+      const codes = winAnsiCodes(header + numeroDePagina);
+      const horizontalPosition = layout.ancho - layout.margins.right - widthInPoints(codes, "normal", 12);
+      operations.push(
+        `BT /F1 12 Tf 1 0 0 1 ${numeroDelPdf(horizontalPosition)} ${numeroDelPdf(layout.alto - 36 - 12)} Tm ${toPdfString(codes)} Tj ET`,
       );
     } else {
-      const codigos = codigosWinAnsi(numeroDePagina);
-      const posicionHorizontal = (diseno.ancho - anchoEnPuntos(codigos, "normal", 9)) / 2;
-      operaciones.push(`BT /F1 9 Tf 1 0 0 1 ${numeroDelPdf(posicionHorizontal)} 32 Tm ${cadenaDelPdf(codigos)} Tj ET`);
+      const codes = winAnsiCodes(numeroDePagina);
+      const horizontalPosition = (layout.ancho - widthInPoints(codes, "normal", 9)) / 2;
+      operations.push(`BT /F1 9 Tf 1 0 0 1 ${numeroDelPdf(horizontalPosition)} 32 Tm ${toPdfString(codes)} Tj ET`);
     }
   });
 
   // Armado del archivo: catálogo (1), árbol de páginas (2), fuentes (3–7), información (8) y,
   // por cada página, su objeto y su contenido.
-  const codificadorUtf8 = new TextEncoder();
-  const fuentes = Object.values(FUENTES_DEL_PDF);
-  const numeroDeObjetoDeLaPrimeraPagina = 3 + fuentes.length + 1;
-  const objetos: (string | Uint8Array)[] = [];
-  const codigoDeIdioma = opciones.idioma === "es" ? "es-ES" : "en-US";
-  const paginas = maquetador.operacionesPorPagina;
-  objetos.push(`<< /Type /Catalog /Pages 2 0 R /Lang (${codigoDeIdioma}) >>`);
-  objetos.push(
-    `<< /Type /Pages /Count ${paginas.length} /Kids [${paginas.map((_, posicion) => `${numeroDeObjetoDeLaPrimeraPagina + posicion * 2} 0 R`).join(" ")}] >>`,
+  const utf8Encoder = new TextEncoder();
+  const fonts = Object.values(PDF_FONTS);
+  const firstPageObjectNumber = 3 + fonts.length + 1;
+  const objects: (string | Uint8Array)[] = [];
+  const languageCode = options.language === "es" ? "es-ES" : "en-US";
+  const pages = typesetter.operationsByPage;
+  objects.push(`<< /Type /Catalog /Pages 2 0 R /Lang (${languageCode}) >>`);
+  objects.push(
+    `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, position) => `${firstPageObjectNumber + position * 2} 0 R`).join(" ")}] >>`,
   );
-  for (const fuente of fuentes) {
-    const codificacion = fuente.nombreEnElPdf === "Courier" ? "" : " /Encoding /WinAnsiEncoding";
-    objetos.push(`<< /Type /Font /Subtype /Type1 /BaseFont /${fuente.nombreEnElPdf}${codificacion} >>`);
+  for (const font of fonts) {
+    const encoding = font.nombreEnElPdf === "Courier" ? "" : " /Encoding /WinAnsiEncoding";
+    objects.push(`<< /Type /Font /Subtype /Type1 /BaseFont /${font.nombreEnElPdf}${encoding} >>`);
   }
-  objetos.push(
-    `<< /Title ${textoDeInformacionDelPdf(libro.titulo)} /Author ${textoDeInformacionDelPdf(libro.nombreDelAutor)} /Creator (Ant) /Producer (Ant) >>`,
+  objects.push(
+    `<< /Title ${pdfInfoText(book.title)} /Author ${pdfInfoText(book.authorName)} /Creator (Ant) /Producer (Ant) >>`,
   );
-  const recursosDeLasPaginas = `<< /Font << ${fuentes.map((fuente, posicion) => `/${fuente.identificador} ${3 + posicion} 0 R`).join(" ")} >> >>`;
-  for (let posicion = 0; posicion < paginas.length; posicion++) {
-    const contenido = codificadorUtf8.encode(paginas[posicion].join("\n"));
-    const contenidoComprimido = await comprimirBytes(contenido, "deflate");
-    objetos.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${numeroDelPdf(diseno.ancho)} ${numeroDelPdf(diseno.alto)}] /Resources ${recursosDeLasPaginas} /Contents ${numeroDeObjetoDeLaPrimeraPagina + posicion * 2 + 1} 0 R >>`,
+  const pageResources = `<< /Font << ${fonts.map((font, position) => `/${font.identificador} ${3 + position} 0 R`).join(" ")} >> >>`;
+  for (let posicion = 0; posicion < pages.length; posicion++) {
+    const content = utf8Encoder.encode(pages[posicion].join("\n"));
+    const compressedContent = await compressBytes(content, "deflate");
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${numeroDelPdf(layout.ancho)} ${numeroDelPdf(layout.alto)}] /Resources ${pageResources} /Contents ${firstPageObjectNumber + posicion * 2 + 1} 0 R >>`,
     );
-    const bytesDelContenido = contenidoComprimido ?? contenido;
-    objetos.push(
-      unirBytes([
-        codificadorUtf8.encode(`<< /Length ${bytesDelContenido.length}${contenidoComprimido ? " /Filter /FlateDecode" : ""} >>\nstream\n`),
-        bytesDelContenido,
-        codificadorUtf8.encode("\nendstream"),
+    const contentBytes = compressedContent ?? content;
+    objects.push(
+      joinBytes([
+        utf8Encoder.encode(`<< /Length ${contentBytes.length}${compressedContent ? " /Filter /FlateDecode" : ""} >>\nstream\n`),
+        contentBytes,
+        utf8Encoder.encode("\nendstream"),
       ]),
     );
   }
 
-  const trozosDelArchivo: Uint8Array[] = [codificadorUtf8.encode("%PDF-1.4\n"), new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])];
-  let posicionEnElArchivo = trozosDelArchivo[0].length + trozosDelArchivo[1].length;
-  const posicionDeCadaObjeto: number[] = [];
-  objetos.forEach((objeto, posicion) => {
-    posicionDeCadaObjeto.push(posicionEnElArchivo);
-    const cuerpo = typeof objeto === "string" ? codificadorUtf8.encode(objeto) : objeto;
-    const objetoCompleto = unirBytes([codificadorUtf8.encode(`${posicion + 1} 0 obj\n`), cuerpo, codificadorUtf8.encode("\nendobj\n")]);
-    trozosDelArchivo.push(objetoCompleto);
-    posicionEnElArchivo += objetoCompleto.length;
+  const fileChunks: Uint8Array[] = [utf8Encoder.encode("%PDF-1.4\n"), new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])];
+  let fileOffset = fileChunks[0].length + fileChunks[1].length;
+  const objectOffsets: number[] = [];
+  objects.forEach((object, position) => {
+    objectOffsets.push(fileOffset);
+    const body = typeof object === "string" ? utf8Encoder.encode(object) : object;
+    const fullObject = joinBytes([utf8Encoder.encode(`${position + 1} 0 obj\n`), body, utf8Encoder.encode("\nendobj\n")]);
+    fileChunks.push(fullObject);
+    fileOffset += fullObject.length;
   });
-  const tablaDeReferencias =
-    `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n` +
-    posicionDeCadaObjeto.map((posicion) => `${String(posicion).padStart(10, "0")} 00000 n \n`).join("") +
-    `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R /Info ${3 + fuentes.length} 0 R >>\nstartxref\n${posicionEnElArchivo}\n%%EOF\n`;
-  trozosDelArchivo.push(codificadorUtf8.encode(tablaDeReferencias));
-  return unirBytes(trozosDelArchivo);
+  const crossReferenceTable =
+    `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n` +
+    objectOffsets.map((position) => `${String(position).padStart(10, "0")} 00000 n \n`).join("") +
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${3 + fonts.length} 0 R >>\nstartxref\n${fileOffset}\n%%EOF\n`;
+  fileChunks.push(utf8Encoder.encode(crossReferenceTable));
+  return joinBytes(fileChunks);
 }

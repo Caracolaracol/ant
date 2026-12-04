@@ -6,99 +6,99 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  EstadoDeCifrado,
-  bloquearCamaraEnRust,
-  cifrarCamara,
-  desbloquearCamara,
-  leerEstadoDeCifrado,
-  listarCamarasCifradas,
-  quitarCifradoDeLaCamara,
+  EncryptionState,
+  lockChamberInRust,
+  encryptChamber,
+  unlockChamberWithPassword,
+  readEncryptionState,
+  listEncryptedChambers,
+  removeEncryptionFromChamber,
 } from "./encryptedChambers";
 
-interface Parametros {
-  carpetaDelHormiguero: string | null;
-  camarasDelHormiguero: string[] | null;
+interface Params {
+  anthillFolder: string | null;
+  anthillChambers: string[] | null;
   /** Carpeta de la cámara abierta, o `null`. */
-  carpetaDeLaCamara: string | null;
+  chamberFolder: string | null;
   /** Guarda y cierra lo abierto de una cámara antes de bloquearla. */
-  prepararseParaBloquear(carpetaDeLaCamara: string): Promise<void>;
-  mostrarError(error: unknown): void;
+  prepareToLock(carpetaDeLaCamara: string): Promise<void>;
+  showError(error: unknown): void;
 }
 
-export function useCifradoDeLaCamara({ carpetaDelHormiguero, camarasDelHormiguero, carpetaDeLaCamara, prepararseParaBloquear, mostrarError }: Parametros) {
+export function useChamberEncryption({ anthillFolder: carpetaDelHormiguero, anthillChambers: camarasDelHormiguero, chamberFolder: carpetaDeLaCamara, prepareToLock: prepararseParaBloquear, showError: mostrarError }: Params) {
   // Estado de cifrado leído y de qué cámara es (así, recién cambiada la cámara, no se usa el de la
   // anterior), y nombres de las cámaras cifradas.
-  const [estadoLeido, setEstadoLeido] = useState<{ carpeta: string | null; estado: EstadoDeCifrado | null }>({ carpeta: null, estado: null });
-  const estadoDeLaCamaraAbierta = estadoLeido.carpeta === carpetaDeLaCamara ? estadoLeido.estado : null;
-  const setEstadoDeLaCamaraAbierta = useCallback(
-    (estado: EstadoDeCifrado | null) => setEstadoLeido({ carpeta: carpetaDeLaCamara, estado }),
+  const [readState, setReadState] = useState<{ folder: string | null; estado: EncryptionState | null }>({ folder: null, estado: null });
+  const openChamberState = readState.folder === carpetaDeLaCamara ? readState.estado : null;
+  const setOpenChamberState = useCallback(
+    (estado: EncryptionState | null) => setReadState({ folder: carpetaDeLaCamara, estado }),
     [carpetaDeLaCamara],
   );
-  const [camarasCifradas, setCamarasCifradas] = useState<string[]>([]);
-  const prepararseParaBloquearVigente = useRef(prepararseParaBloquear);
-  prepararseParaBloquearVigente.current = prepararseParaBloquear;
+  const [encryptedChambers, setEncryptedChambers] = useState<string[]>([]);
+  const latestPrepareToLock = useRef(prepararseParaBloquear);
+  latestPrepareToLock.current = prepararseParaBloquear;
 
   /** Vuelve a leer el estado de la cámara abierta y la lista de cámaras cifradas. */
-  const releerCifrado = useCallback(async () => {
-    const [estado, cifradas] = await Promise.all([
-      carpetaDeLaCamara ? leerEstadoDeCifrado(carpetaDeLaCamara) : Promise.resolve(null),
-      carpetaDelHormiguero && camarasDelHormiguero ? listarCamarasCifradas(carpetaDelHormiguero, camarasDelHormiguero) : Promise.resolve([]),
+  const rereadEncryption = useCallback(async () => {
+    const [estado, encryptedSet] = await Promise.all([
+      carpetaDeLaCamara ? readEncryptionState(carpetaDeLaCamara) : Promise.resolve(null),
+      carpetaDelHormiguero && camarasDelHormiguero ? listEncryptedChambers(carpetaDelHormiguero, camarasDelHormiguero) : Promise.resolve([]),
     ]);
-    setEstadoLeido({ carpeta: carpetaDeLaCamara, estado });
-    setCamarasCifradas(cifradas);
+    setReadState({ folder: carpetaDeLaCamara, estado });
+    setEncryptedChambers(encryptedSet);
   }, [carpetaDeLaCamara, carpetaDelHormiguero, camarasDelHormiguero]);
 
   useEffect(() => {
-    releerCifrado().catch(mostrarError);
-  }, [releerCifrado, mostrarError]);
+    rereadEncryption().catch(mostrarError);
+  }, [rereadEncryption, mostrarError]);
 
   /** Bloquea una cámara cifrada: primero cierra lo suyo en la ventana, después Rust olvida su llave. */
-  const bloquearCamara = useCallback(async (carpeta: string) => {
-    await prepararseParaBloquearVigente.current(carpeta);
-    await bloquearCamaraEnRust(carpeta);
-    if (carpeta === carpetaDeLaCamara) setEstadoDeLaCamaraAbierta("bloqueada");
-  }, [carpetaDeLaCamara, setEstadoDeLaCamaraAbierta]);
+  const lockChamber = useCallback(async (folder: string) => {
+    await latestPrepareToLock.current(folder);
+    await lockChamberInRust(folder);
+    if (folder === carpetaDeLaCamara) setOpenChamberState("bloqueada");
+  }, [carpetaDeLaCamara, setOpenChamberState]);
 
   // Al pasar a otra cámara, la cámara cifrada que se deja se bloquea sola.
-  const camaraAnterior = useRef<{ carpeta: string | null; estado: EstadoDeCifrado | null }>({ carpeta: null, estado: null });
+  const previousChamber = useRef<{ folder: string | null; estado: EncryptionState | null }>({ folder: null, estado: null });
   useEffect(() => {
-    const anterior = camaraAnterior.current;
-    if (anterior.carpeta && anterior.carpeta !== carpetaDeLaCamara && anterior.estado === "desbloqueada") {
-      bloquearCamara(anterior.carpeta).catch(mostrarError);
+    const anterior = previousChamber.current;
+    if (anterior.folder && anterior.folder !== carpetaDeLaCamara && anterior.estado === "desbloqueada") {
+      lockChamber(anterior.folder).catch(mostrarError);
     }
-    camaraAnterior.current = { carpeta: carpetaDeLaCamara, estado: estadoDeLaCamaraAbierta };
-  }, [carpetaDeLaCamara, estadoDeLaCamaraAbierta, bloquearCamara, mostrarError]);
+    previousChamber.current = { folder: carpetaDeLaCamara, estado: openChamberState };
+  }, [carpetaDeLaCamara, openChamberState, lockChamber, mostrarError]);
 
   /** Desbloquea la cámara abierta con su contraseña (falla si es incorrecta). */
-  const desbloquearLaCamaraAbierta = useCallback(async (contrasena: string) => {
+  const unlockOpenChamber = useCallback(async (password: string) => {
     if (!carpetaDeLaCamara) return;
-    await desbloquearCamara(carpetaDeLaCamara, contrasena);
-    setEstadoDeLaCamaraAbierta("desbloqueada");
-  }, [carpetaDeLaCamara, setEstadoDeLaCamaraAbierta]);
+    await unlockChamberWithPassword(carpetaDeLaCamara, password);
+    setOpenChamberState("desbloqueada");
+  }, [carpetaDeLaCamara, setOpenChamberState]);
 
   /**
    * Cifra una cámara. Si es la abierta queda desbloqueada (sus notas siguen abiertas); si es otra,
    * se bloquea enseguida.
    */
-  const cifrarUnaCamara = useCallback(async (carpeta: string, contrasena: string) => {
-    await cifrarCamara(carpeta, contrasena);
-    if (carpeta !== carpetaDeLaCamara) await bloquearCamara(carpeta);
-    await releerCifrado();
-  }, [carpetaDeLaCamara, bloquearCamara, releerCifrado]);
+  const encryptAChamber = useCallback(async (folder: string, password: string) => {
+    await encryptChamber(folder, password);
+    if (folder !== carpetaDeLaCamara) await lockChamber(folder);
+    await rereadEncryption();
+  }, [carpetaDeLaCamara, lockChamber, rereadEncryption]);
 
   /** Quita el cifrado de una cámara (pide su contraseña). */
-  const quitarCifradoDeUnaCamara = useCallback(async (carpeta: string, contrasena: string) => {
-    await quitarCifradoDeLaCamara(carpeta, contrasena);
-    await releerCifrado();
-  }, [releerCifrado]);
+  const removeChamberEncryption = useCallback(async (folder: string, password: string) => {
+    await removeEncryptionFromChamber(folder, password);
+    await rereadEncryption();
+  }, [rereadEncryption]);
 
   return {
-    estadoDeLaCamaraAbierta,
-    laCamaraEstaBloqueada: estadoDeLaCamaraAbierta === "bloqueada",
-    camarasCifradas,
-    desbloquearLaCamaraAbierta,
-    bloquearCamara,
-    cifrarUnaCamara,
-    quitarCifradoDeUnaCamara,
+    openChamberState: openChamberState,
+    isChamberLocked: openChamberState === "bloqueada",
+    encryptedChambers: encryptedChambers,
+    unlockOpenChamber: unlockOpenChamber,
+    lockChamber: lockChamber,
+    encryptAChamber: encryptAChamber,
+    removeChamberEncryption: removeChamberEncryption,
   };
 }

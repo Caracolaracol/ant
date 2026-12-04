@@ -4,78 +4,78 @@
 // y lo que hay en su archivo (para notar si cambió fuera de Ant).
 
 /** Una nota abierta. */
-export interface NotaAbierta {
+export interface OpenNote {
   /**
    * Identificador de la nota en el editor. Las notas con archivo usan siempre el mismo para la
    * misma ruta (`idDeNotaConArchivo`), así el editor las reconoce al volver a abrirlas.
    */
   id: string;
   /** Ruta de su archivo, o `null` si es una nota nueva que todavía no se guardó. */
-  rutaDelArchivo: string | null;
+  filePath: string | null;
   /**
    * Último texto conocido de la nota. No se pone al día en cada tecla (eso haría lento escribir
    * en notas largas) sino tras una pausa; el texto exacto se le pide al editor.
    */
-  ultimoTextoConocido: string;
+  lastKnownText: string;
   /** Si tiene cambios que todavía no están en su archivo. */
-  tieneCambiosSinGuardar: boolean;
+  hasUnsavedChanges: boolean;
   /**
    * Lo que hay en su archivo según la última vez que Ant lo leyó o lo guardó (`null` si no tiene
    * archivo). Sirve para notar si el archivo cambió fuera de Ant y no pisar esos cambios.
    */
-  textoQueHayEnDisco: string | null;
+  textOnDisk: string | null;
 }
 
-let contadorDeNotasNuevas = 0;
+let newNoteCounter = 0;
 
 /** Nota nueva y en blanco, sin archivo: la de Cmd+N cuando no hay ninguna cámara abierta. */
-export const crearNotaEnBlanco = (): NotaAbierta => ({
-  id: `nota-nueva-${++contadorDeNotasNuevas}`,
-  rutaDelArchivo: null,
-  ultimoTextoConocido: "",
-  tieneCambiosSinGuardar: false,
-  textoQueHayEnDisco: null,
+export const createBlankNote = (): OpenNote => ({
+  id: `nota-nueva-${++newNoteCounter}`,
+  filePath: null,
+  lastKnownText: "",
+  hasUnsavedChanges: false,
+  textOnDisk: null,
 });
 
 /**
  * Identificador de la nota de un archivo: siempre el mismo para la misma ruta, así el editor la
  * reconoce al volver a abrirla y recupera su cursor y su historial de deshacer.
  */
-export const idDeNotaConArchivo = (rutaDelArchivo: string) => `archivo:${rutaDelArchivo}`;
+export const fileNoteId = (filePath: string) => `archivo:${filePath}`;
 
 /**
  * Indica si una nota es una nota en blanco (sin archivo ni texto). Esa no se lista en la barra
  * lateral y se descarta sola al abrir otra.
  */
-export const esNotaEnBlanco = (nota: NotaAbierta) =>
-  !nota.rutaDelArchivo && !nota.ultimoTextoConocido && !nota.tieneCambiosSinGuardar;
+export const isBlankNote = (note: OpenNote) =>
+  !note.filePath && !note.lastKnownText && !note.hasUnsavedChanges;
 
 /**
  * Indica si una nota espera que el usuario la guarde: solo las nuevas (sin archivo) con algo
  * escrito. Las demás se guardan solas, así que no se marcan (la marca parpadearía al escribir).
  */
-export const esperaQueLaGuarden = (nota: NotaAbierta) => nota.tieneCambiosSinGuardar && !nota.rutaDelArchivo;
+export const waitsToBeSaved = (note: OpenNote) => note.hasUnsavedChanges && !note.filePath;
 
 /**
  * Con pestañas: las notas abiertas después de abrir `notaQueSeAbre`. Las notas en blanco (sin
  * archivo ni texto) se descartan; si la nota ya estaba abierta queda en su lugar, con sus datos al
  * día, y si no, se suma justo después de la visible (o al final, si no hay visible).
  */
-export function notasConLaQueSeAbre(notasAbiertas: NotaAbierta[], notaQueSeAbre: NotaAbierta, idDeLaNotaVisible: string | null): NotaAbierta[] {
-  const notasQueQuedan = notasAbiertas.filter((nota) => nota.id === notaQueSeAbre.id || !esNotaEnBlanco(nota));
-  if (notasQueQuedan.some((nota) => nota.id === notaQueSeAbre.id)) {
-    return notasQueQuedan.map((nota) => (nota.id === notaQueSeAbre.id ? notaQueSeAbre : nota));
+export function notesWithOpened(openNotes: OpenNote[], openingNote: OpenNote, visibleNoteId: string | null): OpenNote[] {
+  const remainingNotes = openNotes.filter((note) => note.id === openingNote.id || !isBlankNote(note));
+  if (remainingNotes.some((note) => note.id === openingNote.id)) {
+    return remainingNotes.map((note) => (note.id === openingNote.id ? openingNote : note));
   }
-  const posicionDeLaVisible = notasQueQuedan.findIndex((nota) => nota.id === idDeLaNotaVisible);
-  const notasNuevas = [...notasQueQuedan];
-  notasNuevas.splice(posicionDeLaVisible === -1 ? notasNuevas.length : posicionDeLaVisible + 1, 0, notaQueSeAbre);
-  return notasNuevas;
+  const visiblePosition = remainingNotes.findIndex((note) => note.id === visibleNoteId);
+  const newNotes = [...remainingNotes];
+  newNotes.splice(visiblePosition === -1 ? newNotes.length : visiblePosition + 1, 0, openingNote);
+  return newNotes;
 }
 
 /**
  * Qué nota se ve después de cerrar la que está en `posicionDeLaQueSeCierra`: la que queda en su
  * lugar (la de la derecha) o, si era la última, la de la izquierda; `null` si no queda ninguna.
  */
-export function notaQueSeVeAlCerrar(notasQueQuedan: NotaAbierta[], posicionDeLaQueSeCierra: number): NotaAbierta | null {
-  return notasQueQuedan[Math.min(posicionDeLaQueSeCierra, notasQueQuedan.length - 1)] ?? null;
+export function noteShownAfterClose(remainingNotes: OpenNote[], closingPosition: number): OpenNote | null {
+  return remainingNotes[Math.min(closingPosition, remainingNotes.length - 1)] ?? null;
 }

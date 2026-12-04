@@ -13,19 +13,19 @@ import { cavarHuecos } from "../website/src/lib/cavar";
 import "./DugHollow.css";
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
-  forma: "camara" | "sala";
+  shape: "camara" | "sala";
   /** Cuánto más ondulado que en el sitio es el borde (1 es igual); sirve en huecos chicos. */
-  irregularidad?: number;
+  irregularity?: number;
   children: ReactNode;
 }
 
-export function HuecoCavado({ forma, irregularidad, className, children, ...propiedadesDelHueco }: Props) {
-  const contenedor = useRef<HTMLDivElement>(null);
+export function DugHollow({ shape: forma, irregularity: irregularidad, className, children, ...hollowProps }: Props) {
+  const container = useRef<HTMLDivElement>(null);
   // Se cava al montarse y se vuelve a cavar sola si el hueco cambia de tamaño.
-  useEffect(() => (contenedor.current ? cavarHuecos(contenedor.current) : undefined), []);
+  useEffect(() => (container.current ? cavarHuecos(container.current) : undefined), []);
   return (
-    <div ref={contenedor} className="hueco-contenedor">
-      <div {...propiedadesDelHueco} data-irregularidad={irregularidad} className={`hueco hueco-cavado${forma === "sala" ? " gigante" : ""}${className ? ` ${className}` : ""}`}>
+    <div ref={container} className="hueco-contenedor">
+      <div {...hollowProps} data-irregularidad={irregularidad} className={`hueco hueco-cavado${forma === "sala" ? " gigante" : ""}${className ? ` ${className}` : ""}`}>
         {children}
       </div>
     </div>

@@ -3,11 +3,11 @@
 // existe; si no, guarda los archivos sin comprimir, que también es un ZIP válido.
 
 /** Un archivo dentro del ZIP. */
-export interface ArchivoDentroDelZip {
-  nombre: string;
-  contenido: Uint8Array | string;
+export interface ZipEntry {
+  name: string;
+  content: Uint8Array | string;
   /** `false` para guardarlo sin comprimir (el `mimetype` de un EPUB lo exige). */
-  comprimirlo?: boolean;
+  compressIt?: boolean;
 }
 
 /** Tabla del CRC-32 (el control de integridad que lleva cada archivo del ZIP). */
@@ -22,91 +22,91 @@ const TABLA_DEL_CRC32 = (() => {
 })();
 
 /** CRC-32 de unos bytes. */
-export function calcularCrc32(bytes: Uint8Array): number {
+export function computeCrc32(bytes: Uint8Array): number {
   let valorDelCrc = 0xffffffff;
   for (let i = 0; i < bytes.length; i++) valorDelCrc = TABLA_DEL_CRC32[(valorDelCrc ^ bytes[i]) & 0xff] ^ (valorDelCrc >>> 8);
   return (valorDelCrc ^ 0xffffffff) >>> 0;
 }
 
 /** Comprime con el `CompressionStream` del sistema (`deflate-raw` para ZIP, `deflate` para PDF), o `null` si no está. */
-export async function comprimirBytes(bytes: Uint8Array, formatoDeCompresion: "deflate-raw" | "deflate"): Promise<Uint8Array | null> {
+export async function compressBytes(bytes: Uint8Array, compressionFormat: "deflate-raw" | "deflate"): Promise<Uint8Array | null> {
   try {
     if (typeof CompressionStream === "undefined") return null;
-    const flujoComprimido = new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream(formatoDeCompresion as CompressionFormat));
-    return new Uint8Array(await new Response(flujoComprimido).arrayBuffer());
+    const compressedStream = new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream(compressionFormat as CompressionFormat));
+    return new Uint8Array(await new Response(compressedStream).arrayBuffer());
   } catch {
     return null;
   }
 }
 
 /** Une varios trozos de bytes en uno. */
-export function unirBytes(trozos: Uint8Array[]): Uint8Array {
-  const largoTotal = trozos.reduce((total, trozo) => total + trozo.length, 0);
-  const bytesUnidos = new Uint8Array(largoTotal);
-  let posicion = 0;
-  for (const trozo of trozos) {
-    bytesUnidos.set(trozo, posicion);
-    posicion += trozo.length;
+export function joinBytes(chunks: Uint8Array[]): Uint8Array {
+  const largoTotal = chunks.reduce((total, chunk) => total + chunk.length, 0);
+  const joinedBytes = new Uint8Array(largoTotal);
+  let position = 0;
+  for (const trozo of chunks) {
+    joinedBytes.set(trozo, position);
+    position += trozo.length;
   }
-  return bytesUnidos;
+  return joinedBytes;
 }
 
 /** Arma el ZIP con los archivos en el orden dado. */
-export async function crearZip(archivos: ArchivoDentroDelZip[]): Promise<Uint8Array> {
-  const codificadorUtf8 = new TextEncoder();
-  const encabezadosLocales: Uint8Array[] = [];
-  const directorioCentral: Uint8Array[] = [];
-  let posicionDelArchivoEnElZip = 0;
+export async function createZip(files: ZipEntry[]): Promise<Uint8Array> {
+  const utf8Encoder = new TextEncoder();
+  const localHeaders: Uint8Array[] = [];
+  const centralDirectory: Uint8Array[] = [];
+  let zipEntryOffset = 0;
   // Fecha y hora en formato MS-DOS (las del momento de exportar).
-  const ahora = new Date();
-  const horaMsDos = (ahora.getHours() << 11) | (ahora.getMinutes() << 5) | (ahora.getSeconds() >> 1);
-  const fechaMsDos = ((ahora.getFullYear() - 1980) << 9) | ((ahora.getMonth() + 1) << 5) | ahora.getDate();
+  const now = new Date();
+  const msDosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const msDosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
 
-  for (const archivo of archivos) {
-    const nombreEnBytes = codificadorUtf8.encode(archivo.nombre);
-    const contenidoEnBytes = typeof archivo.contenido === "string" ? codificadorUtf8.encode(archivo.contenido) : archivo.contenido;
-    const contenidoComprimido = archivo.comprimirlo === false ? null : await comprimirBytes(contenidoEnBytes, "deflate-raw");
-    const metodoDeCompresion = contenidoComprimido ? 8 : 0;
-    const bytesGuardados = contenidoComprimido ?? contenidoEnBytes;
-    const crcDelContenido = calcularCrc32(contenidoEnBytes);
+  for (const file of files) {
+    const nameBytes = utf8Encoder.encode(file.name);
+    const contentBytesOf = typeof file.content === "string" ? utf8Encoder.encode(file.content) : file.content;
+    const compressedContent = file.compressIt === false ? null : await compressBytes(contentBytesOf, "deflate-raw");
+    const compressionMethod = compressedContent ? 8 : 0;
+    const storedBytes = compressedContent ?? contentBytesOf;
+    const contentCrc = computeCrc32(contentBytesOf);
 
-    const encabezadoLocal = new DataView(new ArrayBuffer(30));
-    encabezadoLocal.setUint32(0, 0x04034b50, true);
-    encabezadoLocal.setUint16(4, 20, true);
-    encabezadoLocal.setUint16(6, 0x0800, true); // nombres en UTF-8
-    encabezadoLocal.setUint16(8, metodoDeCompresion, true);
-    encabezadoLocal.setUint16(10, horaMsDos, true);
-    encabezadoLocal.setUint16(12, fechaMsDos, true);
-    encabezadoLocal.setUint32(14, crcDelContenido, true);
-    encabezadoLocal.setUint32(18, bytesGuardados.length, true);
-    encabezadoLocal.setUint32(22, contenidoEnBytes.length, true);
-    encabezadoLocal.setUint16(26, nombreEnBytes.length, true);
-    encabezadoLocal.setUint16(28, 0, true);
-    encabezadosLocales.push(new Uint8Array(encabezadoLocal.buffer), nombreEnBytes, bytesGuardados);
+    const localHeader = new DataView(new ArrayBuffer(30));
+    localHeader.setUint32(0, 0x04034b50, true);
+    localHeader.setUint16(4, 20, true);
+    localHeader.setUint16(6, 0x0800, true); // nombres en UTF-8
+    localHeader.setUint16(8, compressionMethod, true);
+    localHeader.setUint16(10, msDosTime, true);
+    localHeader.setUint16(12, msDosDate, true);
+    localHeader.setUint32(14, contentCrc, true);
+    localHeader.setUint32(18, storedBytes.length, true);
+    localHeader.setUint32(22, contentBytesOf.length, true);
+    localHeader.setUint16(26, nameBytes.length, true);
+    localHeader.setUint16(28, 0, true);
+    localHeaders.push(new Uint8Array(localHeader.buffer), nameBytes, storedBytes);
 
-    const entradaDelDirectorio = new DataView(new ArrayBuffer(46));
-    entradaDelDirectorio.setUint32(0, 0x02014b50, true);
-    entradaDelDirectorio.setUint16(4, 20, true);
-    entradaDelDirectorio.setUint16(6, 20, true);
-    entradaDelDirectorio.setUint16(8, 0x0800, true);
-    entradaDelDirectorio.setUint16(10, metodoDeCompresion, true);
-    entradaDelDirectorio.setUint16(12, horaMsDos, true);
-    entradaDelDirectorio.setUint16(14, fechaMsDos, true);
-    entradaDelDirectorio.setUint32(16, crcDelContenido, true);
-    entradaDelDirectorio.setUint32(20, bytesGuardados.length, true);
-    entradaDelDirectorio.setUint32(24, contenidoEnBytes.length, true);
-    entradaDelDirectorio.setUint16(28, nombreEnBytes.length, true);
-    entradaDelDirectorio.setUint32(42, posicionDelArchivoEnElZip, true);
-    directorioCentral.push(new Uint8Array(entradaDelDirectorio.buffer), nombreEnBytes);
-    posicionDelArchivoEnElZip += 30 + nombreEnBytes.length + bytesGuardados.length;
+    const directoryEntry = new DataView(new ArrayBuffer(46));
+    directoryEntry.setUint32(0, 0x02014b50, true);
+    directoryEntry.setUint16(4, 20, true);
+    directoryEntry.setUint16(6, 20, true);
+    directoryEntry.setUint16(8, 0x0800, true);
+    directoryEntry.setUint16(10, compressionMethod, true);
+    directoryEntry.setUint16(12, msDosTime, true);
+    directoryEntry.setUint16(14, msDosDate, true);
+    directoryEntry.setUint32(16, contentCrc, true);
+    directoryEntry.setUint32(20, storedBytes.length, true);
+    directoryEntry.setUint32(24, contentBytesOf.length, true);
+    directoryEntry.setUint16(28, nameBytes.length, true);
+    directoryEntry.setUint32(42, zipEntryOffset, true);
+    centralDirectory.push(new Uint8Array(directoryEntry.buffer), nameBytes);
+    zipEntryOffset += 30 + nameBytes.length + storedBytes.length;
   }
 
-  const largoDelDirectorioCentral = directorioCentral.reduce((total, trozo) => total + trozo.length, 0);
-  const finDelDirectorio = new DataView(new ArrayBuffer(22));
-  finDelDirectorio.setUint32(0, 0x06054b50, true);
-  finDelDirectorio.setUint16(8, archivos.length, true);
-  finDelDirectorio.setUint16(10, archivos.length, true);
-  finDelDirectorio.setUint32(12, largoDelDirectorioCentral, true);
-  finDelDirectorio.setUint32(16, posicionDelArchivoEnElZip, true);
-  return unirBytes([...encabezadosLocales, ...directorioCentral, new Uint8Array(finDelDirectorio.buffer)]);
+  const centralDirectoryLength = centralDirectory.reduce((total, chunk) => total + chunk.length, 0);
+  const directoryEnd = new DataView(new ArrayBuffer(22));
+  directoryEnd.setUint32(0, 0x06054b50, true);
+  directoryEnd.setUint16(8, files.length, true);
+  directoryEnd.setUint16(10, files.length, true);
+  directoryEnd.setUint32(12, centralDirectoryLength, true);
+  directoryEnd.setUint32(16, zipEntryOffset, true);
+  return joinBytes([...localHeaders, ...centralDirectory, new Uint8Array(directoryEnd.buffer)]);
 }

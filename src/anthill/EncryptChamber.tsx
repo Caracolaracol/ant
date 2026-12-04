@@ -7,100 +7,100 @@
 // Cifrar o descifrar todos los archivos puede tardar: mientras tanto el botón dice «Cifrando…».
 
 import { FormEvent, useEffect, useState } from "react";
-import { useTextos } from "../language";
-import { Icono } from "../Icon";
-import { textoDelError } from "./encryptedChambers";
+import { useUiText } from "../language";
+import { Icon } from "../Icon";
+import { errorText } from "./encryptedChambers";
 import "./Anthill.css";
 
 /** Largo mínimo de la contraseña (el mismo que pide Rust). */
-const LARGO_MINIMO_DE_LA_CONTRASENA = 8;
+const MIN_PASSWORD_LENGTH = 8;
 
 interface Props {
   /** Cifrar la cámara, o quitarle el cifrado. */
-  queSeHace: "cifrar" | "quitar_cifrado";
+  whatIsDone: "cifrar" | "quitar_cifrado";
   /** Nombre visible de la cámara. */
-  nombreDeLaCamara: string;
+  chamberName: string;
   /** Cifra (o descifra) con la contraseña; si falla (contraseña incorrecta…), se muestra el error. */
-  alConfirmar(contrasena: string): Promise<void>;
-  alCerrar(): void;
+  onConfirm(password: string): Promise<void>;
+  onClose(): void;
 }
 
-export function CifrarCamara({ queSeHace, nombreDeLaCamara, alConfirmar, alCerrar }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const esCifrar = queSeHace === "cifrar";
-  const [contrasena, setContrasena] = useState("");
-  const [contrasenaRepetida, setContrasenaRepetida] = useState("");
-  const [entiendeElRiesgo, setEntiendeElRiesgo] = useState(false);
-  const [estaTrabajando, setEstaTrabajando] = useState(false);
-  const [mensajeDeError, setMensajeDeError] = useState<string | null>(null);
+export function EncryptChamber({ whatIsDone: queSeHace, chamberName: nombreDeLaCamara, onConfirm: alConfirmar, onClose: alCerrar }: Props) {
+  const uiText = useUiText();
+  const isEncrypting = queSeHace === "cifrar";
+  const [password, setPassword] = useState("");
+  const [repeatedPassword, setRepeatedPassword] = useState("");
+  const [understandsRisk, setUnderstandsRisk] = useState(false);
+  const [isWorking, setIsWorking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Escape cierra, salvo mientras se cifra (no se puede dejar a medias desde aquí).
   useEffect(() => {
-    const alPresionarEscape = (evento: KeyboardEvent) => evento.key === "Escape" && !estaTrabajando && alCerrar();
-    window.addEventListener("keydown", alPresionarEscape);
-    return () => window.removeEventListener("keydown", alPresionarEscape);
-  }, [alCerrar, estaTrabajando]);
+    const onEscape = (evento: KeyboardEvent) => evento.key === "Escape" && !isWorking && alCerrar();
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [alCerrar, isWorking]);
 
-  const contrasenaEsCorta = contrasena.length > 0 && contrasena.length < LARGO_MINIMO_DE_LA_CONTRASENA;
-  const contrasenasDistintas = contrasenaRepetida.length > 0 && contrasena !== contrasenaRepetida;
-  const sePuedeConfirmar = esCifrar
-    ? contrasena.length >= LARGO_MINIMO_DE_LA_CONTRASENA && contrasena === contrasenaRepetida && entiendeElRiesgo
-    : contrasena.length > 0;
+  const isPasswordShort = password.length > 0 && password.length < MIN_PASSWORD_LENGTH;
+  const passwordsDiffer = repeatedPassword.length > 0 && password !== repeatedPassword;
+  const canConfirm = isEncrypting
+    ? password.length >= MIN_PASSWORD_LENGTH && password === repeatedPassword && understandsRisk
+    : password.length > 0;
 
   /** Cifra o descifra; si sale bien, quien la abrió la cierra. */
   const confirmar = async (evento: FormEvent) => {
     evento.preventDefault();
-    if (!sePuedeConfirmar || estaTrabajando) return;
-    setEstaTrabajando(true);
-    setMensajeDeError(null);
+    if (!canConfirm || isWorking) return;
+    setIsWorking(true);
+    setErrorMessage(null);
     try {
-      await alConfirmar(contrasena);
+      await alConfirmar(password);
     } catch (error) {
-      setMensajeDeError(textoDelError(error, textosDeLaInterfaz));
-      setEstaTrabajando(false);
+      setErrorMessage(errorText(error, uiText));
+      setIsWorking(false);
     }
   };
 
   return (
-    <div className="modal-fondo modal-encima" onMouseDown={(evento) => evento.target === evento.currentTarget && !estaTrabajando && alCerrar()}>
-      <div className="modal nuevo-hormiguero cifrar-camara" role="dialog" aria-label={esCifrar ? textosDeLaInterfaz.cifrarCamaraTitulo(nombreDeLaCamara) : textosDeLaInterfaz.quitarCifradoTitulo(nombreDeLaCamara)}>
-        <button className="modal-cerrar" aria-label={textosDeLaInterfaz.cerrar} onClick={alCerrar} disabled={estaTrabajando}>×</button>
-        <h1>{esCifrar ? textosDeLaInterfaz.cifrarCamaraTitulo(nombreDeLaCamara) : textosDeLaInterfaz.quitarCifradoTitulo(nombreDeLaCamara)}</h1>
-        <p className="nuevo-hormiguero-ayuda">{esCifrar ? textosDeLaInterfaz.cifrarCamaraTexto : textosDeLaInterfaz.quitarCifradoTexto}</p>
-        {esCifrar && (
+    <div className="modal-fondo modal-encima" onMouseDown={(evento) => evento.target === evento.currentTarget && !isWorking && alCerrar()}>
+      <div className="modal nuevo-hormiguero cifrar-camara" role="dialog" aria-label={isEncrypting ? uiText.encryptChamberTitle(nombreDeLaCamara) : uiText.removeEncryptionTitle(nombreDeLaCamara)}>
+        <button className="modal-cerrar" aria-label={uiText.close} onClick={alCerrar} disabled={isWorking}>×</button>
+        <h1>{isEncrypting ? uiText.encryptChamberTitle(nombreDeLaCamara) : uiText.removeEncryptionTitle(nombreDeLaCamara)}</h1>
+        <p className="nuevo-hormiguero-ayuda">{isEncrypting ? uiText.encryptChamberText : uiText.removeEncryptionText}</p>
+        {isEncrypting && (
           <>
             <div className="cifrar-camara-advertencia" role="alert">
-              <Icono nombreDelIcono="triangle-exclamation-point" tamanoEnPixeles={18} />
-              <span>{textosDeLaInterfaz.cifrarAdvertencia}</span>
+              <Icon iconName="triangle-exclamation-point" sizeInPixels={18} />
+              <span>{uiText.encryptWarning}</span>
             </div>
-            <p className="nuevo-hormiguero-ayuda">{textosDeLaInterfaz.cifrarDetalles}</p>
+            <p className="nuevo-hormiguero-ayuda">{uiText.encryptDetails}</p>
           </>
         )}
         <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={confirmar}>
           <label className="elegir-hormiguero-campo">
-            <span>{textosDeLaInterfaz.contrasena}</span>
-            <input type="password" value={contrasena} autoFocus autoComplete="new-password" onChange={(evento) => setContrasena(evento.target.value)} />
-            {esCifrar && contrasenaEsCorta && <small className="cifrar-camara-pista">{textosDeLaInterfaz.contrasenaCorta}</small>}
+            <span>{uiText.password}</span>
+            <input type="password" value={password} autoFocus autoComplete="new-password" onChange={(evento) => setPassword(evento.target.value)} />
+            {isEncrypting && isPasswordShort && <small className="cifrar-camara-pista">{uiText.passwordTooShort}</small>}
           </label>
-          {esCifrar && (
+          {isEncrypting && (
             <label className="elegir-hormiguero-campo">
-              <span>{textosDeLaInterfaz.repetirContrasena}</span>
-              <input type="password" value={contrasenaRepetida} autoComplete="new-password" onChange={(evento) => setContrasenaRepetida(evento.target.value)} />
-              {contrasenasDistintas && <small className="cifrar-camara-pista">{textosDeLaInterfaz.contrasenasDistintas}</small>}
+              <span>{uiText.repeatPassword}</span>
+              <input type="password" value={repeatedPassword} autoComplete="new-password" onChange={(evento) => setRepeatedPassword(evento.target.value)} />
+              {passwordsDiffer && <small className="cifrar-camara-pista">{uiText.passwordsDiffer}</small>}
             </label>
           )}
-          {esCifrar && (
+          {isEncrypting && (
             <label className="cifrar-camara-entiendo">
-              <input type="checkbox" checked={entiendeElRiesgo} onChange={(evento) => setEntiendeElRiesgo(evento.target.checked)} />
-              <span>{textosDeLaInterfaz.entiendoQuePierdoTodo}</span>
+              <input type="checkbox" checked={understandsRisk} onChange={(evento) => setUnderstandsRisk(evento.target.checked)} />
+              <span>{uiText.iUnderstandILoseEverything}</span>
             </label>
           )}
-          <button type="submit" className="elegir-hormiguero-cavar" disabled={!sePuedeConfirmar || estaTrabajando}>
-            {estaTrabajando
-              ? esCifrar ? textosDeLaInterfaz.cifrando : textosDeLaInterfaz.quitandoElCifrado
-              : esCifrar ? textosDeLaInterfaz.cifrarLaCamara : textosDeLaInterfaz.quitarElCifrado}
+          <button type="submit" className="elegir-hormiguero-cavar" disabled={!canConfirm || isWorking}>
+            {isWorking
+              ? isEncrypting ? uiText.encrypting : uiText.removingEncryption
+              : isEncrypting ? uiText.encryptTheChamber : uiText.removeTheEncryption}
           </button>
-          {mensajeDeError && <p className="elegir-hormiguero-error">{mensajeDeError}</p>}
+          {errorMessage && <p className="elegir-hormiguero-error">{errorMessage}</p>}
         </form>
       </div>
     </div>

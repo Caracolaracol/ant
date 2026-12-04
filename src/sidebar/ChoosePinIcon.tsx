@@ -4,83 +4,83 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Icono } from "../Icon";
-import { GRUPOS_ICONOS, GrupoIconos } from "../icons";
-import { useGloboDeAyuda } from "../Tooltip";
-import { useTextos } from "../language";
+import { Icon } from "../Icon";
+import { ICON_GROUPS, IconGroup } from "../icons";
+import { useTooltip } from "../Tooltip";
+import { useUiText } from "../language";
 
 interface Props {
   /** Punto de la ventana junto al que se abre (donde se hizo clic derecho). */
   x: number;
   y: number;
   /** Icono que tiene ahora el fijado. */
-  iconoActual: string;
+  currentIcon: string;
   /** Recibe el icono elegido, o `null` para volver al de por defecto. */
-  alElegirIcono(iconoElegido: string | null): void;
-  alCerrar(): void;
+  onChooseIcon(chosenIcon: string | null): void;
+  onClose(): void;
 }
 
-export function ElegirIconoDeFijado({ x, y, iconoActual, alElegirIcono, alCerrar }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const cajaDelSelector = useRef<HTMLDivElement>(null);
-  const globoConElNombre = useGloboDeAyuda();
+export function ChoosePinIcon({ x, y, currentIcon: iconoActual, onChooseIcon: alElegirIcono, onClose: alCerrar }: Props) {
+  const uiText = useUiText();
+  const selectorBox = useRef<HTMLDivElement>(null);
+  const nameTooltip = useTooltip();
   // Posición final: la del clic, corrida para que la ventanita no se salga de la pantalla.
-  const [posicionEnPantalla, setPosicionEnPantalla] = useState({ left: x, top: y });
+  const [screenPosition, setScreenPosition] = useState({ left: x, top: y });
   useLayoutEffect(() => {
-    const caja = cajaDelSelector.current;
-    if (!caja) return;
-    setPosicionEnPantalla({
-      left: Math.max(8, Math.min(x, window.innerWidth - caja.offsetWidth - 8)),
-      top: Math.max(8, Math.min(y, window.innerHeight - caja.offsetHeight - 8)),
+    const box = selectorBox.current;
+    if (!box) return;
+    setScreenPosition({
+      left: Math.max(8, Math.min(x, window.innerWidth - box.offsetWidth - 8)),
+      top: Math.max(8, Math.min(y, window.innerHeight - box.offsetHeight - 8)),
     });
   }, [x, y]);
 
   // Se cierra con un clic fuera o con Escape.
   useEffect(() => {
-    const alHacerClicFuera = (evento: MouseEvent) => {
-      if (!cajaDelSelector.current?.contains(evento.target as Node)) alCerrar();
+    const onClickOutside = (evento: MouseEvent) => {
+      if (!selectorBox.current?.contains(evento.target as Node)) alCerrar();
     };
-    const alPresionarEscape = (evento: KeyboardEvent) => evento.key === "Escape" && alCerrar();
-    window.addEventListener("mousedown", alHacerClicFuera);
-    window.addEventListener("keydown", alPresionarEscape);
+    const onEscape = (evento: KeyboardEvent) => evento.key === "Escape" && alCerrar();
+    window.addEventListener("mousedown", onClickOutside);
+    window.addEventListener("keydown", onEscape);
     return () => {
-      window.removeEventListener("mousedown", alHacerClicFuera);
-      window.removeEventListener("keydown", alPresionarEscape);
+      window.removeEventListener("mousedown", onClickOutside);
+      window.removeEventListener("keydown", onEscape);
     };
   }, [alCerrar]);
 
   /** Elige un icono (o el de por defecto, con `null`) y cierra. */
-  const elegirYCerrar = (iconoElegido: string | null) => {
-    globoConElNombre.ocultarGlobo();
-    alElegirIcono(iconoElegido);
+  const chooseAndClose = (chosenIcon: string | null) => {
+    nameTooltip.hideTooltip();
+    alElegirIcono(chosenIcon);
     alCerrar();
   };
 
   return createPortal(
-    <div ref={cajaDelSelector} className="elegir-icono" style={posicionEnPantalla} role="dialog" aria-label={textosDeLaInterfaz.cambiarIcono}>
+    <div ref={selectorBox} className="elegir-icono" style={screenPosition} role="dialog" aria-label={uiText.changeIcon}>
       <div className="elegir-icono-lista">
-        {(Object.keys(GRUPOS_ICONOS) as GrupoIconos[]).map((grupoDeIconos) => (
-          <section key={grupoDeIconos}>
-            <div className="elegir-icono-grupo">{textosDeLaInterfaz.gruposIconos[grupoDeIconos]}</div>
+        {(Object.keys(ICON_GROUPS) as IconGroup[]).map((iconGroup) => (
+          <section key={iconGroup}>
+            <div className="elegir-icono-grupo">{uiText.iconGroups[iconGroup]}</div>
             <div className="elegir-icono-grilla">
-              {GRUPOS_ICONOS[grupoDeIconos].map((nombreDelIcono) => (
+              {ICON_GROUPS[iconGroup].map((nombreDelIcono) => (
                 <button
                   key={nombreDelIcono}
                   className={`elegir-icono-opcion${nombreDelIcono === iconoActual ? " elegido" : ""}`}
                   aria-label={nombreDelIcono}
-                  onClick={() => elegirYCerrar(nombreDelIcono)}
-                  onMouseEnter={(evento) => globoConElNombre.mostrarGlobo(evento.currentTarget, nombreDelIcono.replace(/-/g, " "))}
-                  onMouseLeave={globoConElNombre.ocultarGlobo}
+                  onClick={() => chooseAndClose(nombreDelIcono)}
+                  onMouseEnter={(evento) => nameTooltip.showTooltip(evento.currentTarget, nombreDelIcono.replace(/-/g, " "))}
+                  onMouseLeave={nameTooltip.hideTooltip}
                 >
-                  <Icono nombreDelIcono={nombreDelIcono} tamanoEnPixeles={18} />
+                  <Icon iconName={nombreDelIcono} sizeInPixels={18} />
                 </button>
               ))}
             </div>
           </section>
         ))}
       </div>
-      <button className="elegir-icono-defecto" onClick={() => elegirYCerrar(null)}>{textosDeLaInterfaz.iconoPorDefecto}</button>
-      {globoConElNombre.globoParaDibujar}
+      <button className="elegir-icono-defecto" onClick={() => chooseAndClose(null)}>{uiText.defaultIcon}</button>
+      {nameTooltip.tooltipToRender}
     </div>,
     document.body,
   );

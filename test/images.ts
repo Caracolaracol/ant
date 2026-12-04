@@ -8,28 +8,28 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { cambiarLugarDeLaNota, imagenesALaVista, lugarDeLaNotaEnElEditor } from "../src/editor/images";
-import { extensionesDeLaVistaDelMarkdown } from "../src/editor/markdownView";
-import { resaltadoDelMarkdown, temaDelEditor } from "../src/editor/theme";
-import { crearConfiguracionModoEscritor, extensionesDelModoEscritor } from "../src/editor/writer";
-import { PRESETS_DEL_EDITOR } from "../src/settings";
+import { changeNoteLocation, visibleImages, editorNoteLocation } from "../src/editor/images";
+import { markdownViewExtensions } from "../src/editor/markdownView";
+import { markdownHighlight, temaDelEditor } from "../src/editor/theme";
+import { createWriterModeConfiguration, writerModeExtensions } from "../src/editor/writer";
+import { EDITOR_PRESETS } from "../src/settings";
 import "../src/App.css";
 
 /** Un dibujo de ejemplo como imagen en línea: un hormiguero con tres cámaras. */
-const dibujo =
+const drawing =
   "data:image/svg+xml," +
   encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260"><rect width="640" height="260" fill="#3b2a1e"/>` +
     `<path d="M40 40 H600" stroke="#e5ea15" stroke-width="6"/><ellipse cx="160" cy="150" rx="90" ry="50" fill="#1d1d20"/>` +
     `<ellipse cx="340" cy="190" rx="80" ry="40" fill="#1d1d20"/><ellipse cx="500" cy="130" rx="70" ry="45" fill="#1d1d20"/></svg>`);
 
-const texto = [
+const text = [
   "# Mapa del nido",
   "",
   "## Las cámaras",
   "",
   "Así se ven las cámaras desde arriba:",
   "",
-  `![mapa](${dibujo})`,
+  `![mapa](${drawing})`,
   "",
   "Una imagen junto a la nota (fuera de Tauri no se puede leer):",
   "",
@@ -51,19 +51,19 @@ const texto = [
 const vista = new EditorView({
   parent: document.getElementById("editor")!,
   state: EditorState.create({
-    doc: texto,
+    doc: text,
     // El cursor queda al principio: lo de abajo se ve sin marcas con el preset Escritor.
     selection: { anchor: 0 },
     extensions: [
       EditorView.lineWrapping,
       markdown({ base: markdownLanguage }),
       temaDelEditor,
-      resaltadoDelMarkdown,
-      lugarDeLaNotaEnElEditor,
-      imagenesALaVista,
-      location.search.includes("escritor") ? extensionesDelModoEscritor(crearConfiguracionModoEscritor(PRESETS_DEL_EDITOR.escritor, "es")) : [],
-      location.search.includes("escritor") ? extensionesDeLaVistaDelMarkdown(PRESETS_DEL_EDITOR.escritor) : [],
+      markdownHighlight,
+      editorNoteLocation,
+      visibleImages,
+      location.search.includes("escritor") ? writerModeExtensions(createWriterModeConfiguration(EDITOR_PRESETS.escritor, "es")) : [],
+      location.search.includes("escritor") ? markdownViewExtensions(EDITOR_PRESETS.escritor) : [],
     ],
   }),
 });
-vista.dispatch({ effects: cambiarLugarDeLaNota.of({ rutaDeLaNota: "/Users/yo/Hormiguero/Novela/Mapa del nido.md", carpetaDelHormiguero: "/Users/yo/Hormiguero" }) });
+vista.dispatch({ effects: changeNoteLocation.of({ notePath: "/Users/yo/Hormiguero/Novela/Mapa del nido.md", anthillFolder: "/Users/yo/Hormiguero" }) });

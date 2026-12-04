@@ -6,61 +6,61 @@
 // entre pestañas sigue sirviendo para arrastrar la ventana.
 
 import { useEffect, useRef } from "react";
-import { Icono } from "../Icon";
-import { useTextos } from "../language";
-import { nombreDelArchivo } from "../noteFiles";
-import { nombreSinExtension } from "../sidebar/TreeRows";
-import { esperaQueLaGuarden, type NotaAbierta } from "./openNote";
+import { Icon } from "../Icon";
+import { useUiText } from "../language";
+import { fileName } from "../noteFiles";
+import { nameWithoutExtension } from "../sidebar/TreeRows";
+import { waitsToBeSaved, type OpenNote } from "./openNote";
 
 interface Props {
-  notasAbiertas: NotaAbierta[];
-  idDeLaNotaVisible: string | null;
-  alMostrarNota(idNota: string): void;
-  alCerrarNota(idNota: string): void;
+  openNotes: OpenNote[];
+  visibleNoteId: string | null;
+  onShowNote(noteId: string): void;
+  onCloseNote(idNota: string): void;
 }
 
-export function Pestanas({ notasAbiertas, idDeLaNotaVisible, alMostrarNota, alCerrarNota }: Props) {
-  const textosDeLaInterfaz = useTextos();
-  const contenedorDeLasPestanas = useRef<HTMLDivElement>(null);
+export function Tabs({ openNotes: notasAbiertas, visibleNoteId: idDeLaNotaVisible, onShowNote: alMostrarNota, onCloseNote: alCerrarNota }: Props) {
+  const uiText = useUiText();
+  const tabsContainer = useRef<HTMLDivElement>(null);
 
   // La pestaña visible siempre a la vista (si hay más de las que caben, la fila se desplaza).
   useEffect(() => {
-    contenedorDeLasPestanas.current?.querySelector(".pestana.visible")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    tabsContainer.current?.querySelector(".pestana.visible")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [idDeLaNotaVisible, notasAbiertas.length]);
 
   return (
-    <div className="pestanas" ref={contenedorDeLasPestanas} role="tablist" data-tauri-drag-region>
-      {notasAbiertas.map((nota) => {
-        const esLaVisible = nota.id === idDeLaNotaVisible;
-        const nombreDeLaNota = nota.rutaDelArchivo ? nombreSinExtension(nombreDelArchivo(nota.rutaDelArchivo)) : textosDeLaInterfaz.sinTitulo;
+    <div className="pestanas" ref={tabsContainer} role="tablist" data-tauri-drag-region>
+      {notasAbiertas.map((note) => {
+        const esLaVisible = note.id === idDeLaNotaVisible;
+        const noteName = note.filePath ? nameWithoutExtension(fileName(note.filePath)) : uiText.untitled;
         return (
           <div
-            key={nota.id}
+            key={note.id}
             role="tab"
             aria-selected={esLaVisible}
             className={`pestana${esLaVisible ? " visible" : ""}`}
-            title={nota.rutaDelArchivo ?? nombreDeLaNota}
+            title={note.filePath ?? noteName}
             onMouseDown={(evento) => {
               // Rueda del mouse: cerrar; botón principal: mostrarla.
               if (evento.button === 1) {
                 evento.preventDefault();
-                alCerrarNota(nota.id);
-              } else if (evento.button === 0) alMostrarNota(nota.id);
+                alCerrarNota(note.id);
+              } else if (evento.button === 0) alMostrarNota(note.id);
             }}
           >
             <span className="pestana-nombre">
-              {nombreDeLaNota}
-              {esperaQueLaGuarden(nota) && " *"}
+              {noteName}
+              {waitsToBeSaved(note) && " *"}
             </span>
             <button
               type="button"
               className="pestana-cerrar"
-              aria-label={textosDeLaInterfaz.cerrarPestana(nombreDeLaNota)}
+              aria-label={uiText.closeTab(noteName)}
               // Sin mousedown: así tocar la × no muestra antes la nota que se cierra.
               onMouseDown={(evento) => evento.stopPropagation()}
-              onClick={() => alCerrarNota(nota.id)}
+              onClick={() => alCerrarNota(note.id)}
             >
-              <Icono nombreDelIcono="x" tamanoEnPixeles={12} />
+              <Icon iconName="x" sizeInPixels={12} />
             </button>
           </div>
         );

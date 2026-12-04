@@ -7,36 +7,36 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 
 /** Tipos de archivo que se ofrecen en los diálogos; `nombreDelFiltro` es «Notes» o «Notas» según el idioma. */
-const filtrosDeNotas = (nombreDelFiltro: string) => [{ name: nombreDelFiltro, extensions: ["md", "markdown", "txt"] }];
+const noteFilters = (filterName: string) => [{ name: filterName, extensions: ["md", "markdown", "txt"] }];
 
 /** Muestra el diálogo «Abrir» (empezando en `carpetaInicial`, si hay) y devuelve la ruta elegida, o `null`. */
-export async function elegirNotaConElDialogo(carpetaInicial: string | null, nombreDelFiltro: string): Promise<string | null> {
-  const rutaElegida = await open({
+export async function chooseNoteWithDialog(initialFolder: string | null, filterName: string): Promise<string | null> {
+  const chosenPath = await open({
     multiple: false,
     directory: false,
-    filters: filtrosDeNotas(nombreDelFiltro),
-    defaultPath: carpetaInicial ?? undefined,
+    filters: noteFilters(filterName),
+    defaultPath: initialFolder ?? undefined,
   });
-  return typeof rutaElegida === "string" ? rutaElegida : null;
+  return typeof chosenPath === "string" ? chosenPath : null;
 }
 
 /** Muestra el diálogo «Guardar como» con `rutaPropuesta` como ruta inicial y devuelve la elegida, o `null`. */
-export const elegirDondeGuardarConElDialogo = (rutaPropuesta: string, nombreDelFiltro: string): Promise<string | null> =>
-  save({ defaultPath: rutaPropuesta, filters: filtrosDeNotas(nombreDelFiltro) });
+export const chooseSaveLocationWithDialog = (proposedPath: string, filterName: string): Promise<string | null> =>
+  save({ defaultPath: proposedPath, filters: noteFilters(filterName) });
 
 /** Lee el texto de una nota. */
 /**
  * Crea una nota vacía `nombreDeLaNota` (con `.md` si no trae extensión) en la carpeta y devuelve
  * su ruta (`crear_nota_nueva`, en `src-tauri/src/folders.rs`). Falla si ya hay una con ese nombre.
  */
-export const crearNotaNueva = (carpetaDondeCrearla: string, nombreDeLaNota: string) =>
-  invoke<string>("crear_nota_nueva", { carpetaDondeCrearla, nombreDeLaNota });
+export const createNewNote = (parentFolder: string, noteName: string) =>
+  invoke<string>("crear_nota_nueva", { carpetaDondeCrearla: parentFolder, nombreDeLaNota: noteName });
 
-export const leerNotaDelDisco = (rutaDelArchivo: string) => invoke<string>("leer_nota_del_disco", { rutaDelArchivo });
+export const readNoteFromDisk = (filePath: string) => invoke<string>("leer_nota_del_disco", { rutaDelArchivo: filePath });
 
 /** Guarda el texto de una nota (Rust escribe un archivo temporal y lo renombra: nunca queda a medias). */
-export async function guardarNotaEnElDisco(rutaDelArchivo: string, textoDeLaNota: string): Promise<void> {
-  await invoke("guardar_nota_en_el_disco", { rutaDelArchivo, textoDeLaNota });
+export async function saveNoteToDisk(filePath: string, noteText: string): Promise<void> {
+  await invoke("guardar_nota_en_el_disco", { rutaDelArchivo: filePath, textoDeLaNota: noteText });
 }
 
 /**
@@ -44,15 +44,15 @@ export async function guardarNotaEnElDisco(rutaDelArchivo: string, textoDeLaNota
  * en el cuerpo de la llamada y la ruta, codificada, en un encabezado (ver
  * `guardar_archivo_binario` en Rust).
  */
-export async function guardarArchivoBinarioEnElDisco(rutaDelArchivo: string, bytesDelArchivo: Uint8Array): Promise<void> {
-  await invoke("guardar_archivo_binario", bytesDelArchivo, { headers: { ruta: encodeURIComponent(rutaDelArchivo) } });
+export async function saveBinaryFileToDisk(filePath: string, fileBytes: Uint8Array): Promise<void> {
+  await invoke("guardar_archivo_binario", fileBytes, { headers: { ruta: encodeURIComponent(filePath) } });
 }
 
 /** Muestra el archivo en el Finder (o el explorador de archivos del sistema). */
-export const mostrarArchivoEnSuCarpeta = (rutaDelArchivo: string) =>
-  invoke<void>("mostrar_archivo_en_su_carpeta", { rutaDelArchivo });
+export const showFileInFolder = (filePath: string) =>
+  invoke<void>("mostrar_archivo_en_su_carpeta", { rutaDelArchivo: filePath });
 
 /** Devuelve solo el nombre del archivo (o carpeta) de una ruta; sirve en macOS, Linux y Windows. */
-export function nombreDelArchivo(ruta: string): string {
+export function fileName(ruta: string): string {
   return ruta.split(/[\\/]/).filter(Boolean).pop() ?? ruta;
 }

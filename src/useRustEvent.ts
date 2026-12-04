@@ -6,20 +6,20 @@ import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 
 /** Eventos que Rust manda a la ventana principal. */
-export const EVENTOS_DE_RUST = {
-  abrirAjustes: "abrir-ajustes",
-  abrirBienvenida: "abrir-bienvenida",
-  cavarCamaraNueva: "nueva-camara",
-  abrirCompilar: "abrir-compilar",
-  antesDeSalir: "antes-de-salir",
+export const RUST_EVENTS = {
+  openSettings: "abrir-ajustes",
+  openWelcome: "abrir-bienvenida",
+  digNewChamber: "nueva-camara",
+  openCompile: "abrir-compilar",
+  beforeQuit: "antes-de-salir",
 } as const;
 
-export type EventoDeRust = (typeof EVENTOS_DE_RUST)[keyof typeof EVENTOS_DE_RUST];
+export type RustEvent = (typeof RUST_EVENTS)[keyof typeof RUST_EVENTS];
 
 /** Llama a `alRecibirElEvento` cada vez que llega `nombreDelEvento`. Conviene pasarle un callback estable (`useCallback`). */
-export function useEventoDeRust(nombreDelEvento: EventoDeRust, alRecibirElEvento: () => void) {
+export function useRustEvent(eventName: RustEvent, onEvent: () => void) {
   useEffect(() => {
-    const dejarDeEscuchar = listen(nombreDelEvento, alRecibirElEvento);
-    return () => void dejarDeEscuchar.then((dejar) => dejar());
-  }, [nombreDelEvento, alRecibirElEvento]);
+    const stopListening = listen(eventName, onEvent);
+    return () => void stopListening.then((dejar) => dejar());
+  }, [eventName, onEvent]);
 }

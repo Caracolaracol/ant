@@ -15,77 +15,77 @@
 import { EditorState, Range, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { carpetaQueContieneA } from "../folderTree";
-import { esDireccionWeb, imagenesDeLaLinea, rutaCompletaDeLaImagen } from "./imagesInText";
+import { folderContaining } from "../folderTree";
+import { isWebUrl, lineImages, fullImagePath } from "./imagesInText";
 
 /** Dónde está la nota visible: su archivo (o `null` si no tiene) y el hormiguero. */
-export interface LugarDeLaNota {
-  rutaDeLaNota: string | null;
-  carpetaDelHormiguero: string | null;
+export interface NoteLocation {
+  notePath: string | null;
+  anthillFolder: string | null;
 }
 
 /** Efecto para avisar al editor dónde está la nota visible (al abrirla o al guardarla con otro nombre). */
-export const cambiarLugarDeLaNota = StateEffect.define<LugarDeLaNota>();
+export const changeNoteLocation = StateEffect.define<NoteLocation>();
 
 /** Dónde está la nota de este estado del editor. */
-const lugarDeLaNota = StateField.define<LugarDeLaNota>({
-  create: () => ({ rutaDeLaNota: null, carpetaDelHormiguero: null }),
-  update(lugar, transaccion) {
-    for (const efecto of transaccion.effects) if (efecto.is(cambiarLugarDeLaNota)) lugar = efecto.value;
+const noteLocation = StateField.define<NoteLocation>({
+  create: () => ({ notePath: null, anthillFolder: null }),
+  update(lugar, transaction) {
+    for (const effect of transaction.effects) if (effect.is(changeNoteLocation)) lugar = effect.value;
     return lugar;
   },
 });
 
 // Carpetas ya permitidas para el protocolo `asset:` y búsquedas de Obsidian ya hechas, para no
 // repetir llamadas a Rust cada vez que una imagen se vuelve a dibujar.
-const carpetasPermitidas = new Map<string, Promise<void>>();
-const imagenesDeObsidianEncontradas = new Map<string, string>();
+const allowedFolders = new Map<string, Promise<void>>();
+const foundObsidianImages = new Map<string, string>();
 
 /** Permite (una vez) que la ventana lea las imágenes de una carpeta. */
-function permitirCarpeta(carpeta: string): Promise<void> {
-  let permiso = carpetasPermitidas.get(carpeta);
-  if (!permiso) {
-    permiso = invoke<void>("permitir_mostrar_imagenes_de", { carpeta });
-    carpetasPermitidas.set(carpeta, permiso);
-    permiso.catch(() => carpetasPermitidas.delete(carpeta));
+function allowFolder(folder: string): Promise<void> {
+  let permission = allowedFolders.get(folder);
+  if (!permission) {
+    permission = invoke<void>("permitir_mostrar_imagenes_de", { carpeta: folder });
+    allowedFolders.set(folder, permission);
+    permission.catch(() => allowedFolders.delete(folder));
   }
-  return permiso;
+  return permission;
 }
 
 /**
  * Dirección con que la ventana puede mostrar una imagen, o `null` si no se encuentra (una ruta
  * relativa en una nota sin archivo, o un nombre de Obsidian que no está en el hormiguero).
  */
-async function direccionDeLaImagen(imagen: ImagenDeLaNota): Promise<string | null> {
-  if (esDireccionWeb(imagen.destino)) return imagen.destino;
-  if (!imagen.carpetaDeLaNota) return null;
-  let rutaDelArchivo: string | null;
-  if (imagen.esDeObsidian) {
-    const claveDeLaBusqueda = `${imagen.carpetaDelHormiguero}\n${imagen.carpetaDeLaNota}\n${imagen.destino}`;
-    rutaDelArchivo = imagenesDeObsidianEncontradas.get(claveDeLaBusqueda) ?? null;
-    if (!rutaDelArchivo) {
-      rutaDelArchivo = await invoke<string | null>("buscar_imagen_en_el_hormiguero", {
-        nombre: imagen.destino,
-        carpetaDeLaNota: imagen.carpetaDeLaNota,
-        hormiguero: imagen.carpetaDelHormiguero,
+async function imageUrl(image: NoteImage): Promise<string | null> {
+  if (isWebUrl(image.target)) return image.target;
+  if (!image.noteFolder) return null;
+  let filePath: string | null;
+  if (image.esDeObsidian) {
+    const searchKey = `${image.anthillFolder}\n${image.noteFolder}\n${image.target}`;
+    filePath = foundObsidianImages.get(searchKey) ?? null;
+    if (!filePath) {
+      filePath = await invoke<string | null>("buscar_imagen_en_el_hormiguero", {
+        nombre: image.target,
+        carpetaDeLaNota: image.noteFolder,
+        hormiguero: image.anthillFolder,
       });
       // Solo se recuerda lo encontrado: si falta, se vuelve a buscar (quizás se agregó después).
-      if (rutaDelArchivo) imagenesDeObsidianEncontradas.set(claveDeLaBusqueda, rutaDelArchivo);
+      if (filePath) foundObsidianImages.set(searchKey, filePath);
     }
   } else {
-    rutaDelArchivo = rutaCompletaDeLaImagen(imagen.destino, imagen.carpetaDeLaNota);
+    filePath = fullImagePath(image.target, image.noteFolder);
   }
-  if (!rutaDelArchivo) return null;
-  if (await invoke<boolean>("es_imagen_cifrada", { ruta: rutaDelArchivo })) {
-    const bytesDeLaImagen = await invoke<ArrayBuffer>("leer_imagen_cifrada", { ruta: rutaDelArchivo });
-    return URL.createObjectURL(new Blob([bytesDeLaImagen], { type: tipoDeImagen(rutaDelArchivo) }));
+  if (!filePath) return null;
+  if (await invoke<boolean>("es_imagen_cifrada", { ruta: filePath })) {
+    const imageBytes = await invoke<ArrayBuffer>("leer_imagen_cifrada", { ruta: filePath });
+    return URL.createObjectURL(new Blob([imageBytes], { type: imageType(filePath) }));
   }
-  await permitirCarpeta(carpetaQueContieneA(rutaDelArchivo));
-  return convertFileSrc(rutaDelArchivo);
+  await allowFolder(folderContaining(filePath));
+  return convertFileSrc(filePath);
 }
 
 /** Tipo de una imagen por su extensión (para mostrar bien las SVG desde la memoria). */
-function tipoDeImagen(ruta: string): string {
+function imageType(ruta: string): string {
   const extension = ruta.split(".").pop()?.toLowerCase() ?? "";
   if (extension === "svg") return "image/svg+xml";
   if (extension === "jpg") return "image/jpeg";
@@ -93,45 +93,45 @@ function tipoDeImagen(ruta: string): string {
 }
 
 /** La imagen que se dibuja debajo de su línea. */
-class ImagenDeLaNota extends WidgetType {
+class NoteImage extends WidgetType {
   constructor(
-    readonly destino: string,
+    readonly target: string,
     readonly esDeObsidian: boolean,
-    readonly carpetaDeLaNota: string | null,
-    readonly carpetaDelHormiguero: string | null,
+    readonly noteFolder: string | null,
+    readonly anthillFolder: string | null,
   ) {
     super();
   }
 
   /** Dos imágenes iguales no se vuelven a dibujar (así no parpadean al escribir en otra línea). */
-  eq(otra: ImagenDeLaNota) {
-    return otra.destino === this.destino && otra.esDeObsidian === this.esDeObsidian && otra.carpetaDeLaNota === this.carpetaDeLaNota && otra.carpetaDelHormiguero === this.carpetaDelHormiguero;
+  eq(other: NoteImage) {
+    return other.target === this.target && other.esDeObsidian === this.esDeObsidian && other.noteFolder === this.noteFolder && other.anthillFolder === this.anthillFolder;
   }
 
   toDOM(vista: EditorView) {
-    const contenedor = document.createElement("div");
-    contenedor.className = "cm-imagen";
+    const container = document.createElement("div");
+    container.className = "cm-imagen";
     /** Si no se encuentra o no se puede leer, muestra su nombre tenue en lugar de la imagen. */
-    const mostrarQueNoSeEncontro = () => {
-      contenedor.className = "cm-imagen no-encontrada";
-      contenedor.textContent = `⚠ ${this.destino}`;
+    const showNotFound = () => {
+      container.className = "cm-imagen no-encontrada";
+      container.textContent = `⚠ ${this.target}`;
       vista.requestMeasure();
     };
-    const imagen = document.createElement("img");
-    imagen.alt = "";
-    imagen.draggable = false;
+    const image = document.createElement("img");
+    image.alt = "";
+    image.draggable = false;
     // Al cargar cambia el alto de la línea: CodeMirror tiene que volver a medir.
-    imagen.onload = () => vista.requestMeasure();
-    imagen.onerror = mostrarQueNoSeEncontro;
-    contenedor.append(imagen);
-    direccionDeLaImagen(this).then((direccion) => (direccion ? (imagen.src = direccion) : mostrarQueNoSeEncontro()), mostrarQueNoSeEncontro);
-    return contenedor;
+    image.onload = () => vista.requestMeasure();
+    image.onerror = showNotFound;
+    container.append(image);
+    imageUrl(this).then((direction) => (direction ? (image.src = direction) : showNotFound()), showNotFound);
+    return container;
   }
 
   /** Al quitar la imagen se libera su copia en memoria, si venía de una cámara cifrada. */
-  destroy(contenedor: HTMLElement) {
-    const direccion = contenedor.querySelector("img")?.src;
-    if (direccion?.startsWith("blob:")) URL.revokeObjectURL(direccion);
+  destroy(container: HTMLElement) {
+    const direction = container.querySelector("img")?.src;
+    if (direction?.startsWith("blob:")) URL.revokeObjectURL(direction);
   }
 
   /** Los clics en la imagen llegan al editor (llevan el cursor a esa línea). */
@@ -141,42 +141,42 @@ class ImagenDeLaNota extends WidgetType {
 }
 
 /** Decoraciones de las imágenes de las líneas `primeraLinea`…`ultimaLinea` (numeradas desde 1). */
-function decoracionesDeLasLineas(estado: EditorState, primeraLinea: number, ultimaLinea: number): Range<Decoration>[] {
-  const { rutaDeLaNota, carpetaDelHormiguero } = estado.field(lugarDeLaNota);
-  const carpetaDeLaNota = rutaDeLaNota ? carpetaQueContieneA(rutaDeLaNota) : null;
-  const decoraciones: Range<Decoration>[] = [];
-  for (let numeroDeLinea = primeraLinea; numeroDeLinea <= ultimaLinea; numeroDeLinea++) {
+function lineDecorations(estado: EditorState, firstLine: number, ultimaLinea: number): Range<Decoration>[] {
+  const { notePath: rutaDeLaNota, anthillFolder: carpetaDelHormiguero } = estado.field(noteLocation);
+  const noteFolder = rutaDeLaNota ? folderContaining(rutaDeLaNota) : null;
+  const decorationSet: Range<Decoration>[] = [];
+  for (let numeroDeLinea = firstLine; numeroDeLinea <= ultimaLinea; numeroDeLinea++) {
     const linea = estado.doc.line(numeroDeLinea);
-    for (const imagen of imagenesDeLaLinea(linea.text)) {
-      const widget = new ImagenDeLaNota(imagen.destino, imagen.esDeObsidian, carpetaDeLaNota, carpetaDelHormiguero);
-      decoraciones.push(Decoration.widget({ widget, block: true, side: 1 }).range(linea.to));
+    for (const image of lineImages(linea.text)) {
+      const widget = new NoteImage(image.target, image.esDeObsidian, noteFolder, carpetaDelHormiguero);
+      decorationSet.push(Decoration.widget({ widget, block: true, side: 1 }).range(linea.to));
     }
   }
-  return decoraciones;
+  return decorationSet;
 }
 
 /** Todas las imágenes de la nota (al abrirla o al cambiar dónde está). */
-const decoracionesDeTodaLaNota = (estado: EditorState) => Decoration.set(decoracionesDeLasLineas(estado, 1, estado.doc.lines));
+const wholeNoteDecorations = (estado: EditorState) => Decoration.set(lineDecorations(estado, 1, estado.doc.lines));
 
 /** Imágenes de la nota, al día con cada cambio (revisando solo las líneas que cambiaron). */
-const imagenesDeLaNota = StateField.define<DecorationSet>({
-  create: decoracionesDeTodaLaNota,
-  update(decoraciones, transaccion) {
-    if (transaccion.effects.some((efecto) => efecto.is(cambiarLugarDeLaNota))) return decoracionesDeTodaLaNota(transaccion.state);
-    if (!transaccion.docChanged) return decoraciones;
-    let decoracionesAlDia = decoraciones.map(transaccion.changes);
-    const documento = transaccion.state.doc;
-    transaccion.changes.iterChangedRanges((_desdeAntes, _hastaAntes, desde, hasta) => {
-      const primeraLinea = documento.lineAt(desde);
-      const ultimaLinea = documento.lineAt(hasta);
-      decoracionesAlDia = decoracionesAlDia.update({
-        filterFrom: primeraLinea.from,
+const noteImages = StateField.define<DecorationSet>({
+  create: wholeNoteDecorations,
+  update(decorationSet, transaction) {
+    if (transaction.effects.some((effect) => effect.is(changeNoteLocation))) return wholeNoteDecorations(transaction.state);
+    if (!transaction.docChanged) return decorationSet;
+    let updatedDecorations = decorationSet.map(transaction.changes);
+    const doc = transaction.state.doc;
+    transaction.changes.iterChangedRanges((_desdeAntes, _hastaAntes, from, hasta) => {
+      const firstLine = doc.lineAt(from);
+      const ultimaLinea = doc.lineAt(hasta);
+      updatedDecorations = updatedDecorations.update({
+        filterFrom: firstLine.from,
         filterTo: ultimaLinea.to,
-        filter: (desdeLaDecoracion) => desdeLaDecoracion < primeraLinea.from || desdeLaDecoracion > ultimaLinea.to,
-        add: decoracionesDeLasLineas(transaccion.state, primeraLinea.number, ultimaLinea.number),
+        filter: (fromDecoration) => fromDecoration < firstLine.from || fromDecoration > ultimaLinea.to,
+        add: lineDecorations(transaction.state, firstLine.number, ultimaLinea.number),
       });
     });
-    return decoracionesAlDia;
+    return updatedDecorations;
   },
   provide: (campo) => EditorView.decorations.from(campo),
 });
@@ -185,5 +185,5 @@ const imagenesDeLaNota = StateField.define<DecorationSet>({
  * Dónde está la nota (va siempre en el editor, así se sabe aunque las imágenes estén apagadas) y
  * las imágenes a la vista (solo con «Ver las imágenes» activo en las opciones de la cámara).
  */
-export const lugarDeLaNotaEnElEditor = lugarDeLaNota;
-export const imagenesALaVista = imagenesDeLaNota;
+export const editorNoteLocation = noteLocation;
+export const visibleImages = noteImages;
