@@ -41,7 +41,7 @@ export const createBlankNote = (): OpenNote => ({
  * Identifier of a file's note: always the same for the same path, so the editor recognizes it
  * when it opens again and recovers its cursor and undo history.
  */
-export const fileNoteId = (filePath: string) => `archivo:${filePath}`;
+export const fileNoteId = (filePath: string) => `file:${filePath}`;
 
 /**
  * Whether a note is a blank note (without file or text). That one isn't listed in the sidebar and

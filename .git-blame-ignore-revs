@@ -1,0 +1,14 @@
+# Commits of the move from Spanish to English code (renames and translated comments only).
+# Use with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Rename files and folders to English (glossary in docs/glossary.md)
+0a8d2b7753bfbd3758a84b4bbc52e68cd20e39f6
+# Rename TypeScript identifiers to English (glossary in docs/glossary.md)
+ef2d51013a32dcc89ff76ea06517796dff2c7075
+# Rename the remaining TypeScript names to English
+d335b1115ad7a4fbb68d7f8f7e89dd34f7f4c0e0
+# Rename the Rust side and what crosses to the interface to English
+d7903c4617357042ccd815fec2cfeea59b86a773
+# Rename CSS classes and variables to English
+14aaa463fe6d5beaee050ec90f545cb1289b2c33
+# Translate comments, test names and remaining names to English
+c094e5103c82c8c3ead4f825078ed7f76f7a9442

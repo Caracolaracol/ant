@@ -162,18 +162,17 @@ and a plan for older versions; it is not part of this move.
 
 ## Status of the move
 
-- **Done:** files and folders; TypeScript identifiers (variables, functions, components, types,
-  properties of types that are not saved on disk); internal values of the compile model, the
-  pins, the editor presets and tabs, the PDF fonts and alignment, and a few task-list states.
-  Rust identifiers, command names and parameters, the fields of `TreeEntry` and `NoteCheckbox`,
-  events (`open-settings`, `before-quit`, `settings-changed`…), error codes (`chamber-locked`,
-  `wrong-password`, `checkbox-changed`), encryption states (`unencrypted`, `locked`, `unlocked`)
-  and binary-upload headers (`path`, `folder`, `name`), on both sides.
+- **Done:** files and folders; TypeScript and Rust identifiers; command names and parameters,
+  events, error codes and encryption states shared by both sides; internal string values; CSS
+  classes and variables; every comment; test names and messages; `AGENTS.md` and
+  `CONTRIBUTING.md`. The rename commits are listed in `.git-blame-ignore-revs`.
 - **Still in Spanish, on purpose:** everything in «What keeps its name» (in Rust, the fields of
   `Settings`, `WriterModeOptions`, `ChamberData` and `AnthillData` carry
-  `#[serde(rename = "…")]`, and a test checks the names on disk); the word tables of the
-  natural-language parser (they are Spanish words); the URL switches of the test pages
-  (`?tareas`, `?ajustes=apariencia`).
-- **Still in Spanish, to do (phase 4):** comments (TypeScript and Rust), `AGENTS.md`, CSS classes
-  and variables, and the internal values that build CSS classes (task part and tag kinds, draft
-  modes, dialog kinds, compile stage); the website, later.
+  `#[serde(rename = "…")]`, and a test checks the names on disk; `CSS_VARIABLE_OF_COLOR` maps
+  the saved color names to the CSS variables; `TAG_CLASS` maps the tag kinds, which are keys of
+  the saved task options, to their CSS classes); the word tables of the natural-language parser
+  (they are Spanish words); the URL switches of the test pages (`?tareas`, `?ajustes=apariencia`);
+  the settings area ids (`apariencia`, `atajos`), which those switches use; the comments of the
+  `@codemirror/view` patch in `patches/`.
+- **Later:** the website (`website/`), and with it what the app takes from it (`cavarHuecos`,
+  `dibujarTunel`, the `hueco`, `cavado` and `tunel` classes, `data-irregularidad`).

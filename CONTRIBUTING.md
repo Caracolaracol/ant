@@ -63,15 +63,16 @@ And:
 [AGENTS.md](AGENTS.md) describes every file and folder and the project's conventions in detail.
 The essentials:
 
-- **Language:** the code is moving from Spanish to English ([docs/glossary.md](docs/glossary.md)
-  has the vocabulary and the plan). Names in TypeScript and Rust are already in English; comments and CSS
-  classes are still in Spanish while the move finishes. New names go in English.
-  Fields saved on disk (`ajustes.json`, `.ant/`) keep their Spanish names.
+- **Language:** the code is in English: names, comments, CSS and test names
+  ([docs/glossary.md](docs/glossary.md) has the vocabulary: anthill, chamber, pinned…). Fields
+  saved on disk (`ajustes.json`, `.ant/`) and the values inside them keep their Spanish names, so
+  every version of Ant reads the same files. The website (`website/`) is still in Spanish.
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip the rename commits.
 - **Names:** descriptive names, even if long: `saveNoteToDiskNow`, not `saveNow`. No
   abbreviations or single letters, except `i`/`j` for short loops and `x`/`y` for coordinates.
   Booleans read as questions (`isOpen`, `hasChambers`) and functions start with a verb.
-- **Comments:** a comment at the top of each file says what it does; each function and non-trivial
-  block explains what it does and, when it isn't obvious, why.
+- **Comments:** in English. A comment at the top of each file says what it does; each function and
+  non-trivial block explains what it does and, when it isn't obvious, why.
 - **Text in the interface:** every visible text goes in `src/language.tsx`, in English and Spanish.
 - **Encrypted chambers:** anything that reads or writes files in a chamber must go through
   `read_file` / `write_file` on the Rust side, or encrypted chambers break.
