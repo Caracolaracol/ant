@@ -162,10 +162,10 @@ Left is built with Electron 7 and weighs ~150 MB; this app must be much lighter 
     the whole anthill's task list (`opciones_de_tareas`). Rust: `src-tauri/src/anthill_data.rs` (a
     damaged file is set aside as `….ilegible.json`). Anything new that belongs to a chamber (its
     password, for example) goes there, not in the settings.
-  - `src/DugHollow.tsx` — a dug chamber like the website's (`cavarHuecos` from
-    `website/src/lib/cavar.ts`): the chamber selector in the sidebar, the one in Settings →
+  - `src/DugHollow.tsx` — a dug chamber like the website's (`digHollows` from
+    `website/src/lib/dig.ts`): the chamber selector in the sidebar, the one in Settings →
     Appearance and, in Settings → Editor, the chamber being configured (over the soil of
-    `tierra.svg`). With `irregularity` (`data-irregularidad` on the hollow, read by `cavar.ts`)
+    `soil.svg`). With `irregularity` (`data-irregularity` on the hollow, read by `dig.ts`)
     small ones have more dug edges.
   - `src/anthill/anthill.ts` — creating folders (`create_new_folder`), listing the chambers
     (`list_chambers`), choosing a folder, the «Entrance» (`isEntrance`, `chamberDisplayName`), a
@@ -183,7 +183,7 @@ Left is built with Electron 7 and weighs ~150 MB; this app must be much lighter 
 - `src/welcome/` — welcome (onboarding) with the website's design: chambers joined by a tunnel
   traveled horizontally (one per page: Ant, files, the anthill and the first chamber), the ant
   and the holes at the bottom, and EN / ES at the top. It reuses from the website
-  `website/src/lib/cavar.ts` (dug edges) and `website/src/assets/tierra.svg`: if they change
+  `website/src/lib/dig.ts` (dug edges) and `website/src/assets/soil.svg`: if they change
   there, check the welcome too. That's why building the app needs the website's dependencies
   (`website/tsconfig.json` extends Astro's); the release workflow installs them.
   `test/welcome.html` shows it outside Tauri.
@@ -456,82 +456,82 @@ Left is built with Electron 7 and weighs ~150 MB; this app must be much lighter 
 - `website/` — website on GitHub Pages (https://caracolaracol.github.io/ant/), built with Astro
   and npm (not pnpm; it has its own `package-lock.json`). `npm run dev` / `npm run build` inside
   `website/`. It's published by itself with `.github/workflows/website.yml` when changes are
-  pushed to `main`. The website's code is still in Spanish (its move to English comes later).
+  pushed to `main`. The website's code is in English too; its pages and texts are in both languages, and the Spanish pages keep their Spanish URLs (`/ant/es/documentacion/`, `/ant/es/novedades/`).
   - **Languages**: English by default (`/ant/`, `/ant/documentation/`) and Spanish under
     `/ant/es/`, with an EN / ES selector. Both languages' texts go together in each component with
-    `t('english', 'español')` (`lib/sitio.ts`); the pages in `pages/` only choose the language.
+    `t('english', 'español')` (`lib/site.ts`); the pages in `pages/` only choose the language.
   - **Message**: Ant is a simple, smart and distraction-free place to write: first for writers
     (stories, novels), then for anyone who takes notes and for developers. Left can be mentioned
     as inspiration (with credit to Hundred Rabbits), but never as competition or in comparisons.
-  - **Home** (`components/Portada.astro`): anthill theme. Each `<section class="camara">` is a
-    chamber joined by a tunnel. On wide screens `lib/hormiguero.ts` arranges them in floors of
+  - **Home** (`components/Home.astro`): anthill theme. Each `<section class="chamber">` is a
+    chamber joined by a tunnel. On wide screens `lib/anthill.ts` arranges them in floors of
     three in a zigzag (right, down, left, down…) and the wheel, the trackpad and the arrows move
-    the view along a path that follows the tunnel (`lib/camino.ts`) and turns smoothly down at the
-    end of each floor; there's no manual scroll. A chamber with `data-ramal` («Encrypted
+    the view along a path that follows the tunnel (`lib/trail.ts`) and turns smoothly down at the
+    end of each floor; there's no manual scroll. A chamber with `data-branch` («Encrypted
     chambers») sits in a dead-end branch next to the previous one: it's reached with a chevron
-    (`.desvio`, in `layouts/Nido.astro`) and without its own hole. On narrow screens (≤ 720 px)
+    (`.detour`, in `layouts/Nest.astro`) and without its own hole. On narrow screens (≤ 720 px)
     everything goes in a column with normal vertical scroll; without JavaScript, a horizontal row.
-    The tunnel is drawn by `dibujarTunel` (`lib/cavar.ts`) along the lines the path gives it.
-  - **What's new** (`components/Novedades.astro`, `/ant/changelog/` and `/ant/es/novedades/`): what
+    The tunnel is drawn by `drawTunnel` (`lib/dig.ts`) along the lines the path gives it.
+  - **What's new** (`components/Changelog.astro`, `/ant/changelog/` and `/ant/es/novedades/`): what
     each version brought, in plain words, shaped like the documentation (index of versions on the
-    left). `lib/novedades.ts` reads it at build time from each version's `<!-- web -->` block in
+    left). `lib/changelog.ts` reads it at build time from each version's `<!-- web -->` block in
     `CHANGELOG.md` (that's why `website.yml` also publishes when the CHANGELOG changes).
-  - **Documentation** (`components/Documentacion.astro`): vertical, a single giant chamber
-    (`.hueco.gigante`) touching the window's edges, with a fixed index and one topic after
+  - **Documentation** (`components/Documentation.astro`): vertical, a single giant chamber
+    (`.hollow.giant`) touching the window's edges, with a fixed index and one topic after
     another. When something in the app changes (shortcuts, settings, commands), update it in both
     languages.
-  - The chambers' and the tunnel's edges are imperfect, as if dug: drawn by `lib/cavar.ts` in SVG
+  - The chambers' and the tunnel's edges are imperfect, as if dug: drawn by `lib/dig.ts` in SVG
     (with a fixed seed per chamber); without JavaScript the CSS rounded edges remain.
   - The «The anthill» chamber on the home page shows a screenshot of the anthill and the chambers
-    of Settings → General (`src/assets/ajustes-camaras-en.png` and `-es.png`, at 2x). If those
+    of Settings → General (`src/assets/settings-chambers-en.png` and `-es.png`, at 2x). If those
     Settings change, take it again with headless Chrome: `--headless=new
     --force-device-scale-factor=2 --window-size=540,600 --default-background-color=00000000
     --screenshot=…` on `http://localhost:1420/test/sidebar.html?ajustes&captura` (and `&es`), with
     `pnpm dev` running.
-  - **Outside** (`components/Exterior.astro`): the home page starts on the surface, with «Enter the
+  - **Outside** (`components/Outside.astro`): the home page starts on the surface, with «Enter the
     nest» and a button to go down over the mound, without the upper surface or the path. The
-    outside is a dot screen (`lib/afueraDePuntos.ts`): an even grid of equal, still dots on a dark
+    outside is a dot screen (`lib/outsideDots.ts`): an even grid of equal, still dots on a dark
     background, with a subtle edge of their same color; only each one's color changes, and WebGL
-    computes it. The view is at ground level, as through a wide-angle lens (`alLente` and
-    `GRAN_ANGULAR`, also in the shader: the lens center is on the ground next to the mound, so
+    computes it. The view is at ground level, as through a wide-angle lens (`toLens` and
+    `WIDE_ANGLE`, also in the shader: the lens center is on the ground next to the mound, so
     the HTML still lines up; the horizon curves into a dome; the sun and the moon are measured
-    almost on screen, `desdeElLente` and `DEFORMACION_DE_LOS_DISCOS`, so they don't look oval):
+    almost on screen, `fromLens` and `DISC_DISTORTION`, so they don't look oval):
     giant grass swaying in front, the mound, a meadow to the horizon (the anthill's mouth is also
-    made of dots: `enLaBoca`, as wide as the tunnel, with an edge of dug soil and ants going in
-    and out, `hayUnaHormiga`; the `.exterior-agujero` SVG remains only without WebGL) and the snowy
+    made of dots: `inMouth`, as wide as the tunnel, with an edge of dug soil and ants going in
+    and out, `hasAnAnt`; the `.outside-hole` SVG remains only without WebGL) and the snowy
     mountain range far away (with some low clouds stuck to the hills), with light and hue noise in
     each zone (none of a single color); the sun with an almost white core, an orange edge and a
     corona, the moon with a faint halo, directional light from the sun or the moon
-    (`uFuenteDeLuz`, `iluminarDesde`: each thing lights up on the side facing the source) and a
-    trail of light under it in the meadow (`rastroDeLuz`; at night, silvery moonlight), and only
+    (`uLightSource`, `lightFrom`: each thing lights up on the side facing the source) and a
+    trail of light under it in the meadow (`lightTrail`; at night, silvery moonlight), and only
     once, on arrival, a green mantis that crosses walking in jerks through the grass in front
     (some blades stay in front of it; its size keeps it under the title); a day passes in two
     minutes (with its colors; it starts at the visitor's time) and the title changes color with
     the sky. Without WebGL a plain sky remains. Below the ground goes a strip of soil with the
     tunnel and the colony sits right below, out of view; the colony's tunnel starts at the top
-    center (`lib/hormiguero.ts`) to follow the outside one. The state is the `afuera` class on
-    `<html>` (set by an inline script in `Nido.astro`, except with #anchor), `entrando` during the
-    descent and `saliendo` during the ascent (on going down, the path goes back to the first
-    chamber with the `entrar-a-la-colonia` event and the wheel stays blocked while the gesture
+    center (`lib/anthill.ts`) to follow the outside one. The state is the `outside` class on
+    `<html>` (set by an inline script in `Nest.astro`, except with #anchor), `entering` during the
+    descent and `leaving` during the ascent (on going down, the path goes back to the first
+    chamber with the `enter-colony` event and the wheel stays blocked while the gesture
     that triggered the descent lasts, so the trackpad's inertia doesn't move along the tunnel): a
-    chevron in the tunnel that goes down to the first chamber (`.subir-a-la-superficie`, placed
-    by `lib/hormiguero.ts`) goes back outside. The states' styles are in `global.css`. Without
+    chevron in the tunnel that goes down to the first chamber (`.up-to-surface`, placed
+    by `lib/anthill.ts`) goes back outside. The states' styles are in `global.css`. Without
     JavaScript it starts inside.
-  - **Big screens**: past about 1500 × 940 everything grows. An inline script in `Nido.astro` sets
-    `--escala` (1 to 2) and `--escala-de-la-portada` (the first chamber, a bit more) on `<html>`;
+  - **Big screens**: past about 1500 × 940 everything grows. An inline script in `Nest.astro` sets
+    `--scale` (1 to 2) and `--home-scale` (the first chamber, a bit more) on `<html>`;
     each chamber's content, the surface and the path grow with `zoom` (on the hollow's children,
     not on the hollow: that way the path still measures in real pixels with `offsetWidth`), and
-    the tunnel (`cavar.ts`), the mound and the outside hole grow with the same scale. A new `zoom`
+    the tunnel (`dig.ts`), the mound and the outside hole grow with the same scale. A new `zoom`
     on an element the path measures throws it off.
   - On the home page, the chambers' outlines are drawn in the same SVG as the tunnel, under a
-    single shadow (`dibujarTunel` with `conLasCamaras`, with `<use>`): that way the tunnel enters
+    single shadow (`drawTunnel` with `withChambers`, with `<use>`): that way the tunnel enters
     each chamber without the edge's shadow line. The app's welcome doesn't use it.
   - The first chamber of the home page shows the icon's head made of text dots (`•` and `·`),
-    animated: `lib/cabezaDePuntos.ts` computes it with the same shapes as `marca/ant-icono.svg`
+    animated: `lib/dotHead.ts` computes it with the same shapes as `marca/ant-icono.svg`
     (if the icon changes, change them there too); the still frame comes out at build time and
-    `Portada.astro`'s script animates it at 12 frames per second while it's visible.
-  - The background soil is `src/assets/tierra.svg`: random grains and pebbles (fixed seed)
-    generated by `website/scripts/tierra.mjs`; to change it, edit the script and run it with node.
+    `Home.astro`'s script animates it at 12 frames per second while it's visible.
+  - The background soil is `src/assets/soil.svg`: random grains and pebbles (fixed seed)
+    generated by `website/scripts/soil.mjs`; to change it, edit the script and run it with node.
 
 - `marca/` — the app's icon (a flat ant face in SVG, a 1024 PNG and a script); see
   `marca/README.md` to regenerate `src-tauri/icons/`. It follows Mantis's visual system
@@ -561,9 +561,8 @@ Keep this section up to date when folders or modules are added.
   that mirror them keep the Spanish keys. Renaming one needs a migration that keeps reading the
   old name (`#[serde(alias = "old_name")]`) and a plan for older versions. Beware of
   `as Record<string, …>`: it hides keys that no longer match from the compiler.
-- The website (`website/`) is still in Spanish; what the app takes from it (`cavarHuecos`,
-  `dibujarTunel`, the `hueco`, `cavado`, `tunel` classes, `data-irregularidad`) keeps its name
-  until the website moves too.
+- The website (`website/`) is in English too. Its public URLs don't change: the Spanish pages
+  and their anchors keep their Spanish names (`/ant/es/novedades/`, `#instalar`).
 
 ## Names in the code
 

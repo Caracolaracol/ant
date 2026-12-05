@@ -1,0 +1,263 @@
+---
+// Outside the anthill: the home page starts on the surface. Everything outside (sky, sun or moon,
+// clouds, a snowy mountain range, the meadow, the grass and the mound with its hole) is drawn on a
+// grid of equal, still dots that change color (`lib/outsideDots.ts`, with WebGL): a whole day
+// passes in two minutes, with its colors, the clouds move and the grass sways. Over the mound,
+// «Enter the nest» and a round button like the branch chevrons. Below the ground, a strip of soil
+// with the tunnel going down from the hole: as tall as needed so that, looking from outside, no
+// chamber shows (the colony starts right below it). While outside, the upper surface (brand and
+// navigation) and the track below aren't shown.
+//
+// Touching the button (or swiping down, or Enter, Space or ↓) takes the view down to the colony:
+// the nest and the outside scene move up together, and the surface and the track appear. From
+// there everything works as before. A chevron in the tunnel going down to the first chamber
+// (`.up-to-surface`, in `Nest.astro`) makes the trip back. The states are classes on `<html>`:
+// `outside` (set by an inline script in `Nest.astro` before drawing, only on the home page and
+// without an #anchor in the address, so the nest doesn't flash), `entering` (during the descent)
+// and `leaving` (during the ascent). Without JavaScript there's no `outside` and the home page
+// starts in the colony, as always. The states' styles are in `global.css`.
+import { translator, type Language } from '../lib/site';
+
+interface Props { language: Language; }
+const { language } = Astro.props;
+const t = translator(language);
+---
+<div class="outside-scene">
+  <div class="outside-sky">
+    <canvas class="outside-dots" aria-hidden="true"></canvas>
+    <div class="outside-entrance">
+      <p class="outside-title">{t('Enter the nest', 'Entra al nido')}</p>
+      <button type="button" class="enter-colony" aria-label={t('Enter the nest', 'Entrar al nido')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+    </div>
+    <!-- The mound's hole without WebGL (with WebGL, the mouth is in the dot drawing): plain and as wide as the mouth of the tunnel below. -->
+    <svg class="outside-hole" viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path d="M15 20Q42 -4 69 20L84 100H0Z" /></svg>
+  </div>
+  <!-- The soil under the ground, with the tunnel going down from the mound's hole (as wide as the tunnel mouth of lib/dig.ts) to the colony. -->
+  <div class="outside-soil" aria-hidden="true">
+    <svg class="outside-tunnel" viewBox="0 0 84 100" preserveAspectRatio="none"><path d="M0 0H84L83 30L83.5 64L81 100H3L0.5 66L1 34Z" /></svg>
+  </div>
+</div>
+
+<script>
+  import { createOutsideDots, phaseByHour, CYCLE_SECONDS } from '../lib/outsideDots';
+  import { ENTER_COLONY_EVENT } from '../lib/anthill';
+
+  // Entering the colony and going back up. While outside (and during the descent or the ascent)
+  // the wheel, the finger and the keys don't reach the nest's track: they're caught before, on the
+  // window, so the trackpad's inertia doesn't keep moving along the tunnel right after entering.
+  const root = document.documentElement;
+  const DESCENT_DURATION = 1400;
+  const colonyParts = [...document.querySelectorAll<HTMLElement>('.surface, .track, #nido')];
+  const enterButton = document.querySelector<HTMLButtonElement>('.enter-colony');
+  const upButton = document.querySelector<HTMLButtonElement>('.up-to-surface');
+  let ignoreUntil = 0;
+  let pendingTripEnd = 0;
+
+  const isOutside = () => root.classList.contains('outside');
+  const isTraveling = () => root.classList.contains('entering') || root.classList.contains('leaving');
+  const isBlocked = () => isOutside() || performance.now() < ignoreUntil;
+  const isOutsideVisible = () => isOutside() || isTraveling();
+
+  /** Goes down to the colony: the nest moves up into place and the surface and the track appear. */
+  const enterColony = () => {
+    if (!isOutside() || isTraveling()) return;
+    ignoreUntil = performance.now() + DESCENT_DURATION + 300;
+    // The track leaves the view on the first chamber before the nest moves up.
+    document.dispatchEvent(new Event(ENTER_COLONY_EVENT));
+    root.classList.add('entering');
+    root.classList.remove('outside');
+    colonyParts.forEach((part) => { part.inert = false; });
+    clearTimeout(pendingTripEnd);
+    pendingTripEnd = window.setTimeout(() => {
+      root.classList.remove('entering');
+      document.querySelector<HTMLElement>('#nido')?.focus({ preventScroll: true });
+    }, DESCENT_DURATION);
+  };
+
+  /**
+   * Goes back to the surface: the opposite of entering. With `leaving` the outside scene shows
+   * (still above, out of view) and, on the next frame, `outside` brings it down together with the
+   * nest while the surface and the track hide.
+   */
+  const goUpToSurface = () => {
+    if (isOutside() || isTraveling()) return;
+    ignoreUntil = performance.now() + DESCENT_DURATION + 300;
+    root.classList.add('leaving');
+    startDrawing();
+    // The current style is forced so the transition starts from here and not from «outside».
+    void outside?.offsetHeight;
+    root.classList.add('outside');
+    colonyParts.forEach((part) => { part.inert = true; });
+    clearTimeout(pendingTripEnd);
+    pendingTripEnd = window.setTimeout(() => {
+      root.classList.remove('leaving');
+      enterButton?.focus({ preventScroll: true });
+    }, DESCENT_DURATION);
+  };
+
+  // The outside drawing: about 12 frames per second while it's visible (outside, going down or up);
+  // with «reduce motion», a single still frame at the visitor's time of day. The scene is built
+  // the first time it's seen (if one arrived with an #anchor, only when going up).
+  const canvas = document.querySelector<HTMLCanvasElement>('.outside-dots');
+  const outside = document.querySelector<HTMLElement>('.outside-scene');
+  const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const initialPhase = phaseByHour(new Date());
+  const start = performance.now();
+  let scene: ReturnType<typeof createOutsideDots> | undefined;
+  let lastFrame = -Infinity;
+  let isDrawing = false;
+
+  const drawFrame = (now: number) => {
+    if (!isOutsideVisible() || !scene) {
+      isDrawing = false;
+      return;
+    }
+    if (now - lastFrame >= 1000 / 12) {
+      lastFrame = now;
+      const seconds = noMotion.matches ? 0 : (now - start) / 1000;
+      scene.draw(initialPhase + seconds / CYCLE_SECONDS, seconds);
+    }
+    if (noMotion.matches) isDrawing = false;
+    else requestAnimationFrame(drawFrame);
+  };
+
+  /** Builds the scene if missing and starts drawing it, unless it's already drawing. */
+  function startDrawing() {
+    if (!canvas) return;
+    if (scene === undefined) {
+      scene = createOutsideDots(canvas);
+      // Without WebGL the plain CSS sky remains.
+      // With WebGL, the dots draw the anthill's mouth.
+      if (!scene) canvas.hidden = true;
+      else outside?.classList.add('with-dots');
+    }
+    lastFrame = -Infinity;
+    if (isDrawing || !scene) return;
+    isDrawing = true;
+    requestAnimationFrame(drawFrame);
+  }
+
+  if (isOutsideVisible()) startDrawing();
+  // On resize, the dots are redistributed once the window stays still.
+  let pendingResize = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(pendingResize);
+    pendingResize = window.setTimeout(() => {
+      if (!scene) return;
+      scene.resize();
+      if (isOutsideVisible()) startDrawing();
+    }, 200);
+  });
+
+  if (isOutside()) {
+    // Outside, Tab can't reach what's hidden.
+    colonyParts.forEach((part) => { part.inert = true; });
+    setTimeout(() => enterButton?.focus({ preventScroll: true }));
+  }
+  enterButton?.addEventListener('click', enterColony);
+  upButton?.addEventListener('click', goUpToSurface);
+
+  // The trackpad's inertia keeps sending wheel events for several seconds after a strong swipe: if
+  // the gesture that went down is still going when the descent ends, the rest would move along the
+  // tunnel and go past the first chamber. That's why the wheel stays blocked while its events keep
+  // arriving (without a `GESTURE_END_PAUSE` pause): a new gesture, after the pause, does move the track.
+  const GESTURE_END_PAUSE = 250;
+  let wheelBlockedUntil = 0;
+  window.addEventListener('wheel', (event) => {
+    const now = performance.now();
+    if (!isBlocked() && now >= wheelBlockedUntil) return;
+    wheelBlockedUntil = now + GESTURE_END_PAUSE;
+    event.preventDefault();
+    event.stopPropagation();
+    if (isOutside() && event.deltaY > 4) enterColony();
+  }, { capture: true, passive: false });
+
+  let touchStart: number | null = null;
+  window.addEventListener('touchstart', (event) => {
+    touchStart = isOutside() ? event.touches[0].clientY : null;
+  }, { capture: true, passive: true });
+  window.addEventListener('touchmove', (event) => {
+    if (!isBlocked()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (isOutside() && touchStart !== null && touchStart - event.touches[0].clientY > 30) enterColony();
+  }, { capture: true, passive: false });
+
+  window.addEventListener('keydown', (event) => {
+    if (!isBlocked() || event.metaKey || event.ctrlKey || event.altKey || event.key === 'Tab') return;
+    const enters = ['ArrowDown', 'PageDown', ' ', 'Enter'].includes(event.key);
+    // Enter and Space on the button already activate it: the click handles it.
+    if ((event.key === 'Enter' || event.key === ' ') && event.target === enterButton) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (enters) enterColony();
+  }, { capture: true });
+</script>
+
+<style>
+  .outside-scene { background: var(--hollow); }
+
+  /* What's above the ground: the dot drawing (without WebGL, a plain sky) and, over the mound, the
+     title and the button. The mound is the same size as in lib/outsideDots.ts. */
+  .outside-sky {
+    --mound-height: min(calc(84px * var(--scale, 1)), calc((100vh - var(--outside-soil-height)) * 0.11));
+    /* The width of the outside hole and tunnel: the nest's tunnel mouth (lib/dig.ts). */
+    --hole-width: calc(84px * var(--scale, 1));
+    position: relative; flex: 1; min-height: 0;
+    background: linear-gradient(to top, #d6eef8, #6db5e3);
+  }
+  .outside-dots { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .outside-hole {
+    position: absolute; left: 50%; bottom: 0;
+    width: var(--hole-width); height: calc(var(--mound-height) * 0.98);
+    transform: translateX(-50%);
+  }
+  .outside-hole path { fill: var(--hollow); }
+  .outside-scene.with-dots .outside-hole { display: none; }
+  .outside-entrance {
+    position: absolute; left: 50%; bottom: calc(var(--mound-height) + 16px);
+    display: grid; justify-items: center; gap: 14px;
+    transform: translateX(-50%);
+    text-align: center;
+    /* Always light: between the outside dots the screen is dark. */
+    color: #f4f1ea;
+  }
+  /* On big screens the title and the button grow with the rest of the website (`--scale`). */
+  .outside-entrance > * { zoom: var(--scale, 1); }
+  .outside-title {
+    margin: 0;
+    font: 700 clamp(40px, 7.4vw, 104px)/1.05 var(--mono);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .enter-colony {
+    width: 64px; height: 64px; padding: 0;
+    display: grid; place-items: center;
+    border: 2px solid var(--yellow); border-radius: 50%;
+    background: var(--hollow); color: var(--yellow);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    animation: invitar-a-bajar 1.8s ease-in-out infinite;
+  }
+  .enter-colony svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .enter-colony:hover { background: var(--yellow); color: var(--hollow); }
+  @keyframes invitar-a-bajar { 50% { translate: 0 7px; } }
+
+  /* Below the ground: the soil (the same as the nest's) and the tunnel going down in the center. */
+  .outside-soil {
+    --hole-width: calc(84px * var(--scale, 1));
+    position: relative; flex: none;
+    height: var(--outside-soil-height);
+    background: var(--soil) url('../assets/soil.svg');
+    box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25);
+  }
+  .outside-tunnel {
+    position: absolute; left: 50%; top: 0;
+    width: var(--hole-width); height: 100%;
+    transform: translateX(-50%);
+    overflow: visible;
+  }
+  .outside-tunnel path { fill: var(--hollow); }
+</style>

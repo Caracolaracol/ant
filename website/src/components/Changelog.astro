@@ -1,0 +1,84 @@
+---
+// Ant's what's new («What's new»), in English or Spanish: what each version brought, in plain
+// words, from the newest to the oldest. It comes from each version's `<!-- web -->` block in
+// `CHANGELOG.md` (see `lib/changelog.ts`); the technical detail stays in the CHANGELOG on GitHub.
+// It's shaped like the documentation: a giant chamber with an index of versions on the left, and
+// each version is a stop of the track below.
+import Nest from '../layouts/Nest.astro';
+import { site, translator, type Language } from '../lib/site';
+import { readableDate, antVersions } from '../lib/changelog';
+
+interface Props { language: Language; }
+const { language } = Astro.props;
+const t = translator(language);
+
+/** Id of a version's section, to link it directly (for example /changelog/#v0-5-3). */
+const versionId = (number: string) => `v${number.replaceAll('.', '-')}`;
+---
+<Nest
+  language={language}
+  section="changelog"
+  mode="vertical"
+  title={t('What’s new · Ant', 'Novedades · Ant')}
+  description={t(
+    'What each version of Ant brought, in plain words.',
+    'Lo que trajo cada versión de Ant, en palabras sencillas.',
+  )}
+>
+  <div class="hollow giant">
+    <nav class="giant-index versions-index" aria-label={t('Versions', 'Versiones')}>
+      <p class="label">{t('Versions', 'Versiones')}</p>
+      <ol>
+        {antVersions.map((version) => <li><a href={`#${versionId(version.number)}`}>{version.number}</a></li>)}
+      </ol>
+    </nav>
+
+    <article>
+      <header class="giant-title">
+        <p class="label">{t('What’s new', 'Novedades')}</p>
+        <h1>{t('Fresh from the nest', 'Recién salido del nido')}</h1>
+        <p class="tagline">{t('What each version of Ant brought.', 'Lo que trajo cada versión de Ant.')}</p>
+      </header>
+
+      {antVersions.map((version, i) => (
+        <section class="topic version" id={versionId(version.number)} data-name={`Ant ${version.number}`}>
+          <p class="label"><time datetime={version.date}>{readableDate(version.date, language)}</time></p>
+          <h2>Ant {version.number}{i === 0 && <span class="version-latest">{t('Latest', 'La última')}</span>}</h2>
+          <ul>
+            {version.changes.map((change) => <li>{change[language]}</li>)}
+          </ul>
+          {i === 0 && <p><a href={site.downloads}>{t('Download Ant', 'Descargar Ant')} {version.number} ↗</a></p>}
+        </section>
+      ))}
+
+      <p class="dim version-technical">{t('The technical details of every version are in the', 'El detalle técnico de cada versión está en el')} <a href={site.changelog}>CHANGELOG</a>.</p>
+    </article>
+  </div>
+</Nest>
+
+<style>
+  /* «Latest», next to the newest version's number. */
+  .version-latest {
+    display: inline-block;
+    margin-left: 12px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--yellow);
+    color: var(--hollow);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  /* In the index, the version number is enough: without the documentation's 01, 02…. */
+  .versions-index li::before { content: none; }
+
+  /* On narrow screens the versions go in rows, so they don't push the changes down so much. */
+  @media (max-width: 860px) {
+    .versions-index ol { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+    .versions-index li { margin-bottom: 0; }
+  }
+
+  .version ul li + li { margin-top: 6px; }
+
+  .version-technical { margin-top: 40px; }
+</style>

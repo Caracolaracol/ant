@@ -594,7 +594,7 @@
 }
 
 /* The chamber being configured, as on the website: the soil around it (the bars' color with some
-   brown, and the grains of `tierra.svg`) and the dug chamber (DugHollow) with everything of its
+   brown, and the grains of `soil.svg`) and the dug chamber (DugHollow) with everything of its
    own. The soil reaches the panel's edges and the chamber takes almost the whole width, so what's
    inside lines up with the «Editor» title, without extra margin on the sides (as in Claude Design). */
 .editor-soil {

@@ -1,5 +1,5 @@
-// A dug chamber, like the website's: a hollow with an imperfect edge (drawn by `cavarHuecos` in
-// `website/src/lib/cavar.ts`, the same one the welcome uses) and an inner shadow. It makes
+// A dug chamber, like the website's: a hollow with an imperfect edge (drawn by `digHollows` in
+// `website/src/lib/dig.ts`, the same one the welcome uses) and an inner shadow. It makes
 // something read as «a chamber of the anthill»: the chamber selector in the sidebar and, in
 // Settings → Editor, the box with what belongs to the chamber being configured.
 //
@@ -9,7 +9,7 @@
 // is `--hollow-color` (by default, `--bar-background`).
 
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
-import { cavarHuecos } from "../website/src/lib/cavar";
+import { digHollows } from "../website/src/lib/dig";
 import "./DugHollow.css";
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
@@ -22,10 +22,10 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
 export function DugHollow({ shape, irregularity, className, children, ...hollowProps }: Props) {
   const container = useRef<HTMLDivElement>(null);
   // Dug on mount and dug again by itself if the hollow changes size.
-  useEffect(() => (container.current ? cavarHuecos(container.current) : undefined), []);
+  useEffect(() => (container.current ? digHollows(container.current) : undefined), []);
   return (
     <div ref={container} className="hollow-container">
-      <div {...hollowProps} data-irregularidad={irregularity} className={`hueco dug-hollow${shape === "room" ? " gigante" : ""}${className ? ` ${className}` : ""}`}>
+      <div {...hollowProps} data-irregularity={irregularity} className={`hollow dug-hollow${shape === "room" ? " giant" : ""}${className ? ` ${className}` : ""}`}>
         {children}
       </div>
     </div>

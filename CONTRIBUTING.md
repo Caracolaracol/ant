@@ -66,7 +66,7 @@ The essentials:
 - **Language:** the code is in English: names, comments, CSS and test names
   ([docs/glossary.md](docs/glossary.md) has the vocabulary: anthill, chamber, pinned…). Fields
   saved on disk (`ajustes.json`, `.ant/`) and the values inside them keep their Spanish names, so
-  every version of Ant reads the same files. The website (`website/`) is still in Spanish.
+  every version of Ant reads the same files. The website's Spanish pages keep their Spanish URLs.
   `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip the rename commits.
 - **Names:** descriptive names, even if long: `saveNoteToDiskNow`, not `saveNow`. No
   abbreviations or single letters, except `i`/`j` for short loops and `x`/`y` for coordinates.

@@ -127,7 +127,7 @@ Tuxedo's own words are used where they exist.
 | `src/arbolDeCarpetas.ts`, `archivosDeNotas.ts`, `conteoDelTexto.ts`, `titulosDeLaNota.ts` | `folderTree.ts`, `noteFiles.ts`, `textCount.ts`, `noteHeadings.ts` |
 | `prueba/` (pages) and `prueba/automaticas/*.prueba.ts` | `test/` (pages) and `test/unit/*.test.ts` |
 | `src-tauri/src/ajustes.rs`, `carpeta.rs`, `camaras_cifradas.rs`, `datos_del_hormiguero.rs`, `diario.rs`, `imagenes.rs`, `tareas_en_las_notas.rs` | `settings.rs`, `folders.rs`, `encrypted_chambers.rs`, `anthill_data.rs`, `diary.rs`, `images.rs`, `note_checkboxes.rs` |
-| Website: `website/src/lib/*.ts`, components | Same rule, in a later move (the app comes first). |
+| Website: `website/src/lib/*.ts`, components | Same rule: `cavar.ts` → `dig.ts`, `hormiguero.ts` → `anthill.ts`, `Portada.astro` → `Home.astro`… Pages keep their Spanish file names, which are public URLs. |
 
 Tauri commands (`guardar_nota_en_el_disco` → `save_note_to_disk`), Rust events
 (`antes-de-salir` → `before-quit`) and CSS classes (`.barra-cabecera` → `.sidebar-header`) are
@@ -174,5 +174,4 @@ and a plan for older versions; it is not part of this move.
   (they are Spanish words); the URL switches of the test pages (`?tareas`, `?ajustes=apariencia`);
   the settings area ids (`apariencia`, `atajos`), which those switches use; the comments of the
   `@codemirror/view` patch in `patches/`.
-- **Later:** the website (`website/`), and with it what the app takes from it (`cavarHuecos`,
-  `dibujarTunel`, the `hueco`, `cavado` and `tunel` classes, `data-irregularidad`).
+- **Website:** done too (code, CSS, comments, the WebGL shader); its public URLs and anchors stay as they were (`/ant/es/novedades/`, `#instalar`).

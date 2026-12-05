@@ -1,0 +1,41 @@
+---
+// A mockup of Ant's window made with HTML and CSS (not a screenshot): a sidebar with the pins
+// (Lucide icons, as in the app), the selector with the open chamber («Novel») and its tree with
+// the note's chapters; an editor with a story draft as writer mode shows it (the title without
+// its `#`) and a status bar. It shows the app made for writing, in the page's language.
+import { translator, type Language } from '../lib/site';
+interface Props { language: Language; }
+const t = translator(Astro.props.language);
+---
+<figure class="window" aria-label={t('What Ant looks like: the sidebar on the left and the text on the right', 'Así se ve Ant: la barra lateral a la izquierda y el texto a la derecha')}>
+  <div class="window-title-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="window-body" aria-hidden="true">
+    <div class="window-sidebar">
+      <div class="side-pinned">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></svg></i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></svg></i>
+        <i class="current"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg></i>
+      </div>
+      <p class="side-folder">{t('Novel', 'Novela')} ▾</p>
+      <p>▾ {t('Book I', 'Libro I')}</p>
+      <p class="side-active">&nbsp;&nbsp;{t('the-colony.md', 'la-colonia.md')}</p>
+      <p class="side-title">&nbsp;&nbsp;&nbsp;&nbsp;{t('1. The rain', '1. La lluvia')}</p>
+      <p class="side-title current">&nbsp;&nbsp;&nbsp;&nbsp;{t('2. The tunnel', '2. El túnel')}</p>
+      <p class="side-title">&nbsp;&nbsp;&nbsp;&nbsp;{t('3. The queen', '3. La reina')}</p>
+      <p>&nbsp;&nbsp;{t('characters.md', 'personajes.md')}</p>
+      <p>{t('research', 'investigación')}</p>
+    </div>
+    <div class="window-editor">
+      <p><b class="h1">{t('2. The tunnel', '2. El túnel')}</b></p>
+      <p>&nbsp;</p>
+      <p>{t('Nobody in the colony remembered', 'Nadie en la colonia recordaba')}</p>
+      <p>{t('who had dug the old tunnel.', 'quién había cavado el túnel viejo.')}</p>
+      <p>{t('Mira went in anyway, with', 'Mira entró igual, con las')}</p>
+      <p>{t('her antennae low and', 'antenas bajas y el')}</p>
+      <p><i>{t('the smell of rain', 'olor a lluvia')}</i> {t('behind her.', 'a la espalda.')}</p>
+      <p>&nbsp;</p>
+      <p>{t('— Is anyone there?', '—¿Hay alguien ahí?')}<span class="cursor"></span></p>
+    </div>
+  </div>
+  <div class="window-status" aria-hidden="true"><span>{t('the-colony.md *', 'la-colonia.md *')}</span><span>{t('2,431 words', '2.431 palabras')} · 214 {t('lines', 'líneas')}</span></div>
+</figure>

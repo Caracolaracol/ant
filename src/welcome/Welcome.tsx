@@ -11,12 +11,12 @@
 // If there's already an anthill but the chamber is missing (for example, its folder was deleted),
 // it opens on page 4.
 // It moves forward with the buttons, the holes below, the mouse wheel, the trackpad or the arrows.
-// The dug edges and the soil are the website's (`website/src/lib/cavar.ts` and
-// `website/src/assets/tierra.svg`), so the app and the website look the same.
+// The dug edges and the soil are the website's (`website/src/lib/dig.ts` and
+// `website/src/assets/soil.svg`), so the app and the website look the same.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cavarHuecos, dibujarTunel } from "../../website/src/lib/cavar";
-import imagenDeLaTierra from "../../website/src/assets/tierra.svg";
+import { digHollows, drawTunnel } from "../../website/src/lib/dig";
+import imagenDeLaTierra from "../../website/src/assets/soil.svg";
 import iconoDeAnt from "../../marca/ant-icono.svg";
 import { ChooseAnthill } from "../anthill/ChooseAnthill";
 import { ChooseChamber } from "../anthill/ChooseChamber";
@@ -64,13 +64,13 @@ export function Welcome(props: Props) {
   useEffect(() => {
     const row = chambersRow.current;
     if (!row) return;
-    const stopDiggingHollows = cavarHuecos(row);
+    const stopDiggingHollows = digHollows(row);
     const redrawHorizontalTunnel = () => {
       // It ends at the center of the last chamber (all pages are the same size).
       const tunnelLength = row.clientWidth * (1 - 0.5 / PAGE_COUNT);
       const tunnelHeight = 70;
       const tunnelCenter = tunnelHeight / 2;
-      dibujarTunel(row, [{ vertices: [[0, tunnelCenter], [tunnelLength, tunnelCenter]] }], tunnelLength, tunnelHeight);
+      drawTunnel(row, [{ vertices: [[0, tunnelCenter], [tunnelLength, tunnelCenter]] }], tunnelLength, tunnelHeight);
     };
     const rowObserver = new ResizeObserver(redrawHorizontalTunnel);
     rowObserver.observe(row);
@@ -224,7 +224,7 @@ export function Welcome(props: Props) {
       <div className="welcome-nest" ref={scrollingNest} style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
         <div className="welcome-row" ref={chambersRow}>
           <section className="welcome-chamber">
-            <div className="hueco welcome-cover">
+            <div className="hollow welcome-cover">
               <img className="welcome-icon" src={iconoDeAnt} width="150" height="150" alt="" />
               <div>
                 <h1>Ant<span>.</span></h1>
@@ -236,7 +236,7 @@ export function Welcome(props: Props) {
           </section>
 
           <section className="welcome-chamber">
-            <div className="hueco">
+            <div className="hollow">
               <p className="welcome-label">{uiText.welcomeFilesLabel}</p>
               <h2>{uiText.welcomeFilesTitle}</h2>
               <p>{uiText.welcomeFilesText}</p>
@@ -246,7 +246,7 @@ export function Welcome(props: Props) {
           </section>
 
           <section className="welcome-chamber">
-            <div className="hueco welcome-dig">
+            <div className="hollow welcome-dig">
               <p className="welcome-label">{uiText.welcomeAnthillLabel}</p>
               <h2>{uiText.welcomeAnthillTitle}</h2>
               <p>{uiText.welcomeAnthillText}</p>
@@ -269,7 +269,7 @@ export function Welcome(props: Props) {
           </section>
 
           <section className="welcome-chamber">
-            <div className="hueco welcome-dig">
+            <div className="hollow welcome-dig">
               <p className="welcome-label">{uiText.welcomeChambersLabel}</p>
               <h2>{uiText.welcomeChambersTitle}</h2>
               <p>{uiText.welcomeChambersText}</p>

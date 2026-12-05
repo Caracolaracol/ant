@@ -1,72 +1,71 @@
 ---
-// Documentación de Ant en inglés o español. A diferencia de la portada, se lee de arriba hacia
-// abajo: es una sola cámara gigante (pegada a los bordes de la ventana) con un índice fijo a la
-// izquierda y un tema tras otro, separados por un rastro de hormigas. Cada tema tiene un `id`
-// para enlazarlo directo (por ejemplo /documentation/#shortcuts) y un `data-nombre` para el
-// recorrido de abajo.
-import Nido from '../layouts/Nido.astro';
-import { rutaDe, sitio, traductor, type Idioma } from '../lib/sitio';
+// Ant's documentation in English or Spanish. Unlike the home page, it reads from top to bottom:
+// a single giant chamber (touching the window's edges) with a fixed index on the left and one
+// topic after another, separated by a trail of ants. Each topic has an `id` to link it directly
+// (for example /documentation/#shortcuts) and a `data-name` for the track below.
+import Nest from '../layouts/Nest.astro';
+import { routeOf, site, translator, type Language } from '../lib/site';
 
-interface Props { idioma: Idioma; }
-const { idioma } = Astro.props;
-const t = traductor(idioma);
+interface Props { language: Language; }
+const { language } = Astro.props;
+const t = translator(language);
 
-// Temas en orden: id (en el idioma de la página) y nombre para el índice.
-const temas = [
-  { id: t('install', 'instalar'), nombre: t('Download', 'Descargar') },
-  { id: t('getting-started', 'primeros-pasos'), nombre: t('Anthill and chambers', 'Hormiguero y cámaras') },
-  { id: t('writing', 'escribir'), nombre: t('Writing and saving', 'Escribir y guardar') },
-  { id: t('sidebar', 'barra-lateral'), nombre: t('Sidebar', 'Barra lateral') },
-  { id: t('tasks', 'tareas'), nombre: t('Tasks', 'Tareas') },
-  { id: t('pins', 'fijados'), nombre: t('Pins', 'Fijados') },
-  { id: t('search', 'buscar'), nombre: t('Find and replace', 'Buscar y reemplazar') },
-  { id: t('export', 'exportar'), nombre: t('Compile and export', 'Compilar y exportar') },
-  { id: t('shortcuts', 'atajos'), nombre: t('Shortcuts', 'Atajos') },
-  { id: t('settings', 'ajustes'), nombre: t('Settings', 'Ajustes') },
-  { id: t('development', 'desarrollo'), nombre: t('Development', 'Desarrollo') },
-  { id: t('icon', 'icono'), nombre: t('Icon', 'Icono') },
+// Topics in order: id (in the page's language) and name for the index.
+const themes = [
+  { id: t('install', 'instalar'), name: t('Download', 'Descargar') },
+  { id: t('getting-started', 'primeros-pasos'), name: t('Anthill and chambers', 'Hormiguero y cámaras') },
+  { id: t('writing', 'escribir'), name: t('Writing and saving', 'Escribir y guardar') },
+  { id: t('sidebar', 'barra-lateral'), name: t('Sidebar', 'Barra lateral') },
+  { id: t('tasks', 'tareas'), name: t('Tasks', 'Tareas') },
+  { id: t('pins', 'fijados'), name: t('Pins', 'Fijados') },
+  { id: t('search', 'buscar'), name: t('Find and replace', 'Buscar y reemplazar') },
+  { id: t('export', 'exportar'), name: t('Compile and export', 'Compilar y exportar') },
+  { id: t('shortcuts', 'atajos'), name: t('Shortcuts', 'Atajos') },
+  { id: t('settings', 'ajustes'), name: t('Settings', 'Ajustes') },
+  { id: t('development', 'desarrollo'), name: t('Development', 'Desarrollo') },
+  { id: t('icon', 'icono'), name: t('Icon', 'Icono') },
 ];
-const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar, atajos, ajustes, desarrollo, icono] = temas;
+const [install, firstOnes, write, side, tasks, pinned, find, exportTopic, shortcuts, settings, development, icon] = themes;
 ---
-<Nido
-  idioma={idioma}
-  seccion="docs"
-  modo="vertical"
-  titulo={t('Documentation · Ant', 'Documentación · Ant')}
-  descripcion={t(
+<Nest
+  language={language}
+  section="docs"
+  mode="vertical"
+  title={t('Documentation · Ant', 'Documentación · Ant')}
+  description={t(
     'How to install and use Ant: the anthill and its chambers, tasks, pins, shortcuts, settings, and how to build it from source.',
     'Cómo instalar y usar Ant: el hormiguero y sus cámaras, tareas, fijados, atajos, ajustes y cómo compilarla desde el código.',
   )}
 >
-  <div class="hueco gigante">
-    <nav class="gigante-indice" aria-label={t('Contents', 'Contenido')}>
-      <p class="etiqueta">{t('Contents', 'Contenido')}</p>
+  <div class="hollow giant">
+    <nav class="giant-index" aria-label={t('Contents', 'Contenido')}>
+      <p class="label">{t('Contents', 'Contenido')}</p>
       <ol>
-        {temas.map((tema) => <li><a href={`#${tema.id}`}>{tema.nombre}</a></li>)}
+        {themes.map((theme) => <li><a href={`#${theme.id}`}>{theme.name}</a></li>)}
       </ol>
     </nav>
 
     <article>
-      <header class="gigante-titulo">
-        <p class="etiqueta">{t('Documentation', 'Documentación')}</p>
+      <header class="giant-title">
+        <p class="label">{t('Documentation', 'Documentación')}</p>
         <h1>{t('Inside the nest', 'Dentro del nido')}</h1>
-        <p class="lema">{t('Everything Ant does, one chamber at a time.', 'Todo lo que hace Ant, cámara por cámara.')}</p>
+        <p class="tagline">{t('Everything Ant does, one chamber at a time.', 'Todo lo que hace Ant, cámara por cámara.')}</p>
       </header>
 
-      <section class="tema" id={instalar.id} data-nombre={instalar.nombre}>
-        <p class="etiqueta">01</p>
+      <section class="topic" id={install.id} data-name={install.name}>
+        <p class="label">01</p>
         <h2>{t('Download Ant', 'Descargar Ant')}</h2>
-        <p>{t('Get the latest version from', 'Baja la última versión desde')} <a href={sitio.descargas}>GitHub Releases</a>:</p>
+        <p>{t('Get the latest version from', 'Baja la última versión desde')} <a href={site.downloads}>GitHub Releases</a>:</p>
         <ul>
           <li><strong>macOS</strong>: <code>Ant_x.y.z_universal.dmg</code> {t('(Apple Silicon and Intel). Open it and drag Ant to Applications.', '(Apple Silicon e Intel). Ábrelo y arrastra Ant a Aplicaciones.')}</li>
           <li><strong>Windows</strong>: <code>Ant_x.y.z_x64-setup.exe</code> {t('or the', 'o el')} <code>.msi</code>.</li>
           <li><strong>Linux</strong>: <code>.AppImage</code>, <code>.deb</code> {t('(Debian, Ubuntu) or', '(Debian, Ubuntu) o')} <code>.rpm</code> {t('(Fedora).', '(Fedora).')}</li>
         </ul>
-        <p class="tenue">{t(
+        <p class="dim">{t(
           'Ant is not signed by Apple or Microsoft, so the first time the system warns you. On macOS: try to open it, then go to System Settings → Privacy & Security → Open Anyway. On Windows: More info → Run anyway. On Windows and Linux shortcuts use Ctrl where this guide says Cmd.',
           'Ant no está firmada por Apple ni por Microsoft, así que la primera vez el sistema avisa. En macOS: intenta abrirla y luego ve a Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente. En Windows: Más información → Ejecutar de todas formas. En Windows y Linux los atajos usan Ctrl donde esta guía dice Cmd.',
         )}</p>
-        <p>{t('See what each version brought in', 'Mira lo que trajo cada versión en')} <a href={rutaDe(idioma, 'novedades')}>{t('What’s new', 'Novedades')}</a>{t(', or every technical detail in the', ', o cada detalle técnico en el')} <a href={sitio.changelog}>CHANGELOG</a>.</p>
+        <p>{t('See what each version brought in', 'Mira lo que trajo cada versión en')} <a href={routeOf(language, 'changelog')}>{t('What’s new', 'Novedades')}</a>{t(', or every technical detail in the', ', o cada detalle técnico en el')} <a href={site.changelog}>CHANGELOG</a>.</p>
 
         <h3>{t('Build it from source', 'Compilarla desde el código')}</h3>
         <p>{t('You need:', 'Necesitas:')}</p>
@@ -74,15 +73,15 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
           <li><a href="https://www.rust-lang.org/tools/install">Rust</a> {t('(stable)', 'estable')}</li>
           <li>{t('Node.js 22 or newer and', 'Node.js 22 o superior y')} <a href="https://pnpm.io/installation">pnpm</a></li>
         </ul>
-<pre><code><span class="pr">$ </span>git clone {sitio.repo}.git
+<pre><code><span class="pr">$ </span>git clone {site.repo}.git
 <span class="pr">$ </span>cd ant
 <span class="pr">$ </span>pnpm install
 <span class="pr">$ </span>pnpm tauri build</code></pre>
         <p>{t('The installers end up in', 'Los instaladores quedan en')} <code>src-tauri/target/release/bundle/</code> {t('(on Mac, also', '(en Mac, también')} <code>macos/Ant.app</code>). {t('Tauri builds for the system you run it on: Windows on Windows, Linux on Linux.', 'Tauri compila para el sistema donde lo corres: Windows en Windows, Linux en Linux.')}</p>
       </section>
 
-      <section class="tema" id={primeros.id} data-nombre={primeros.nombre}>
-        <p class="etiqueta">02</p>
+      <section class="topic" id={firstOnes.id} data-name={firstOnes.name}>
+        <p class="label">02</p>
         <h2>{t('Your anthill and its chambers', 'Tu hormiguero y sus cámaras')}</h2>
         <p>{t(
           'Ant keeps all your notes in one anthill: a folder on your computer, new or one you already have, such as your Obsidian vault. Inside it, each chamber is a folder for one context of your life: your personal notes, everything about one novel, your work as a developer and its projects. The sidebar shows one chamber at a time.',
@@ -117,11 +116,11 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
           <li><b>{t('Its books', 'Sus libros')}</b>{t(': Compile and Export works with the folders of the open chamber, and remembers its options for each one.', ': Compilar y exportar trabaja con las carpetas de la cámara abierta, y recuerda sus opciones para cada una.')}</li>
           <li><b>{t('Its password', 'Su contraseña')}</b>{t(', if you encrypt it (see below).', ', si la cifras (ver abajo).')}</li>
         </ul>
-        <p class="tenue">{t('Ant remembers the last chamber and the last note you had open, and opens them again next time.', 'Ant recuerda la última cámara y la última nota que tenías abiertas, y las vuelve a abrir la próxima vez.')}</p>
+        <p class="dim">{t('Ant remembers the last chamber and the last note you had open, and opens them again next time.', 'Ant recuerda la última cámara y la última nota que tenías abiertas, y las vuelve a abrir la próxima vez.')}</p>
         <h3>{t('Encrypted chambers', 'Cámaras cifradas')}</h3>
         <p>{t('A chamber can be encrypted with a password, for example to keep your passwords: in', 'Una cámara se puede cifrar con una contraseña, por ejemplo para guardar tus contraseñas: en')} <b>{t('Settings → General → Chambers', 'Ajustes → General → Cámaras')}</b>{t(', click', ', pulsa')} <b>{t('Encrypt…', 'Cifrar…')}</b>{t('. Every note and image in it is stored encrypted on disk with the standard', '. Cada nota e imagen se guarda cifrada en el disco con el formato estándar')} <a href="https://age-encryption.org">age</a>{t(' format: whoever uses your computer or gets into the cloud where you sync it cannot read them. Ant asks for the password to open it, and locks it again when you close Ant, switch chambers or choose', ': quien use tu computador o entre a la nube donde lo sincronizas no puede leerlas. Ant pide la contraseña para abrirla y la vuelve a bloquear al cerrar Ant, al cambiar de cámara o con')} <b>{t('Lock now', 'Bloquear ahora')}</b>.</p>
         <p>{t('While it is locked, the sidebar shows only the chamber selector, and in place of the editor Ant asks for the password. Inside, it works like any other chamber: pins, the last note, links and images keep working.', 'Mientras está bloqueada, la barra lateral muestra solo el selector de cámaras, y en lugar del editor Ant pide la contraseña. Dentro, funciona como cualquier otra cámara: los fijados, la última nota, los enlaces y las imágenes siguen sirviendo.')}</p>
-        <p class="tenue">{t('If you forget the password, everything in that chamber is lost: nobody, not even Ant, can recover it. Note and folder names stay visible on disk; their content does not. Other apps, such as Obsidian, cannot open encrypted notes. You can remove the encryption later with the password.', 'Si olvidas la contraseña, todo lo de esa cámara se pierde: nadie, ni siquiera Ant, puede recuperarlo. Los nombres de las notas y carpetas siguen visibles en el disco; su contenido no. Otras apps, como Obsidian, no pueden abrir las notas cifradas. Puedes quitar el cifrado después, con la contraseña.')}</p>
+        <p class="dim">{t('If you forget the password, everything in that chamber is lost: nobody, not even Ant, can recover it. Note and folder names stay visible on disk; their content does not. Other apps, such as Obsidian, cannot open encrypted notes. You can remove the encryption later with the password.', 'Si olvidas la contraseña, todo lo de esa cámara se pierde: nadie, ni siquiera Ant, puede recuperarlo. Los nombres de las notas y carpetas siguen visibles en el disco; su contenido no. Otras apps, como Obsidian, no pueden abrir las notas cifradas. Puedes quitar el cifrado después, con la contraseña.')}</p>
         <h3>{t('More chambers', 'Más cámaras')}</h3>
         <ul>
           <li>{t('Dig as many as you want from the chamber list at the top of the sidebar (', 'Cava todas las que quieras desde la lista de cámaras arriba de la barra lateral (')} <b>{t('New chamber…', 'Cámara nueva…')}</b>{t('), with', '), con')} <b>{t('File → New Chamber…', 'Archivo → Cámara nueva…')}</b> {t('or with', 'o con')} <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>N</kbd>.</li>
@@ -130,7 +129,7 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
           <li>{t('To rename a chamber, click the pencil next to it in Settings → General. Its notes, pins and options stay with it. An encrypted chamber must be unlocked again after renaming.', 'Para renombrar una cámara, haz clic en el lápiz junto a su nombre en Ajustes → General. Conserva sus notas, fijados y opciones. Si está cifrada, tendrás que desbloquearla de nuevo después del cambio.')}</li>
           <li>{t('Loose notes at the root of the anthill are the', 'Las notas sueltas en la raíz del hormiguero son la')} <b>{t('Entrance', 'Entrada')}</b>{t(', the first chamber in the list. It only shows up while there are loose notes, and it has no diary.', ', la primera cámara de la lista. Solo aparece mientras haya notas sueltas, y no tiene diario.')}</li>
           <li>{t('There you can also change the anthill for another folder; nothing is moved or deleted.', 'Ahí también puedes cambiar el hormiguero por otra carpeta; nada se mueve ni se borra.')}</li>
-          <li>{t('To take your anthill to another computer, or keep it in a synced folder (iCloud, Dropbox, Syncthing…), just move the folder: pins, icons and editor options are inside it, in', 'Para llevar tu hormiguero a otro computador, o tenerlo en una carpeta sincronizada (iCloud, Dropbox, Syncthing…), basta con mover la carpeta: los fijados, los iconos y las opciones del editor van dentro, en')} <code>.ant/</code> {t('(see', '(ver')} <a href={`#${ajustes.id}`}>{t('Settings', 'Ajustes')}</a>).</li>
+          <li>{t('To take your anthill to another computer, or keep it in a synced folder (iCloud, Dropbox, Syncthing…), just move the folder: pins, icons and editor options are inside it, in', 'Para llevar tu hormiguero a otro computador, o tenerlo en una carpeta sincronizada (iCloud, Dropbox, Syncthing…), basta con mover la carpeta: los fijados, los iconos y las opciones del editor van dentro, en')} <code>.ant/</code> {t('(see', '(ver')} <a href={`#${settings.id}`}>{t('Settings', 'Ajustes')}</a>).</li>
           <li>{t('The welcome can be seen again from', 'La bienvenida se puede ver de nuevo desde')} <b>{t('Ant → Welcome to Ant…', 'Ant → Bienvenida a Ant…')}</b>.</li>
         </ul>
         <h3>{t('What it shows', 'Qué muestra')}</h3>
@@ -139,11 +138,11 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
           <li>{t('Hidden folders,', 'Se saltan las carpetas ocultas,')} <code>node_modules</code>, <code>target</code> {t('and folders without notes are skipped (empty ones do show, so you can fill them).', 'y las carpetas sin notas (las vacías sí se ven, para poder llenarlas).')}</li>
           <li>{t('It is read again when you save and every time you come back to the window, in case you moved something from Finder or another app.', 'Se vuelve a leer al guardar y cada vez que vuelves a la ventana, por si moviste algo desde Finder u otra app.')}</li>
         </ul>
-        <p class="tenue">{t('Notes outside the anthill open too: use', 'También se abren notas fuera del hormiguero: usa')} <kbd>⌘</kbd> <kbd>O</kbd>.</p>
+        <p class="dim">{t('Notes outside the anthill open too: use', 'También se abren notas fuera del hormiguero: usa')} <kbd>⌘</kbd> <kbd>O</kbd>.</p>
       </section>
 
-      <section class="tema" id={escribir.id} data-nombre={escribir.nombre}>
-        <p class="etiqueta">03</p>
+      <section class="topic" id={write.id} data-name={write.name}>
+        <p class="label">03</p>
         <h2>{t('Plain text, as you write it', 'Texto plano, tal cual')}</h2>
         <p>{t(
           'Notes are saved exactly as you type them, in Markdown. Ant colors headings, emphasis, links and code blocks, but never changes the file.',
@@ -160,7 +159,7 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
           <div>
             <h3>{t('Automatic saving', 'Guardado automático')}</h3>
             <p>{t('Ant saves your note a moment after you stop typing, and also when you open another note, switch chambers, leave the window or quit.', 'Ant guarda tu nota un momento después de que dejas de escribir, y también al abrir otra nota, cambiar de cámara, salir de la ventana o cerrar la app.')}</p>
-            <p class="tenue">{t('If a note changes outside Ant (in Obsidian, or through a sync service), Ant shows the new text when you come back. If it also changed in Ant, Ant does not overwrite the file: it warns you at the bottom, and', 'Si una nota cambia fuera de Ant (en Obsidian, o por una sincronización), Ant muestra el texto nuevo al volver. Si también cambió en Ant, Ant no sobrescribe el archivo: avisa abajo, y')} <kbd>⌘</kbd> <kbd>S</kbd> {t('keeps your version.', 'se queda con tu versión.')}</p>
+            <p class="dim">{t('If a note changes outside Ant (in Obsidian, or through a sync service), Ant shows the new text when you come back. If it also changed in Ant, Ant does not overwrite the file: it warns you at the bottom, and', 'Si una nota cambia fuera de Ant (en Obsidian, o por una sincronización), Ant muestra el texto nuevo al volver. Si también cambió en Ant, Ant no sobrescribe el archivo: avisa abajo, y')} <kbd>⌘</kbd> <kbd>S</kbd> {t('keeps your version.', 'se queda con tu versión.')}</p>
           </div>
           <div>
             <h3>{t('Status bar', 'Barra de estado')}</h3>
@@ -173,8 +172,8 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
         </div>
       </section>
 
-      <section class="tema" id={lateral.id} data-nombre={lateral.nombre}>
-        <p class="etiqueta">04</p>
+      <section class="topic" id={side.id} data-name={side.name}>
+        <p class="label">04</p>
         <h2>{t('From top to bottom', 'De arriba hacia abajo')}</h2>
         <ol>
           <li><b>{t('The chamber', 'La cámara')}</b>{t(': the name of the open chamber. Click it to switch to another or dig a new one. Next to it, the Tasks button (if there is a task list, see the next section; its badge says how many are open) and the gear, which opens Settings.', ': el nombre de la cámara abierta. Haz clic para pasar a otra o cavar una nueva. A su lado, el botón Tareas (si hay lista de tareas, ver la siguiente sección; su pastilla dice cuántas quedan abiertas) y el engranaje, que abre los Ajustes.')}</li>
@@ -183,13 +182,13 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
           <li><b>{t('Its notes', 'Sus notas')}</b>{t(': the tree of the chamber’s subfolders and notes. Folders fold and unfold with a click.', ': el árbol de subcarpetas y notas de la cámara. Las carpetas se pliegan con un clic.')}</li>
         </ol>
         <p>{t('Right-click a note or folder to create a new note or folder next to it (or inside the folder), pin it or show it in its folder. Right-click the empty space to create one in the chamber.', 'Clic derecho en una nota o carpeta para crear una nota o carpeta nueva junto a ella (o dentro de la carpeta), fijarla o mostrarla en su carpeta. Clic derecho en el espacio libre para crear una en la cámara.')}</p>
-        <p class="tenue">{t('In an encrypted chamber that is locked, the sidebar shows only the chamber selector until you unlock it.', 'En una cámara cifrada que está bloqueada, la barra lateral muestra solo el selector de cámaras hasta que la desbloquees.')}</p>
+        <p class="dim">{t('In an encrypted chamber that is locked, the sidebar shows only the chamber selector until you unlock it.', 'En una cámara cifrada que está bloqueada, la barra lateral muestra solo el selector de cámaras hasta que la desbloquees.')}</p>
         <p><kbd>⌘</kbd> <kbd>\</kbd> {t('shows or hides it. To make it wider or narrower, drag its right edge: the pointer changes to ↔ when you are over it. Double-click the edge to go back to the default width.', 'la muestra u oculta. Para ensancharla o achicarla, arrastra su borde derecho: el puntero cambia a ↔ al pasar por encima. Doble clic en el borde la deja con el ancho de siempre.')}</p>
         <div class="columnas">
           <div>
             <h3>{t('The note’s headings', 'Títulos de la nota')}</h3>
             <p>{t('The open note has a small arrow at the end of its name: click it to show its headings (', 'La nota abierta lleva una flechita al final de su nombre: púlsala para ver sus títulos (')}<code>#</code> {t('to', 'a')} <code>######</code>{t(') under it, indented by level, and click it again to hide them. Click a heading to move the cursor there. The heading you are writing under is highlighted.', ') debajo, con sangría según el nivel, y otra vez para esconderlos. Un clic en un título lleva el cursor ahí. El título bajo el que estás escribiendo se resalta.')}</p>
-            <p class="tenue"><code>#</code> {t('inside code blocks does not count as a heading.', 'dentro de bloques de código no cuenta como título.')}</p>
+            <p class="dim"><code>#</code> {t('inside code blocks does not count as a heading.', 'dentro de bloques de código no cuenta como título.')}</p>
           </div>
           <div>
             <h3>{t('One note at a time', 'Una nota a la vez')}</h3>
@@ -198,8 +197,8 @@ const [instalar, primeros, escribir, lateral, tareas, fijados, buscar, exportar,
         </div>
       </section>
 
-      <section class="tema" id={tareas.id} data-nombre={tareas.nombre}>
-        <p class="etiqueta">05</p>
+      <section class="topic" id={tasks.id} data-name={tasks.name}>
+        <p class="label">05</p>
         <h2>{t('Your tasks, next to your notes', 'Tus tareas, junto a tus notas')}</h2>
         <p>{t('In Settings → Editor → Tasks choose, as with the diary, one list per chamber (each chamber turns it on, and its todo.txt goes in a Tasks folder inside the chamber, which doesn’t show in the sidebar) or one list for the whole anthill (it shows in every chamber, and its todo.txt goes in Queen’s chamber/Tasks; Ant creates that chamber, or uses the one you have). Turning it off never deletes anything, and turning it back on uses the Tasks folder and files that are already there. The Tasks button appears next to the chamber selector, and it (or', 'En Ajustes → Editor → Tareas elige, como con el diario, una lista por cámara (cada cámara la activa, y su todo.txt va en una carpeta Tasks dentro de la cámara, que no aparece en la barra lateral) o una para todo el hormiguero (se ve en todas las cámaras, y su todo.txt va en Queen’s chamber/Tasks; Ant crea esa cámara, o usa la que tengas). Apagarla nunca borra nada, y al volver a activarla se usan la carpeta Tasks y los archivos que ya están. Junto al selector de cámaras aparece el botón Tareas, y él (o')} <kbd>⌘</kbd> <kbd>T</kbd>{t(') puts the list where the text is, across the whole width. Opening a note, or', ') pone la lista en el lugar del texto, a todo el ancho. Abrir una nota, o')} <kbd>q</kbd>{t(', takes you back to your notes.', ', te devuelve a tus notas.')}</p>
         <p>{t('The tasks are a', 'Las tareas son un')} <code>todo.txt</code> {t('(and', '(y')} <code>done.txt</code> {t('for the archived ones), in the format of', 'para las archivadas), en el formato de')} <a href="https://github.com/Caracolaracol/tuxedo-task">Tuxedo Task</a>{t(': plain text you can also open with it or with any todo.txt app. In an encrypted chamber they are encrypted too.', ': texto plano que también puedes abrir con esa app o con cualquiera de todo.txt. En una cámara cifrada también quedan cifradas.')}</p>
@@ -216,11 +215,11 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
           <li><b>{t('Notes', 'Notas')}</b>{t(': O creates a note for the task in the chamber’s Tasks folder and links it with', ': O crea una nota para la tarea en la carpeta Tasks de la cámara y la enlaza con')} <code>note:</code>{t('; o opens it in the editor.', '; o la abre en el editor.')}</li>
         </ul>
         <p>{t('Everything works with the keyboard, with Tuxedo’s keys:', 'Todo se maneja con el teclado, con las teclas de Tuxedo:')} <kbd>n</kbd> {t('new', 'nueva')}, <kbd>e</kbd> {t('edit', 'editar')}, <kbd>x</kbd> {t('done', 'hecha')}, <kbd>dd</kbd> {t('delete', 'borrar')}, <kbd>p</kbd> {t('priority', 'prioridad')}, <kbd>r</kbd> {t('reschedule', 'reprogramar')}, <kbd>&gt;</kbd> <kbd>&lt;</kbd> {t('subtask', 'subtarea')}, <kbd>/</kbd> {t('search', 'buscar')}, <kbd>fp</kbd> <kbd>fc</kbd> <kbd>fm</kbd> {t('filters', 'filtros')}, <kbd>S</kbd> {t('sort', 'orden')}, <kbd>a</kbd> {t('archive', 'archivo')}, <kbd>u</kbd> {t('undo', 'deshacer')}{t(', and', ', y')} <kbd>?</kbd> {t('shows them all.', 'las muestra todas.')} <kbd>:</kbd> {t('opens a command palette.', 'abre una paleta de comandos.')}</p>
-        <p class="tenue">{t('Changes are saved right away. If the file changes in another app, Ant shows the new one and never overwrites it.', 'Los cambios se guardan al instante. Si el archivo cambia en otra app, Ant muestra el nuevo y nunca lo pisa.')}</p>
+        <p class="dim">{t('Changes are saved right away. If the file changes in another app, Ant shows the new one and never overwrites it.', 'Los cambios se guardan al instante. Si el archivo cambia en otra app, Ant muestra el nuevo y nunca lo pisa.')}</p>
       </section>
 
-      <section class="tema" id={fijados.id} data-nombre={fijados.nombre}>
-        <p class="etiqueta">06</p>
+      <section class="topic" id={pinned.id} data-name={pinned.name}>
+        <p class="label">06</p>
         <h2>{t('What you use most, on top', 'Lo que más usas, arriba')}</h2>
         <p>{t('Like pinned tabs in Zen or Arc: right-click a folder or note in the tree, or a heading under the open note →', 'Como las pestañas fijadas de Zen o Arc: clic derecho sobre una carpeta o nota del árbol, o sobre un título bajo la nota abierta →')} <b>{t('Pin to top', 'Fijar arriba')}</b>{t('. It becomes an icon at the top of the sidebar; hover it to see its name.', '. Pasa a ser un icono arriba de la barra lateral; pasa el mouse por encima para ver su nombre.')}</p>
         <ul>
@@ -232,8 +231,8 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
         </ul>
       </section>
 
-      <section class="tema" id={buscar.id} data-nombre={buscar.nombre}>
-        <p class="etiqueta">07</p>
+      <section class="topic" id={find.id} data-name={find.name}>
+        <p class="label">07</p>
         <h2>{t('Inside the note', 'Dentro de la nota')}</h2>
         <p><kbd>⌘</kbd> <kbd>F</kbd> {t('opens the search panel below the editor. From there you can:', 'abre el panel de búsqueda abajo del editor. Desde ahí puedes:')}</p>
         <ul>
@@ -241,11 +240,11 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
           <li>{t('match case, search whole words or use regular expressions;', 'distinguir mayúsculas, buscar palabras completas o usar expresiones regulares;')}</li>
           <li>{t('replace one match or all of them.', 'reemplazar una coincidencia o todas.')}</li>
         </ul>
-        <p class="tenue">{t('When you select a word, its other appearances on screen are highlighted.', 'Al seleccionar una palabra, sus otras apariciones en pantalla se resaltan.')}</p>
+        <p class="dim">{t('When you select a word, its other appearances on screen are highlighted.', 'Al seleccionar una palabra, sus otras apariciones en pantalla se resaltan.')}</p>
       </section>
 
-      <section class="tema" id={exportar.id} data-nombre={exportar.nombre}>
-        <p class="etiqueta">08</p>
+      <section class="topic" id={exportTopic.id} data-name={exportTopic.name}>
+        <p class="label">08</p>
         <h2>{t('From notes to a book', 'De notas a libro')}</h2>
         <p>{t('A novel is many notes: one per chapter. ', 'Una novela son muchas notas: una por capítulo. ')}<b>{t('File → Compile and Export…', 'Archivo → Compilar y exportar…')}</b> (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>) {t('joins the notes of a folder of the open chamber into a single document, in Word or PDF.', 'une las notas de una carpeta de la cámara abierta en un solo documento, en Word o PDF.')}</p>
         <ol>
@@ -270,13 +269,13 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
           <li>{t('Text between', 'El texto entre')} <code>%%</code> {t('and', 'y')} <code>%%</code> {t('(notes to yourself) and the YAML header are not exported.', '(notas para ti) y el encabezado YAML no se exportan.')}</li>
           <li>{t('Optionally, the typography of the whole text is fixed (quotes, dashes, ellipses), without touching your files.', 'Si quieres, se corrige la tipografía de todo el texto (comillas, rayas, puntos suspensivos), sin tocar tus archivos.')}</li>
         </ul>
-        <p class="tenue">{t('The PDF uses the Times fonts built into every PDF reader, which cover the Latin alphabet (accents, ñ, « », dashes); other alphabets are not supported yet.', 'El PDF usa las fuentes Times que trae todo lector de PDF, que cubren el alfabeto latino (tildes, ñ, « », rayas); otros alfabetos todavía no.')}</p>
+        <p class="dim">{t('The PDF uses the Times fonts built into every PDF reader, which cover the Latin alphabet (accents, ñ, « », dashes); other alphabets are not supported yet.', 'El PDF usa las fuentes Times que trae todo lector de PDF, que cubren el alfabeto latino (tildes, ñ, « », rayas); otros alfabetos todavía no.')}</p>
       </section>
 
-      <section class="tema" id={atajos.id} data-nombre={atajos.nombre}>
-        <p class="etiqueta">09</p>
+      <section class="topic" id={shortcuts.id} data-name={shortcuts.name}>
+        <p class="label">09</p>
         <h2>{t('All shortcuts', 'Todos los atajos')}</h2>
-        <dl class="atajos dos">
+        <dl class="shortcuts two">
           <dt><kbd>⌘</kbd> <kbd>N</kbd></dt><dd>{t('New note', 'Nueva nota')}</dd>
           <dt><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>N</kbd></dt><dd>{t('New chamber', 'Cámara nueva')}</dd>
           <dt><kbd>⌘</kbd> <kbd>O</kbd></dt><dd>{t('Open note', 'Abrir nota')}</dd>
@@ -293,12 +292,12 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
           <dt><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Z</kbd></dt><dd>{t('Redo', 'Rehacer')}</dd>
           <dt><kbd>Tab</kbd></dt><dd>{t('Indent line', 'Sangrar línea')}</dd>
         </dl>
-        <p class="tenue" style="margin-top: 18px">{t('These are the defaults: you can change them in Settings → Shortcuts.', 'Son los de por defecto: puedes cambiarlos en Ajustes → Atajos.')}</p>
-        <p class="tenue">{t('On Windows and Linux,', 'En Windows y Linux,')} <kbd>⌘</kbd> {t('is', 'es')} <kbd>Ctrl</kbd>. <kbd>⌘</kbd> <kbd>W</kbd> {t('does not close the main window, so you cannot lose it by accident.', 'no cierra la ventana principal, para no perderla por accidente.')}</p>
+        <p class="dim" style="margin-top: 18px">{t('These are the defaults: you can change them in Settings → Shortcuts.', 'Son los de por defecto: puedes cambiarlos en Ajustes → Atajos.')}</p>
+        <p class="dim">{t('On Windows and Linux,', 'En Windows y Linux,')} <kbd>⌘</kbd> {t('is', 'es')} <kbd>Ctrl</kbd>. <kbd>⌘</kbd> <kbd>W</kbd> {t('does not close the main window, so you cannot lose it by accident.', 'no cierra la ventana principal, para no perderla por accidente.')}</p>
       </section>
 
-      <section class="tema" id={ajustes.id} data-nombre={ajustes.nombre}>
-        <p class="etiqueta">10</p>
+      <section class="topic" id={settings.id} data-name={settings.name}>
+        <p class="label">10</p>
         <h2>{t('Right over your notes', 'Sobre tus notas')}</h2>
         <p><kbd>⌘</kbd> <kbd>,</kbd> {t('opens Settings over the main window. In narrow windows the list of areas moves above the options. Changes apply right away, with no save button.', 'abre los Ajustes sobre la ventana principal. Cuando la ventana es angosta, la lista de áreas pasa arriba de las opciones. Los cambios se aplican al instante, sin botón de guardar.')} <kbd>Esc</kbd>, <kbd>⌘</kbd> <kbd>W</kbd> {t('or a click outside closes them.', 'o un clic fuera los cierra.')}</p>
         <ul>
@@ -322,7 +321,7 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
   "idioma": "{t('en', 'es')}",
   "atajos_de_teclado": {"{"} "mostrar_panel": "CmdOrCtrl+KeyB" {"}"}
 {"}"}</code></pre>
-        <p class="tenue">{t('On Windows it lives in', 'En Windows queda en')} <code>%APPDATA%\cl.agus.ant\</code> {t('and on Linux in', 'y en Linux en')} <code>~/.config/cl.agus.ant/</code>.</p>
+        <p class="dim">{t('On Windows it lives in', 'En Windows queda en')} <code>%APPDATA%\cl.agus.ant\</code> {t('and on Linux in', 'y en Linux en')} <code>~/.config/cl.agus.ant/</code>.</p>
         <p>{t('What belongs to your notes goes inside the anthill, in a hidden', 'Lo que es de tus notas va dentro del hormiguero, en una carpeta oculta')} <code>.ant/</code> {t('folder (like', '(como')} <code>.obsidian/</code> {t('in a vault), with one file per chamber: its pins, their icons, its editor options, whether it has diary mode and a task list (and how the list looks), its own look if you gave it one, and the Compile and Export options. So they travel with your notes when you move, sync or back up the anthill. Paths inside are relative to the chamber.', 'en una bóveda), con un archivo por cámara: sus fijados, sus iconos, las opciones de su editor, si tiene modo diario y lista de tareas (y cómo se ve), su apariencia propia si le diste una y las de Compilar y exportar. Así viajan con tus notas al mover, sincronizar o respaldar el hormiguero. Las rutas de adentro son relativas a la cámara.')}</p>
 <pre><code>{t('Anthill', 'Hormiguero')}/.ant/camaras/{t('Novel', 'Novela')}.json
 {"{"}
@@ -336,19 +335,19 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
   "apariencia": {"{"} "colores_elegidos": {"{"} … {"}"}, "fondo_propio": null, "tipografia": {"{"} … {"}"} {"}"},
   "opciones_de_compilacion_por_carpeta": {"{"} {"}"}
 {"}"}</code></pre>
-        <p class="tenue">{t('What belongs to the whole anthill goes in', 'Lo que es de todo el hormiguero va en')} <code>.ant/hormiguero.json</code>{t(': the folders you hid because they are not chambers (', ': las carpetas que ocultaste porque no son cámaras (')}<code>"carpetas_ignoradas"</code>){t(' and the options of the anthill’s task list (', ' y las opciones de la lista de tareas del hormiguero (')}<code>"opciones_de_tareas"</code>).</p>
-        <p class="tenue">{t('The Entrance (loose notes at the root) uses', 'La Entrada (las notas sueltas de la raíz) usa')} <code>.ant/camaras/.entrada.json</code>. {t('If you rename a chamber’s folder outside Ant, rename its file in', 'Si renombras la carpeta de una cámara fuera de Ant, renombra también su archivo en')} <code>.ant/camaras/</code> {t('too, to keep its pins and options.', 'para conservar sus fijados y opciones.')} {t('An encrypted chamber also keeps its key, protected by the password, in', 'Una cámara cifrada guarda además su llave, protegida con la contraseña, en')} <code>.ant-llave.age</code> {t('inside its folder: don’t delete it.', 'dentro de su carpeta: no la borres.')}</p>
+        <p class="dim">{t('What belongs to the whole anthill goes in', 'Lo que es de todo el hormiguero va en')} <code>.ant/hormiguero.json</code>{t(': the folders you hid because they are not chambers (', ': las carpetas que ocultaste porque no son cámaras (')}<code>"carpetas_ignoradas"</code>){t(' and the options of the anthill’s task list (', ' y las opciones de la lista de tareas del hormiguero (')}<code>"opciones_de_tareas"</code>).</p>
+        <p class="dim">{t('The Entrance (loose notes at the root) uses', 'La Entrada (las notas sueltas de la raíz) usa')} <code>.ant/camaras/.entrada.json</code>. {t('If you rename a chamber’s folder outside Ant, rename its file in', 'Si renombras la carpeta de una cámara fuera de Ant, renombra también su archivo en')} <code>.ant/camaras/</code> {t('too, to keep its pins and options.', 'para conservar sus fijados y opciones.')} {t('An encrypted chamber also keeps its key, protected by the password, in', 'Una cámara cifrada guarda además su llave, protegida con la contraseña, en')} <code>.ant-llave.age</code> {t('inside its folder: don’t delete it.', 'dentro de su carpeta: no la borres.')}</p>
       </section>
 
-      <section class="tema" id={desarrollo.id} data-nombre={desarrollo.nombre}>
-        <p class="etiqueta">11</p>
+      <section class="topic" id={development.id} data-name={development.name}>
+        <p class="label">11</p>
         <h2>{t('How it is built', 'Cómo está hecha')}</h2>
         <ul>
           <li><b>Tauri 2</b> {t('(Rust,', '(Rust,')} <code>src-tauri/</code>){t(': the window, the menus, reading and writing notes, listing the folder and the settings.', ': la ventana, los menús, leer y escribir notas, listar la carpeta y los ajustes.')}</li>
           <li><b>React + TypeScript + Vite</b> (<code>src/</code>){t(': the welcome, the sidebar, the status bar, Settings and the dialogs.', ': la bienvenida, la barra lateral, la barra de estado, los Ajustes y los diálogos.')}</li>
           <li><b>CodeMirror 6</b> (<code>src/editor/</code>){t(': the editor. A single view for every note; each note keeps its own state.', ': el editor. Una sola vista para todas las notas; cada una guarda su propio estado.')}</li>
         </ul>
-        <p class="tenue">{t('The idea comes from', 'La idea viene de')} <a href={sitio.left}>Left</a>{t(', by', ', de')} <a href={sitio.hundredRabbits}>Hundred Rabbits</a>{t(': one window, the text and a sidebar with the document’s headings. Ant is written from scratch and shares no code with it.', ': una ventana, el texto y una barra lateral con los títulos del documento. Ant está escrita desde cero y no comparte código con Left.')}</p>
+        <p class="dim">{t('The idea comes from', 'La idea viene de')} <a href={site.left}>Left</a>{t(', by', ', de')} <a href={site.hundredRabbits}>Hundred Rabbits</a>{t(': one window, the text and a sidebar with the document’s headings. Ant is written from scratch and shares no code with it.', ': una ventana, el texto y una barra lateral con los títulos del documento. Ant está escrita desde cero y no comparte código con Left.')}</p>
         <h3>{t('Commands', 'Comandos')}</h3>
 <pre><code><span class="pr">$ </span>pnpm tauri dev    <span class="pr"># {t('app with hot reload', 'app con recarga en caliente')}</span>
 <span class="pr">$ </span>pnpm build        <span class="pr"># {t('type-check and build the interface', 'revisa tipos y compila la interfaz')}</span>
@@ -366,8 +365,8 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
         </div>
       </section>
 
-      <section class="tema" id={icono.id} data-nombre={icono.nombre}>
-        <p class="etiqueta">12</p>
+      <section class="topic" id={icon.id} data-name={icon.name}>
+        <p class="label">12</p>
         <h2>{t('The ant’s face', 'La cara de la hormiga')}</h2>
         <p>{t('Flat and one color: bent antennae, eyes and mandibles, in yellow', 'Plano y de un color: antenas acodadas, ojos y mandíbulas, en amarillo')} <code>#e5ea15</code> {t('on', 'sobre')} <code>#1d1d20</code>. {t('The source is', 'La fuente es')} <code>marca/ant-icono.svg</code>{t('; this site copies it when it is built.', '; este sitio la copia al compilar.')}</p>
 <pre><code><span class="pr">$ </span>swift marca/generar-icono.swift \
@@ -375,9 +374,9 @@ x 2026-12-02 2026-11-28 {t('Send the manuscript +novel', 'Mandar el manuscrito +
 <span class="pr">$ </span>pnpm tauri icon marca/ant-icono-1024.png
 <span class="pr">$ </span>rm -rf src-tauri/icons/android src-tauri/icons/ios</code></pre>
         <h3>{t('License', 'Licencia')}</h3>
-        <p>{t('Ant is open source under the', 'Ant es de código abierto, con')} <a href={sitio.licencia}>{t('MIT license', 'licencia MIT')}</a>{t(': you can use, copy, modify and share it freely, keeping the copyright notice.', ': puedes usarla, copiarla, modificarla y compartirla libremente, manteniendo el aviso de copyright.')}</p>
-        <p class="tenue">{t('Something unclear?', '¿Algo no está claro?')} <a href={`${sitio.repo}/issues`}>{t('Open an issue on GitHub ↗', 'Abre un issue en GitHub ↗')}</a></p>
+        <p>{t('Ant is open source under the', 'Ant es de código abierto, con')} <a href={site.license}>{t('MIT license', 'licencia MIT')}</a>{t(': you can use, copy, modify and share it freely, keeping the copyright notice.', ': puedes usarla, copiarla, modificarla y compartirla libremente, manteniendo el aviso de copyright.')}</p>
+        <p class="dim">{t('Something unclear?', '¿Algo no está claro?')} <a href={`${site.repo}/issues`}>{t('Open an issue on GitHub ↗', 'Abre un issue en GitHub ↗')}</a></p>
       </section>
     </article>
   </div>
-</Nido>
+</Nest>

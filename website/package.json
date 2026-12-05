@@ -5,9 +5,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/copiar-marca.mjs",
+    "predev": "node scripts/copy-brand.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/copiar-marca.mjs",
+    "prebuild": "node scripts/copy-brand.mjs",
     "build": "astro build",
     "preview": "astro preview"
   },

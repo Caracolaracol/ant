@@ -1,11 +1,11 @@
-# Publica una versión de Ant en GitHub Releases al empujar una etiqueta `vX.Y.Z`.
-# Compila en cada sistema (Tauri no compila para otro sistema desde macOS):
-#   - macOS: .dmg universal (Apple Silicon e Intel)
-#   - Windows: instalador .exe (NSIS) y .msi
-#   - Linux: .AppImage, .deb y .rpm
-# La versión se crea como borrador con las notas de CHANGELOG.md (escrito en inglés) y se
-# publica solo si compilaron los tres sistemas.
-name: Publicar versión
+# Publishes a version of Ant on GitHub Releases when a `vX.Y.Z` tag is pushed.
+# It builds on each system (Tauri doesn't cross-compile from macOS):
+#   - macOS: universal .dmg (Apple Silicon and Intel)
+#   - Windows: .exe (NSIS) and .msi installers
+#   - Linux: .AppImage, .deb and .rpm
+# The release is created as a draft with the notes from CHANGELOG.md (written in English) and is
+# published only if the three systems built.
+name: Release
 
 on:
   push:
@@ -15,60 +15,60 @@ permissions:
   contents: write
 
 jobs:
-  borrador:
+  draft:
     runs-on: ubuntu-latest
     outputs:
-      id: ${{ steps.crear.outputs.id }}
+      id: ${{ steps.create.outputs.id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Revisar la versión y crear el borrador
-        id: crear
+      - name: Check the version and create the draft
+        id: create
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          for archivo in package.json src-tauri/tauri.conf.json; do
-            v=$(jq -r .version "$archivo")
-            [ "$v" = "$version" ] || { echo "::error::$archivo dice $v, la etiqueta dice $version"; exit 1; }
+          for file in package.json src-tauri/tauri.conf.json; do
+            v=$(jq -r .version "$file")
+            [ "$v" = "$version" ] || { echo "::error::$file says $v, the tag says $version"; exit 1; }
           done
           grep -q "^version = \"$version\"" src-tauri/Cargo.toml \
-            || { echo "::error::src-tauri/Cargo.toml no tiene la versión $version"; exit 1; }
-          # Las notas son la sección de la versión, sin el bloque `<!-- web … -->` (las novedades
-          # en palabras sencillas para el sitio), que también tiene que estar.
+            || { echo "::error::src-tauri/Cargo.toml doesn't have version $version"; exit 1; }
+          # The notes are the version's section, without the `<!-- web … -->` block (the changes in
+          # plain words for the website), which also has to be there.
           awk -v v="$version" '
-            index($0, "## [" v "]") == 1 { dentro = 1; next }
-            /^## \[/ || /^\[[^]]+\]: / { dentro = 0 }
-            dentro && /^<!-- web/ { enLaWeb = 1; hayBloqueWeb = 1 }
-            enLaWeb { if (/-->/) enLaWeb = 0; next }
-            dentro
-            END { if (!hayBloqueWeb) print "::error::CHANGELOG.md: la versión " v " no tiene su bloque <!-- web -->" > "/dev/stderr"; exit !hayBloqueWeb }
-          ' CHANGELOG.md > notas.md
-          grep -q '[^[:space:]]' notas.md \
-            || { echo "::error::CHANGELOG.md no tiene una sección para $version"; exit 1; }
-          # La API devuelve el id del borrador al crearlo; tauri-action sube los archivos ahí.
+            index($0, "## [" v "]") == 1 { inside = 1; next }
+            /^## \[/ || /^\[[^]]+\]: / { inside = 0 }
+            inside && /^<!-- web/ { inWebBlock = 1; hasWebBlock = 1 }
+            inWebBlock { if (/-->/) inWebBlock = 0; next }
+            inside
+            END { if (!hasWebBlock) print "::error::CHANGELOG.md: version " v " has no <!-- web --> block" > "/dev/stderr"; exit !hasWebBlock }
+          ' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md \
+            || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          # The API returns the draft's id when creating it; tauri-action uploads the files there.
           id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="$GITHUB_REF_NAME" -f name="Ant $version" -F body=@notas.md \
+            -f tag_name="$GITHUB_REF_NAME" -f name="Ant $version" -F body=@notes.md \
             -F draft=true --jq .id)
-          [ -n "$id" ] || { echo "::error::No se pudo crear el borrador"; exit 1; }
+          [ -n "$id" ] || { echo "::error::Could not create the draft"; exit 1; }
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-  compilar:
-    needs: borrador
+  build:
+    needs: draft
     strategy:
       fail-fast: false
       matrix:
         include:
-          - sistema: macos-latest
+          - system: macos-latest
             args: --target universal-apple-darwin
-          - sistema: windows-latest
+          - system: windows-latest
             args: ''
-          - sistema: ubuntu-22.04
+          - system: ubuntu-22.04
             args: ''
-    runs-on: ${{ matrix.sistema }}
+    runs-on: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Dependencias de Linux
+      - name: Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -91,15 +91,15 @@ jobs:
           workspaces: src-tauri -> target
 
       - run: pnpm install --frozen-lockfile
-      # La bienvenida reusa `website/src/lib/cavar.ts`, y al compilarlo Vite lee
-      # `website/tsconfig.json`, que extiende `astro/tsconfigs/strict`: sin las dependencias del
-      # sitio, la compilación falla.
-      - name: Dependencias del sitio
+      # The welcome reuses `website/src/lib/dig.ts`, and when building it Vite reads
+      # `website/tsconfig.json`, which extends `astro/tsconfigs/strict`: without the website's
+      # dependencies, the build fails.
+      - name: Website dependencies
         run: npm ci --prefix website
 
-      # Las pruebas automáticas (lógica de la interfaz y Rust) corren una vez, en Linux: si
-      # fallan, no se publica la versión.
-      - name: Pruebas
+      # The automated tests (interface logic and Rust) run once, on Linux: if they fail, the
+      # version isn't published.
+      - name: Tests
         if: runner.os == 'Linux'
         run: |
           pnpm test
@@ -109,22 +109,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          releaseId: ${{ needs.borrador.outputs.id }}
+          releaseId: ${{ needs.draft.outputs.id }}
           args: ${{ matrix.args }}
           uploadUpdaterJson: false
 
-  publicar:
-    needs: [borrador, compilar]
+  publish:
+    needs: [draft, build]
     runs-on: ubuntu-latest
     steps:
-      - name: Publicar la versión (si tiene los archivos de los tres sistemas)
+      - name: Publish the release (if it has the files of the three systems)
         env:
           GH_TOKEN: ${{ github.token }}
-          ID: ${{ needs.borrador.outputs.id }}
+          ID: ${{ needs.draft.outputs.id }}
         run: |
-          archivos=$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq '.assets[].name')
-          echo "$archivos"
+          files=$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq '.assets[].name')
+          echo "$files"
           for ext in .dmg .exe .msi .AppImage .deb .rpm; do
-            grep -qF "$ext" <<< "$archivos" || { echo "::error::Falta el archivo $ext"; exit 1; }
+            grep -qF "$ext" <<< "$files" || { echo "::error::Missing the $ext file"; exit 1; }
           done
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F draft=false -f make_latest=true --jq .html_url

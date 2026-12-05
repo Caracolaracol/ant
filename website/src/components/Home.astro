@@ -1,0 +1,233 @@
+---
+// The website's home page in English or Spanish: one chamber per idea, in floors of three walked in
+// a zigzag (see `lib/anthill.ts`); «Encrypted chambers» (`data-branch`) sits in a branch coming off
+// the side of «The anthill» and is visited with a chevron. It presents Ant as a simple, smart and
+// distraction-free place to write: first for writers (stories, novels); then the anthill and its
+// chambers (how notes are organized), encrypted chambers, everyday notes, developers, what makes
+// it smart, how light it is, its shortcuts and the ending. The texts are short on purpose: the
+// long ones go in the documentation.
+import Nest from '../layouts/Nest.astro';
+import AntWindow from './AntWindow.astro';
+import { Image } from 'astro:assets';
+import { routeOf, site, translator, type Language } from '../lib/site';
+import { HEAD_COLUMNS, ICON_POSE, drawHeadWithDots } from '../lib/dotHead';
+import chambersScreenshotEn from '../assets/settings-chambers-en.png';
+import chambersScreenshotEs from '../assets/settings-chambers-es.png';
+
+interface Props { language: Language; }
+const { language } = Astro.props;
+const t = translator(language);
+const docs = routeOf(language, 'docs');
+const install = `${docs}#${t('install', 'instalar')}`;
+
+// Screenshot of the anthill and the chambers of Settings → General, with an example anthill, for the
+// «The anthill» chamber. It comes from `test/sidebar.html?ajustes&captura` (with `&es` in Spanish),
+// at 2x with headless Chrome; see the `?captura` comment in `test/sidebar.tsx` to take it again.
+const chambersScreenshot = language === 'es' ? chambersScreenshotEs : chambersScreenshotEn;
+
+// The icon's ant head, made of text dots (see `lib/dotHead.ts`). It comes out still at build time;
+// the script below animates it in the browser.
+const stillHead = drawHeadWithDots(ICON_POSE);
+---
+<Nest
+  language={language}
+  section="home"
+  title={t('Ant · write without distractions', 'Ant · escribe sin distracciones')}
+  description={t(
+    'Ant is a simple, smart, distraction-free desktop app for writing: stories, novels, notes and code, saved as plain Markdown files on your disk.',
+    'Ant es una app de escritorio simple, inteligente y sin distracciones para escribir: cuentos, novelas, notas y código, guardados como archivos Markdown en tu disco.',
+  )}
+>
+
+  <section class="chamber home" id={t('home', 'home')} data-name={t('Home', 'Inicio')}>
+    <div class="hollow">
+      <pre class="home-icon dot-head" style={`--columns: ${HEAD_COLUMNS}`} role="img" aria-label={t('The face of a yellow ant, drawn with dots, moving its antennae', 'La cara de una hormiga amarilla, dibujada con puntos, moviendo las antenas')}>{stillHead}</pre>
+      <div>
+        <h1>Ant<span>.</span></h1>
+        <p class="tagline">{t('Write without distractions.', 'Escribe sin distracciones.')}</p>
+        <p class="subtagline">{t('Simple, smart and quiet. Plain Markdown files on your disk.', 'Simple, inteligente y silenciosa. Archivos Markdown en tu disco.')}</p>
+        <div class="actions">
+          <a class="button filled" href={install}>{t('Download', 'Descargar')}</a>
+          <a class="button" href={docs}>{t('Documentation', 'Documentación')}</a>
+          <a class="button" href={site.repo}>GitHub ↗</a>
+        </div>
+        <p class="scroll-track">{t('Follow the tunnel', 'Sigue el túnel')} <span class="arrow" aria-hidden="true">→</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chamber" id={t('writers', 'escritores')} data-name={t('For writers', 'Para escritores')}>
+    <div class="hollow blocks">
+      <div class="block">
+        <p class="label">{t('For writers', 'Para escritores')}</p>
+        <h2>{t('Your manuscript, nothing else', 'Tu manuscrito, nada más')}</h2>
+        <p>{t('Just the page and the cursor. No toolbars, no panels.', 'Solo la página y el cursor. Sin barras ni paneles.')}</p>
+        <p class="dim">{t('Chapters in the sidebar, word count at the bottom.', 'Los capítulos en la barra lateral, las palabras abajo.')}</p>
+      </div>
+      <AntWindow language={language} />
+    </div>
+  </section>
+
+  <section class="chamber" id={t('anthill', 'hormiguero')} data-name={t('The anthill', 'El hormiguero')}>
+    <div class="hollow blocks">
+      <div class="block">
+        <p class="label">{t('One anthill, many chambers', 'Un hormiguero, muchas cámaras')}</p>
+        <h2>{t('A chamber for each part of your life', 'Una cámara para cada parte de tu vida')}</h2>
+        <p>{t('Your notes live in one folder, the anthill. Each chamber inside is one context: a novel, your diary, your work.', 'Tus notas viven en una carpeta, el hormiguero. Cada cámara es un contexto: una novela, tu diario, tu trabajo.')}</p>
+        <p class="dim">{t('Each one with its own pins, diary and editor.', 'Cada una con sus fijados, su diario y su editor.')}</p>
+      </div>
+      <Image class="screenshot" src={chambersScreenshot} width={400} densities={[1, 2]} loading="eager" alt={t('Ant’s Settings: the anthill folder and its chambers (Entrance, Novel, Personal, Work and Vault, which is encrypted), with controls to open, rename or encrypt chambers, and New chamber at the end', 'Ajustes de Ant: la carpeta del hormiguero y sus cámaras (Entrada, Novela, Personal, Trabajo y Bóveda, que está cifrada), con controles para abrir, renombrar o cifrar cámaras, y Cámara nueva al final')} />
+    </div>
+  </section>
+
+  <section class="chamber" id={t('vault', 'boveda')} data-name={t('Encrypted chambers', 'Cámaras cifradas')} data-branch>
+    <div class="hollow blocks">
+      <div class="block">
+        <p class="label">{t('Encrypted chambers', 'Cámaras cifradas')}</p>
+        <h2>{t('A chamber only you can open', 'Una cámara que solo tú abres')}</h2>
+        <p>{t('You can lock a chamber with a password. On your disk or in the cloud, nobody else can read it.', 'Puedes cerrar una cámara con contraseña. En tu disco o en la nube, nadie más puede leerla.')}</p>
+        <p class="dim">{t('Forget the password and it is lost. On purpose.', 'Si olvidas la contraseña, se pierde. A propósito.')}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chamber" id={t('notes', 'notas')} data-name={t('For notes', 'Para notas')}>
+    <div class="hollow blocks">
+      <div class="block">
+        <p class="label">{t('For everyday notes', 'Para tus notas')}</p>
+        <h2>{t('Ideas, lists, journals', 'Ideas, listas, diarios')}</h2>
+        <p>{t('Pin what you use most, keep a diary, paste images, check off tasks.', 'Fija lo que más usas, lleva un diario, pega imágenes, marca tareas.')}</p>
+      </div>
+      <div class="block">
+        <div class="badges">
+          <div><b>0</b><span>{t('accounts', 'cuentas')}</span></div>
+          <div><b>0</b><span>{t('clouds', 'nubes')}</span></div>
+          <div><b>.md</b><span>{t('plain files', 'archivos simples')}</span></div>
+        </div>
+        <p class="dim">{t('Your notes are files you own.', 'Tus notas son archivos tuyos.')}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chamber" id={t('developers', 'desarrolladores')} data-name={t('For developers', 'Para desarrolladores')}>
+    <div class="hollow blocks">
+      <div class="block">
+        <p class="label">{t('For developers', 'Para desarrolladores')}</p>
+        <h2>{t('Plain text, keyboard first', 'Texto plano, primero el teclado')}</h2>
+        <ul>
+          <li>{t('Highlighted code in dozens of languages.', 'Código resaltado en decenas de lenguajes.')}</li>
+          <li>{t('Code blocks and brackets close themselves.', 'Bloques y paréntesis que se cierran solos.')}</li>
+          <li>{t('Plain files, at home in a git repo.', 'Archivos simples, cómodos en un repo git.')}</li>
+          <li>{t('Open source, MIT license.', 'Código abierto, licencia MIT.')}</li>
+        </ul>
+      </div>
+<pre class="block wide" aria-label={t('Example of a note with a code block', 'Ejemplo de una nota con un bloque de código')}><code><span class="pr">##</span> {t('Deploy notes', 'Notas del deploy')}
+
+<span class="pr">```sh</span>
+<span class="pr">$</span> pnpm version patch
+<span class="pr">$</span> git push --follow-tags
+<span class="pr">```</span>
+
+<span class="pr">-</span> [ ] {t('update the changelog', 'actualizar el changelog')}</code></pre>
+    </div>
+  </section>
+
+  <section class="chamber" id={t('smart', 'inteligente')} data-name={t('Simple, but smart', 'Simple, pero inteligente')}>
+    <div class="hollow">
+      <p class="label">{t('Simple, but smart', 'Simple, pero inteligente')}</p>
+      <h2>{t('Details that stay out of the way', 'Detalles que no estorban')}</h2>
+      <div class="cards">
+        <div class="card"><h3>{t('An outline that follows you', 'Un índice que te sigue')}</h3><p>{t('The heading you are under lights up.', 'El título donde escribes se ilumina.')}</p></div>
+        <div class="card"><h3>{t('Pins', 'Fijados')}</h3><p>{t('Your project on top, like pinned tabs.', 'Tu proyecto arriba, como pestañas fijadas.')}</p></div>
+        <div class="card"><h3>{t('An editor per chamber', 'Un editor por cámara')}</h3><p>{t('A writer’s, a programmer’s, or both.', 'De escritor, de programador o los dos.')}</p></div>
+        <div class="card"><h3>{t('Notes that travel', 'Notas que viajan')}</h3><p>{t('Pins and options go with your notes.', 'Fijados y opciones van con tus notas.')}</p></div>
+        <div class="card"><h3>{t('Nothing gets lost', 'Nada se pierde')}</h3><p>{t('Saves as you type, never overwrites.', 'Guarda sola y nunca pisa nada.')}</p></div>
+        <div class="card"><h3>{t('Find and replace', 'Buscar y reemplazar')}</h3><p>{t('With regular expressions too.', 'También con expresiones regulares.')}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chamber" id={t('light', 'liviana')} data-name={t('Light', 'Liviana')}>
+    <div class="hollow">
+      <p class="label">{t('Light as an ant', 'Liviana como una hormiga')}</p>
+      <h2>{t('About 6 MB', 'Unos 6 MB')}</h2>
+      <p style="max-width: 50ch">{t('No bundled browser. It opens instantly.', 'Sin navegador incluido. Abre al instante.')}</p>
+      <div class="badges">
+        <div><b>6.0 MB</b><span>{t('macOS installer', 'instalador macOS')}</span></div>
+        <div><b>2.4 MB</b><span>{t('Windows installer', 'instalador Windows')}</span></div>
+        <div><b>3.0 MB</b><span>{t('Linux .deb', '.deb de Linux')}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chamber" id={t('shortcuts', 'atajos')} data-name={t('Shortcuts', 'Atajos')}>
+    <div class="hollow">
+      <p class="label">{t('Hands on the keyboard', 'Con el teclado')}</p>
+      <h2>{t('Shortcuts', 'Atajos')}</h2>
+      <dl class="shortcuts two">
+        <dt><kbd>⌘</kbd> <kbd>N</kbd></dt><dd>{t('New note', 'Nueva nota')}</dd>
+        <dt><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>N</kbd></dt><dd>{t('New chamber', 'Cámara nueva')}</dd>
+        <dt><kbd>⌘</kbd> <kbd>O</kbd></dt><dd>{t('Open', 'Abrir')}</dd>
+        <dt><kbd>⌘</kbd> <kbd>S</kbd></dt><dd>{t('Save', 'Guardar')}</dd>
+        <dt><kbd>⌘</kbd> <kbd>\</kbd></dt><dd>{t('Sidebar', 'Barra lateral')}</dd>
+        <dt><kbd>⌘</kbd> <kbd>,</kbd></dt><dd>{t('Settings', 'Ajustes')}</dd>
+        <dt><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd></dt><dd>{t('Compile and export', 'Compilar y exportar')}</dd>
+        <dt><kbd>⌘</kbd> <kbd>F</kbd></dt><dd>{t('Find', 'Buscar')}</dd>
+      </dl>
+      <p class="dim" style="margin-top: 18px">{t('All of them can be changed.', 'Todos se pueden cambiar.')}</p>
+    </div>
+  </section>
+
+  <section class="chamber footer" id={t('start', 'empezar')} data-name={t('Start writing', 'Empieza a escribir')}>
+    <div class="hollow">
+      <p class="label">{t('The end of the tunnel', 'El final del túnel')}</p>
+      <h2>{t('Start writing', 'Empieza a escribir')}</h2>
+      <p style="max-width: 46ch">{t('Free. Download it, dig your anthill and write.', 'Gratis. Descárgala, cava tu hormiguero y escribe.')}</p>
+      <div class="actions">
+        <a class="button filled" href={install}>{t('Download', 'Descargar')}</a>
+        <a class="button" href={docs}>{t('Read the documentation', 'Leer la documentación')}</a>
+        <a class="button" href={site.repo}>{t('Code on GitHub', 'Código en GitHub')} ↗</a>
+      </div>
+      <p class="dim" style="margin-top: 24px">{t('A project by', 'Un proyecto de')} <a href={site.portfolio}>{site.author}</a>. {t('Free and open source,', 'Gratis y de código abierto,')} <a href={site.license}>{t('MIT license', 'licencia MIT')}</a>.<br />{t('Inspired by', 'Inspirada en')} <a href={site.left}>Left</a>{t(', the plain-text editor by', ', el editor de texto plano de')} <a href={site.hundredRabbits}>Hundred Rabbits</a>{t('. Thank you!', '. ¡Gracias!')}</p>
+    </div>
+  </section>
+
+</Nest>
+
+<script>
+  // Animates the dot head of the first chamber: about 12 frames per second (like an old-time text
+  // animation), only while it's on screen and if the system doesn't ask for less motion. Each
+  // frame redraws the head in its pose for that moment.
+  import { drawHeadWithDots, poseAt } from '../lib/dotHead';
+
+  const head = document.querySelector<HTMLPreElement>('.dot-head');
+  const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const MILLISECONDS_PER_FRAME = 1000 / 12;
+
+  if (head) {
+    let isVisible = false;
+    let frameRequest = 0;
+    let lastFrame = 0;
+    const start = performance.now();
+
+    /** Draws the due frame (if its time has come) and asks for the next one while it's visible. */
+    const drawFrame = (now: number) => {
+      frameRequest = 0;
+      if (!isVisible || noMotion.matches) return;
+      if (now - lastFrame >= MILLISECONDS_PER_FRAME) {
+        lastFrame = now;
+        const drawing = drawHeadWithDots(poseAt((now - start) / 1000));
+        if (head.textContent !== drawing) head.textContent = drawing;
+      }
+      frameRequest = requestAnimationFrame(drawFrame);
+    };
+
+    new IntersectionObserver(([entrance]) => {
+      isVisible = entrance.isIntersecting;
+      if (isVisible && !frameRequest) frameRequest = requestAnimationFrame(drawFrame);
+    }).observe(head);
+    noMotion.addEventListener('change', () => {
+      if (!frameRequest) frameRequest = requestAnimationFrame(drawFrame);
+    });
+  }
+</script>

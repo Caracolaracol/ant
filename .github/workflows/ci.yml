@@ -1,7 +1,7 @@
-# Revisa cada pull request (y cada cambio que llega a `main`): las pruebas de la interfaz y de
-# Rust, que la interfaz compile con sus tipos y que el sitio compile. Es el chequeo que pide la
-# regla de `main` antes de unir un pull request (Settings → Rules). Corre en Linux, como las
-# pruebas de `release.yml`; las versiones de las herramientas son las mismas.
+# Checks every pull request (and every change reaching `main`): the interface and Rust tests,
+# that the interface builds with its types and that the website builds. It's the check the `main`
+# rule requires before merging a pull request (Settings → Rules). It runs on Linux, like the tests
+# in `release.yml`; the tool versions are the same.
 
 name: Checks
 
@@ -24,8 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # Tauri necesita WebKitGTK para compilar el lado Rust en Linux.
-      - name: Dependencias de Linux
+      # Tauri needs WebKitGTK to build the Rust side on Linux.
+      - name: Linux dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -45,17 +45,17 @@ jobs:
           workspaces: src-tauri -> target
 
       - run: pnpm install --frozen-lockfile
-      # La bienvenida reusa `website/src/lib/cavar.ts`: compilar la interfaz necesita las
-      # dependencias del sitio (ver `release.yml`).
-      - name: Dependencias del sitio
+      # The welcome reuses `website/src/lib/dig.ts`: building the interface needs the website's
+      # dependencies (see `release.yml`).
+      - name: Website dependencies
         run: npm ci --prefix website
 
-      - name: Pruebas de la interfaz
+      - name: Interface tests
         run: pnpm test
-      - name: Tipos y compilación de la interfaz
+      - name: Interface types and build
         run: pnpm build
-      - name: Pruebas de Rust
+      - name: Rust tests
         working-directory: src-tauri
         run: cargo test
-      - name: Compilación del sitio
+      - name: Website build
         run: npm run build --prefix website

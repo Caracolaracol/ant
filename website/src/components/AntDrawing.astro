@@ -1,18 +1,18 @@
 ---
-// Hormiga vista desde arriba, mirando a la derecha. Las patas van en dos grupos (trípodes),
-// como caminan las hormigas de verdad: con la clase `caminando` en un ancestro, los grupos se
-// mueven alternados (ver `.pata-a` / `.pata-b` en global.css).
+// An ant seen from above, facing right. The legs go in two groups (tripods), the way real ants
+// walk: with the `walking` class on an ancestor, the groups move alternately (see `.leg-a` /
+// `.leg-b` in global.css).
 interface Props { class?: string; }
-const { class: clase } = Astro.props;
+const { class: cssClass } = Astro.props;
 ---
-<svg class:list={['hormiga', clase]} viewBox="0 0 64 40" aria-hidden="true">
+<svg class:list={['ant', cssClass]} viewBox="0 0 64 40" aria-hidden="true">
   <g class="patas" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <g class="pata-a">
+    <g class="leg-a">
       <path d="M37 18L42 10L46 7" />
       <path d="M34 22L34 31L31 35" />
       <path d="M31 18L25 10L20 8" />
     </g>
-    <g class="pata-b">
+    <g class="leg-b">
       <path d="M37 22L42 30L46 33" />
       <path d="M34 18L34 9L31 5" />
       <path d="M31 22L25 30L20 32" />

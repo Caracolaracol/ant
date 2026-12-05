@@ -10,7 +10,7 @@
 // and notes in tabs (`Settings.notas_en_pestanas`, see `openNotes/Tabs.tsx`).
 
 import { useState, type ReactNode } from "react";
-import imagenDeLaTierra from "../../website/src/assets/tierra.svg";
+import imagenDeLaTierra from "../../website/src/assets/soil.svg";
 import { EDITOR_PRESETS, matchingPreset, type Settings, type EditorOptions, type EditorPreset } from "../settings";
 import { DIARY_FOLDER_NAME } from "../diary";
 import { chamberDisplayName } from "../anthill/anthill";

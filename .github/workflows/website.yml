@@ -1,6 +1,6 @@
-# Compila el sitio de Ant (website/, hecho con Astro) y lo publica en GitHub Pages:
+# Builds Ant's website (website/, made with Astro) and publishes it on GitHub Pages:
 # https://caracolaracol.github.io/ant/
-name: Sitio web
+name: Website
 
 on:
   push:
@@ -50,6 +50,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publicar en GitHub Pages
+      - name: Publish on GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

@@ -1,0 +1,234 @@
+---
+// Template of every page: the website is an anthill seen in cross-section. At the top, the surface
+// (brand and navigation); in the middle, the nest: chambers (`<section class="chamber">`) joined by
+// a tunnel; at the bottom, the track: an ant that moves forward with the distance traveled and a
+// hole per chamber to jump to it.
+//
+// On the home page (`horizontal` mode) the nest is traveled along the tunnel (`lib/anthill.ts`):
+// floors of three chambers in a zigzag, with the view going down smoothly at the end of each floor,
+// and a chamber in a branch reached with a chevron. The wheel, the trackpad, the arrows, Page
+// Up/Page Down, Home and End move along the tunnel. On narrow screens the chambers go in a column,
+// with normal vertical scrolling. Without JavaScript the nest is a horizontal row.
+//
+// The home page starts outside, by day, without the surface or the track: the colony is entered
+// with a button (`components/Outside.astro`).
+//
+// In the documentation and what's new (`vertical` mode) it's a single giant chamber with normal scrolling.
+//
+// The website is in English and Spanish: `language` chooses the texts and the EN / ES selector
+// leads to the same page in the other language.
+import '../styles/global.css';
+import AntDrawing from '../components/AntDrawing.astro';
+import Outside from '../components/Outside.astro';
+import { route, routeOf, site, translator, type Language, type Section } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+  section: Section;
+  language: Language;
+  /** `horizontal` (the home page: chambers in a row) or `vertical` (the documentation: a single giant chamber). */
+  mode?: 'horizontal' | 'vertical';
+}
+const { title, description, section, language, mode = 'horizontal' } = Astro.props;
+const t = translator(language);
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#1d1d20" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={language === 'es' ? 'es_CL' : 'en_US'} />
+    <meta property="og:url" content={canonical} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={new URL(routeOf('en', section), Astro.site)} />
+    <link rel="alternate" hreflang="es" href={new URL(routeOf('es', section), Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(routeOf('en', section), Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href={route('ant-icono.svg')} />
+    <title>{title}</title>
+    <script is:inline>
+      // On big screens everything grows (`--scale`, see styles/global.css): from 1 up to 2 depending
+      // on how much the window exceeds about 1500 × 940, and the home page's first chamber a bit more.
+      // It goes here, before drawing, and updates on resize (before the track).
+      (() => {
+        const root = document.documentElement;
+        const measureScale = () => {
+          const scale = Math.min(2, Math.max(1, Math.min(innerWidth / 1500, innerHeight / 940)));
+          root.style.setProperty('--scale', scale.toFixed(3));
+          root.style.setProperty('--home-scale', (scale * (1 + (scale - 1) * 0.25)).toFixed(3));
+        };
+        measureScale();
+        addEventListener('resize', measureScale);
+      })();
+    </script>
+    {mode === 'horizontal' && (
+      // The home page starts outside the anthill (`components/Outside.astro`), unless one arrives with
+      // an #anchor to a chamber. It goes here, before drawing, so the colony doesn't flash.
+      <script is:inline>if (!location.hash) document.documentElement.classList.add('outside');</script>
+    )}
+  </head>
+  <body>
+    <a class="skip" href="#nido">{t('Skip to content', 'Saltar al contenido')}</a>
+    <header class="surface">
+      <a class="brand" href={routeOf(language)} aria-label={t('Ant, home', 'Ant, inicio')}>
+        <img src={route('ant-icono.svg')} width="40" height="40" alt="" />
+        <span>Ant</span>
+      </a>
+      <nav aria-label={t('Main', 'Principal')}>
+        <a href={routeOf(language)} aria-current={section === 'home' ? 'page' : undefined}>{t('Home', 'Inicio')}</a>
+        <a href={routeOf(language, 'docs')} aria-current={section === 'docs' ? 'page' : undefined}><span class="long">{t('Documentation', 'Documentación')}</span><span class="short">Docs</span></a>
+        <a href={routeOf(language, 'changelog')} aria-current={section === 'changelog' ? 'page' : undefined}><span class="long">{t('What’s new', 'Novedades')}</span><span class="short">{t('New', 'Nuevo')}</span></a>
+        <a class="wide-only" href={site.repo}>GitHub <span aria-hidden="true">↗</span></a>
+        <span class="languages" aria-label={t('Language', 'Idioma')}>
+          <a href={routeOf('en', section)} lang="en" hreflang="en" aria-current={language === 'en' ? 'true' : undefined}>EN</a><span aria-hidden="true">/</span><a href={routeOf('es', section)} lang="es" hreflang="es" aria-current={language === 'es' ? 'true' : undefined}>ES</a>
+        </span>
+      </nav>
+    </header>
+
+    <main id="nido" class:list={['nest', mode]} data-mode={mode} tabindex="-1" aria-label={mode === 'horizontal' ? t('Content; scroll to follow the tunnel', 'Contenido; se recorre siguiendo el túnel') : t('Content', 'Contenido')}>
+      <div class="row">
+        <slot />
+        {mode === 'horizontal' && (
+          // To go back to the surface (outside): the track places it in the tunnel going down to the first chamber.
+          <button type="button" class="up-to-surface" hidden aria-label={t('Back to the surface', 'Volver a la superficie')} title={t('Back to the surface', 'Volver a la superficie')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
+          </button>
+        )}
+      </div>
+    </main>
+
+    {mode === 'horizontal' && (
+      <>
+        <Outside language={language} />
+        <!-- Branch chevrons: the track (lib/anthill.ts) shows them when arriving at the chamber the branch leaves from, and in the branch's one. -->
+        <button type="button" class="detour forward" aria-label={t('Take the side tunnel', 'Tomar el túnel lateral')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+        <button type="button" class="detour back" aria-label={t('Back to the main tunnel', 'Volver al túnel principal')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+      </>
+    )}
+
+    <nav class="track" aria-label={t('Sections of this page', 'Secciones de esta página')}>
+      <div class="track-trail">
+        <AntDrawing class="track-ant" />
+      </div>
+      <ol class="track-holes"></ol>
+    </nav>
+
+    <script>
+      // The nest's track. On the home page it's built by `travelAnthill` (zigzag tunnel, branch and a
+      // column on narrow screens); in the documentation scrolling is the browser's normal one. In
+      // both, the ant below moves forward with the distance traveled and there's a hole per stop
+      // to jump to it.
+      import { digHollows } from '../lib/dig';
+      import { travelAnthill } from '../lib/anthill';
+      const nest = document.querySelector<HTMLElement>('.nest')!;
+      const row = document.querySelector<HTMLElement>('.row')!;
+      const isDocumentation = nest.dataset.mode === 'vertical';
+      const holes = document.querySelector<HTMLOListElement>('.track-holes')!;
+      const ant = document.querySelector<SVGElement>('.track-ant')!;
+      const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const indexLinks = [...document.querySelectorAll<HTMLAnchorElement>('.giant-index a')];
+      // Imperfect edges of the chambers (the home page's track draws the tunnel).
+      digHollows(row);
+
+      let stops: HTMLElement[] = [];
+      let holeButtons: HTMLButtonElement[] = [];
+
+      /** One hole per stop, with its name (`data-name`) for screen readers and on hover. */
+      const createHoles = (newStops: HTMLElement[], goToStop: (index: number) => void) => {
+        stops = newStops;
+        holes.replaceChildren();
+        holeButtons = stops.map((stop, i) => {
+          const listItem = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.title = stop.dataset.name ?? String(i + 1);
+          button.setAttribute('aria-label', button.title);
+          button.addEventListener('click', () => goToStop(i));
+          listItem.append(button);
+          holes.append(listItem);
+          return button;
+        });
+      };
+
+      // The ant moves along the trail with the distance traveled, faces where it's going and moves its
+      // legs while moving; the hole (and, in the documentation, the index) mark the stop.
+      let previousProgress = 0;
+      let stillAnt: ReturnType<typeof setTimeout> | undefined;
+      const showTrack = (stopIndex: number, progress: number) => {
+        ant.style.setProperty('--progress', String(progress));
+        if (progress !== previousProgress) {
+          ant.classList.toggle('back', progress < previousProgress);
+          ant.classList.add('walking');
+          clearTimeout(stillAnt);
+          stillAnt = setTimeout(() => ant.classList.remove('walking'), 160);
+        }
+        previousProgress = progress;
+        holeButtons.forEach((button, i) => button.toggleAttribute('aria-current', i === stopIndex));
+        indexLinks.forEach((link) => link.toggleAttribute('aria-current', link.hash === `#${stops[stopIndex]?.id}`));
+      };
+
+      if (!isDocumentation) {
+        travelAnthill(nest, row, {
+          onStopsChange: createHoles,
+          onMove: showTrack,
+          branchButton: document.querySelector<HTMLButtonElement>('.detour.forward'),
+          backButton: document.querySelector<HTMLButtonElement>('.detour.back'),
+          upButton: document.querySelector<HTMLButtonElement>('.up-to-surface'),
+        });
+      } else {
+        /** Position of a section inside the nest, with a bit of room before the edge. */
+        const positionOf = (section: HTMLElement) => section.getBoundingClientRect().top - nest.getBoundingClientRect().top + nest.scrollTop - 24;
+        const goToSection = (index: number) => {
+          const section = stops[Math.max(0, Math.min(stops.length - 1, index))];
+          nest.scrollTo({ top: positionOf(section), behavior: noMotion.matches ? 'auto' : 'smooth' });
+        };
+        /** Section being read: the last one that starts before the first third of the screen. */
+        const currentSection = () => {
+          if (nest.scrollTop >= nest.scrollHeight - nest.clientHeight - 2) return stops.length - 1;
+          const readingLine = nest.scrollTop + nest.clientHeight / 3;
+          let index = 0;
+          stops.forEach((section, i) => { if (positionOf(section) <= readingLine) index = i; });
+          return index;
+        };
+        const notify = () => {
+          const maxTravel = nest.scrollHeight - nest.clientHeight;
+          showTrack(currentSection(), maxTravel > 0 ? nest.scrollTop / maxTravel : 0);
+        };
+        createHoles([...document.querySelectorAll<HTMLElement>('[data-name]')], goToSection);
+        nest.addEventListener('scroll', notify, { passive: true });
+        window.addEventListener('resize', notify);
+
+        // Links to another section of the same page (#install, etc.) scroll within the nest.
+        document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
+          const destination = document.getElementById(link.hash.slice(1));
+          if (!destination || link.classList.contains('skip')) return;
+          link.addEventListener('click', (event) => {
+            event.preventDefault();
+            const index = stops.findIndex((section) => section === destination || section.contains(destination));
+            if (index >= 0) goToSection(index);
+            history.replaceState(null, '', link.hash);
+          });
+        });
+        // Arriving with an #anchor in the address opens that section.
+        if (location.hash) {
+          const index = stops.findIndex((section) => section.id === decodeURIComponent(location.hash.slice(1)));
+          if (index >= 0) nest.scrollTop = positionOf(stops[index]);
+        }
+        notify();
+        ant.classList.remove('walking');
+      }
+      nest.focus({ preventScroll: true });
+    </script>
+  </body>
+</html>

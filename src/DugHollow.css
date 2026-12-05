@@ -1,5 +1,5 @@
 /* Dug hollow (DugHollow.tsx): without the drawing, a rounded rectangle in the hollow's color; once
-   dug (`.cavado`), the color moves to the SVG behind, with the imperfect edge and the shadow. */
+   dug (`.dug`), the color moves to the SVG behind, with the imperfect edge and the shadow. */
 .hollow-container {
   display: contents;
 }
@@ -12,11 +12,11 @@
   border-radius: 14px;
 }
 
-.dug-hollow.cavado {
+.dug-hollow.dug {
   background: none;
 }
 
-.dug-hollow > .hueco-forma {
+.dug-hollow > .hollow-shape {
   position: absolute;
   left: -14px;
   top: -14px;
@@ -25,7 +25,7 @@
   pointer-events: none;
 }
 
-.dug-hollow > .hueco-forma path {
+.dug-hollow > .hollow-shape path {
   fill: var(--hollow-color);
   transition: fill 120ms ease;
 }

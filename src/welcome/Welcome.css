@@ -121,9 +121,9 @@
   scroll-snap-align: center;
 }
 
-/* The chamber's hollow. Without JavaScript it'd be a rounded shape; `cavarHuecos` gives it the
-   irregular edge (an SVG behind) and adds the `cavado` class. */
-.welcome .hueco {
+/* The chamber's hollow. Without JavaScript it'd be a rounded shape; `digHollows` gives it the
+   irregular edge (an SVG behind) and adds the `dug` class. */
+.welcome .hollow {
   position: relative;
   max-width: 560px;
   max-height: 100%;
@@ -133,13 +133,13 @@
   user-select: text;
 }
 
-.welcome .hueco.cavado {
+.welcome .hollow.dug {
   background: none;
   border-radius: 0;
   isolation: isolate;
 }
 
-.welcome .hueco-forma {
+.welcome .hollow-shape {
   position: absolute;
   left: -14px;
   top: -14px;
@@ -148,12 +148,12 @@
   pointer-events: none;
 }
 
-.welcome .hueco-forma path,
-.welcome .tunel path {
+.welcome .hollow-shape path,
+.welcome .tunnel path {
   fill: var(--hollow);
 }
 
-.welcome .tunel {
+.welcome .tunnel {
   position: absolute;
   left: 0;
   top: 50%;
