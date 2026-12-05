@@ -20,26 +20,26 @@ use std::time::Duration;
 use tauri::{Emitter, Manager};
 
 /// Se pone en `true` cuando la interfaz ya guardó lo pendiente y la app puede salir.
-static LA_APP_PUEDE_SALIR: AtomicBool = AtomicBool::new(false);
+static APP_CAN_QUIT: AtomicBool = AtomicBool::new(false);
 
 /// Cuánto espera la app a que la interfaz guarde lo pendiente antes de salir igual.
-const ESPERA_MAXIMA_ANTES_DE_SALIR: Duration = Duration::from_secs(3);
+const MAX_WAIT_BEFORE_QUIT: Duration = Duration::from_secs(3);
 
 /// Sale de la app. La interfaz lo llama después de guardar las notas con cambios, cuando Rust le
-/// avisó con `antes-de-salir` (ver `run`).
+/// avisó con `before-quit` (ver `run`).
 #[tauri::command]
-fn salir(app: tauri::AppHandle) {
-    LA_APP_PUEDE_SALIR.store(true, Ordering::SeqCst);
+fn quit(app: tauri::AppHandle) {
+    APP_CAN_QUIT.store(true, Ordering::SeqCst);
     app.exit(0);
 }
 
 /// Corre un trabajo de disco en un hilo aparte y espera su resultado. Los comandos sin `async`
 /// corren en el hilo principal, el mismo que dibuja la ventana: leer una nota enorme o un
 /// hormiguero con miles de archivos la dejaría trabada mientras tanto.
-pub(crate) async fn en_segundo_plano<Resultado: Send + 'static>(
-    trabajo: impl FnOnce() -> Result<Resultado, String> + Send + 'static,
-) -> Result<Resultado, String> {
-    tauri::async_runtime::spawn_blocking(trabajo)
+pub(crate) async fn in_background<CommandResult: Send + 'static>(
+    work: impl FnOnce() -> Result<CommandResult, String> + Send + 'static,
+) -> Result<CommandResult, String> {
+    tauri::async_runtime::spawn_blocking(work)
         .await
         .map_err(|error| format!("Background task failed: {error}"))?
 }
@@ -49,195 +49,195 @@ pub(crate) async fn en_segundo_plano<Resultado: Send + 'static>(
 /// no pisar cambios hechos fuera de Ant).
 /// En una cámara cifrada, la descifra (ver `encrypted_chambers.rs`).
 #[tauri::command]
-async fn leer_nota_del_disco(app: tauri::AppHandle, ruta_del_archivo: String) -> Result<String, String> {
-    let llaves = encrypted_chambers::llaves_de(&app);
-    en_segundo_plano(move || {
-        let bytes = encrypted_chambers::leer_archivo(&llaves, Path::new(&ruta_del_archivo))?;
-        String::from_utf8(bytes).map_err(|_| format!("{ruta_del_archivo} is not a text file"))
+async fn read_note_from_disk(app: tauri::AppHandle, file_path: String) -> Result<String, String> {
+    let keys = encrypted_chambers::keys_of(&app);
+    in_background(move || {
+        let bytes = encrypted_chambers::read_file(&keys, Path::new(&file_path))?;
+        String::from_utf8(bytes).map_err(|_| format!("{file_path} is not a text file"))
     })
     .await
 }
 
 /// Lee un archivo de texto que puede no existir todavía (el `todo.txt` y el `done.txt` de las
 /// tareas de una cámara): devuelve `None` si no está, ni tal cual ni cifrado. En una cámara cifrada
-/// lo descifra, como `leer_nota_del_disco`.
+/// lo descifra, como `read_note_from_disk`.
 #[tauri::command]
-async fn leer_texto_si_existe(app: tauri::AppHandle, ruta_del_archivo: String) -> Result<Option<String>, String> {
-    let llaves = encrypted_chambers::llaves_de(&app);
-    en_segundo_plano(move || {
-        let ruta = Path::new(&ruta_del_archivo);
-        if !encrypted_chambers::existe(ruta) {
+async fn read_text_if_exists(app: tauri::AppHandle, file_path: String) -> Result<Option<String>, String> {
+    let keys = encrypted_chambers::keys_of(&app);
+    in_background(move || {
+        let path = Path::new(&file_path);
+        if !encrypted_chambers::file_exists(path) {
             return Ok(None);
         }
-        let bytes = encrypted_chambers::leer_archivo(&llaves, ruta)?;
-        String::from_utf8(bytes).map(Some).map_err(|_| format!("{ruta_del_archivo} is not a text file"))
+        let bytes = encrypted_chambers::read_file(&keys, path)?;
+        String::from_utf8(bytes).map(Some).map_err(|_| format!("{file_path} is not a text file"))
     })
     .await
 }
 
 /// Archivos de la lista de tareas, que se mudan a la carpeta `Tasks` si estaban en otro lugar.
-const ARCHIVOS_DE_TAREAS: [&str; 2] = ["todo.txt", "done.txt"];
+const TASK_FILES: [&str; 2] = ["todo.txt", "done.txt"];
 
-/// Deja lista la carpeta de las tareas: crea `carpeta_base` si falta (la cámara, o la
+/// Deja lista la carpeta de las tareas: crea `base_folder` si falta (la cámara, o la
 /// `Queen's chamber` del hormiguero) y, dentro, la carpeta `Tasks` (usa la que ya exista, sin
-/// importar mayúsculas). Si `carpeta_anterior` tiene un `todo.txt` o `done.txt` (tal cual o
+/// importar mayúsculas). Si `previous_folder` tiene un `todo.txt` o `done.txt` (tal cual o
 /// cifrado) que todavía no está en la nueva, lo muda ahí: es donde iban antes. Devuelve la ruta de
 /// la carpeta `Tasks`. Nunca borra nada: desactivar la lista después deja las carpetas y los
 /// archivos donde están.
-fn preparar_carpeta(carpeta_base: &Path, carpeta_anterior: Option<&Path>) -> Result<PathBuf, String> {
-    fs::create_dir_all(carpeta_base).map_err(|error| format!("Could not create {}: {error}", carpeta_base.display()))?;
-    let existente = fs::read_dir(carpeta_base)
-        .map_err(|error| format!("Could not read {}: {error}", carpeta_base.display()))?
+fn prepare_folder(base_folder: &Path, previous_folder: Option<&Path>) -> Result<PathBuf, String> {
+    fs::create_dir_all(base_folder).map_err(|error| format!("Could not create {}: {error}", base_folder.display()))?;
+    let existing = fs::read_dir(base_folder)
+        .map_err(|error| format!("Could not read {}: {error}", base_folder.display()))?
         .filter_map(Result::ok)
-        .map(|elemento| elemento.path())
-        .find(|ruta| ruta.is_dir() && ruta.file_name().is_some_and(|nombre| nombre.to_string_lossy().eq_ignore_ascii_case("tasks")));
-    let carpeta_de_tareas = existente.unwrap_or_else(|| carpeta_base.join("Tasks"));
-    fs::create_dir_all(&carpeta_de_tareas).map_err(|error| format!("Could not create {}: {error}", carpeta_de_tareas.display()))?;
-    if let Some(anterior) = carpeta_anterior {
-        for nombre in ARCHIVOS_DE_TAREAS {
-            let destino = carpeta_de_tareas.join(nombre);
-            if anterior == carpeta_de_tareas || encrypted_chambers::existe(&destino) {
+        .map(|dir_entry| dir_entry.path())
+        .find(|path| path.is_dir() && path.file_name().is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("tasks")));
+    let tasks_folder = existing.unwrap_or_else(|| base_folder.join("Tasks"));
+    fs::create_dir_all(&tasks_folder).map_err(|error| format!("Could not create {}: {error}", tasks_folder.display()))?;
+    if let Some(previous) = previous_folder {
+        for name in TASK_FILES {
+            let destination = tasks_folder.join(name);
+            if previous == tasks_folder || encrypted_chambers::file_exists(&destination) {
                 continue;
             }
-            for (origen, destino) in [(anterior.join(nombre), destino.clone()), (encrypted_chambers::ruta_cifrada(&anterior.join(nombre)), encrypted_chambers::ruta_cifrada(&destino))] {
-                if origen.is_file() {
-                    fs::rename(&origen, &destino).map_err(|error| format!("Could not move {}: {error}", origen.display()))?;
+            for (source, destination) in [(previous.join(name), destination.clone()), (encrypted_chambers::encrypted_path(&previous.join(name)), encrypted_chambers::encrypted_path(&destination))] {
+                if source.is_file() {
+                    fs::rename(&source, &destination).map_err(|error| format!("Could not move {}: {error}", source.display()))?;
                 }
             }
         }
     }
-    Ok(carpeta_de_tareas)
+    Ok(tasks_folder)
 }
 
-/// Prepara la carpeta de las tareas (ver `preparar_carpeta`), fuera del hilo principal.
+/// Prepara la carpeta de las tareas (ver `prepare_folder`), fuera del hilo principal.
 #[tauri::command]
-async fn preparar_carpeta_de_tareas(carpeta_base: String, carpeta_anterior: Option<String>) -> Result<String, String> {
-    en_segundo_plano(move || {
-        preparar_carpeta(Path::new(&carpeta_base), carpeta_anterior.as_deref().map(Path::new)).map(|ruta| ruta.to_string_lossy().into_owned())
+async fn prepare_tasks_folder(base_folder: String, previous_folder: Option<String>) -> Result<String, String> {
+    in_background(move || {
+        prepare_folder(Path::new(&base_folder), previous_folder.as_deref().map(Path::new)).map(|path| path.to_string_lossy().into_owned())
     })
     .await
 }
 
-/// Crea un archivo de texto con `texto` (y las carpetas que le falten) solo si todavía no existe,
+/// Crea un archivo de texto con `text` (y las carpetas que le falten) solo si todavía no existe,
 /// ni tal cual ni cifrado: la nota enlazada de una tarea (`Tasks/….md`). Devuelve si lo creó.
 #[tauri::command]
-async fn crear_archivo_si_no_existe(app: tauri::AppHandle, ruta_del_archivo: String, texto: String) -> Result<bool, String> {
-    let llaves = encrypted_chambers::llaves_de(&app);
-    en_segundo_plano(move || {
-        let ruta = Path::new(&ruta_del_archivo);
-        if encrypted_chambers::existe(ruta) {
+async fn create_file_if_missing(app: tauri::AppHandle, file_path: String, text: String) -> Result<bool, String> {
+    let keys = encrypted_chambers::keys_of(&app);
+    in_background(move || {
+        let path = Path::new(&file_path);
+        if encrypted_chambers::file_exists(path) {
             return Ok(false);
         }
-        if let Some(carpeta) = ruta.parent() {
-            fs::create_dir_all(carpeta).map_err(|error| format!("Could not create {}: {error}", carpeta.display()))?;
+        if let Some(folder) = path.parent() {
+            fs::create_dir_all(folder).map_err(|error| format!("Could not create {}: {error}", folder.display()))?;
         }
-        encrypted_chambers::escribir_archivo(&llaves, ruta, texto.as_bytes())?;
+        encrypted_chambers::write_file(&keys, path, text.as_bytes())?;
         Ok(true)
     })
     .await
 }
 
-/// Guarda el texto de una nota, creando el archivo o reemplazándolo (con `escribir_atomico`: un
+/// Guarda el texto de una nota, creando el archivo o reemplazándolo (con `write_atomic`: un
 /// corte a mitad de escritura nunca deja la nota a medias). En una cámara cifrada, la cifra.
 #[tauri::command]
-async fn guardar_nota_en_el_disco(app: tauri::AppHandle, ruta_del_archivo: String, texto_de_la_nota: String) -> Result<(), String> {
-    let llaves = encrypted_chambers::llaves_de(&app);
-    en_segundo_plano(move || encrypted_chambers::escribir_archivo(&llaves, Path::new(&ruta_del_archivo), texto_de_la_nota.as_bytes())).await
+async fn save_note_to_disk(app: tauri::AppHandle, file_path: String, note_text: String) -> Result<(), String> {
+    let keys = encrypted_chambers::keys_of(&app);
+    in_background(move || encrypted_chambers::write_file(&keys, Path::new(&file_path), note_text.as_bytes())).await
 }
 
 /// Escribe en un archivo temporal junto al destino y luego lo renombra, para que un corte a
 /// mitad de escritura nunca deje el archivo a medias. La usan las notas, los archivos de
 /// «Compilar y exportar» y `ajustes.json`.
-pub(crate) fn escribir_atomico(ruta_de_destino: &Path, bytes: &[u8]) -> Result<(), String> {
-    let mut nombre_temporal = ruta_de_destino.as_os_str().to_owned();
-    nombre_temporal.push(".tmp");
-    let ruta_temporal = PathBuf::from(nombre_temporal);
-    let destino = ruta_de_destino.display();
-    fs::write(&ruta_temporal, bytes).map_err(|error| format!("Could not write {destino}: {error}"))?;
-    fs::rename(&ruta_temporal, ruta_de_destino).map_err(|error| format!("Could not save {destino}: {error}"))
+pub(crate) fn write_atomic(destination_path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut temporary_name = destination_path.as_os_str().to_owned();
+    temporary_name.push(".tmp");
+    let temporary_path = PathBuf::from(temporary_name);
+    let destination = destination_path.display();
+    fs::write(&temporary_path, bytes).map_err(|error| format!("Could not write {destination}: {error}"))?;
+    fs::rename(&temporary_path, destination_path).map_err(|error| format!("Could not save {destination}: {error}"))
 }
 
 /// Deshace el `encodeURIComponent` con que la interfaz manda la ruta en un encabezado (los
 /// encabezados solo admiten ASCII y las rutas pueden tener tildes o eñes).
-pub(crate) fn decodificar_ruta_del_encabezado(ruta_codificada: &str) -> String {
-    let bytes_codificados = ruta_codificada.as_bytes();
-    let mut bytes_decodificados = Vec::with_capacity(bytes_codificados.len());
-    let valor_hexadecimal = |caracter: u8| (caracter as char).to_digit(16);
-    let mut posicion = 0;
-    while posicion < bytes_codificados.len() {
-        if bytes_codificados[posicion] == b'%' && posicion + 2 < bytes_codificados.len() {
-            if let (Some(cifra_alta), Some(cifra_baja)) =
-                (valor_hexadecimal(bytes_codificados[posicion + 1]), valor_hexadecimal(bytes_codificados[posicion + 2]))
+pub(crate) fn decode_header_path(encoded_path: &str) -> String {
+    let encoded_bytes = encoded_path.as_bytes();
+    let mut decoded_bytes = Vec::with_capacity(encoded_bytes.len());
+    let hex_value = |character: u8| (character as char).to_digit(16);
+    let mut position = 0;
+    while position < encoded_bytes.len() {
+        if encoded_bytes[position] == b'%' && position + 2 < encoded_bytes.len() {
+            if let (Some(high_digit), Some(low_digit)) =
+                (hex_value(encoded_bytes[position + 1]), hex_value(encoded_bytes[position + 2]))
             {
-                bytes_decodificados.push((cifra_alta * 16 + cifra_baja) as u8);
-                posicion += 3;
+                decoded_bytes.push((high_digit * 16 + low_digit) as u8);
+                position += 3;
                 continue;
             }
         }
-        bytes_decodificados.push(bytes_codificados[posicion]);
-        posicion += 1;
+        decoded_bytes.push(encoded_bytes[position]);
+        position += 1;
     }
-    String::from_utf8_lossy(&bytes_decodificados).into_owned()
+    String::from_utf8_lossy(&decoded_bytes).into_owned()
 }
 
 /// Guarda un archivo binario (el Word o el PDF de «Compilar y exportar»). Los bytes llegan
-/// crudos en el cuerpo de la llamada, sin pasar por JSON, y la ruta en el encabezado `ruta`.
+/// crudos en el cuerpo de la llamada, sin pasar por JSON, y la ruta en el encabezado `path`.
 #[tauri::command]
-fn guardar_archivo_binario(pedido: tauri::ipc::Request<'_>) -> Result<(), String> {
-    let tauri::ipc::InvokeBody::Raw(bytes_del_archivo) = pedido.body() else {
+fn save_binary_file(request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(file_bytes) = request.body() else {
         return Err("Expected binary data".into());
     };
-    let ruta_del_archivo = pedido
+    let file_path = request
         .headers()
-        .get("ruta")
-        .and_then(|valor| valor.to_str().ok())
-        .map(decodificar_ruta_del_encabezado)
+        .get("path")
+        .and_then(|value| value.to_str().ok())
+        .map(decode_header_path)
         .ok_or("Missing file path")?;
-    escribir_atomico(Path::new(&ruta_del_archivo), bytes_del_archivo)
+    write_atomic(Path::new(&file_path), file_bytes)
 }
 
 #[cfg(test)]
-mod pruebas {
+mod tests {
     #[test]
-    fn decodifica_rutas_con_tildes() {
+    fn decodes_paths_with_accents() {
         assert_eq!(
-            super::decodificar_ruta_del_encabezado("%2FUsers%2Fyo%2FBa%C3%BAl%2FLa%20colonia.pdf"),
+            super::decode_header_path("%2FUsers%2Fyo%2FBa%C3%BAl%2FLa%20colonia.pdf"),
             "/Users/yo/Baúl/La colonia.pdf"
         );
     }
 
     #[test]
-    fn prepara_la_carpeta_de_tareas_y_muda_el_todo_de_antes() {
-        let raiz = std::env::temp_dir().join(format!("ant-tareas-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&raiz);
-        let camara = raiz.join("Novela");
-        std::fs::create_dir_all(&camara).unwrap();
-        std::fs::write(camara.join("todo.txt"), "Una tarea\n").unwrap();
-        let tareas = super::preparar_carpeta(&camara, Some(&camara)).unwrap();
-        assert_eq!(tareas, camara.join("Tasks"));
-        assert_eq!(std::fs::read_to_string(tareas.join("todo.txt")).unwrap(), "Una tarea\n");
-        assert!(!camara.join("todo.txt").exists());
+    fn prepares_tasks_folder_and_moves_old_todo() {
+        let root = std::env::temp_dir().join(format!("ant-tareas-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let chamber = root.join("Novela");
+        std::fs::create_dir_all(&chamber).unwrap();
+        std::fs::write(chamber.join("todo.txt"), "Una tarea\n").unwrap();
+        let tasks = super::prepare_folder(&chamber, Some(&chamber)).unwrap();
+        assert_eq!(tasks, chamber.join("Tasks"));
+        assert_eq!(std::fs::read_to_string(tasks.join("todo.txt")).unwrap(), "Una tarea\n");
+        assert!(!chamber.join("todo.txt").exists());
         // Una carpeta «tasks» que ya existe se usa tal cual, y se crea la de la reina si falta.
-        std::fs::create_dir_all(raiz.join("Queen's chamber/tasks")).unwrap();
-        assert_eq!(super::preparar_carpeta(&raiz.join("Queen's chamber"), None).unwrap(), raiz.join("Queen's chamber/tasks"));
-        assert!(super::preparar_carpeta(&raiz.join("Otra/Queen's chamber"), None).unwrap().is_dir());
-        std::fs::remove_dir_all(&raiz).unwrap();
+        std::fs::create_dir_all(root.join("Queen's chamber/tasks")).unwrap();
+        assert_eq!(super::prepare_folder(&root.join("Queen's chamber"), None).unwrap(), root.join("Queen's chamber/tasks"));
+        assert!(super::prepare_folder(&root.join("Otra/Queen's chamber"), None).unwrap().is_dir());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }
 
 /// Muestra un archivo en el Finder (o en el explorador de archivos en Windows y Linux).
 #[tauri::command]
-fn mostrar_archivo_en_su_carpeta(ruta_del_archivo: String) -> Result<(), String> {
+fn show_file_in_folder(file_path: String) -> Result<(), String> {
     use std::process::Command;
     #[cfg(target_os = "macos")]
-    let resultado = Command::new("open").arg("-R").arg(&ruta_del_archivo).spawn();
+    let result = Command::new("open").arg("-R").arg(&file_path).spawn();
     #[cfg(target_os = "windows")]
-    let resultado = Command::new("explorer").arg(format!("/select,{ruta_del_archivo}")).spawn();
+    let result = Command::new("explorer").arg(format!("/select,{file_path}")).spawn();
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    let resultado = Command::new("xdg-open")
-        .arg(Path::new(&ruta_del_archivo).parent().unwrap_or(Path::new("/")))
+    let result = Command::new("xdg-open")
+        .arg(Path::new(&file_path).parent().unwrap_or(Path::new("/")))
         .spawn();
-    resultado.map(|_| ()).map_err(|error| format!("Could not open the folder: {error}"))
+    result.map(|_| ()).map_err(|error| format!("Could not open the folder: {error}"))
 }
 
 /// Punto de entrada: inicia Tauri con el plugin de diálogos, el menú propio y los comandos.
@@ -246,72 +246,72 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         // Llaves de las cámaras cifradas desbloqueadas: solo en memoria, se pierden al salir.
-        .manage(encrypted_chambers::LlavesAbiertas::default())
-        // El menú nace en el idioma guardado; `guardar_ajustes` lo rehace si después cambia.
-        .menu(|app| menu::crear(app, &settings::leer_ajustes(app.clone())))
+        .manage(encrypted_chambers::OpenKeys::default())
+        // El menú nace en el idioma guardado; `save_settings` lo rehace si después cambia.
+        .menu(|app| menu::create(app, &settings::read_settings(app.clone())))
         // Ajustes, bienvenida, cámara nueva y compilar viven en la ventana principal: se la
         // trae al frente y se le avisa con el evento del ítem.
-        .on_menu_event(|app, evento_del_menu| {
-            if let Some((_, nombre_del_evento)) = menu::EVENTOS.iter().find(|(id_del_item, _)| evento_del_menu.id() == *id_del_item) {
-                if let Some(ventana_principal) = app.get_webview_window("main") {
-                    let _ = ventana_principal.set_focus();
+        .on_menu_event(|app, menu_event| {
+            if let Some((_, event_name)) = menu::EVENTS.iter().find(|(item_id, _)| menu_event.id() == *item_id) {
+                if let Some(main_window) = app.get_webview_window("main") {
+                    let _ = main_window.set_focus();
                 }
-                let _ = app.emit_to("main", *nombre_del_evento, ());
+                let _ = app.emit_to("main", *event_name, ());
             }
         })
         .invoke_handler(tauri::generate_handler![
-            leer_nota_del_disco,
-            leer_texto_si_existe,
-            crear_archivo_si_no_existe,
-            preparar_carpeta_de_tareas,
-            note_checkboxes::buscar_casillas_en_las_notas,
-            note_checkboxes::marcar_casilla_en_la_nota,
-            guardar_nota_en_el_disco,
-            guardar_archivo_binario,
-            mostrar_archivo_en_su_carpeta,
-            settings::leer_ajustes,
-            settings::guardar_ajustes,
-            folders::leer_arbol_de_carpeta,
-            folders::crear_carpeta_nueva,
-            folders::listar_camaras,
-            folders::renombrar_camara,
-            folders::crear_nota_nueva,
-            anthill_data::leer_datos_de_la_camara,
-            anthill_data::guardar_datos_de_la_camara,
-            anthill_data::leer_datos_del_hormiguero,
-            anthill_data::guardar_datos_del_hormiguero,
-            images::copiar_imagen_junto_a_la_nota,
-            images::guardar_imagen_pegada,
-            images::permitir_mostrar_imagenes_de,
-            images::buscar_imagen_en_el_hormiguero,
-            encrypted_chambers::estado_de_cifrado,
-            encrypted_chambers::camaras_cifradas,
-            encrypted_chambers::cifrar_camara,
-            encrypted_chambers::desbloquear_camara,
-            encrypted_chambers::bloquear_camara,
-            encrypted_chambers::quitar_cifrado_de_la_camara,
-            encrypted_chambers::es_imagen_cifrada,
-            encrypted_chambers::leer_imagen_cifrada,
-            salir,
-            diary::abrir_o_crear_nota_del_dia
+            read_note_from_disk,
+            read_text_if_exists,
+            create_file_if_missing,
+            prepare_tasks_folder,
+            note_checkboxes::find_checkboxes_in_notes,
+            note_checkboxes::toggle_checkbox_in_note,
+            save_note_to_disk,
+            save_binary_file,
+            show_file_in_folder,
+            settings::read_settings,
+            settings::save_settings,
+            folders::read_folder_tree,
+            folders::create_new_folder,
+            folders::list_chambers,
+            folders::rename_chamber,
+            folders::create_new_note,
+            anthill_data::read_chamber_data,
+            anthill_data::save_chamber_data,
+            anthill_data::read_anthill_data,
+            anthill_data::save_anthill_data,
+            images::copy_image_next_to_note,
+            images::save_pasted_image,
+            images::allow_showing_images_from,
+            images::find_image_in_anthill,
+            encrypted_chambers::encryption_state,
+            encrypted_chambers::encrypted_chambers_list,
+            encrypted_chambers::encrypt_chamber,
+            encrypted_chambers::unlock_chamber,
+            encrypted_chambers::lock_chamber,
+            encrypted_chambers::remove_chamber_encryption,
+            encrypted_chambers::is_encrypted_image,
+            encrypted_chambers::read_encrypted_image,
+            quit,
+            diary::open_or_create_daily_note
         ])
         .build(tauri::generate_context!())
         .expect("error al iniciar la aplicación")
         // Al pedir salir (Cmd+Q, el Dock) con la ventana principal abierta, no se sale enseguida:
-        // se avisa a la interfaz para que guarde las notas con cambios y ella llama a `salir`.
+        // se avisa a la interfaz para que guarde las notas con cambios y ella llama a `quit`.
         // Si no responde a tiempo, se sale igual.
-        .run(|app, evento| {
-            if let tauri::RunEvent::ExitRequested { api, .. } = evento {
-                if LA_APP_PUEDE_SALIR.load(Ordering::SeqCst) || app.get_webview_window("main").is_none() {
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { api, .. } = event {
+                if APP_CAN_QUIT.load(Ordering::SeqCst) || app.get_webview_window("main").is_none() {
                     return;
                 }
                 api.prevent_exit();
-                let _ = app.emit_to("main", "antes-de-salir", ());
-                let app_para_salir = app.clone();
+                let _ = app.emit_to("main", "before-quit", ());
+                let app_to_quit = app.clone();
                 std::thread::spawn(move || {
-                    std::thread::sleep(ESPERA_MAXIMA_ANTES_DE_SALIR);
-                    LA_APP_PUEDE_SALIR.store(true, Ordering::SeqCst);
-                    app_para_salir.exit(0);
+                    std::thread::sleep(MAX_WAIT_BEFORE_QUIT);
+                    APP_CAN_QUIT.store(true, Ordering::SeqCst);
+                    app_to_quit.exit(0);
                 });
             }
         });

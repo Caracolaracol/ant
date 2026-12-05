@@ -2,7 +2,7 @@
 // la «Queen's chamber» del hormiguero con una lista para todo) y, para las archivadas,
 // el `done.txt` de al lado (los mismos que usa Tuxedo Task, así se puede abrir con las dos apps).
 // Se leen y escriben con los comandos de Rust que entienden las cámaras cifradas
-// (`leer_texto_si_existe`, `guardar_nota_en_el_disco`), y se guardan enseguida después de cada cambio.
+// (`read_text_if_exists`, `save_note_to_disk`), y se guardan enseguida después de cada cambio.
 //
 // Para no pisar lo que se cambió en otra app (Tuxedo, un editor, la sincronización): antes de
 // escribir se vuelve a leer, y si el archivo ya no es el que se conocía, no se escribe: se muestra
@@ -37,9 +37,9 @@ export interface TaskStore {
 
 /** El disco, por los comandos de Rust (que cifran y descifran en las cámaras cifradas). */
 export const DISK_STORE: TaskStore = {
-  read: (filePath) => invoke<string | null>("leer_texto_si_existe", { rutaDelArchivo: filePath }),
+  read: (filePath) => invoke<string | null>("read_text_if_exists", { filePath: filePath }),
   write: saveNoteToDisk,
-  createIfMissing: (filePath, text) => invoke<boolean>("crear_archivo_si_no_existe", { rutaDelArchivo: filePath, texto: text }),
+  createIfMissing: (filePath, text) => invoke<boolean>("create_file_if_missing", { filePath: filePath, text: text }),
   findCheckboxes: findCheckboxesInNotes,
   toggleCheckboxAt: toggleCheckboxInNote,
 };
@@ -49,7 +49,7 @@ export const DISK_STORE: TaskStore = {
  * hubiera en `carpetaAnterior` (donde iban antes) y devuelve la ruta de `Tasks`. Nunca borra nada.
  */
 export const prepareTasksFolder = (baseFolder: string, previousFolder: string | null) =>
-  invoke<string>("preparar_carpeta_de_tareas", { carpetaBase: baseFolder, carpetaAnterior: previousFolder });
+  invoke<string>("prepare_tasks_folder", { baseFolder: baseFolder, previousFolder: previousFolder });
 
 /** Por qué no se pudo hacer un cambio (los errores del disco se muestran aparte). */
 export type RejectionReason = "changedOutside" | "noChanges";

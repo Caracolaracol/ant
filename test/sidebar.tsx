@@ -60,8 +60,8 @@ const characterNotes = isSpanish ? "Personajes" : "Characters";
 const queen = `${characterNotes}/${isSpanish ? "Reina" : "Queen"}.md`;
 const ideas = "Ideas.md";
 const nestMap = isSpanish ? "Mapa del nido.md" : "Map of the nest.md";
-const note = (path: string): TreeEntry => ({ nombre: path.split("/").pop()!, ruta: `${base}/${path}`, esCarpeta: false, hijos: [] });
-const folder = (name: string, children: TreeEntry[]): TreeEntry => ({ nombre: name, ruta: `${base}/${name}`, esCarpeta: true, hijos: children });
+const note = (path: string): TreeEntry => ({ name: path.split("/").pop()!, path: `${base}/${path}`, isFolder: false, children: [] });
+const folder = (name: string, children: TreeEntry[]): TreeEntry => ({ name: name, path: `${base}/${name}`, isFolder: true, children: children });
 const tree: TreeEntry[] = [
   folder(book, [note(chapter1), note(chapter2), note(chapter3)]),
   folder(characterNotes, [note(queen), note(`${characterNotes}/Mira.md`)]),
@@ -142,10 +142,10 @@ const memoryStore: TaskStore = {
   findCheckboxes: async (folderPath) =>
     [...memoryFiles].filter(([filePath]) => filePath.startsWith(folderPath) && filePath.endsWith(".md")).flatMap(([filePath, contents]) => checkboxesInText(filePath, contents)),
   toggleCheckboxAt: async (checkbox, done) => {
-    const lines = (memoryFiles.get(checkbox.ruta) ?? "").split("\n");
-    if (lines[checkbox.numeroDeLinea] !== checkbox.linea) throw new Error("casilla-cambiada");
-    lines[checkbox.numeroDeLinea] = checkbox.linea.replace(/\[[ xX]\]/, done ? "[x]" : "[ ]");
-    memoryFiles.set(checkbox.ruta, lines.join("\n"));
+    const lines = (memoryFiles.get(checkbox.path) ?? "").split("\n");
+    if (lines[checkbox.lineNumber] !== checkbox.line) throw new Error("checkbox-changed");
+    lines[checkbox.lineNumber] = checkbox.line.replace(/\[[ xX]\]/, done ? "[x]" : "[ ]");
+    memoryFiles.set(checkbox.path, lines.join("\n"));
   },
 };
 
@@ -196,13 +196,13 @@ function TestSidebar() {
       anthillChambers={chambers}
       encryptedChambers={[encryptedChamber]}
       onLockChamber={null}
-      chamberTree={openTheEntrance ? tree.filter((entry) => !entry.esCarpeta) : tree}
+      chamberTree={openTheEntrance ? tree.filter((entry) => !entry.isFolder) : tree}
       pinKeys={chamberData.pinned}
       chosenIconsByPin={chamberData.iconos_de_fijados}
       isDiaryModeOn={isDiaryModeOn}
       diaryForWholeAnthill={
         urlParams.has("diariotodo")
-          ? { folder: `${anthill}/Daily`, entries: [{ nombre: "2026-11-03.md", ruta: `${anthill}/Daily/2026-11-03.md`, esCarpeta: false, hijos: [] }] }
+          ? { folder: `${anthill}/Daily`, entries: [{ name: "2026-11-03.md", path: `${anthill}/Daily/2026-11-03.md`, isFolder: false, children: [] }] }
           : null
       }
       visibleNote={visibleNote}

@@ -46,7 +46,7 @@ export interface ChamberOptions {
 interface Params {
   settings: Settings;
   changeSettings(changes: Partial<Settings>): void;
-  /** Cámara que se configura (`CAMARA_DE_ENTRADA` para la «Entrada»). */
+  /** Cámara que se configura (`ENTRANCE_CHAMBER` para la «Entrada»). */
   chosenChamber: string | null;
   /** Lo de la cámara abierta, que maneja App. */
   ofOpenChamber: ChamberOptions;

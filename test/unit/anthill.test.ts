@@ -57,8 +57,8 @@ import {
   paletteForBackground,
 } from "../../src/colors.ts";
 
-const note = (path: string): TreeEntry => ({ nombre: path.split("/").pop()!, ruta: path, esCarpeta: false, hijos: [] });
-const folder = (path: string, children: TreeEntry[]): TreeEntry => ({ nombre: path.split("/").pop()!, ruta: path, esCarpeta: true, hijos: children });
+const note = (path: string): TreeEntry => ({ name: path.split("/").pop()!, path: path, isFolder: false, children: [] });
+const folder = (path: string, children: TreeEntry[]): TreeEntry => ({ name: path.split("/").pop()!, path: path, isFolder: true, children: children });
 
 test("sabe si una ruta está dentro de una carpeta (sin confundir prefijos)", () => {
   assert.ok(isInside("/n/Libro/a.md", "/n"));
@@ -74,8 +74,8 @@ test("lista las carpetas que contienen una nota, de la más honda a la más alta
 
 test("busca entradas en el árbol a cualquier profundidad", () => {
   const tree = [folder("/n/Libro", [folder("/n/Libro/Parte", [note("/n/Libro/Parte/a.md")])]), note("/n/b.md")];
-  assert.equal(findEntryByPath(tree, "/n/Libro/Parte/a.md")?.nombre, "a.md");
-  assert.equal(findEntryByPath(tree, "/n/b.md")?.nombre, "b.md");
+  assert.equal(findEntryByPath(tree, "/n/Libro/Parte/a.md")?.name, "a.md");
+  assert.equal(findEntryByPath(tree, "/n/b.md")?.name, "b.md");
   assert.equal(findEntryByPath(tree, "/n/c.md"), undefined);
 });
 
@@ -88,7 +88,7 @@ test("modo diario: claves de días, la carpeta Daily y los días con nota", () =
   assert.equal(diaryFolderPath("/n/"), "/n/Daily");
   assert.equal(diaryFolderPath("C:\\n"), "C:\\n\\Daily");
   const tree = [folder("/n/daily", [note("/n/daily/2026-11-20.md"), note("/n/daily/ideas.md")]), note("/n/a.md")];
-  assert.equal(findDiaryFolder(tree)?.ruta, "/n/daily");
+  assert.equal(findDiaryFolder(tree)?.path, "/n/daily");
   assert.deepEqual([...daysWithNote(tree)], ["2026-11-20"]);
   assert.equal(dailyNoteDay("/n/Daily/2026-11-20.md"), "2026-11-20");
   assert.equal(dailyNoteDay("/n/a.md"), null);
@@ -219,9 +219,9 @@ test("diario para todo el hormiguero: su carpeta en la raíz y sus días con not
   assert.equal(anthillDiaryFolderName(["Novela", "daily", "Trabajo"]), "daily", "sin importar mayúsculas");
   assert.equal(anthillDiaryFolderName(["Novela"]), null, "todavía no existe");
   const entries = [
-    { nombre: "2026-11-03.md", ruta: "/h/Daily/2026-11-03.md", esCarpeta: false, hijos: [] },
-    { nombre: "ideas.md", ruta: "/h/Daily/ideas.md", esCarpeta: false, hijos: [] },
-    { nombre: "2026-11-04.md", ruta: "/h/Daily/2026-11-04.md", esCarpeta: true, hijos: [] },
+    { name: "2026-11-03.md", path: "/h/Daily/2026-11-03.md", isFolder: false, children: [] },
+    { name: "ideas.md", path: "/h/Daily/ideas.md", isFolder: false, children: [] },
+    { name: "2026-11-04.md", path: "/h/Daily/2026-11-04.md", isFolder: true, children: [] },
   ];
   assert.deepEqual([...daysWithNoteInDiaryFolder(entries)], ["2026-11-03"]);
 });

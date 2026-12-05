@@ -17,250 +17,265 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::folders::CAMARA_DE_ENTRADA;
+use crate::folders::ENTRANCE_CHAMBER;
 
 /// Carpeta oculta de los datos, en la raíz del hormiguero.
-pub const CARPETA_DE_LOS_DATOS: &str = ".ant";
+pub const DATA_FOLDER: &str = ".ant";
 /// Subcarpeta con un archivo por cámara.
-const CARPETA_DE_LAS_CAMARAS: &str = "camaras";
+const CHAMBERS_FOLDER: &str = "camaras";
 /// Archivo de la «Entrada»: empieza con «.» porque ninguna cámara de verdad puede llamarse así.
-const ARCHIVO_DE_LA_ENTRADA: &str = ".entrada.json";
+const ENTRANCE_FILE: &str = ".entrada.json";
 /// Archivo con lo que es de todo el hormiguero, no de una cámara.
-const ARCHIVO_DEL_HORMIGUERO: &str = "hormiguero.json";
+const ANTHILL_FILE: &str = "hormiguero.json";
 /// Versión del formato de los archivos, por si más adelante cambia su forma.
-const VERSION_DEL_FORMATO: u32 = 1;
+const FORMAT_VERSION: u32 = 1;
 
 /// Lo que se guarda de una cámara. Los campos que falten en el archivo quedan vacíos. Debe
-/// coincidir con `DatosDeLaCamara` de `src/anthill/chamberData.ts`.
+/// coincidir con `ChamberData` de `src/anthill/chamberData.ts`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
-pub struct DatosDeLaCamara {
-    /// Versión del formato (`VERSION_DEL_FORMATO`).
+pub struct ChamberData {
+    /// Versión del formato (`FORMAT_VERSION`).
     pub version: u32,
     /// Notas, carpetas y capítulos fijados, en orden: ruta relativa a la cámara, o
     /// `ruta#título` para un capítulo.
-    pub fijados: Vec<String>,
-    /// Icono elegido para cada fijado, por su clave en `fijados`.
-    pub iconos_de_fijados: BTreeMap<String, String>,
+    #[serde(rename = "fijados")]
+    pub pinned: Vec<String>,
+    /// Icono elegido para cada fijado, por su clave en `pinned`.
+    #[serde(rename = "iconos_de_fijados")]
+    pub pin_icons: BTreeMap<String, String>,
     /// Opciones de «Compilar y exportar» por carpeta (relativa a la cámara; `.` es la cámara misma).
     /// Su forma la define la interfaz (`OpcionesDeCompilacion`).
-    pub opciones_de_compilacion_por_carpeta: BTreeMap<String, serde_json::Value>,
+    #[serde(rename = "opciones_de_compilacion_por_carpeta")]
+    pub compile_options_by_folder: BTreeMap<String, serde_json::Value>,
     /// Opciones del editor de la cámara (tipografía, página y código). Su forma la define la
     /// interfaz (`OpcionesDelEditor`); sin ellas, la cámara usa las de los ajustes generales.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub opciones_del_editor: Option<serde_json::Value>,
+    #[serde(rename = "opciones_del_editor", skip_serializing_if = "Option::is_none")]
+    pub editor_options: Option<serde_json::Value>,
     /// Forma de antes de las opciones del editor (un modo: escritor, programador o simple). La
     /// interfaz la convierte al leerla y la quita al guardar las opciones nuevas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub editor: Option<serde_json::Value>,
     /// Modo diario de la cámara (calendario en la barra lateral y notas en `Daily/`). Sin él, la
-    /// cámara usa `modo_diario` de los ajustes generales (de cuando era uno solo para todas).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub modo_diario: Option<bool>,
+    /// cámara usa `diary_mode` de los ajustes generales (de cuando era uno solo para todas).
+    #[serde(rename = "modo_diario", skip_serializing_if = "Option::is_none")]
+    pub diary_mode: Option<bool>,
     /// Lista de tareas de la cámara (el `todo.txt` de su raíz, en el formato de Tuxedo Task): el
     /// botón Tareas arriba de la barra lateral. Sin él, la cámara no tiene lista de tareas.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub modo_tareas: Option<bool>,
+    #[serde(rename = "modo_tareas", skip_serializing_if = "Option::is_none")]
+    pub tasks_mode: Option<bool>,
     /// Cómo se ve su lista de tareas (orden, filtros, paneles, búsquedas guardadas…). Su forma la
     /// define la interfaz (`OpcionesDeLasTareas` en `src/tasks/taskOptions.ts`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub opciones_de_tareas: Option<serde_json::Value>,
+    #[serde(rename = "opciones_de_tareas", skip_serializing_if = "Option::is_none")]
+    pub task_options: Option<serde_json::Value>,
     /// Apariencia propia de la cámara (colores, fondo y tipografía), si el usuario le dio una. Su
     /// forma la define la interfaz (`Apariencia` en `src/appearance.ts`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub apariencia: Option<serde_json::Value>,
+    #[serde(rename = "apariencia", skip_serializing_if = "Option::is_none")]
+    pub appearance: Option<serde_json::Value>,
 }
 
-impl Default for DatosDeLaCamara {
+impl Default for ChamberData {
     fn default() -> Self {
-        DatosDeLaCamara {
-            version: VERSION_DEL_FORMATO,
-            fijados: Vec::new(),
-            iconos_de_fijados: BTreeMap::new(),
-            opciones_de_compilacion_por_carpeta: BTreeMap::new(),
-            opciones_del_editor: None,
+        ChamberData {
+            version: FORMAT_VERSION,
+            pinned: Vec::new(),
+            pin_icons: BTreeMap::new(),
+            compile_options_by_folder: BTreeMap::new(),
+            editor_options: None,
             editor: None,
-            modo_diario: None,
-            modo_tareas: None,
-            opciones_de_tareas: None,
-            apariencia: None,
+            diary_mode: None,
+            tasks_mode: None,
+            task_options: None,
+            appearance: None,
         }
     }
 }
 
-/// Lo que se guarda de todo el hormiguero. Debe coincidir con `DatosDelHormiguero` de
+/// Lo que se guarda de todo el hormiguero. Debe coincidir con `AnthillData` de
 /// `src/anthill/anthillData.ts`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
-pub struct DatosDelHormiguero {
-    /// Versión del formato (`VERSION_DEL_FORMATO`).
+pub struct AnthillData {
+    /// Versión del formato (`FORMAT_VERSION`).
     pub version: u32,
     /// Carpetas de primer nivel que el usuario dijo que no son cámaras (por ejemplo, una de
     /// adjuntos o plantillas): siguen en el disco, pero la app no las ofrece como cámaras.
-    pub carpetas_ignoradas: Vec<String>,
+    #[serde(rename = "carpetas_ignoradas")]
+    pub hidden_folders: Vec<String>,
     /// Cómo se ve la lista de tareas de todo el hormiguero (si se eligió una para todo). Su forma
     /// la define la interfaz (`OpcionesDeLasTareas` en `src/tasks/taskOptions.ts`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub opciones_de_tareas: Option<serde_json::Value>,
+    #[serde(rename = "opciones_de_tareas", skip_serializing_if = "Option::is_none")]
+    pub task_options: Option<serde_json::Value>,
 }
 
-impl Default for DatosDelHormiguero {
+impl Default for AnthillData {
     fn default() -> Self {
-        DatosDelHormiguero { version: VERSION_DEL_FORMATO, carpetas_ignoradas: Vec::new(), opciones_de_tareas: None }
+        AnthillData { version: FORMAT_VERSION, hidden_folders: Vec::new(), task_options: None }
     }
 }
 
 /// Lee los datos de todo el hormiguero: los de por defecto si todavía no tiene archivo. Si está
 /// dañado, lo deja a un lado (`hormiguero.ilegible.json`) y empieza de cero.
-fn leer_datos_del_hormiguero_en(carpeta_del_hormiguero: &Path) -> Result<DatosDelHormiguero, String> {
-    let archivo = carpeta_del_hormiguero.join(CARPETA_DE_LOS_DATOS).join(ARCHIVO_DEL_HORMIGUERO);
-    let texto = match fs::read_to_string(&archivo) {
-        Ok(texto) => texto,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(DatosDelHormiguero::default()),
-        Err(error) => return Err(format!("Could not read {}: {error}", archivo.display())),
+fn read_anthill_data_in(anthill_folder: &Path) -> Result<AnthillData, String> {
+    let file = anthill_folder.join(DATA_FOLDER).join(ANTHILL_FILE);
+    let text = match fs::read_to_string(&file) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(AnthillData::default()),
+        Err(error) => return Err(format!("Could not read {}: {error}", file.display())),
     };
-    Ok(serde_json::from_str(&texto).unwrap_or_else(|_| {
-        let _ = fs::rename(&archivo, archivo.with_extension("ilegible.json"));
-        DatosDelHormiguero::default()
+    Ok(serde_json::from_str(&text).unwrap_or_else(|_| {
+        let _ = fs::rename(&file, file.with_extension("ilegible.json"));
+        AnthillData::default()
     }))
 }
 
-/// Guarda los datos de todo el hormiguero (creando `.ant/` si falta), con `escribir_atomico`.
-fn guardar_datos_del_hormiguero_en(carpeta_del_hormiguero: &Path, datos: &DatosDelHormiguero) -> Result<(), String> {
-    if !carpeta_del_hormiguero.is_dir() {
-        return Err(format!("The anthill {} does not exist", carpeta_del_hormiguero.display()));
+/// Guarda los datos de todo el hormiguero (creando `.ant/` si falta), con `write_atomic`.
+fn save_anthill_data_in(anthill_folder: &Path, data: &AnthillData) -> Result<(), String> {
+    if !anthill_folder.is_dir() {
+        return Err(format!("The anthill {} does not exist", anthill_folder.display()));
     }
-    let carpeta = carpeta_del_hormiguero.join(CARPETA_DE_LOS_DATOS);
-    fs::create_dir_all(&carpeta).map_err(|error| format!("Could not create {}: {error}", carpeta.display()))?;
-    let datos_con_version = DatosDelHormiguero { version: VERSION_DEL_FORMATO, ..datos.clone() };
-    let texto = serde_json::to_string_pretty(&datos_con_version).map_err(|error| error.to_string())?;
-    crate::escribir_atomico(&carpeta.join(ARCHIVO_DEL_HORMIGUERO), texto.as_bytes())
+    let folder = anthill_folder.join(DATA_FOLDER);
+    fs::create_dir_all(&folder).map_err(|error| format!("Could not create {}: {error}", folder.display()))?;
+    let data_with_version = AnthillData { version: FORMAT_VERSION, ..data.clone() };
+    let text = serde_json::to_string_pretty(&data_with_version).map_err(|error| error.to_string())?;
+    crate::write_atomic(&folder.join(ANTHILL_FILE), text.as_bytes())
 }
 
 /// Devuelve los datos de todo el hormiguero, fuera del hilo principal.
 #[tauri::command]
-pub async fn leer_datos_del_hormiguero(carpeta_del_hormiguero: String) -> Result<DatosDelHormiguero, String> {
-    crate::en_segundo_plano(move || leer_datos_del_hormiguero_en(Path::new(&carpeta_del_hormiguero))).await
+pub async fn read_anthill_data(anthill_folder: String) -> Result<AnthillData, String> {
+    crate::in_background(move || read_anthill_data_in(Path::new(&anthill_folder))).await
 }
 
 /// Guarda los datos de todo el hormiguero, fuera del hilo principal.
 #[tauri::command]
-pub async fn guardar_datos_del_hormiguero(carpeta_del_hormiguero: String, datos: DatosDelHormiguero) -> Result<(), String> {
-    crate::en_segundo_plano(move || guardar_datos_del_hormiguero_en(Path::new(&carpeta_del_hormiguero), &datos)).await
+pub async fn save_anthill_data(anthill_folder: String, data: AnthillData) -> Result<(), String> {
+    crate::in_background(move || save_anthill_data_in(Path::new(&anthill_folder), &data)).await
 }
 
 /// Ruta del archivo de datos de una cámara. Rechaza nombres que podrían salirse de `.ant/`.
-pub(crate) fn archivo_de_la_camara(carpeta_del_hormiguero: &Path, nombre_de_la_camara: &str) -> Result<PathBuf, String> {
-    let nombre_del_archivo = if nombre_de_la_camara == CAMARA_DE_ENTRADA {
-        ARCHIVO_DE_LA_ENTRADA.to_string()
-    } else if nombre_de_la_camara.is_empty() || nombre_de_la_camara.starts_with('.') || nombre_de_la_camara.contains(['/', '\\', ':']) {
-        return Err(format!("“{nombre_de_la_camara}” is not a chamber"));
+pub(crate) fn chamber_file(anthill_folder: &Path, chamber_name: &str) -> Result<PathBuf, String> {
+    let file_name = if chamber_name == ENTRANCE_CHAMBER {
+        ENTRANCE_FILE.to_string()
+    } else if chamber_name.is_empty() || chamber_name.starts_with('.') || chamber_name.contains(['/', '\\', ':']) {
+        return Err(format!("“{chamber_name}” is not a chamber"));
     } else {
-        format!("{nombre_de_la_camara}.json")
+        format!("{chamber_name}.json")
     };
-    Ok(carpeta_del_hormiguero.join(CARPETA_DE_LOS_DATOS).join(CARPETA_DE_LAS_CAMARAS).join(nombre_del_archivo))
+    Ok(anthill_folder.join(DATA_FOLDER).join(CHAMBERS_FOLDER).join(file_name))
 }
 
 /// Lee los datos de una cámara: `None` si todavía no tiene archivo. Si el archivo está dañado, lo
 /// deja a un lado (`….ilegible.json`, para no perderlo ni pisarlo) y también devuelve `None`.
-fn leer_datos(carpeta_del_hormiguero: &Path, nombre_de_la_camara: &str) -> Result<Option<DatosDeLaCamara>, String> {
-    let archivo = archivo_de_la_camara(carpeta_del_hormiguero, nombre_de_la_camara)?;
-    let texto = match fs::read_to_string(&archivo) {
-        Ok(texto) => texto,
+fn read_data(anthill_folder: &Path, chamber_name: &str) -> Result<Option<ChamberData>, String> {
+    let file = chamber_file(anthill_folder, chamber_name)?;
+    let text = match fs::read_to_string(&file) {
+        Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("Could not read {}: {error}", archivo.display())),
+        Err(error) => return Err(format!("Could not read {}: {error}", file.display())),
     };
-    match serde_json::from_str(&texto) {
-        Ok(datos) => Ok(Some(datos)),
+    match serde_json::from_str(&text) {
+        Ok(data) => Ok(Some(data)),
         Err(_) => {
-            let _ = fs::rename(&archivo, archivo.with_extension("ilegible.json"));
+            let _ = fs::rename(&file, file.with_extension("ilegible.json"));
             Ok(None)
         }
     }
 }
 
-/// Guarda los datos de una cámara (creando `.ant/camaras/` si falta), con `escribir_atomico`.
-fn guardar_datos(carpeta_del_hormiguero: &Path, nombre_de_la_camara: &str, datos: &DatosDeLaCamara) -> Result<(), String> {
-    if !carpeta_del_hormiguero.is_dir() {
-        return Err(format!("The anthill {} does not exist", carpeta_del_hormiguero.display()));
+/// Guarda los datos de una cámara (creando `.ant/camaras/` si falta), con `write_atomic`.
+fn save_data(anthill_folder: &Path, chamber_name: &str, data: &ChamberData) -> Result<(), String> {
+    if !anthill_folder.is_dir() {
+        return Err(format!("The anthill {} does not exist", anthill_folder.display()));
     }
-    let archivo = archivo_de_la_camara(carpeta_del_hormiguero, nombre_de_la_camara)?;
-    if let Some(carpeta) = archivo.parent() {
-        fs::create_dir_all(carpeta).map_err(|error| format!("Could not create {}: {error}", carpeta.display()))?;
+    let file = chamber_file(anthill_folder, chamber_name)?;
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder).map_err(|error| format!("Could not create {}: {error}", folder.display()))?;
     }
-    let datos_con_version = DatosDeLaCamara { version: VERSION_DEL_FORMATO, ..datos.clone() };
-    let texto = serde_json::to_string_pretty(&datos_con_version).map_err(|error| error.to_string())?;
-    crate::escribir_atomico(&archivo, texto.as_bytes())
+    let data_with_version = ChamberData { version: FORMAT_VERSION, ..data.clone() };
+    let text = serde_json::to_string_pretty(&data_with_version).map_err(|error| error.to_string())?;
+    crate::write_atomic(&file, text.as_bytes())
 }
 
 /// Devuelve los datos de una cámara (o `None` si todavía no tiene), fuera del hilo principal.
 #[tauri::command]
-pub async fn leer_datos_de_la_camara(carpeta_del_hormiguero: String, nombre_de_la_camara: String) -> Result<Option<DatosDeLaCamara>, String> {
-    crate::en_segundo_plano(move || leer_datos(Path::new(&carpeta_del_hormiguero), &nombre_de_la_camara)).await
+pub async fn read_chamber_data(anthill_folder: String, chamber_name: String) -> Result<Option<ChamberData>, String> {
+    crate::in_background(move || read_data(Path::new(&anthill_folder), &chamber_name)).await
 }
 
 /// Guarda los datos de una cámara, fuera del hilo principal.
 #[tauri::command]
-pub async fn guardar_datos_de_la_camara(carpeta_del_hormiguero: String, nombre_de_la_camara: String, datos: DatosDeLaCamara) -> Result<(), String> {
-    crate::en_segundo_plano(move || guardar_datos(Path::new(&carpeta_del_hormiguero), &nombre_de_la_camara, &datos)).await
+pub async fn save_chamber_data(anthill_folder: String, chamber_name: String, data: ChamberData) -> Result<(), String> {
+    crate::in_background(move || save_data(Path::new(&anthill_folder), &chamber_name, &data)).await
 }
 
 #[cfg(test)]
-mod pruebas {
+mod tests {
     use super::*;
 
+    /// Los nombres de los campos en `.ant/` siguen siendo los de siempre, aunque en el código estén en inglés.
     #[test]
-    fn guarda_y_lee_los_datos_de_cada_camara_en_la_carpeta_oculta() {
-        let hormiguero = std::env::temp_dir().join(format!("ant-datos-{}", std::process::id()));
-        fs::create_dir_all(&hormiguero).unwrap();
-        assert_eq!(leer_datos(&hormiguero, "Novela").unwrap(), None, "sin archivo todavía");
+    fn keeps_the_field_names_on_disk() {
+        let chamber = serde_json::to_string(&ChamberData { diary_mode: Some(true), ..ChamberData::default() }).unwrap();
+        for name in ["\"fijados\"", "\"iconos_de_fijados\"", "\"opciones_de_compilacion_por_carpeta\"", "\"modo_diario\""] {
+            assert!(chamber.contains(name), "falta {name} en {chamber}");
+        }
+        let anthill = serde_json::to_string(&AnthillData::default()).unwrap();
+        assert!(anthill.contains("\"carpetas_ignoradas\""), "{anthill}");
+    }
 
-        let datos = DatosDeLaCamara { fijados: vec!["Libro I/01.md#Inicio".into()], ..Default::default() };
-        guardar_datos(&hormiguero, "Novela", &datos).unwrap();
-        guardar_datos(&hormiguero, CAMARA_DE_ENTRADA, &DatosDeLaCamara::default()).unwrap();
-        assert!(hormiguero.join(".ant/camaras/Novela.json").is_file());
-        assert!(hormiguero.join(".ant/camaras/.entrada.json").is_file());
-        assert_eq!(leer_datos(&hormiguero, "Novela").unwrap(), Some(datos));
+    #[test]
+    fn saves_and_reads_each_chamber_data_in_hidden_folder() {
+        let anthill = std::env::temp_dir().join(format!("ant-datos-{}", std::process::id()));
+        fs::create_dir_all(&anthill).unwrap();
+        assert_eq!(read_data(&anthill, "Novela").unwrap(), None, "sin archivo todavía");
+
+        let data = ChamberData { pinned: vec!["Libro I/01.md#Inicio".into()], ..Default::default() };
+        save_data(&anthill, "Novela", &data).unwrap();
+        save_data(&anthill, ENTRANCE_CHAMBER, &ChamberData::default()).unwrap();
+        assert!(anthill.join(".ant/camaras/Novela.json").is_file());
+        assert!(anthill.join(".ant/camaras/.entrada.json").is_file());
+        assert_eq!(read_data(&anthill, "Novela").unwrap(), Some(data));
 
         // Un archivo dañado se deja a un lado, sin perderlo, y la cámara empieza de cero.
-        fs::write(hormiguero.join(".ant/camaras/Novela.json"), "{ esto no es JSON").unwrap();
-        assert_eq!(leer_datos(&hormiguero, "Novela").unwrap(), None);
-        assert!(hormiguero.join(".ant/camaras/Novela.ilegible.json").is_file());
+        fs::write(anthill.join(".ant/camaras/Novela.json"), "{ esto no es JSON").unwrap();
+        assert_eq!(read_data(&anthill, "Novela").unwrap(), None);
+        assert!(anthill.join(".ant/camaras/Novela.ilegible.json").is_file());
 
         // Faltan campos: quedan vacíos.
-        fs::write(hormiguero.join(".ant/camaras/Trabajo.json"), r#"{ "fijados": ["a.md"] }"#).unwrap();
-        let datos_incompletos = leer_datos(&hormiguero, "Trabajo").unwrap().unwrap();
-        assert_eq!(datos_incompletos.fijados, vec!["a.md"]);
-        assert!(datos_incompletos.iconos_de_fijados.is_empty());
+        fs::write(anthill.join(".ant/camaras/Trabajo.json"), r#"{ "fijados": ["a.md"] }"#).unwrap();
+        let incomplete_data = read_data(&anthill, "Trabajo").unwrap().unwrap();
+        assert_eq!(incomplete_data.pinned, vec!["a.md"]);
+        assert!(incomplete_data.pin_icons.is_empty());
 
-        fs::remove_dir_all(&hormiguero).unwrap();
+        fs::remove_dir_all(&anthill).unwrap();
     }
 
     #[test]
-    fn guarda_y_lee_las_carpetas_ignoradas_del_hormiguero() {
-        let hormiguero = std::env::temp_dir().join(format!("ant-datos-hormiguero-{}", std::process::id()));
-        fs::create_dir_all(&hormiguero).unwrap();
-        assert_eq!(leer_datos_del_hormiguero_en(&hormiguero).unwrap(), DatosDelHormiguero::default(), "sin archivo todavía");
+    fn saves_and_reads_hidden_folders_of_anthill() {
+        let anthill = std::env::temp_dir().join(format!("ant-datos-hormiguero-{}", std::process::id()));
+        fs::create_dir_all(&anthill).unwrap();
+        assert_eq!(read_anthill_data_in(&anthill).unwrap(), AnthillData::default(), "sin archivo todavía");
 
-        let datos = DatosDelHormiguero { carpetas_ignoradas: vec!["Adjuntos".into()], ..Default::default() };
-        guardar_datos_del_hormiguero_en(&hormiguero, &datos).unwrap();
-        assert!(hormiguero.join(".ant/hormiguero.json").is_file());
-        assert_eq!(leer_datos_del_hormiguero_en(&hormiguero).unwrap(), datos);
+        let data = AnthillData { hidden_folders: vec!["Adjuntos".into()], ..Default::default() };
+        save_anthill_data_in(&anthill, &data).unwrap();
+        assert!(anthill.join(".ant/hormiguero.json").is_file());
+        assert_eq!(read_anthill_data_in(&anthill).unwrap(), data);
 
         // Un archivo dañado se deja a un lado y se empieza de cero.
-        fs::write(hormiguero.join(".ant/hormiguero.json"), "{ roto").unwrap();
-        assert_eq!(leer_datos_del_hormiguero_en(&hormiguero).unwrap(), DatosDelHormiguero::default());
-        assert!(hormiguero.join(".ant/hormiguero.ilegible.json").is_file());
+        fs::write(anthill.join(".ant/hormiguero.json"), "{ roto").unwrap();
+        assert_eq!(read_anthill_data_in(&anthill).unwrap(), AnthillData::default());
+        assert!(anthill.join(".ant/hormiguero.ilegible.json").is_file());
 
-        fs::remove_dir_all(&hormiguero).unwrap();
+        fs::remove_dir_all(&anthill).unwrap();
     }
 
     #[test]
-    fn no_acepta_nombres_que_se_salgan_de_la_carpeta() {
-        let hormiguero = Path::new("/h");
-        for nombre_raro in ["", "..", "../otra", "a/b", "a\\b", ".oculta"] {
-            assert!(archivo_de_la_camara(hormiguero, nombre_raro).is_err(), "{nombre_raro}");
+    fn rejects_names_that_escape_the_folder() {
+        let anthill = Path::new("/h");
+        for odd_name in ["", "..", "../otra", "a/b", "a\\b", ".oculta"] {
+            assert!(chamber_file(anthill, odd_name).is_err(), "{odd_name}");
         }
-        assert!(archivo_de_la_camara(hormiguero, "Mi novela").unwrap().ends_with(".ant/camaras/Mi novela.json"));
+        assert!(chamber_file(anthill, "Mi novela").unwrap().ends_with(".ant/camaras/Mi novela.json"));
     }
 }

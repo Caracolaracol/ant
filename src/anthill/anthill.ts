@@ -18,7 +18,7 @@ import { exampleAnthill } from "./exampleAnthill.ts";
 /**
  * Nombre con que se guarda y se lista la «Entrada», la cámara de las notas sueltas en la raíz del
  * hormiguero. Es «.» (la carpeta misma), que no puede ser el nombre de una carpeta de verdad; se
- * muestra como «Entrada». Debe coincidir con `CAMARA_DE_ENTRADA` de `src-tauri/src/folders.rs`.
+ * muestra como «Entrada». Debe coincidir con `ENTRANCE_CHAMBER` de `src-tauri/src/folders.rs`.
  */
 export const ENTRANCE_CHAMBER = ".";
 
@@ -34,18 +34,18 @@ export const chamberDisplayName = (chamberName: string, entranceName: string) =>
  * hormiguero (en Documentos u otro lugar) o una cámara (dentro del hormiguero). Falla si ya existe.
  */
 export const createNewFolder = (parentFolder: string, folderName: string) =>
-  invoke<string>("crear_carpeta_nueva", { carpetaDondeCrearla: parentFolder, nombreDeLaCarpeta: folderName });
+  invoke<string>("create_new_folder", { folderToCreateItIn: parentFolder, folderName: folderName });
 
 /**
  * Nombres de las cámaras del hormiguero: sus carpetas de primer nivel, aunque estén vacías, y
- * antes, si hay notas sueltas en la raíz, la «Entrada» (`CAMARA_DE_ENTRADA`).
+ * antes, si hay notas sueltas en la raíz, la «Entrada» (`ENTRANCE_CHAMBER`).
  */
 export const listAnthillChambers = (anthillFolder: string) =>
-  invoke<string[]>("listar_camaras", { carpetaDelHormiguero: anthillFolder });
+  invoke<string[]>("list_chambers", { anthillFolder: anthillFolder });
 
 /** Cambia el nombre de la carpeta y de sus datos en `.ant/`; devuelve el nuevo nombre. */
 export const renameChamber = (anthillFolder: string, previousName: string, newName: string) =>
-  invoke<string>("renombrar_camara", { carpetaDelHormiguero: anthillFolder, nombreAnterior: previousName, nombreNuevo: newName });
+  invoke<string>("rename_chamber", { anthillFolder: anthillFolder, previousName: previousName, newName: newName });
 
 /** Dónde se propone crear el hormiguero: la carpeta Documentos (o la del usuario). */
 export const proposedAnthillParent = () => documentDir().catch(() => homeDir());
@@ -113,7 +113,7 @@ export const changesToChooseAnthill = (anthillFolder: string): Partial<Settings>
 export async function fillExampleAnthill(anthillFolder: string, language: "en" | "es") {
   const example = exampleAnthill(language, dayKey(new Date()));
   for (const file of example.files) {
-    await invoke<boolean>("crear_archivo_si_no_existe", { rutaDelArchivo: fullPathInChamber(file.path, anthillFolder), texto: file.text });
+    await invoke<boolean>("create_file_if_missing", { filePath: fullPathInChamber(file.path, anthillFolder), text: file.text });
   }
   for (const { chamberName, data } of example.chambersData) {
     if ((await readChamberData(anthillFolder, chamberName)) === null) {

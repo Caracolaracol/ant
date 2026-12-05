@@ -56,14 +56,14 @@ export function useChamberEncryption({ anthillFolder, anthillChambers, chamberFo
   const lockChamber = useCallback(async (folder: string) => {
     await latestPrepareToLock.current(folder);
     await lockChamberInRust(folder);
-    if (folder === chamberFolder) setOpenChamberState("bloqueada");
+    if (folder === chamberFolder) setOpenChamberState("locked");
   }, [chamberFolder, setOpenChamberState]);
 
   // Al pasar a otra cámara, la cámara cifrada que se deja se bloquea sola.
   const previousChamber = useRef<{ folder: string | null; estado: EncryptionState | null }>({ folder: null, estado: null });
   useEffect(() => {
     const previous = previousChamber.current;
-    if (previous.folder && previous.folder !== chamberFolder && previous.estado === "desbloqueada") {
+    if (previous.folder && previous.folder !== chamberFolder && previous.estado === "unlocked") {
       lockChamber(previous.folder).catch(showError);
     }
     previousChamber.current = { folder: chamberFolder, estado: openChamberState };
@@ -73,7 +73,7 @@ export function useChamberEncryption({ anthillFolder, anthillChambers, chamberFo
   const unlockOpenChamber = useCallback(async (password: string) => {
     if (!chamberFolder) return;
     await unlockChamberWithPassword(chamberFolder, password);
-    setOpenChamberState("desbloqueada");
+    setOpenChamberState("unlocked");
   }, [chamberFolder, setOpenChamberState]);
 
   /**
@@ -94,7 +94,7 @@ export function useChamberEncryption({ anthillFolder, anthillChambers, chamberFo
 
   return {
     openChamberState,
-    isChamberLocked: openChamberState === "bloqueada",
+    isChamberLocked: openChamberState === "locked",
     encryptedChambers,
     unlockOpenChamber,
     lockChamber,

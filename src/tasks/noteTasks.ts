@@ -1,6 +1,6 @@
 // Las tareas escritas en las notas con casillas de Markdown (`- [ ] Llamar a Ana +editorial
 // due:2026-12-10`), que la lista de tareas puede sumar a las de `todo.txt` (opción
-// `tareas_de_las_notas`). Rust las busca (`buscar_casillas_en_las_notas`, en
+// `tareas_de_las_notas`). Rust las busca (`find_checkboxes_in_notes`, en
 // `src-tauri/src/note_checkboxes.rs`) y aquí se vuelven tareas: el texto de la casilla se lee
 // como una línea de todo.txt (así sus `+proyecto`, `@contexto`, `due:`… cuentan para filtros y
 // orden), está hecha si la casilla está marcada, y las casillas anidadas son subtareas de la de
@@ -9,15 +9,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { parseLine, type Task } from "./todoTxt.ts";
 
-/** Una casilla de una nota, como la manda Rust (`CasillaDeNota`). `numeroDeLinea` cuenta desde 0. */
+/** Una casilla de una nota, como la manda Rust (`NoteCheckbox`). `numeroDeLinea` cuenta desde 0. */
 export interface NoteCheckbox {
-  ruta: string;
-  numeroDeLinea: number;
+  path: string;
+  lineNumber: number;
   /** La línea entera, para comprobar al marcarla que la nota no cambió. */
-  linea: string;
-  sangria: number;
-  hecha: boolean;
-  texto: string;
+  line: string;
+  indent: number;
+  done: boolean;
+  text: string;
 }
 
 /** Una tarea sacada de una nota: la tarea (para mostrarla con las demás) y su casilla. */
@@ -28,14 +28,14 @@ export interface NoteTask {
 
 /** Las casillas de las notas de `carpeta` (y sus subcarpetas, salvo con `soloNotasSueltas`). */
 export const findCheckboxesInNotes = (folder: string, onlyLooseNotes: boolean) =>
-  invoke<NoteCheckbox[]>("buscar_casillas_en_las_notas", { carpeta: folder, soloNotasSueltas: onlyLooseNotes });
+  invoke<NoteCheckbox[]>("find_checkboxes_in_notes", { folder: folder, onlyLooseNotes: onlyLooseNotes });
 
-/** Marca o desmarca una casilla en su nota (falla con `casilla-cambiada` si la línea ya no es la misma). */
+/** Marca o desmarca una casilla en su nota (falla con `checkbox-changed` si la línea ya no es la misma). */
 export const toggleCheckboxInNote = (checkbox: NoteCheckbox, done: boolean) =>
-  invoke<void>("marcar_casilla_en_la_nota", { ruta: checkbox.ruta, numeroDeLinea: checkbox.numeroDeLinea, lineaEsperada: checkbox.linea, hecha: done });
+  invoke<void>("toggle_checkbox_in_note", { path: checkbox.path, lineNumber: checkbox.lineNumber, expectedLine: checkbox.line, done: done });
 
 /** Si un error es el de una casilla que cambió en la nota desde que se leyó. */
-export const isCheckboxChangedError = (error: unknown) => String(error).includes("casilla-cambiada");
+export const isCheckboxChangedError = (error: unknown) => String(error).includes("checkbox-changed");
 
 /**
  * Las casillas como tareas, en el orden en que vienen (nota por nota). El nivel de cada una sale
@@ -48,22 +48,22 @@ export function tasksFromCheckboxes(cells: NoteCheckbox[]): NoteTask[] {
   // Sangrías de las casillas abiertas arriba (la última es la del padre más cercano).
   let indentsAbove: number[] = [];
   for (const checkbox of cells) {
-    if (checkbox.ruta !== previousPath) {
+    if (checkbox.path !== previousPath) {
       indentsAbove = [];
-      previousPath = checkbox.ruta;
+      previousPath = checkbox.path;
     }
-    while (indentsAbove.length && indentsAbove[indentsAbove.length - 1] >= checkbox.sangria) indentsAbove.pop();
+    while (indentsAbove.length && indentsAbove[indentsAbove.length - 1] >= checkbox.indent) indentsAbove.pop();
     const level = indentsAbove.length;
-    indentsAbove.push(checkbox.sangria);
-    const read = parseLine(checkbox.texto) ?? parseLine("—")!;
-    result.push({ checkbox, task: { ...read, done: checkbox.hecha || read.done, level } });
+    indentsAbove.push(checkbox.indent);
+    const read = parseLine(checkbox.text) ?? parseLine("—")!;
+    result.push({ checkbox, task: { ...read, done: checkbox.done || read.done, level } });
   }
   return result;
 }
 
 /** El nombre de la nota de una casilla, sin la carpeta ni `.md` (para mostrarlo junto a la tarea). */
 export function checkboxNoteName(checkbox: NoteCheckbox): string {
-  const name = checkbox.ruta.split(/[\\/]/).pop() ?? checkbox.ruta;
+  const name = checkbox.path.split(/[\\/]/).pop() ?? checkbox.path;
   return name.replace(/\.(md|markdown)$/i, "");
 }
 
@@ -81,7 +81,7 @@ export function checkboxesInText(path: string, text: string): NoteCheckbox[] {
     }
     const coincidencia = inCode ? null : /^([ \t]*)(?:[-*+]|\d+[.)]) \[([ xX])\] (.*\S)\s*$/.exec(line);
     if (coincidencia) {
-      cells.push({ ruta: path, numeroDeLinea: lineNumber, linea: line, sangria: coincidencia[1].replace(/\t/g, "    ").length, hecha: coincidencia[2] !== " ", texto: coincidencia[3].trim() });
+      cells.push({ path: path, lineNumber: lineNumber, line: line, indent: coincidencia[1].replace(/\t/g, "    ").length, done: coincidencia[2] !== " ", text: coincidencia[3].trim() });
     }
   });
   return cells;

@@ -151,7 +151,7 @@ function App({ initialSettings }: { initialSettings: Settings }) {
     showError,
   });
   // Mientras no se sabe si está bloqueada (un instante, al cambiar de cámara) se trata como bloqueada.
-  const isChamberVisible = encryption.openChamberState === "sin_cifrar" || encryption.openChamberState === "desbloqueada";
+  const isChamberVisible = encryption.openChamberState === "unencrypted" || encryption.openChamberState === "unlocked";
   const { chamberTree, rereadChamberTree } = useChamberTree(isChamberVisible ? chamberFolder : null, isChamberEntrance, showError);
   const { chamberData, areFromOpenChamber, changeChamberData, waitForChamberSave } = useChamberData({
     anthillFolder,
@@ -286,7 +286,7 @@ function App({ initialSettings }: { initialSettings: Settings }) {
     const visiblePath = visibleNote?.filePath;
     const movingNote = visiblePath && isInside(visiblePath, previousPath) ? visiblePath : null;
     const isEncrypted = encryption.encryptedChambers.includes(previousName) ||
-      (previousPath === chamberFolder && encryption.openChamberState === "desbloqueada");
+      (previousPath === chamberFolder && encryption.openChamberState === "unlocked");
     if (movingNote) areNotesClosingForLock.current = true;
     try {
       await closeNotesWithFile(previousPath);
@@ -537,7 +537,7 @@ function App({ initialSettings }: { initialSettings: Settings }) {
             anthillChambers={visibleChambers}
             encryptedChambers={encryption.encryptedChambers}
             onLockChamber={
-              encryption.openChamberState === "desbloqueada" && chamberFolder
+              encryption.openChamberState === "unlocked" && chamberFolder
                 ? () => runShowingErrors(encryption.lockChamber(chamberFolder))
                 : null
             }

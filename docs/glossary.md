@@ -165,11 +165,15 @@ and a plan for older versions; it is not part of this move.
 - **Done:** files and folders; TypeScript identifiers (variables, functions, components, types,
   properties of types that are not saved on disk); internal values of the compile model, the
   pins, the editor presets and tabs, the PDF fonts and alignment, and a few task-list states.
-- **Still in Spanish, on purpose:** everything in «What keeps its name»; the parameters of Rust
-  commands and the fields of Rust structs seen from TypeScript (`rutaDelArchivo`, `esCarpeta`,
-  `hijos`…), which change together with Rust; the word tables of the natural-language parser
-  (they are Spanish words); the URL switches of the test pages (`?tareas`, `?ajustes=apariencia`).
-- **Still in Spanish, to do:** Rust (phase 3); comments, `AGENTS.md`, CSS classes and variables,
-  and the internal values that build CSS classes (task part and tag kinds, draft modes, dialog
-  kinds, compile stage) (phase 4); the website, later.
-
+  Rust identifiers, command names and parameters, the fields of `TreeEntry` and `NoteCheckbox`,
+  events (`open-settings`, `before-quit`, `settings-changed`…), error codes (`chamber-locked`,
+  `wrong-password`, `checkbox-changed`), encryption states (`unencrypted`, `locked`, `unlocked`)
+  and binary-upload headers (`path`, `folder`, `name`), on both sides.
+- **Still in Spanish, on purpose:** everything in «What keeps its name» (in Rust, the fields of
+  `Settings`, `WriterModeOptions`, `ChamberData` and `AnthillData` carry
+  `#[serde(rename = "…")]`, and a test checks the names on disk); the word tables of the
+  natural-language parser (they are Spanish words); the URL switches of the test pages
+  (`?tareas`, `?ajustes=apariencia`).
+- **Still in Spanish, to do (phase 4):** comments (TypeScript and Rust), `AGENTS.md`, CSS classes
+  and variables, and the internal values that build CSS classes (task part and tag kinds, draft
+  modes, dialog kinds, compile stage); the website, later.

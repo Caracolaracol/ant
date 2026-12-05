@@ -5,7 +5,7 @@
 // Las rutas relativas se resuelven desde la carpeta de la nota visible, que el editor conoce por
 // `cambiarLugarDeLaNota` (también el hormiguero, para buscar las de Obsidian por nombre). Los
 // archivos se leen con el protocolo `asset:` de Tauri, que solo deja leer las carpetas permitidas:
-// antes de mostrar una imagen se permite su carpeta (`permitir_mostrar_imagenes_de`). Una imagen de
+// antes de mostrar una imagen se permite su carpeta (`allow_showing_images_from`). Una imagen de
 // una cámara cifrada no se puede leer así: se piden sus bytes descifrados a Rust y se muestra
 // desde la memoria (una dirección `blob:`, que se libera al quitar la imagen).
 //
@@ -45,7 +45,7 @@ const foundObsidianImages = new Map<string, string>();
 function allowFolder(folder: string): Promise<void> {
   let permission = allowedFolders.get(folder);
   if (!permission) {
-    permission = invoke<void>("permitir_mostrar_imagenes_de", { carpeta: folder });
+    permission = invoke<void>("allow_showing_images_from", { folder: folder });
     allowedFolders.set(folder, permission);
     permission.catch(() => allowedFolders.delete(folder));
   }
@@ -64,10 +64,10 @@ async function imageUrl(image: NoteImage): Promise<string | null> {
     const searchKey = `${image.anthillFolder}\n${image.noteFolder}\n${image.target}`;
     filePath = foundObsidianImages.get(searchKey) ?? null;
     if (!filePath) {
-      filePath = await invoke<string | null>("buscar_imagen_en_el_hormiguero", {
-        nombre: image.target,
-        carpetaDeLaNota: image.noteFolder,
-        hormiguero: image.anthillFolder,
+      filePath = await invoke<string | null>("find_image_in_anthill", {
+        name: image.target,
+        noteFolder: image.noteFolder,
+        anthill: image.anthillFolder,
       });
       // Solo se recuerda lo encontrado: si falta, se vuelve a buscar (quizás se agregó después).
       if (filePath) foundObsidianImages.set(searchKey, filePath);
@@ -76,8 +76,8 @@ async function imageUrl(image: NoteImage): Promise<string | null> {
     filePath = fullImagePath(image.target, image.noteFolder);
   }
   if (!filePath) return null;
-  if (await invoke<boolean>("es_imagen_cifrada", { ruta: filePath })) {
-    const imageBytes = await invoke<ArrayBuffer>("leer_imagen_cifrada", { ruta: filePath });
+  if (await invoke<boolean>("is_encrypted_image", { path: filePath })) {
+    const imageBytes = await invoke<ArrayBuffer>("read_encrypted_image", { path: filePath });
     return URL.createObjectURL(new Blob([imageBytes], { type: imageType(filePath) }));
   }
   await allowFolder(folderContaining(filePath));

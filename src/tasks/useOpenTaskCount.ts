@@ -25,7 +25,7 @@ export function useOpenTaskCount(tasksFolder: string | null, notesWithCheckboxes
       DISK_STORE.read(fullPathInChamber(TASKS_FILE_NAME, tasksFolder)),
       notesFolder ? DISK_STORE.findCheckboxes(notesFolder, onlyLooseNotes) : Promise.resolve([]),
     ]).then(
-      ([text, cells]) => setCount(countOpen(parseFile(text ?? "")) + cells.filter((checkbox) => !checkbox.hecha).length),
+      ([text, cells]) => setCount(countOpen(parseFile(text ?? "")) + cells.filter((checkbox) => !checkbox.done).length),
       () => setCount(null),
     );
   }, [tasksFolder, notesFolder, onlyLooseNotes]);

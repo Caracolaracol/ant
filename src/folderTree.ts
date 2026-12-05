@@ -4,13 +4,13 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-/** Una carpeta o nota del árbol. Debe coincidir con la estructura `EntradaDelArbol` de Rust. */
+/** Una carpeta o nota del árbol. Debe coincidir con la estructura `TreeEntry` de Rust. */
 export interface TreeEntry {
-  nombre: string;
-  ruta: string;
-  esCarpeta: boolean;
+  name: string;
+  path: string;
+  isFolder: boolean;
   /** Contenido de la carpeta (vacío en las notas). */
-  hijos: TreeEntry[];
+  children: TreeEntry[];
 }
 
 /**
@@ -18,7 +18,7 @@ export interface TreeEntry {
  * `soloNotasSueltas` (la «Entrada» del hormiguero) devuelve solo las notas de su primer nivel.
  */
 export const readFolderTree = (folderPath: string, onlyLooseNotes = false) =>
-  invoke<TreeEntry[]>("leer_arbol_de_carpeta", { rutaDeLaCarpeta: folderPath, soloNotasSueltas: onlyLooseNotes });
+  invoke<TreeEntry[]>("read_folder_tree", { folderPath: folderPath, onlyLooseNotes: onlyLooseNotes });
 
 /** Quita las barras del final de una ruta de carpeta. */
 const withoutTrailingSlash = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
@@ -66,9 +66,9 @@ export function foldersContaining(path: string, chamberFolder: string): string[]
 /** Busca en el árbol la entrada (carpeta o nota) de `rutaBuscada`, a cualquier profundidad. */
 export function findEntryByPath(entries: TreeEntry[], soughtPath: string): TreeEntry | undefined {
   for (const entry of entries) {
-    if (entry.ruta === soughtPath) return entry;
-    if (entry.esCarpeta && isInside(soughtPath, entry.ruta)) {
-      const foundEntry = findEntryByPath(entry.hijos, soughtPath);
+    if (entry.path === soughtPath) return entry;
+    if (entry.isFolder && isInside(soughtPath, entry.path)) {
+      const foundEntry = findEntryByPath(entry.children, soughtPath);
       if (foundEntry) return foundEntry;
     }
   }

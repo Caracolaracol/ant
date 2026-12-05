@@ -106,19 +106,19 @@ export function NoteRow({ displayName, depthLevel, filePath, onClick, hasContext
 /** Fila de una carpeta con su flecha y, si está desplegada, su contenido. */
 function FolderRow({ folder, depthLevel }: { folder: TreeEntry; depthLevel: number }) {
   const bar = useSidebar();
-  const isExpanded = bar.expandedFolders.has(folder.ruta);
+  const isExpanded = bar.expandedFolders.has(folder.path);
   return (
     <div>
       <div
         className="barra-carpeta"
         style={{ paddingLeft: indentInPixels(depthLevel) }}
-        onClick={() => bar.toggleFolder(folder.ruta)}
-        onContextMenu={(event) => bar.openContextMenu(event, bar.entryOptions(folder.ruta, true))}
+        onClick={() => bar.toggleFolder(folder.path)}
+        onContextMenu={(event) => bar.openContextMenu(event, bar.entryOptions(folder.path, true))}
       >
         <span className="barra-flecha">{isExpanded ? "▾" : "▸"}</span>
-        <span className="barra-nombre">{folder.nombre}</span>
+        <span className="barra-nombre">{folder.name}</span>
       </div>
-      {isExpanded && <TreeEntries entries={folder.hijos} depthLevel={depthLevel + 1} />}
+      {isExpanded && <TreeEntries entries={folder.children} depthLevel={depthLevel + 1} />}
     </div>
   );
 }
@@ -129,17 +129,17 @@ export function TreeEntries({ entries, depthLevel }: { entries: TreeEntry[]; dep
   return (
     <>
       {entries
-        .filter((entry) => !bar.visiblePinnedKeys.has(entry.ruta))
+        .filter((entry) => !bar.visiblePinnedKeys.has(entry.path))
         .map((entry) =>
-          entry.esCarpeta ? (
-            <FolderRow key={entry.ruta} folder={entry} depthLevel={depthLevel} />
+          entry.isFolder ? (
+            <FolderRow key={entry.path} folder={entry} depthLevel={depthLevel} />
           ) : (
             <NoteRow
-              key={entry.ruta}
-              displayName={nameWithoutExtension(entry.nombre)}
+              key={entry.path}
+              displayName={nameWithoutExtension(entry.name)}
               depthLevel={depthLevel}
-              filePath={entry.ruta}
-              onClick={() => bar.onOpenNoteFromFile(entry.ruta)}
+              filePath={entry.path}
+              onClick={() => bar.onOpenNoteFromFile(entry.path)}
               hasContextMenu
             />
           ),

@@ -36,7 +36,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   (`PAUSA_ANTES_DE_CONTAR`), con `useMemo` sobre ese texto. Nada de lo que pasa en
   cada tecla debe crecer con el largo de la nota (una novela entera puede estar en una sola).
 - En Rust, lo que toca el disco y puede tardar (leer notas, listar el hormiguero) va en comandos
-  `async` con `en_segundo_plano` (`lib.rs`): los comandos sin `async` corren en el hilo principal
+  `async` con `in_background` (`lib.rs`): los comandos sin `async` corren en el hilo principal
   y trabarían la ventana.
 - Gestor de paquetes: **pnpm**.
 
@@ -75,7 +75,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   antes de montar y cada vez que cambian los ajustes.
 - `src/App.tsx` — ventana principal. Solo junta las piezas: barra lateral, editor, barra de
   estado y, encima, la bienvenida (sin hormiguero o sin cámara, o con el evento
-  `abrir-bienvenida`), los Ajustes, «Cámara nueva» y «Compilar y exportar» (eventos que manda Rust desde el menú,
+  `open-welcome`), los Ajustes, «Cámara nueva» y «Compilar y exportar» (eventos que manda Rust desde el menú,
   `EVENTOS_DE_RUST` en `src/useRustEvent.ts`). Al entrar vuelve a abrir la última nota (`Ajustes.ultima_nota_abierta`, que se pone al día al
   cambiar de nota). La lógica vive en hooks:
   - `src/settings/useSavedSettings.ts` — los ajustes vigentes y `cambiarAjustes` (aplica y guarda).
@@ -96,8 +96,8 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     franja `.arrastre`, sobre la columna del editor, así no mueven el texto; Cmd+W cierra la
     visible y la barra resalta las abiertas con `.en-pestana`), guardado
     automático (`guardarNotaEnDiscoAhora`, tras `PAUSA_ANTES_DE_GUARDAR`, al cambiar de nota o cámara, al
-    perder el foco, al cerrar la ventana y al salir: Rust avisa con `antes-de-salir` y espera a
-    `salir`), no pisar cambios hechos fuera de Ant (cada nota recuerda `textoQueHayEnDisco`; al
+    perder el foco, al cerrar la ventana y al salir: Rust avisa con `before-quit` y espera a
+    `quit`), no pisar cambios hechos fuera de Ant (cada nota recuerda `textoQueHayEnDisco`; al
     volver el foco se recargan las que cambiaron) y el último texto conocido para contar
     (`ultimoTextoConocido`, al día tras `PAUSA_ANTES_DE_CONTAR`). Las notas con archivo tienen
     id fijo por ruta (`idDeNotaConArchivo`), así el editor las reconoce al volver a abrirlas.
@@ -113,7 +113,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   (`language.tsx`) y su efecto en `useAtajosDeTeclado` (o en el menú). Probado en
   `test/unit/shortcuts.test.ts`.
 - `src/anthill/NewNoteOrFolder.tsx` — ventanita «Nota nueva» o «Carpeta nueva»: pide el
-  nombre y crea la nota vacía (`crear_nota_nueva`) o la carpeta (`crear_carpeta_nueva`), sin pisar
+  nombre y crea la nota vacía (`create_new_note`) o la carpeta (`create_new_folder`), sin pisar
   nada. La nota de Cmd+N va junto a la nota visible si es de la cámara, o en la
   cámara; con clic derecho, donde se pidió.
 - `src/anthill/RenameChamber.tsx` — lápiz en Ajustes → General → Cámaras. Renombra la
@@ -138,18 +138,18 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     computador o entre a la nube. Rust (`src-tauri/src/encrypted_chambers.rs`) cifra cada archivo
     con el formato estándar age (`Banco.md` → `Banco.md.age`) con una llave X25519 propia de la
     cámara, guardada en `<cámara>/.ant-llave.age` y protegida con la contraseña (scrypt). Para el
-    resto de la app nada cambia de nombre: `leer_archivo` / `escribir_archivo` resuelven el
+    resto de la app nada cambia de nombre: `read_file` / `write_file` resuelven el
     `.age` (las notas, la nota nueva, el diario y las imágenes pasan por ahí), así fijados, última
     nota y enlaces siguen sirviendo. La llave desbloqueada vive solo en memoria
-    (`LlavesAbiertas`); bloqueada, leer o escribir da `camara-bloqueada`. Olvidar la contraseña es
+    (`OpenKeys`); bloqueada, leer o escribir da `chamber-locked`. Olvidar la contraseña es
     perder la cámara (sin recuperación, a pedido del usuario): la ventanita de cifrar
     (`src/anthill/EncryptChamber.tsx`) lo avisa en grande y pide marcar que se entiende.
     `useChamberEncryption.ts` sigue el estado y bloquea sola la cámara que se deja; al bloquear se
     cierran sus notas y el editor olvida su texto (`olvidarNotasDentroDe`). Bloqueada, la barra
     muestra solo el selector y en lugar del editor va `UnlockChamber.tsx`. Las imágenes
-    cifradas se muestran desde la memoria (`leer_imagen_cifrada`, `blob:`). Los nombres siguen
+    cifradas se muestran desde la memoria (`read_encrypted_image`, `blob:`). Los nombres siguen
     visibles en el disco. Lo que se agregue y lea o escriba archivos de una cámara tiene que pasar
-    por `leer_archivo` / `escribir_archivo`.
+    por `read_file` / `write_file`.
   - **Carpeta `.ant/`** en la raíz del hormiguero (como `.obsidian/`): lo que es de las notas y no
     de este computador, para que viaje con el hormiguero. Un archivo por cámara,
     `.ant/camaras/<nombre>.json` (`.entrada.json` para la Entrada), con fijados, iconos y opciones
@@ -169,8 +169,8 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     `website/src/lib/cavar.ts`): el selector de cámaras de la barra, el de Ajustes → Apariencia y,
     en Ajustes → Editor, la cámara que se configura (sobre la tierra de `tierra.svg`). Con
     `irregularidad` (`data-irregularidad` en el hueco) los chicos tienen bordes más cavados.
-  - `src/anthill/anthill.ts` — crear carpetas (`crear_carpeta_nueva`), listar las cámaras
-    (`listar_camaras`), elegir una carpeta, la «Entrada» (`esLaEntrada`, `nombreVisibleDeLaCamara`),
+  - `src/anthill/anthill.ts` — crear carpetas (`create_new_folder`), listar las cámaras
+    (`list_chambers`), elegir una carpeta, la «Entrada» (`esLaEntrada`, `nombreVisibleDeLaCamara`),
     la ruta de una cámara y la carpeta de la cámara abierta.
   - `src/anthill/ChooseAnthill.tsx` — formulario: crear la carpeta del hormiguero (nombre y
     dónde, «Hormiguero» en Documentos por defecto) o usar una que existe. Lo usa la bienvenida.
@@ -229,7 +229,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   (`Ajustes.tareas_para_todo_el_hormiguero`, sus opciones en `.ant/hormiguero.json`,
   `useCamarasDelHormiguero`). El `todo.txt`, el `done.txt` y las notas de las tareas van en una
   carpeta `Tasks` dentro de la cámara o de la «Queen's chamber» (una cámara más, visible); la
-  crea Rust al activar la lista (`preparar_carpeta_de_tareas`: usa la `Tasks` que ya exista, nunca
+  crea Rust al activar la lista (`prepare_tasks_folder`: usa la `Tasks` que ya exista, nunca
   pisa sus archivos, muda el `todo.txt` de donde iba antes) y no se muestra en el árbol.
   Desactivar la lista nunca borra carpetas ni archivos. El botón Tareas de la barra o Cmd+T
   (`mostrar_tareas`) la ponen en el lugar del editor, a todo su ancho; abrir una nota (cambia
@@ -248,8 +248,8 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   - `naturalLanguage.ts` — «escribirla como se dice», portado del `nl.rs` de Tuxedo y ampliado al
     español (hoy, mañana, el viernes, el 20, cada mes, todos los días, mostrar 3 días antes,
     proyecto X, prioridad alta…).
-  - `useTaskList.ts` — el disco: lee con `leer_texto_si_existe` y guarda con
-    `guardar_nota_en_el_disco` (las dos entienden las cámaras cifradas); antes de escribir vuelve a
+  - `useTaskList.ts` — el disco: lee con `read_text_if_exists` y guarda con
+    `save_note_to_disk` (las dos entienden las cámaras cifradas); antes de escribir vuelve a
     leer y, si cambió fuera, no escribe (`cambio_fuera`). Deshacer guarda 50 textos. Recibe un
     `AlmacenDeTareas` para que la página de prueba use la memoria.
   - `TasksView.tsx` (+ `.css`) — la vista: cabecera, tres cámaras cavadas (filtros, lista,
@@ -260,7 +260,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     paleta, ayuda, opciones). Cómo se ve la lista (orden, filtros, paneles, búsquedas guardadas)
     se guarda en `opciones_de_tareas` de la cámara (`taskOptions.ts`).
   - `useOpenTaskCount.ts` — la cuenta del botón de la barra.
-  - Las notas enlazadas (`O`) se crean en `Tasks/` de la cámara con `crear_archivo_si_no_existe`.
+  - Las notas enlazadas (`O`) se crean en `Tasks/` de la cámara con `create_file_if_missing`.
   - Probado en `test/unit/tasks.test.ts`; `test/sidebar.html?tareas` la muestra con un
     `todo.txt` de ejemplo en memoria (`?tareas=borrador`, `?tareas=ayuda`). Si Tuxedo cambia su
     formato o sus teclas, revisar aquí.
@@ -268,7 +268,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   (ISC) copiada aquí, por grupos, más los de los menús (fuera de los grupos);
   `src/Icon.tsx` los dibuja.
 - `src/diary.ts` — fechas `AAAA-MM-DD`, título inicial de cada nota diaria, días con nota
-  (desde el árbol) y llamada a `abrir_o_crear_nota_del_dia`. Las notas diarias van en `Daily/` de la cámara abierta.
+  (desde el árbol) y llamada a `open_or_create_daily_note`. Las notas diarias van en `Daily/` de la cámara abierta.
 - `src/language.tsx` — textos de la interfaz en inglés (por defecto) y español. Los componentes
   los leen con `useTextos()`; `main.tsx` provee `ContextoTextos` según `Ajustes.idioma`. Todo
   texto visible nuevo va aquí, en los dos idiomas (los comentarios del código siguen en español).
@@ -297,11 +297,11 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   salvo en el editor y los campos de texto (ahí trae cortar, copiar, pegar y el corrector).
 - `src/noteHeadings.ts` — extrae los títulos `#`…`######` de una nota (ignorando bloques de
   código) y dice en qué título está el cursor.
-- `src/folderTree.ts` — tipo `EntradaDelArbol` y llamada a `leer_arbol_de_carpeta`;
+- `src/folderTree.ts` — tipo `TreeEntry` y llamada a `read_folder_tree`;
   utilidades de rutas y del árbol (`estaDentroDe`, `carpetasQueContienenA`, `buscarEntradaPorRuta`,
   `marcarComoTextoDeIzquierdaADerecha` para mostrar rutas cortadas
   por el principio).
-- `src/settings.ts` — tipo `Ajustes` (igual al de Rust), leer, guardar y escuchar cambios.
+- `src/settings.ts` — tipo `Settings` (igual al de Rust), leer, guardar y escuchar cambios.
 - `src/settings/SettingsModal.tsx` y `.css` — Ajustes como ventanita sobre la principal (no es
   otra ventana), con una cabecera a todo el ancho (título y × para cerrar) y debajo dos columnas: áreas a la izquierda (`AREAS`: General —idioma, hormiguero y
   cámaras—, Editor —`EditorPanel.tsx`: lo de cada cámara, ver abajo—, Apariencia —`AppearancePanel.tsx`, ver `appearance.ts`—, Atajos —`ShortcutsPanel.tsx`: clic en un atajo y
@@ -318,7 +318,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   vuelven transparentes mientras, `.mirando-el-texto`); `null` es automático según la letra y
   `0`, todo el ancho. Y «Notas en pestañas» (`Ajustes.notas_en_pestanas`). El cuadro mide como máximo 920 × 680 (el diseño de Claude Design). Los cambios se
   guardan al instante; Escape, Cmd+W o clic fuera la cierran. El marco de las ventanitas (`.modal-fondo`, `.modal`) está en `App.css`.
-  Para agregar un ajuste: campo en `Ajustes` (TS y Rust, con `#[serde(default)]`) y su control
+  Para agregar un ajuste: campo en `Settings` (TS y Rust, con `#[serde(default)]`) y su control
   en el panel.
 - `src/App.css` — variables de color del tema (`--fondo`, `--texto`, `--acento`, …) y la
   distribución. Para cambiar colores, tocar las variables, no los componentes. Los colores que
@@ -365,12 +365,12 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     pegado: copia o guarda en `Images/` junto a la nota (una imagen que ya está en el hormiguero se
     enlaza donde está) e inserta el enlace con `insertarEnLineaPropia`. Soltar una nota la abre.
   - `src-tauri/src/images.rs` — copiar, guardar lo pegado (bytes crudos, como
-    `guardar_archivo_binario`), permitir carpetas al protocolo `asset:` y buscar por nombre las de
+    `save_binary_file`), permitir carpetas al protocolo `asset:` y buscar por nombre las de
     Obsidian. Nunca pisa una imagen (`-2`, `-3`…). Requiere el feature `protocol-asset` de `tauri`
     y `assetProtocol.enable` en `tauri.conf.json` (con alcance vacío: se permite carpeta por carpeta).
   - «Compilar y exportar» todavía no incluye las imágenes en el Word o el PDF.
 - `src/compile/` — «Compilar y exportar» (menú File, Cmd+Shift+E; Rust emite
-  `abrir-compilar` y `App` abre el diálogo). Sin dependencias ni programas externos:
+  `open-compile` y `App` abre el diálogo). Sin dependencias ni programas externos:
   - `Compile.tsx` y `.css` — el diálogo: carpeta, capítulos (incluir, ordenar), título, autor,
     formato, estilo y opciones; recuerda todo por carpeta en los datos de la cámara (`.ant/`).
   - `model.ts` — Markdown → libro (capítulos, párrafos con estilos, títulos, escenas) con el
@@ -382,45 +382,45 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   - `zip.ts` — ZIP mínimo (CRC-32, `CompressionStream`) para el .docx.
   Para probar sin la app: `node --experimental-strip-types` puede importar estos módulos (usan
   `.ts` explícito), y `test/compile.html` muestra el diálogo con datos de ejemplo.
-- `src/noteFiles.ts` — diálogos de abrir/guardar y llamadas a `leer_nota_del_disco`,
-  `guardar_nota_en_el_disco`, `guardar_archivo_binario` y `mostrar_archivo_en_su_carpeta`.
+- `src/noteFiles.ts` — diálogos de abrir/guardar y llamadas a `read_note_from_disk`,
+  `save_note_to_disk`, `save_binary_file` y `show_file_in_folder`.
 - `src-tauri/src/lib.rs` — arma la app: plugin de diálogos, menú (cada ítem propio emite su
-  evento a la ventana principal), comandos `leer_nota_del_disco`, `leer_texto_si_existe` (`None`
-  si falta; el `todo.txt`), `crear_archivo_si_no_existe` (con sus carpetas; las notas de las
-  tareas), `guardar_nota_en_el_disco`
-  (guardado atómico con archivo temporal + renombrar), `guardar_archivo_binario` (bytes crudos en
-  el cuerpo y la ruta en el encabezado `ruta`), `mostrar_archivo_en_su_carpeta` y `salir`. Los
+  evento a la ventana principal), comandos `read_note_from_disk`, `read_text_if_exists` (`None`
+  si falta; el `todo.txt`), `create_file_if_missing` (con sus carpetas; las notas de las
+  tareas), `save_note_to_disk`
+  (guardado atómico con archivo temporal + renombrar), `save_binary_file` (bytes crudos en
+  el cuerpo y la ruta en el encabezado `path`), `show_file_in_folder` y `quit`. Los
   argumentos de los comandos van en snake_case en Rust y en camelCase desde la interfaz
-  (`ruta_del_archivo` ↔ `rutaDelArchivo`), como los convierte Tauri. Al pedir salir (Cmd+Q, Dock) no sale
-  enseguida: emite `antes-de-salir` para que la interfaz guarde, y sale cuando llama a `salir`
+  (`file_path` ↔ `filePath`), como los convierte Tauri. Al pedir salir (Cmd+Q, Dock) no sale
+  enseguida: emite `before-quit` para que la interfaz guarde, y sale cuando llama a `quit`
   (o a los 3 s).
 - `src-tauri/src/menu.rs` — menú propio en inglés o español según `Ajustes.idioma` (Ant con
   «Welcome to Ant…» y «Settings…» Cmd+, · File con «New Chamber…» Cmd+Shift+N y «Compile and Export…»
-  Cmd+Shift+E · Edit · Window); `EVENTOS` dice qué evento emite cada ítem y `rehacer` lo vuelve a
+  Cmd+Shift+E · Edit · Window); `EVENTS` dice qué evento emite cada ítem y `rehacer` lo vuelve a
   armar al guardar otro idioma u otros atajos (los suyos, de `Ajustes.atajos_de_teclado`). No
   incluye «Cerrar ventana»: Cmd+W no cierra la ventana principal.
 - `src-tauri/src/settings.rs` — ajustes en `ajustes.json` de la carpeta de configuración de la
-  app, escritos con `escribir_atomico`; al guardar emite `ajustes-cambiados`. Si el archivo está
+  app, escritos con `write_atomic`; al guardar emite `settings-changed`. Si el archivo está
   dañado, guarda una copia (`ajustes-ilegibles.json`) antes de usar los valores por defecto. Los
   campos que cambiaron de nombre se siguen leyendo con su nombre anterior (`#[serde(alias)]`:
   `carpeta` y `hormiguero_abierto` → `hormiguero`, `iconos` → `iconos_de_fijados`, `autor` →
   `nombre_del_autor`, `compilaciones` → `opciones_de_compilacion_por_carpeta`…; la lista
   `hormigueros` de antes se ignora), con tests. `fijados`, `iconos_de_fijados` y
   `opciones_de_compilacion_por_carpeta` quedan solo para pasarlos a `.ant/` de cada cámara.
-- `src-tauri/src/diary.rs` — `abrir_o_crear_nota_del_dia`: usa la carpeta `Daily` que ya exista (sin importar
+- `src-tauri/src/diary.rs` — `open_or_create_daily_note`: usa la carpeta `Daily` que ya exista (sin importar
   mayúsculas) o la crea, y crea `AAAA-MM-DD.md` si no existe
   (nunca pisa una nota) y devuelve la ruta. Solo acepta fechas `AAAA-MM-DD`. Tiene tests (`cargo test`).
-- `src-tauri/src/anthill_data.rs` — `leer_datos_de_la_camara` y
-  `guardar_datos_de_la_camara`: el archivo de cada cámara en `.ant/camaras/` del hormiguero (ver
+- `src-tauri/src/anthill_data.rs` — `read_chamber_data` y
+  `save_chamber_data`: el archivo de cada cámara en `.ant/camaras/` del hormiguero (ver
   «Carpeta `.ant/`» arriba), con tests.
-- `src-tauri/src/folders.rs` — `leer_arbol_de_carpeta`: árbol de notas (.md, .markdown, .txt),
+- `src-tauri/src/folders.rs` — `read_folder_tree`: árbol de notas (.md, .markdown, .txt),
   sin ocultas, `node_modules` ni `target`, omitiendo carpetas sin notas salvo las del todo vacías
-  (una recién creada tiene que verse) (`EntradaDelArbol`, en
-  camelCase hacia la interfaz), o solo las notas sueltas (`solo_notas_sueltas`, la «Entrada»).
-  `listar_camaras`: las carpetas de primer nivel del hormiguero, aunque estén vacías, y antes
-  «.» si hay notas sueltas en la raíz. `crear_carpeta_nueva`: crea la carpeta del hormiguero o de
-  una cámara (nunca usa una que ya existe). `renombrar_camara`: cambia el nombre de la carpeta y
-  sus datos en `.ant/`, sin pisar una cámara o datos existentes. `crear_nota_nueva`: crea una nota
+  (una recién creada tiene que verse) (`TreeEntry`, en
+  camelCase hacia la interfaz), o solo las notas sueltas (`only_loose_notes`, la «Entrada»).
+  `list_chambers`: las carpetas de primer nivel del hormiguero, aunque estén vacías, y antes
+  «.» si hay notas sueltas en la raíz. `create_new_folder`: crea la carpeta del hormiguero o de
+  una cámara (nunca usa una que ya existe). `rename_chamber`: cambia el nombre de la carpeta y
+  sus datos en `.ant/`, sin pisar una cámara o datos existentes. `create_new_note`: crea una nota
   vacía sin pisar otra (`create_new`). Con tests.
 - `src-tauri/tauri.conf.json` — nombre, identificador y ventana principal. La barra de título
   nativa está oculta (`titleBarStyle: "Overlay"`, `hiddenTitle`): los botones de la ventana
@@ -547,8 +547,8 @@ Mantener esta sección al día cuando se agreguen carpetas o módulos.
 ## Nombres en el código
 
 - El código está pasando de español a inglés: `docs/glossary.md` tiene el vocabulario (anthill,
-  chamber, entrance, pinned…) y lo que falta. Los nombres de TypeScript ya están en inglés; los
-  comentarios, las clases CSS y el lado Rust todavía en español. Los nombres nuevos van en inglés.
+  chamber, entrance, pinned…) y lo que falta. Los nombres de TypeScript y de Rust ya están en inglés;
+  los comentarios y las clases CSS todavía en español. Los nombres nuevos van en inglés.
   (Algunos nombres citados más abajo en este archivo son todavía los de antes, en español.)
 - Variables, constantes, funciones, componentes, tipos y archivos con nombres **descriptivos**,
   aunque queden largos: que se entienda qué es o qué hace sin leer el código que lo usa. Mejor

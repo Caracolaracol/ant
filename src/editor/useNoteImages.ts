@@ -55,7 +55,7 @@ export function useNoteImages({ editorControl, visibleNotePath, anthillFolder, o
       const isAlreadyInAnthill = anthill && isInside(imagePath, anthill);
       const relativePath = isAlreadyInAnthill
         ? relativePathFrom(noteFolder, imagePath)
-        : await invoke<string>("copiar_imagen_junto_a_la_nota", { rutaDeLaImagen: imagePath, carpetaDeLaNota: noteFolder });
+        : await invoke<string>("copy_image_next_to_note", { imagePath: imagePath, noteFolder: noteFolder });
       links.push(imageLink(relativePath));
     }
     editorControl.current?.insertOnOwnLine(links.join("\n"), coordinates);
@@ -89,8 +89,8 @@ export function useNoteImages({ editorControl, visibleNotePath, anthillFolder, o
           ? file.name
           : `${current.current.uiText.pastedImage} ${dateForName()}.${extension}`;
         const imageBytes = new Uint8Array(await file.arrayBuffer());
-        const relativePath = await invoke<string>("guardar_imagen_pegada", imageBytes, {
-          headers: { carpeta: encodeURIComponent(noteFolder), nombre: encodeURIComponent(fileName) },
+        const relativePath = await invoke<string>("save_pasted_image", imageBytes, {
+          headers: { folder: encodeURIComponent(noteFolder), name: encodeURIComponent(fileName) },
         });
         links.push(imageLink(relativePath));
       }

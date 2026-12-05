@@ -241,8 +241,8 @@ export function TasksView(props: Props) {
   const toggleCheckbox = async (fromNote: NoteTask) => {
     try {
       await props.prepareNoteChange?.();
-      await store.toggleCheckboxAt(fromNote.checkbox, !fromNote.checkbox.hecha);
-      notify(fromNote.checkbox.hecha ? texts.reopened : texts.completed);
+      await store.toggleCheckboxAt(fromNote.checkbox, !fromNote.checkbox.done);
+      notify(fromNote.checkbox.done ? texts.reopened : texts.completed);
       props.onChangeNote?.();
     } catch (error) {
       if (isCheckboxChangedError(error)) notify(texts.changedOutside, true);
@@ -311,7 +311,7 @@ export function TasksView(props: Props) {
   /** `o` abre la nota enlazada; `O` (o `crear`) la crea si no tiene y la abre. */
   const openNote = async (index: number, create: boolean) => {
     const fromNote = fromANote(index);
-    if (fromNote) return props.onOpenNote(fromNote.checkbox.ruta, fromNote.checkbox.numeroDeLinea);
+    if (fromNote) return props.onOpenNote(fromNote.checkbox.path, fromNote.checkbox.lineNumber);
     const task = viewTasks[index];
     if (!task) return;
     let link = task.noteLink;
@@ -385,7 +385,7 @@ export function TasksView(props: Props) {
   const completeTheSelected = async () => {
     if (!visualSelection.size) return;
     const fromTheList = [...visualSelection].filter((index) => !fromANote(index));
-    const fromNotes = [...visualSelection].map(fromANote).filter((fromNote): fromNote is NoteTask => fromNote !== null && !fromNote.checkbox.hecha);
+    const fromNotes = [...visualSelection].map(fromANote).filter((fromNote): fromNote is NoteTask => fromNote !== null && !fromNote.checkbox.done);
     if (fromTheList.length && !(await change((current) => completeMany(current, fromTheList, today), texts.completed))) return;
     for (const fromNote of fromNotes) await toggleCheckbox(fromNote);
     setVisualSelection(new Set());
@@ -799,7 +799,7 @@ export function TasksView(props: Props) {
                     <TaskRow
                       task={task}
                       position={position}
-                      numeroDeLinea={options.numeros_de_linea && !fromANote(row.index) ? row.index + 1 : null}
+                      lineNumber={options.numeros_de_linea && !fromANote(row.index) ? row.index + 1 : null}
                       noteName={fromANote(row.index) ? checkboxNoteName(fromANote(row.index)!.checkbox) : null}
                       isSelected={position === chosenPosition}
                       isInSelection={visualMode && visualSelection.has(row.index)}
@@ -831,7 +831,7 @@ export function TasksView(props: Props) {
                   task={selectedTask}
                   today={today}
                   isFromArchive={view === "archive"}
-                  fromANote={fromANote(chosenIndex) ? { name: checkboxNoteName(fromANote(chosenIndex)!.checkbox), linea: fromANote(chosenIndex)!.checkbox.numeroDeLinea + 1 } : null}
+                  fromANote={fromANote(chosenIndex) ? { name: checkboxNoteName(fromANote(chosenIndex)!.checkbox), linea: fromANote(chosenIndex)!.checkbox.lineNumber + 1 } : null}
                   canIndent={view === "list" && chosenIndex < tasks.length && canIndentInto(tasks, chosenIndex)}
                   actions={{
                     edit: () => openEditDraft(chosenIndex, "insertar"),
@@ -1022,7 +1022,7 @@ function HighlightedText({ text, search }: { text: string; search: string }) {
 function TaskRow(props: {
   task: Task;
   position: number;
-  numeroDeLinea: number | null;
+  lineNumber: number | null;
   /** Si es una tarea de una nota, el nombre de la nota (se muestra al final de la fila). */
   noteName: string | null;
   isSelected: boolean;
@@ -1057,7 +1057,7 @@ function TaskRow(props: {
           {task.done && <Icon iconName="check" sizeInPixels={12} />}
         </button>
       )}
-      {props.numeroDeLinea !== null && <span className="tareas-numero">{props.numeroDeLinea}</span>}
+      {props.lineNumber !== null && <span className="tareas-numero">{props.lineNumber}</span>}
       <div className="tareas-fila-contenido" style={{ paddingLeft: Math.min(task.level, 8) * 20 }} onClick={props.onChoose} onDoubleClick={props.onEdit}>
         {task.level > 0 && <span className="tareas-flecha">↳</span>}
         {task.priority && <span className={`tareas-prioridad prioridad-${task.priority.toLowerCase()}`}>{task.priority}</span>}

@@ -66,13 +66,13 @@ export function Pinned({
    */
   function drawPinButton(pinnedItem: Pin) {
     const treeEntry = findEntryByPath(chamberTree, pinnedItem.path);
-    const type: PinKind = pinnedItem.chapterTitle ? "chapter" : treeEntry?.esCarpeta ? "folder" : "note";
+    const type: PinKind = pinnedItem.chapterTitle ? "chapter" : treeEntry?.isFolder ? "folder" : "note";
     const pinIcon = chosenIconsByPin[pinnedItem.key] ?? DEFAULT_ICON_BY_KIND[type];
     const noteName = nameWithoutExtension(fileName(pinnedItem.path));
     const displayName = pinnedItem.chapterTitle
       ? `${pinnedItem.chapterTitle} · ${noteName}`
-      : treeEntry?.esCarpeta
-        ? treeEntry.nombre
+      : treeEntry?.isFolder
+        ? treeEntry.name
         : noteName;
     const isVisibleNote = pinnedItem.path === visibleNotePath;
     // Un capítulo está activo si su nota es la visible y el cursor está en su título.
@@ -91,7 +91,7 @@ export function Pinned({
       nameTooltip.hideTooltip();
       if (!treeEntry) return;
       if (pinnedItem.chapterTitle) onOpenChapter(pinnedItem.path, pinnedItem.chapterTitle);
-      else if (treeEntry.esCarpeta) setExpandedPinnedFolder((expanded) => (expanded === pinnedItem.path ? null : pinnedItem.path));
+      else if (treeEntry.isFolder) setExpandedPinnedFolder((expanded) => (expanded === pinnedItem.path ? null : pinnedItem.path));
       else bar.onOpenNoteFromFile(pinnedItem.path);
     };
 
@@ -141,8 +141,8 @@ export function Pinned({
       )}
       {expandedFolder && (
         <div className="fijados-carpeta">
-          <div className="barra-encabezado">{expandedFolder.nombre}</div>
-          <TreeEntries entries={expandedFolder.hijos} depthLevel={0} />
+          <div className="barra-encabezado">{expandedFolder.name}</div>
+          <TreeEntries entries={expandedFolder.children} depthLevel={0} />
         </div>
       )}
       {iconChoice && (

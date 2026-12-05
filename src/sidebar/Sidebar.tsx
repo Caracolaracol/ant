@@ -45,7 +45,7 @@ import { useEdgeDrag } from "./useEdgeDrag";
 interface Props {
   /** Carpeta de la cámara abierta, o `null` si no hay ninguna. */
   chamberFolder: string | null;
-  /** Nombre de la cámara abierta (`CAMARA_DE_ENTRADA` para la «Entrada»), o `null`. */
+  /** Nombre de la cámara abierta (`ENTRANCE_CHAMBER` para la «Entrada»), o `null`. */
   openChamberName: string | null;
   /** Si la cámara abierta es la «Entrada»: solo son suyas las notas sueltas de la raíz del hormiguero. */
   isChamberEntrance: boolean;
@@ -181,11 +181,11 @@ export function Sidebar(props: Props) {
   const diaryFolder = diaryForWholeAnthill
     ? diaryForWholeAnthill.folder
     : props.isDiaryModeOn && chamberFolder && !isChamberEntrance
-      ? (findDiaryFolder(chamberTree)?.ruta ?? diaryFolderPath(chamberFolder))
+      ? (findDiaryFolder(chamberTree)?.path ?? diaryFolderPath(chamberFolder))
       : null;
   // Con lista de tareas, su `todo.txt` y `done.txt` tampoco aparecen: se ven con el botón Tareas.
   const hiddenPathSet = new Set([...(diaryFolder ? [diaryFolder] : []), ...(props.tasks?.hiddenPaths ?? [])]);
-  const treeWithoutHidden = hiddenPathSet.size ? chamberTree.filter((entry) => !hiddenPathSet.has(entry.ruta)) : chamberTree;
+  const treeWithoutHidden = hiddenPathSet.size ? chamberTree.filter((entry) => !hiddenPathSet.has(entry.path)) : chamberTree;
   // La nota diaria del editor (también la del diario para todo, que no es de la cámara abierta).
   const editorPath = props.visibleNote?.filePath ?? null;
   const visibleDailyNotePath = diaryFolder && editorPath && isInside(editorPath, diaryFolder)

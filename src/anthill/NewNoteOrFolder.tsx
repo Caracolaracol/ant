@@ -1,8 +1,8 @@
 // Ventanita «Nota nueva» o «Carpeta nueva». La nota se pide con Cmd+N o clic
 // derecho → Nota nueva…; la carpeta, con clic derecho → Carpeta nueva… en el árbol de la cámara.
 // Pide el nombre (propone «Sin título» o «Carpeta nueva», ya seleccionado para escribir encima)
-// y dice dónde se va a crear. Al confirmar, Rust crea la nota vacía (`crear_nota_nueva`) o la
-// carpeta (`crear_carpeta_nueva`), sin pisar nunca una que ya exista, y quien la pidió recibe su
+// y dice dónde se va a crear. Al confirmar, Rust crea la nota vacía (`create_new_note`) o la
+// carpeta (`create_new_folder`), sin pisar nunca una que ya exista, y quien la pidió recibe su
 // ruta. Se cierra con Escape, la × o un clic fuera.
 
 import { FormEvent, useEffect, useState } from "react";

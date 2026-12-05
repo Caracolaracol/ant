@@ -11,7 +11,7 @@
 //     cámara guarda y cierra todas las que tienen archivo, con o sin pestañas.
 //   · Guardado automático: una nota con archivo se guarda `PAUSA_ANTES_DE_GUARDAR` después de la
 //     última tecla, al abrir otra, al salir de la ventana, al cerrarla y al salir de la app (Rust
-//     avisa con `antes-de-salir` y espera a que la interfaz llame a `salir`). Una nota nueva se
+//     avisa con `before-quit` y espera a que la interfaz llame a `quit`). Una nota nueva se
 //     guarda con Cmd+S la primera vez (pregunta dónde).
 //   · Antes de guardar se relee el archivo: si cambió fuera de Ant, no se pisa (avisa; Cmd+S
 //     fuerza). Al volver a la ventana, las notas cuyo archivo cambió fuera se recargan.
@@ -209,8 +209,8 @@ export function useOpenNotes({
 
   // Al salir de la app (Cmd+Q, el Dock) Rust espera a que se guarde lo pendiente.
   useRustEvent(
-    "antes-de-salir",
-    useCallback(() => void saveAllChangedNotes().finally(() => invoke("salir")), [saveAllChangedNotes]),
+    "before-quit",
+    useCallback(() => void saveAllChangedNotes().finally(() => invoke("quit")), [saveAllChangedNotes]),
   );
 
   /** Lleva el cursor al título `tituloBuscado` de la nota visible, cuyo texto es `textoDeLaNota`. */

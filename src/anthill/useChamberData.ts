@@ -23,7 +23,7 @@ import { isEntrance } from "./anthill";
 
 interface Params {
   anthillFolder: string | null;
-  /** Nombre de la cámara abierta (`CAMARA_DE_ENTRADA` para la «Entrada»), o `null`. */
+  /** Nombre de la cámara abierta (`ENTRANCE_CHAMBER` para la «Entrada»), o `null`. */
   chamberName: string | null;
   /** Carpeta de la cámara abierta, o `null` si no hay ninguna (o ya no existe). */
   chamberFolder: string | null;

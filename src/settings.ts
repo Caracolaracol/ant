@@ -1,7 +1,7 @@
 // Formato de los ajustes de la app (lo que es de este computador; lo que es de cada cámara va en
 // `.ant/` del hormiguero, ver `hormigueros/datosDeLaCamara.ts`) y cómo leerlos, guardarlos y enterarse cuando cambian. Los
 // guarda y lee Rust (`src-tauri/src/settings.rs`) en `ajustes.json`, y avisa a la interfaz con el
-// evento `ajustes-cambiados`. Los nombres de los campos son los del archivo: si se cambia uno, Rust
+// evento `settings-changed`. Los nombres de los campos son los del archivo: si se cambia uno, Rust
 // tiene que seguir leyendo el nombre anterior (`#[serde(alias = …)]`).
 
 import { invoke } from "@tauri-apps/api/core";
@@ -11,7 +11,7 @@ import type { BookStyle, PageSize } from "./compile/format.ts";
 import type { ChapterTitleSource } from "./compile/model.ts";
 import type { AppTypography } from "./appearance.ts";
 
-/** Preferencias del usuario. Debe coincidir con la estructura `Ajustes` de Rust. */
+/** Preferencias del usuario. Debe coincidir con la estructura `Settings` de Rust. */
 /**
  * Un color elegido en la rueda: matiz en grados (0–360), saturación de 0 (blanco, el centro de la
  * rueda) a 1 (el borde) y luz de 0 (negro) a 1 (blanco), con el color tal cual en 0,5.
@@ -114,7 +114,7 @@ export interface CompileOptions {
   tipografia: boolean;
 }
 
-/** Opciones del modo escritor. Debe coincidir con `OpcionesDelModoEscritor` de Rust. */
+/** Opciones del modo escritor. Debe coincidir con `WriterModeOptions` de Rust. */
 export interface WriterModeOptions {
   /** Comillas rectas → tipográficas. */
   comillas_tipograficas: boolean;
@@ -301,11 +301,11 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Lee los ajustes guardados (o los valores por defecto si no hay). */
-export const readSavedSettings = () => invoke<Settings>("leer_ajustes");
+export const readSavedSettings = () => invoke<Settings>("read_settings");
 
-/** Guarda los ajustes; Rust avisa del cambio con el evento `ajustes-cambiados`. */
-export const saveSettingsToDisk = (settings: Settings) => invoke<void>("guardar_ajustes", { ajustes: settings });
+/** Guarda los ajustes; Rust avisa del cambio con el evento `settings-changed`. */
+export const saveSettingsToDisk = (settings: Settings) => invoke<void>("save_settings", { settings: settings });
 
 /** Llama a `alCambiar` cada vez que se guardan los ajustes. Devuelve la función para dejar de escuchar. */
 export const listenToSettingsChanges = (onChange: (newSettings: Settings) => void): Promise<UnlistenFn> =>
-  listen<Settings>("ajustes-cambiados", (event) => onChange(event.payload));
+  listen<Settings>("settings-changed", (event) => onChange(event.payload));

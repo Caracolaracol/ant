@@ -11,8 +11,8 @@ import { Compile } from "../src/compile/Compile";
 import { UiTextsContext, textsForLanguage } from "../src/language";
 
 const base = "/Users/yo/Hormiguero/Novela";
-const note = (path: string): TreeEntry => ({ nombre: path.split("/").pop()!, ruta: `${base}/${path}`, esCarpeta: false, hijos: [] });
-const folder = (name: string, children: TreeEntry[]): TreeEntry => ({ nombre: name, ruta: `${base}/${name}`, esCarpeta: true, hijos: children });
+const note = (path: string): TreeEntry => ({ name: path.split("/").pop()!, path: `${base}/${path}`, isFolder: false, children: [] });
+const folder = (name: string, children: TreeEntry[]): TreeEntry => ({ name: name, path: `${base}/${name}`, isFolder: true, children: children });
 const tree: TreeEntry[] = [
   folder("Libro I", [note("Libro I/01 - El hormiguero.md"), note("Libro I/02 - La lluvia.md"), note("Libro I/03 - La mudanza.md"), note("Libro I/Notas de investigación.md")]),
   folder("Personajes", [note("Personajes/Reina.md")]),

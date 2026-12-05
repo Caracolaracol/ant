@@ -596,7 +596,7 @@ export function normalizeIndents(tasks: Task[]): Task[] {
 /**
  * La carpeta de las tareas: `Tasks`, con el `todo.txt`, el `done.txt` y las notas de las tareas
  * (`note:Tasks/…`). Va dentro de la cámara (con una lista por cámara) o dentro de la «cámara de la
- * reina» (con una para todo el hormiguero); la crea Rust (`preparar_carpeta_de_tareas`) al
+ * reina» (con una para todo el hormiguero); la crea Rust (`prepare_tasks_folder`) al
  * activar la lista, y nunca se borra al desactivarla.
  */
 export const TASK_NOTES_FOLDER = "Tasks";

@@ -11,7 +11,7 @@ import { useUiText } from "../language";
 import { ContextMenu, type MenuOption } from "../ContextMenu";
 
 interface Props {
-  /** Nombre (de carpeta) de la cámara abierta, o `CAMARA_DE_ENTRADA`. */
+  /** Nombre (de carpeta) de la cámara abierta, o `ENTRANCE_CHAMBER`. */
   openChamberName: string;
   /** Ruta de la cámara abierta, para mostrarla al pasar el mouse. */
   chamberFolder: string;

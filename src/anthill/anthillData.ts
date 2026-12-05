@@ -6,7 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { TaskOptions } from "../tasks/taskOptions.ts";
 
-/** Igual a `DatosDelHormiguero` de Rust. */
+/** Igual a `AnthillData` de Rust. */
 export interface AnthillData {
   version?: number;
   /** Carpetas de primer nivel que no son cámaras: no se ofrecen en la app. */
@@ -18,10 +18,10 @@ export interface AnthillData {
 export const EMPTY_ANTHILL_DATA: AnthillData = { carpetas_ignoradas: [] };
 
 export const readAnthillData = (anthillFolder: string) =>
-  invoke<AnthillData>("leer_datos_del_hormiguero", { carpetaDelHormiguero: anthillFolder });
+  invoke<AnthillData>("read_anthill_data", { anthillFolder: anthillFolder });
 
 export const saveAnthillData = (anthillFolder: string, data: AnthillData) =>
-  invoke<void>("guardar_datos_del_hormiguero", { carpetaDelHormiguero: anthillFolder, datos: data });
+  invoke<void>("save_anthill_data", { anthillFolder: anthillFolder, data: data });
 
 /**
  * Las cámaras que se ofrecen en la app: todas menos las ignoradas, salvo la abierta (que se sigue

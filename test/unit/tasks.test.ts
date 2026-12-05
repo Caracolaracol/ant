@@ -202,7 +202,7 @@ test("las casillas de las notas se vuelven tareas, con sus subtareas", () => {
     [0, false, "Sangrada al empezar"],
   ]);
   assert.deepEqual(tasks[0].task.projects, ["novela"]);
-  assert.equal(tasks[0].checkbox.numeroDeLinea, 1);
+  assert.equal(tasks[0].checkbox.lineNumber, 1);
   assert.equal(checkboxNoteName(tasks[3].checkbox), "Ideas");
 });
 

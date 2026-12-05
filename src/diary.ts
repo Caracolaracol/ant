@@ -36,28 +36,28 @@ function dailyNoteTitle(day: Date, languageCode: string): string {
  * carpeta `Daily` que ya haya, aunque esté escrita `daily` o `DAILY`).
  */
 export const openOrCreateDailyNote = (diaryParentFolder: string, day: Date, languageCode: string) =>
-  invoke<string>("abrir_o_crear_nota_del_dia", {
-    carpetaDeLaCamara: diaryParentFolder,
-    claveDelDia: dayKey(day),
-    textoInicial: dailyNoteTitle(day, languageCode),
+  invoke<string>("open_or_create_daily_note", {
+    chamberFolder: diaryParentFolder,
+    dayKey: dayKey(day),
+    initialText: dailyNoteTitle(day, languageCode),
   });
 
 /** Carpeta `Daily` del primer nivel del árbol, sin importar mayúsculas (`Daily`, `daily`…). */
 export const findDiaryFolder = (chamberTree: TreeEntry[]) =>
   chamberTree.find(
-    (entry) => entry.esCarpeta && entry.nombre.toLowerCase() === DIARY_FOLDER_NAME.toLowerCase(),
+    (entry) => entry.isFolder && entry.name.toLowerCase() === DIARY_FOLDER_NAME.toLowerCase(),
   );
 
 /** Días que ya tienen nota, según el árbol de la cámara abierta (`Daily/AAAA-MM-DD.md`). */
 export const daysWithNote = (chamberTree: TreeEntry[]) =>
-  daysWithNoteInDiaryFolder(findDiaryFolder(chamberTree)?.hijos ?? []);
+  daysWithNoteInDiaryFolder(findDiaryFolder(chamberTree)?.children ?? []);
 
 /** Días que ya tienen nota, según lo que hay dentro de la carpeta `Daily` (`AAAA-MM-DD.md`). */
 export function daysWithNoteInDiaryFolder(diaryEntries: TreeEntry[]): Set<string> {
   const days = new Set<string>();
   for (const entry of diaryEntries) {
-    const datedName = /^(\d{4}-\d{2}-\d{2})\.md$/.exec(entry.nombre);
-    if (datedName && !entry.esCarpeta) days.add(datedName[1]);
+    const datedName = /^(\d{4}-\d{2}-\d{2})\.md$/.exec(entry.name);
+    if (datedName && !entry.isFolder) days.add(datedName[1]);
   }
   return days;
 }

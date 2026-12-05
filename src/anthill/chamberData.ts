@@ -16,7 +16,7 @@ import type { TaskOptions } from "../tasks/taskOptions.ts";
 import { isInChamber } from "../folderTree.ts";
 import { chapterKey, parsePinKey } from "../sidebar/pinKeys.ts";
 
-/** Lo que se guarda de una cámara. Debe coincidir con `DatosDeLaCamara` de Rust. */
+/** Lo que se guarda de una cámara. Debe coincidir con `ChamberData` de Rust. */
 export interface ChamberData {
   /** Claves de lo fijado, en orden: la ruta, o `ruta#título` para un capítulo. */
   fijados: string[];
@@ -50,11 +50,11 @@ export const EMPTY_CHAMBER_DATA: ChamberData = { fijados: [], iconos_de_fijados:
 
 /** Lee los datos de una cámara (con rutas relativas), o `null` si todavía no tiene archivo. */
 export const readChamberData = (anthillFolder: string, chamberName: string) =>
-  invoke<ChamberData | null>("leer_datos_de_la_camara", { carpetaDelHormiguero: anthillFolder, nombreDeLaCamara: chamberName });
+  invoke<ChamberData | null>("read_chamber_data", { anthillFolder: anthillFolder, chamberName: chamberName });
 
 /** Guarda los datos de una cámara (con rutas relativas) en `.ant/camaras/`. */
 export const saveChamberData = (anthillFolder: string, chamberName: string, data: ChamberData) =>
-  invoke<void>("guardar_datos_de_la_camara", { carpetaDelHormiguero: anthillFolder, nombreDeLaCamara: chamberName, datos: data });
+  invoke<void>("save_chamber_data", { anthillFolder: anthillFolder, chamberName: chamberName, data: data });
 
 /** Quita las barras del final de una ruta de carpeta. */
 const withoutTrailingSlash = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");

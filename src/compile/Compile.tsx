@@ -66,13 +66,13 @@ interface ExportState {
 /** Notas de unas entradas del árbol, en el orden del árbol y entrando en las subcarpetas. */
 function entryNotes(entries: TreeEntry[], skippedPath?: string): TreeEntry[] {
   return entries.flatMap((entry) =>
-    entry.ruta === skippedPath ? [] : entry.esCarpeta ? entryNotes(entry.hijos, skippedPath) : [entry],
+    entry.path === skippedPath ? [] : entry.isFolder ? entryNotes(entry.children, skippedPath) : [entry],
   );
 }
 
 /** Carpetas que se pueden compilar: la de la cámara y todas sus subcarpetas (menos `Daily`). */
 function compilableFolders(chamberFolder: string, chamberTree: TreeEntry[]): CompilableFolder[] {
-  const diaryPath = findDiaryFolder(chamberTree)?.ruta;
+  const diaryPath = findDiaryFolder(chamberTree)?.path;
   const folders: CompilableFolder[] = [
     {
       path: chamberFolder,
@@ -83,9 +83,9 @@ function compilableFolders(chamberFolder: string, chamberTree: TreeEntry[]): Com
   ];
   const walkSubfolders = (entries: TreeEntry[], depthLevel: number) => {
     for (const entry of entries) {
-      if (!entry.esCarpeta || entry.ruta === diaryPath) continue;
-      folders.push({ path: entry.ruta, name: entry.nombre, depthLevel, notes: entryNotes(entry.hijos) });
-      walkSubfolders(entry.hijos, depthLevel + 1);
+      if (!entry.isFolder || entry.path === diaryPath) continue;
+      folders.push({ path: entry.path, name: entry.name, depthLevel, notes: entryNotes(entry.children) });
+      walkSubfolders(entry.children, depthLevel + 1);
     }
   };
   walkSubfolders(chamberTree, 1);
@@ -149,7 +149,7 @@ export function Compile({
   // al final) y recupera las demás opciones que se usaron con esa carpeta.
   useEffect(() => {
     if (!chosenFolder) return;
-    const notePaths = chosenFolder.notes.map((note) => note.ruta);
+    const notePaths = chosenFolder.notes.map((note) => note.path);
     const orderedPaths = [
       ...(savedOptions?.orden.filter((path) => notePaths.includes(path)) ?? []),
       ...notePaths.filter((path) => !savedOptions?.orden.includes(path)),
@@ -178,7 +178,7 @@ export function Compile({
     let isStillCurrent = true;
     Promise.all(
       (chosenFolder?.notes ?? []).map(
-        async (note) => [note.ruta, openNoteTextByPath(note.ruta) ?? (await readNoteFromDisk(note.ruta).catch(() => ""))] as const,
+        async (note) => [note.path, openNoteTextByPath(note.path) ?? (await readNoteFromDisk(note.path).catch(() => ""))] as const,
       ),
     ).then((pathsAndTexts) => isStillCurrent && setTextByPath(new Map(pathsAndTexts)));
     return () => {

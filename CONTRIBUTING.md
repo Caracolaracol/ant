@@ -64,8 +64,8 @@ And:
 The essentials:
 
 - **Language:** the code is moving from Spanish to English ([docs/glossary.md](docs/glossary.md)
-  has the vocabulary and the plan). Names in TypeScript are already in English; comments, CSS
-  classes and the Rust side are still in Spanish while the move finishes. New names go in English.
+  has the vocabulary and the plan). Names in TypeScript and Rust are already in English; comments and CSS
+  classes are still in Spanish while the move finishes. New names go in English.
   Fields saved on disk (`ajustes.json`, `.ant/`) keep their Spanish names.
 - **Names:** descriptive names, even if long: `saveNoteToDiskNow`, not `saveNow`. No
   abbreviations or single letters, except `i`/`j` for short loops and `x`/`y` for coordinates.
@@ -74,9 +74,9 @@ The essentials:
   block explains what it does and, when it isn't obvious, why.
 - **Text in the interface:** every visible text goes in `src/language.tsx`, in English and Spanish.
 - **Encrypted chambers:** anything that reads or writes files in a chamber must go through
-  `leer_archivo` / `escribir_archivo` on the Rust side, or encrypted chambers break.
+  `read_file` / `write_file` on the Rust side, or encrypted chambers break.
 - **Performance:** nothing that runs on each keystroke may grow with the length of the note, and
-  Rust commands that touch the disk run off the main thread (`en_segundo_plano`).
+  Rust commands that touch the disk run off the main thread (`in_background`).
 - **Data on disk:** fields saved in `ajustes.json` or `.ant/` are not renamed without migrating
   existing files (`#[serde(alias = "…")]` in Rust).
 

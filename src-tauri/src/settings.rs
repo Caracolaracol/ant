@@ -1,7 +1,7 @@
 // Ajustes de la app: lo que es de este computador (idioma, modo escritor, el hormiguero y la cámara
 // abierta, ancho de la barra lateral y del texto y colores), guardados como JSON en la carpeta de
 // configuración de la app (en macOS, ~/Library/Application Support/cl.agus.ant/ajustes.json).
-// Cada vez que se guardan, se avisa a la interfaz con el evento `ajustes-cambiados`. Si cambió el
+// Cada vez que se guardan, se avisa a la interfaz con el evento `settings-changed`. Si cambió el
 // idioma, además se rehace el menú de la app en el idioma nuevo.
 //
 // Los nombres de los campos son los del archivo. Cuando uno cambia de nombre, el anterior se sigue
@@ -15,306 +15,318 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Nombre del evento que se emite a la interfaz al cambiar los ajustes.
-pub const EVENTO_AJUSTES_CAMBIADOS: &str = "ajustes-cambiados";
+pub const SETTINGS_CHANGED_EVENT: &str = "settings-changed";
 
 /// Nombre del archivo de ajustes en la carpeta de configuración de la app.
-const NOMBRE_DEL_ARCHIVO_DE_AJUSTES: &str = "ajustes.json";
+const SETTINGS_FILE_NAME: &str = "ajustes.json";
 
 /// Nombre de la copia que se guarda de un `ajustes.json` que no se pudo leer.
-const COPIA_DE_AJUSTES_ILEGIBLES: &str = "ajustes-ilegibles.json";
+const UNREADABLE_SETTINGS_COPY: &str = "ajustes-ilegibles.json";
 
 /// Preferencias del usuario. Los campos nuevos deben tener `#[serde(default)]` para que un
-/// archivo de una versión anterior se siga leyendo. Debe coincidir con `Ajustes` de `src/settings.ts`.
+/// archivo de una versión anterior se siga leyendo. Debe coincidir con `Settings` de `src/settings.ts`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Ajustes {
+pub struct Settings {
     /// El hormiguero: la carpeta donde viven todas las notas del usuario (lo que en Obsidian es la
     /// bóveda). Sin hormiguero, la interfaz muestra la bienvenida para elegirlo o crearlo. Antes se
-    /// llamó `hormiguero_abierto` (cuando podía haber varios) y `carpeta`.
-    #[serde(default, alias = "hormiguero_abierto", alias = "carpeta")]
-    pub hormiguero: Option<String>,
+    /// llamó `hormiguero_abierto` (cuando podía haber varios) y `folder`.
+    #[serde(rename = "hormiguero", default, alias = "hormiguero_abierto", alias = "carpeta")]
+    pub anthill: Option<String>,
     /// Cámara abierta: el nombre de una carpeta de primer nivel del hormiguero (un contexto: notas
     /// personales, una novela, el trabajo). La barra lateral muestra su contenido. Se guarda el
     /// nombre y no la ruta, así sigue sirviendo si el hormiguero se mueve.
-    #[serde(default)]
-    pub camara_abierta: Option<String>,
+    #[serde(rename = "camara_abierta", default)]
+    pub open_chamber: Option<String>,
     /// Ruta de la última nota que se abrió: al volver a entrar a la app se abre esa. `None` si se
     /// cerró la última nota (la app arranca sin notas, con la invitación a crear una).
-    #[serde(default)]
-    pub ultima_nota_abierta: Option<String>,
+    #[serde(rename = "ultima_nota_abierta", default)]
+    pub last_open_note: Option<String>,
     /// De antes: fijados con rutas completas (la ruta, o `ruta#título` para un capítulo). Ahora
     /// van en `.ant/` de cada cámara (`anthill_data.rs`); la interfaz pasa allá los de una
     /// cámara la primera vez que se abre y los quita de aquí.
-    #[serde(default)]
-    pub fijados: Vec<String>,
-    /// De antes (ahora en `.ant/`): icono elegido para cada fijado, por su clave en `fijados`.
-    #[serde(default, alias = "iconos")]
-    pub iconos_de_fijados: BTreeMap<String, String>,
+    #[serde(rename = "fijados", default)]
+    pub pinned: Vec<String>,
+    /// De antes (ahora en `.ant/`): icono elegido para cada fijado, por su clave en `pinned`.
+    #[serde(rename = "iconos_de_fijados", default, alias = "iconos")]
+    pub pin_icons: BTreeMap<String, String>,
     /// De antes, cuando el modo diario era uno para todas las cámaras: ahora cada cámara tiene el
     /// suyo en `.ant/` (`anthill_data.rs`), y este solo vale para las que nunca lo eligieron.
-    #[serde(default, alias = "diario")]
-    pub modo_diario: bool,
+    #[serde(rename = "modo_diario", default, alias = "diario")]
+    pub diary_mode: bool,
     /// Diario para todo el hormiguero: el calendario siempre está y las notas van en `Daily` de la
     /// raíz del hormiguero, aparte de las cámaras. Si no, cada cámara decide si tiene diario.
-    #[serde(default)]
-    pub diario_para_todo_el_hormiguero: bool,
+    #[serde(rename = "diario_para_todo_el_hormiguero", default)]
+    pub diary_for_whole_anthill: bool,
     /// Una lista de tareas para todo el hormiguero (en su carpeta `Tasks`, visible en todas las
-    /// cámaras). Si no, cada cámara decide si tiene la suya (`modo_tareas` en `.ant/`).
-    #[serde(default)]
-    pub tareas_para_todo_el_hormiguero: bool,
+    /// cámaras). Si no, cada cámara decide si tiene la suya (`tasks_mode` en `.ant/`).
+    #[serde(rename = "tareas_para_todo_el_hormiguero", default)]
+    pub tasks_for_whole_anthill: bool,
     /// Colores del tema que el usuario eligió, por nombre de variable CSS sin `--` (por ejemplo
     /// `"acento": "#e5ea15"`). Las variables que no están aquí usan el color por defecto.
-    #[serde(default, alias = "colores")]
-    pub colores_elegidos: BTreeMap<String, String>,
+    #[serde(rename = "colores_elegidos", default, alias = "colores")]
+    pub chosen_colors: BTreeMap<String, String>,
     /// Fondo elegido con la rueda de colores (uno a tres colores y la dirección del degradado). Su
     /// forma la define la interfaz (`FondoPropio` en `src/settings.ts`); sin él, el fondo del tema.
-    #[serde(default)]
-    pub fondo_propio: Option<serde_json::Value>,
+    #[serde(rename = "fondo_propio", default)]
+    pub custom_background: Option<serde_json::Value>,
     /// Colores del texto que el usuario fijó a mano: no siguen al fondo cuando este cambia.
-    #[serde(default)]
-    pub colores_fijos: Vec<String>,
+    #[serde(rename = "colores_fijos", default)]
+    pub fixed_colors: Vec<String>,
     /// Letra y tamaño de cada parte de la ventana (editor, títulos, barra lateral, barra de
     /// estado). Su forma la define la interfaz (`TipografiaDeLaApp` en `src/appearance.ts`).
-    #[serde(default)]
-    pub tipografia: Option<serde_json::Value>,
+    #[serde(rename = "tipografia", default)]
+    pub typography: Option<serde_json::Value>,
     /// Si cada cámara puede tener su propia apariencia (en sus datos de `.ant/`). Las que no la
     /// tienen usan la de estos ajustes.
-    #[serde(default)]
-    pub apariencia_por_camara: bool,
+    #[serde(rename = "apariencia_por_camara", default)]
+    pub appearance_per_chamber: bool,
     /// Ancho de la barra lateral en píxeles, si el usuario la ensanchó o achicó.
-    #[serde(default, alias = "ancho_barra")]
-    pub ancho_de_la_barra_lateral: Option<f64>,
+    #[serde(rename = "ancho_de_la_barra_lateral", default, alias = "ancho_barra")]
+    pub sidebar_width: Option<f64>,
     /// Ancho máximo del texto en píxeles: `None` sigue la tipografía y `Some(0)` usa todo el ancho.
-    #[serde(default)]
-    pub ancho_del_texto: Option<u32>,
+    #[serde(rename = "ancho_del_texto", default)]
+    pub text_width: Option<u32>,
     /// Si las notas se abren en pestañas (arriba del editor) en vez de cerrar la anterior.
-    #[serde(default)]
-    pub notas_en_pestanas: bool,
+    #[serde(rename = "notas_en_pestanas", default)]
+    pub notes_in_tabs: bool,
     /// Idioma de la interfaz: `"en"` (por defecto) o `"es"`.
-    #[serde(default = "idioma_por_defecto")]
-    pub idioma: String,
+    #[serde(rename = "idioma", default = "default_language")]
+    pub language: String,
     /// Modo escritor del editor; activo por defecto (Ant es primero para escritores).
-    #[serde(default = "verdadero", alias = "escritor")]
-    pub modo_escritor: bool,
+    #[serde(rename = "modo_escritor", default = "default_true", alias = "escritor")]
+    pub writer_mode: bool,
     /// Opciones del modo escritor.
-    #[serde(default, alias = "opciones_escritor")]
-    pub opciones_del_modo_escritor: OpcionesDelModoEscritor,
+    #[serde(rename = "opciones_del_modo_escritor", default, alias = "opciones_escritor")]
+    pub writer_mode_options: WriterModeOptions,
     /// Nombre del autor para las portadas al compilar y exportar.
-    #[serde(default, alias = "autor")]
-    pub nombre_del_autor: String,
+    #[serde(rename = "nombre_del_autor", default, alias = "autor")]
+    pub author_name: String,
     /// De antes (ahora en `.ant/`): opciones de «Compilar y exportar» de cada carpeta, por ruta.
-    #[serde(default, alias = "compilaciones")]
-    pub opciones_de_compilacion_por_carpeta: BTreeMap<String, serde_json::Value>,
+    #[serde(rename = "opciones_de_compilacion_por_carpeta", default, alias = "compilaciones")]
+    pub compile_options_by_folder: BTreeMap<String, serde_json::Value>,
     /// Atajos de teclado que el usuario cambió (Ajustes → Atajos), por id de acción (ver
-    /// `src/shortcuts.ts`), como `CmdOrCtrl+Shift+KeyN`. El menú usa los de `ajustes`,
-    /// `camara_nueva` y `compilar`; los demás, la ventana.
-    #[serde(default)]
-    pub atajos_de_teclado: BTreeMap<String, String>,
+    /// `src/shortcuts.ts`), como `CmdOrCtrl+Shift+KeyN`. El menú usa los de `settings`,
+    /// `new_chamber` y `compile`; los demás, la ventana.
+    #[serde(rename = "atajos_de_teclado", default)]
+    pub keyboard_shortcuts: BTreeMap<String, String>,
 }
 
 /// Opciones del modo escritor (ver `src/editor/writer.ts`). Los campos que falten en el archivo
 /// toman el valor de `Default`: todo activado y comillas según el idioma.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
-pub struct OpcionesDelModoEscritor {
+pub struct WriterModeOptions {
     /// Comillas rectas → tipográficas.
-    #[serde(alias = "comillas")]
-    pub comillas_tipograficas: bool,
+    #[serde(rename = "comillas_tipograficas", alias = "comillas")]
+    pub smart_quotes: bool,
     /// `"auto"` (según el idioma), `"curvas"` (“ ”) o `"latinas"` (« »).
-    #[serde(alias = "estilo_comillas")]
-    pub estilo_de_comillas: String,
+    #[serde(rename = "estilo_de_comillas", alias = "estilo_comillas")]
+    pub quote_style: String,
     /// `--` → raya.
-    #[serde(alias = "rayas")]
-    pub rayas_de_dialogo: bool,
+    #[serde(rename = "rayas_de_dialogo", alias = "rayas")]
+    pub dialogue_dashes: bool,
     /// `...` → puntos suspensivos.
-    #[serde(alias = "puntos")]
-    pub puntos_suspensivos: bool,
+    #[serde(rename = "puntos_suspensivos", alias = "puntos")]
+    pub ellipsis: bool,
     /// `<<` `>>` → comillas latinas.
-    #[serde(alias = "angulares")]
-    pub comillas_angulares: bool,
+    #[serde(rename = "comillas_angulares", alias = "angulares")]
+    pub angle_quotes: bool,
     /// `->` `<-` → flechas.
-    pub flechas: bool,
+    #[serde(rename = "flechas")]
+    pub arrows: bool,
     /// Letra con serifa, más grande y en columna más angosta.
-    #[serde(alias = "letra_libro")]
-    pub letra_de_libro: bool,
+    #[serde(rename = "letra_de_libro", alias = "letra_libro")]
+    pub book_font: bool,
     /// Corrector ortográfico del sistema.
-    #[serde(alias = "corrector")]
-    pub corrector_ortografico: bool,
+    #[serde(rename = "corrector_ortografico", alias = "corrector")]
+    pub spellcheck: bool,
 }
 
-impl Default for OpcionesDelModoEscritor {
+impl Default for WriterModeOptions {
     fn default() -> Self {
-        OpcionesDelModoEscritor {
-            comillas_tipograficas: true,
-            estilo_de_comillas: "auto".into(),
-            rayas_de_dialogo: true,
-            puntos_suspensivos: true,
-            comillas_angulares: true,
-            flechas: true,
-            letra_de_libro: true,
-            corrector_ortografico: true,
+        WriterModeOptions {
+            smart_quotes: true,
+            quote_style: "auto".into(),
+            dialogue_dashes: true,
+            ellipsis: true,
+            angle_quotes: true,
+            arrows: true,
+            book_font: true,
+            spellcheck: true,
         }
     }
 }
 
 /// Para los campos que valen `true` si no están en el archivo.
-fn verdadero() -> bool {
+fn default_true() -> bool {
     true
 }
 
 /// Ant está en inglés salvo que el usuario elija otro idioma.
-fn idioma_por_defecto() -> String {
+fn default_language() -> String {
     "en".into()
 }
 
 /// Valores de una instalación nueva (o de un archivo de ajustes ilegible).
-impl Default for Ajustes {
+impl Default for Settings {
     fn default() -> Self {
-        Ajustes {
-            hormiguero: None,
-            camara_abierta: None,
-            ultima_nota_abierta: None,
-            fijados: Vec::new(),
-            iconos_de_fijados: BTreeMap::new(),
-            modo_diario: false,
-            diario_para_todo_el_hormiguero: false,
-            tareas_para_todo_el_hormiguero: false,
-            colores_elegidos: BTreeMap::new(),
-            fondo_propio: None,
-            colores_fijos: Vec::new(),
-            tipografia: None,
-            apariencia_por_camara: false,
-            ancho_de_la_barra_lateral: None,
-            ancho_del_texto: None,
-            notas_en_pestanas: false,
-            idioma: idioma_por_defecto(),
-            modo_escritor: true,
-            opciones_del_modo_escritor: OpcionesDelModoEscritor::default(),
-            nombre_del_autor: String::new(),
-            opciones_de_compilacion_por_carpeta: BTreeMap::new(),
-            atajos_de_teclado: BTreeMap::new(),
+        Settings {
+            anthill: None,
+            open_chamber: None,
+            last_open_note: None,
+            pinned: Vec::new(),
+            pin_icons: BTreeMap::new(),
+            diary_mode: false,
+            diary_for_whole_anthill: false,
+            tasks_for_whole_anthill: false,
+            chosen_colors: BTreeMap::new(),
+            custom_background: None,
+            fixed_colors: Vec::new(),
+            typography: None,
+            appearance_per_chamber: false,
+            sidebar_width: None,
+            text_width: None,
+            notes_in_tabs: false,
+            language: default_language(),
+            writer_mode: true,
+            writer_mode_options: WriterModeOptions::default(),
+            author_name: String::new(),
+            compile_options_by_folder: BTreeMap::new(),
+            keyboard_shortcuts: BTreeMap::new(),
         }
     }
 }
 
 /// Ruta del archivo de ajustes dentro de la carpeta de configuración de la app.
-fn ruta_del_archivo_de_ajustes(app: &AppHandle) -> Result<PathBuf, String> {
-    let carpeta_de_configuracion = app.path().app_config_dir().map_err(|error| error.to_string())?;
-    Ok(carpeta_de_configuracion.join(NOMBRE_DEL_ARCHIVO_DE_AJUSTES))
+fn settings_file_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let config_folder = app.path().app_config_dir().map_err(|error| error.to_string())?;
+    Ok(config_folder.join(SETTINGS_FILE_NAME))
 }
 
 /// Lee los ajustes guardados. Si el archivo no existe o está dañado, devuelve los valores por defecto.
 #[tauri::command]
-pub fn leer_ajustes(app: AppHandle) -> Ajustes {
-    match ruta_del_archivo_de_ajustes(&app) {
-        Ok(ruta_del_archivo) => leer_ajustes_del_archivo(&ruta_del_archivo),
-        Err(_) => Ajustes::default(),
+pub fn read_settings(app: AppHandle) -> Settings {
+    match settings_file_path(&app) {
+        Ok(file_path) => read_settings_from_file(&file_path),
+        Err(_) => Settings::default(),
     }
 }
 
 /// Lee `ajustes.json`. Si existe pero no se puede entender (se dañó), antes de seguir con los
 /// valores por defecto guarda una copia (`ajustes-ilegibles.json`, junto al original), así los
 /// el hormiguero y demás ajustes no se pierden para siempre al guardar los nuevos encima.
-fn leer_ajustes_del_archivo(ruta_del_archivo: &Path) -> Ajustes {
-    let Ok(texto_del_archivo) = fs::read_to_string(ruta_del_archivo) else { return Ajustes::default() };
-    match serde_json::from_str::<Ajustes>(&texto_del_archivo) {
-        Ok(ajustes) => ajustes,
+fn read_settings_from_file(file_path: &Path) -> Settings {
+    let Ok(file_text) = fs::read_to_string(file_path) else { return Settings::default() };
+    match serde_json::from_str::<Settings>(&file_text) {
+        Ok(settings) => settings,
         Err(error) => {
-            let ruta_de_la_copia = ruta_del_archivo.with_file_name(COPIA_DE_AJUSTES_ILEGIBLES);
-            if !ruta_de_la_copia.exists() {
-                let _ = fs::copy(ruta_del_archivo, &ruta_de_la_copia);
+            let copy_destination_path = file_path.with_file_name(UNREADABLE_SETTINGS_COPY);
+            if !copy_destination_path.exists() {
+                let _ = fs::copy(file_path, &copy_destination_path);
             }
-            eprintln!("Could not read the settings ({error}); a copy was kept in {}", ruta_de_la_copia.display());
-            Ajustes::default()
+            eprintln!("Could not read the settings ({error}); a copy was kept in {}", copy_destination_path.display());
+            Settings::default()
         }
     }
 }
 
 #[cfg(test)]
-mod pruebas {
+mod tests {
     use super::*;
 
+    /// Los nombres de los campos en el disco siguen siendo los de siempre (en español), aunque en
+    /// el código estén en inglés: así otra versión de Ant lee el mismo `ajustes.json`.
     #[test]
-    fn el_hormiguero_se_lee_con_sus_nombres_anteriores() {
-        let de_la_version_0_2: Ajustes = serde_json::from_str(r#"{"carpeta": "/notas", "fijados": ["/notas/a.md"]}"#).unwrap();
-        assert_eq!(de_la_version_0_2.hormiguero.as_deref(), Some("/notas"));
-        assert_eq!(de_la_version_0_2.fijados, vec!["/notas/a.md".to_string()]);
-        assert_eq!(de_la_version_0_2.camara_abierta, None);
-        // Con varios hormigueros, el abierto pasa a ser el hormiguero y la lista se ignora.
-        let con_varios: Ajustes =
-            serde_json::from_str(r#"{"hormiguero_abierto": "/novela", "hormigueros": ["/novela", "/diario"]}"#).unwrap();
-        assert_eq!(con_varios.hormiguero.as_deref(), Some("/novela"));
+    fn keeps_the_field_names_on_disk() {
+        let text = serde_json::to_string(&Settings::default()).unwrap();
+        for name in ["\"hormiguero\"", "\"camara_abierta\"", "\"fijados\"", "\"modo_diario\"", "\"colores_elegidos\"", "\"idioma\"", "\"atajos_de_teclado\"", "\"comillas_tipograficas\"", "\"corrector_ortografico\""] {
+            assert!(text.contains(name), "falta {name} en {text}");
+        }
+        assert!(!text.contains("\"anthill\"") && !text.contains("\"pinned\""));
     }
 
     #[test]
-    fn lee_los_nombres_anteriores_de_los_campos_y_guarda_los_nuevos() {
-        let ajustes_anteriores = r##"{
+    fn anthill_is_read_with_its_previous_names() {
+        let from_version_0_2: Settings = serde_json::from_str(r#"{"carpeta": "/notas", "fijados": ["/notas/a.md"]}"#).unwrap();
+        assert_eq!(from_version_0_2.anthill.as_deref(), Some("/notas"));
+        assert_eq!(from_version_0_2.pinned, vec!["/notas/a.md".to_string()]);
+        assert_eq!(from_version_0_2.open_chamber, None);
+        // Con varios hormigueros, el abierto pasa a ser el hormiguero y la lista se ignora.
+        let with_several: Settings =
+            serde_json::from_str(r#"{"hormiguero_abierto": "/novela", "hormigueros": ["/novela", "/diario"]}"#).unwrap();
+        assert_eq!(with_several.anthill.as_deref(), Some("/novela"));
+    }
+
+    #[test]
+    fn reads_previous_field_names_and_saves_new_ones() {
+        let previous_settings = r##"{
             "carpeta": "/notas", "iconos": {"/notas/a.md": "star"}, "diario": true,
             "colores": {"acento": "#e5ea15"}, "ancho_barra": 240, "escritor": false,
             "opciones_escritor": {"comillas": false, "estilo_comillas": "latinas", "rayas": false,
               "puntos": false, "angulares": false, "letra_libro": false, "corrector": false},
             "autor": "Mira", "compilaciones": {"/notas": {"titulo": "La colonia"}}
         }"##;
-        let ajustes: Ajustes = serde_json::from_str(ajustes_anteriores).unwrap();
-        assert_eq!(ajustes.hormiguero.as_deref(), Some("/notas"));
-        assert_eq!(ajustes.iconos_de_fijados.get("/notas/a.md").map(String::as_str), Some("star"));
-        assert!(ajustes.modo_diario);
-        assert_eq!(ajustes.colores_elegidos.get("acento").map(String::as_str), Some("#e5ea15"));
-        assert_eq!(ajustes.ancho_de_la_barra_lateral, Some(240.0));
-        assert!(!ajustes.modo_escritor);
-        let opciones = &ajustes.opciones_del_modo_escritor;
-        assert!(!opciones.comillas_tipograficas && !opciones.rayas_de_dialogo && !opciones.puntos_suspensivos);
-        assert!(!opciones.comillas_angulares && !opciones.letra_de_libro && !opciones.corrector_ortografico);
-        assert_eq!(opciones.estilo_de_comillas, "latinas");
-        assert!(opciones.flechas);
-        assert_eq!(ajustes.nombre_del_autor, "Mira");
-        assert!(ajustes.opciones_de_compilacion_por_carpeta.contains_key("/notas"));
-        let ajustes_guardados = serde_json::to_string(&ajustes).unwrap();
-        assert!(ajustes_guardados.contains("\"hormiguero\"") && !ajustes_guardados.contains("\"carpeta\""));
+        let settings: Settings = serde_json::from_str(previous_settings).unwrap();
+        assert_eq!(settings.anthill.as_deref(), Some("/notas"));
+        assert_eq!(settings.pin_icons.get("/notas/a.md").map(String::as_str), Some("star"));
+        assert!(settings.diary_mode);
+        assert_eq!(settings.chosen_colors.get("acento").map(String::as_str), Some("#e5ea15"));
+        assert_eq!(settings.sidebar_width, Some(240.0));
+        assert!(!settings.writer_mode);
+        let options = &settings.writer_mode_options;
+        assert!(!options.smart_quotes && !options.dialogue_dashes && !options.ellipsis);
+        assert!(!options.angle_quotes && !options.book_font && !options.spellcheck);
+        assert_eq!(options.quote_style, "latinas");
+        assert!(options.arrows);
+        assert_eq!(settings.author_name, "Mira");
+        assert!(settings.compile_options_by_folder.contains_key("/notas"));
+        let saved_settings = serde_json::to_string(&settings).unwrap();
+        assert!(saved_settings.contains("\"hormiguero\"") && !saved_settings.contains("\"carpeta\""));
     }
 
     /// Los ajustes antiguos conservan el ancho automático; los anchos elegidos se guardan tal cual.
     #[test]
-    fn lee_y_guarda_el_ancho_del_texto() {
-        let ajustes_anteriores: Ajustes = serde_json::from_str("{}").unwrap();
-        assert_eq!(ajustes_anteriores.ancho_del_texto, None);
-        for ancho_del_texto in [None, Some(0), Some(800)] {
-            let ajustes = Ajustes { ancho_del_texto, ..Ajustes::default() };
-            let texto_guardado = serde_json::to_string(&ajustes).unwrap();
-            let ajustes_leidos: Ajustes = serde_json::from_str(&texto_guardado).unwrap();
-            assert_eq!(ajustes_leidos.ancho_del_texto, ancho_del_texto);
+    fn reads_and_saves_text_width() {
+        let previous_settings: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(previous_settings.text_width, None);
+        for text_width in [None, Some(0), Some(800)] {
+            let settings = Settings { text_width, ..Settings::default() };
+            let saved_text = serde_json::to_string(&settings).unwrap();
+            let loaded_settings: Settings = serde_json::from_str(&saved_text).unwrap();
+            assert_eq!(loaded_settings.text_width, text_width);
         }
     }
 
     #[test]
-    fn guarda_una_copia_de_los_ajustes_ilegibles() {
-        let carpeta_de_prueba = std::env::temp_dir().join(format!("ant-ajustes-{}", std::process::id()));
-        fs::create_dir_all(&carpeta_de_prueba).unwrap();
-        let ruta_del_archivo = carpeta_de_prueba.join(NOMBRE_DEL_ARCHIVO_DE_AJUSTES);
-        fs::write(&ruta_del_archivo, "{ esto no es JSON").unwrap();
-        let ajustes = leer_ajustes_del_archivo(&ruta_del_archivo);
-        assert!(ajustes.hormiguero.is_none());
-        let copia = fs::read_to_string(carpeta_de_prueba.join(COPIA_DE_AJUSTES_ILEGIBLES)).unwrap();
-        assert_eq!(copia, "{ esto no es JSON");
-        fs::remove_dir_all(carpeta_de_prueba).unwrap();
+    fn keeps_a_copy_of_unreadable_settings() {
+        let test_folder = std::env::temp_dir().join(format!("ant-ajustes-{}", std::process::id()));
+        fs::create_dir_all(&test_folder).unwrap();
+        let file_path = test_folder.join(SETTINGS_FILE_NAME);
+        fs::write(&file_path, "{ esto no es JSON").unwrap();
+        let settings = read_settings_from_file(&file_path);
+        assert!(settings.anthill.is_none());
+        let copy_text = fs::read_to_string(test_folder.join(UNREADABLE_SETTINGS_COPY)).unwrap();
+        assert_eq!(copy_text, "{ esto no es JSON");
+        fs::remove_dir_all(test_folder).unwrap();
     }
 }
 
 /// Guarda los ajustes en disco y avisa a la interfaz. Si cambió el idioma o un atajo, rehace el
-/// menú de la app. Escribe con `escribir_atomico` (archivo temporal + renombrar): un corte a mitad de
+/// menú de la app. Escribe con `write_atomic` (archivo temporal + renombrar): un corte a mitad de
 /// escritura nunca deja `ajustes.json` a medias.
 #[tauri::command]
-pub fn guardar_ajustes(app: AppHandle, ajustes: Ajustes) -> Result<(), String> {
-    let ajustes_anteriores = leer_ajustes(app.clone());
-    let ruta_del_archivo = ruta_del_archivo_de_ajustes(&app)?;
-    if let Some(carpeta_de_configuracion) = ruta_del_archivo.parent() {
-        fs::create_dir_all(carpeta_de_configuracion)
-            .map_err(|error| format!("Could not create {}: {error}", carpeta_de_configuracion.display()))?;
+pub fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
+    let previous_settings = read_settings(app.clone());
+    let file_path = settings_file_path(&app)?;
+    if let Some(config_folder) = file_path.parent() {
+        fs::create_dir_all(config_folder)
+            .map_err(|error| format!("Could not create {}: {error}", config_folder.display()))?;
     }
-    let texto_de_los_ajustes = serde_json::to_string_pretty(&ajustes).map_err(|error| error.to_string())?;
-    crate::escribir_atomico(&ruta_del_archivo, texto_de_los_ajustes.as_bytes())
+    let settings_text = serde_json::to_string_pretty(&settings).map_err(|error| error.to_string())?;
+    crate::write_atomic(&file_path, settings_text.as_bytes())
         .map_err(|error| format!("Could not save the settings: {error}"))?;
-    if ajustes.idioma != ajustes_anteriores.idioma || ajustes.atajos_de_teclado != ajustes_anteriores.atajos_de_teclado {
-        crate::menu::rehacer(&app, &ajustes);
+    if settings.language != previous_settings.language || settings.keyboard_shortcuts != previous_settings.keyboard_shortcuts {
+        crate::menu::rebuild(&app, &settings);
     }
-    app.emit(EVENTO_AJUSTES_CAMBIADOS, &ajustes).map_err(|error| error.to_string())
+    app.emit(SETTINGS_CHANGED_EVENT, &settings).map_err(|error| error.to_string())
 }
