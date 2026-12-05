@@ -22,7 +22,7 @@ export function useOpenTaskCount(tasksFolder: string | null, notesWithCheckboxes
   const rereadCount = useCallback(() => {
     if (!tasksFolder) return setCount(null);
     Promise.all([
-      DISK_STORE.leer(fullPathInChamber(TASKS_FILE_NAME, tasksFolder)),
+      DISK_STORE.read(fullPathInChamber(TASKS_FILE_NAME, tasksFolder)),
       notesFolder ? DISK_STORE.findCheckboxes(notesFolder, onlyLooseNotes) : Promise.resolve([]),
     ]).then(
       ([text, cells]) => setCount(countOpen(parseFile(text ?? "")) + cells.filter((checkbox) => !checkbox.hecha).length),
@@ -36,5 +36,5 @@ export function useOpenTaskCount(tasksFolder: string | null, notesWithCheckboxes
     return () => window.removeEventListener("focus", rereadCount);
   }, [rereadCount]);
 
-  return { openCount: count, setCount: setCount, rereadCount: rereadCount };
+  return { openCount: count, setCount, rereadCount };
 }

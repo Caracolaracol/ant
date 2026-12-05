@@ -21,60 +21,60 @@ interface Params {
   /** Carpeta de la cámara abierta, o `null`. */
   chamberFolder: string | null;
   /** Guarda y cierra lo abierto de una cámara antes de bloquearla. */
-  prepareToLock(carpetaDeLaCamara: string): Promise<void>;
+  prepareToLock(chamberFolder: string): Promise<void>;
   showError(error: unknown): void;
 }
 
-export function useChamberEncryption({ anthillFolder: carpetaDelHormiguero, anthillChambers: camarasDelHormiguero, chamberFolder: carpetaDeLaCamara, prepareToLock: prepararseParaBloquear, showError: mostrarError }: Params) {
+export function useChamberEncryption({ anthillFolder, anthillChambers, chamberFolder, prepareToLock, showError }: Params) {
   // Estado de cifrado leído y de qué cámara es (así, recién cambiada la cámara, no se usa el de la
   // anterior), y nombres de las cámaras cifradas.
   const [readState, setReadState] = useState<{ folder: string | null; estado: EncryptionState | null }>({ folder: null, estado: null });
-  const openChamberState = readState.folder === carpetaDeLaCamara ? readState.estado : null;
+  const openChamberState = readState.folder === chamberFolder ? readState.estado : null;
   const setOpenChamberState = useCallback(
-    (estado: EncryptionState | null) => setReadState({ folder: carpetaDeLaCamara, estado }),
-    [carpetaDeLaCamara],
+    (state: EncryptionState | null) => setReadState({ folder: chamberFolder, estado: state }),
+    [chamberFolder],
   );
   const [encryptedChambers, setEncryptedChambers] = useState<string[]>([]);
-  const latestPrepareToLock = useRef(prepararseParaBloquear);
-  latestPrepareToLock.current = prepararseParaBloquear;
+  const latestPrepareToLock = useRef(prepareToLock);
+  latestPrepareToLock.current = prepareToLock;
 
   /** Vuelve a leer el estado de la cámara abierta y la lista de cámaras cifradas. */
   const rereadEncryption = useCallback(async () => {
-    const [estado, encryptedSet] = await Promise.all([
-      carpetaDeLaCamara ? readEncryptionState(carpetaDeLaCamara) : Promise.resolve(null),
-      carpetaDelHormiguero && camarasDelHormiguero ? listEncryptedChambers(carpetaDelHormiguero, camarasDelHormiguero) : Promise.resolve([]),
+    const [state, encryptedSet] = await Promise.all([
+      chamberFolder ? readEncryptionState(chamberFolder) : Promise.resolve(null),
+      anthillFolder && anthillChambers ? listEncryptedChambers(anthillFolder, anthillChambers) : Promise.resolve([]),
     ]);
-    setReadState({ folder: carpetaDeLaCamara, estado });
+    setReadState({ folder: chamberFolder, estado: state });
     setEncryptedChambers(encryptedSet);
-  }, [carpetaDeLaCamara, carpetaDelHormiguero, camarasDelHormiguero]);
+  }, [chamberFolder, anthillFolder, anthillChambers]);
 
   useEffect(() => {
-    rereadEncryption().catch(mostrarError);
-  }, [rereadEncryption, mostrarError]);
+    rereadEncryption().catch(showError);
+  }, [rereadEncryption, showError]);
 
   /** Bloquea una cámara cifrada: primero cierra lo suyo en la ventana, después Rust olvida su llave. */
   const lockChamber = useCallback(async (folder: string) => {
     await latestPrepareToLock.current(folder);
     await lockChamberInRust(folder);
-    if (folder === carpetaDeLaCamara) setOpenChamberState("bloqueada");
-  }, [carpetaDeLaCamara, setOpenChamberState]);
+    if (folder === chamberFolder) setOpenChamberState("bloqueada");
+  }, [chamberFolder, setOpenChamberState]);
 
   // Al pasar a otra cámara, la cámara cifrada que se deja se bloquea sola.
   const previousChamber = useRef<{ folder: string | null; estado: EncryptionState | null }>({ folder: null, estado: null });
   useEffect(() => {
-    const anterior = previousChamber.current;
-    if (anterior.folder && anterior.folder !== carpetaDeLaCamara && anterior.estado === "desbloqueada") {
-      lockChamber(anterior.folder).catch(mostrarError);
+    const previous = previousChamber.current;
+    if (previous.folder && previous.folder !== chamberFolder && previous.estado === "desbloqueada") {
+      lockChamber(previous.folder).catch(showError);
     }
-    previousChamber.current = { folder: carpetaDeLaCamara, estado: openChamberState };
-  }, [carpetaDeLaCamara, openChamberState, lockChamber, mostrarError]);
+    previousChamber.current = { folder: chamberFolder, estado: openChamberState };
+  }, [chamberFolder, openChamberState, lockChamber, showError]);
 
   /** Desbloquea la cámara abierta con su contraseña (falla si es incorrecta). */
   const unlockOpenChamber = useCallback(async (password: string) => {
-    if (!carpetaDeLaCamara) return;
-    await unlockChamberWithPassword(carpetaDeLaCamara, password);
+    if (!chamberFolder) return;
+    await unlockChamberWithPassword(chamberFolder, password);
     setOpenChamberState("desbloqueada");
-  }, [carpetaDeLaCamara, setOpenChamberState]);
+  }, [chamberFolder, setOpenChamberState]);
 
   /**
    * Cifra una cámara. Si es la abierta queda desbloqueada (sus notas siguen abiertas); si es otra,
@@ -82,9 +82,9 @@ export function useChamberEncryption({ anthillFolder: carpetaDelHormiguero, anth
    */
   const encryptAChamber = useCallback(async (folder: string, password: string) => {
     await encryptChamber(folder, password);
-    if (folder !== carpetaDeLaCamara) await lockChamber(folder);
+    if (folder !== chamberFolder) await lockChamber(folder);
     await rereadEncryption();
-  }, [carpetaDeLaCamara, lockChamber, rereadEncryption]);
+  }, [chamberFolder, lockChamber, rereadEncryption]);
 
   /** Quita el cifrado de una cámara (pide su contraseña). */
   const removeChamberEncryption = useCallback(async (folder: string, password: string) => {
@@ -93,12 +93,12 @@ export function useChamberEncryption({ anthillFolder: carpetaDelHormiguero, anth
   }, [rereadEncryption]);
 
   return {
-    openChamberState: openChamberState,
+    openChamberState,
     isChamberLocked: openChamberState === "bloqueada",
-    encryptedChambers: encryptedChambers,
-    unlockOpenChamber: unlockOpenChamber,
-    lockChamber: lockChamber,
-    encryptAChamber: encryptAChamber,
-    removeChamberEncryption: removeChamberEncryption,
+    encryptedChambers,
+    unlockOpenChamber,
+    lockChamber,
+    encryptAChamber,
+    removeChamberEncryption,
   };
 }

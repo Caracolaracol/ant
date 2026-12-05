@@ -35,18 +35,18 @@ Otra escena con [[Personajes/Mira|Mira]] y \`código\`.
 
 test("convierte Markdown en bloques: títulos, párrafos con estilo, escenas y citas", () => {
   const blocks = parseNoteIntoBlocks(chapterText);
-  assert.deepEqual(blocks.map((block) => block.tipo), ["titulo", "parrafo", "parrafo", "escena", "parrafo", "parrafo"]);
+  assert.deepEqual(blocks.map((block) => block.kind), ["heading", "paragraph", "paragraph", "sceneBreak", "paragraph", "paragraph"]);
   const firstParagraph = blocks[1];
-  assert.ok(firstParagraph.tipo === "parrafo");
-  assert.ok(firstParagraph.tramos.some((textRun) => textRun.enCursiva && textRun.texto === "recordaba"));
-  assert.ok(firstParagraph.tramos.some((textRun) => textRun.enNegrita && textRun.texto === "túnel"));
-  const bookText = blocks.map((block) => ("tramos" in block ? plainTextOf(block.tramos) : "")).join("\n");
+  assert.ok(firstParagraph.kind === "paragraph");
+  assert.ok(firstParagraph.textRuns.some((textRun) => textRun.italic && textRun.text === "recordaba"));
+  assert.ok(firstParagraph.textRuns.some((textRun) => textRun.bold && textRun.text === "túnel"));
+  const bookText = blocks.map((block) => ("textRuns" in block ? plainTextOf(block.textRuns) : "")).join("\n");
   assert.ok(!bookText.includes("revisar esto"), "las notas %% %% no se exportan");
   assert.ok(!bookText.includes("borrador"), "el encabezado YAML no se exporta");
   assert.ok(!bookText.includes("mapa.png"), "las imágenes no se exportan");
   assert.ok(bookText.includes("Otra escena con Mira y código."), "los enlaces dejan solo su texto");
   const quote = blocks[5];
-  assert.ok(quote.tipo === "parrafo" && quote.esCita);
+  assert.ok(quote.kind === "paragraph" && quote.isQuote);
 });
 
 test("cuenta palabras sin contar signos sueltos", () => {
@@ -72,8 +72,8 @@ test("corrige la tipografía del libro sin tocar el código", () => {
     typographyConfiguration: configuration,
   });
   const paragraph = book.chapters[0].blocks[0];
-  assert.ok(paragraph.tipo === "parrafo");
-  assert.equal(plainTextOf(paragraph.tramos), 'Dijo «hola»… — y "no".');
+  assert.ok(paragraph.kind === "paragraph");
+  assert.equal(plainTextOf(paragraph.textRuns), 'Dijo «hola»… — y "no".');
 });
 
 test("textos de la portada del manuscrito", () => {
@@ -88,13 +88,13 @@ test("textos de la portada del manuscrito", () => {
 test("CRC-32 y ZIP: el contenido se recupera tal cual", async () => {
   assert.equal(computeCrc32(new TextEncoder().encode("123456789")), 0xcbf43926);
   const zip = await createZip([{ name: "hola.txt", content: "hola hormiga ".repeat(50) }]);
-  const vista = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
-  assert.equal(vista.getUint32(0, true), 0x04034b50, "empieza con un encabezado local");
-  const nameLength = vista.getUint16(26, true);
-  const compressedLength = vista.getUint32(18, true);
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  assert.equal(view.getUint32(0, true), 0x04034b50, "empieza con un encabezado local");
+  const nameLength = view.getUint16(26, true);
+  const compressedLength = view.getUint32(18, true);
   const contentStart = 30 + nameLength;
-  const contenido = inflateRawSync(zip.subarray(contentStart, contentStart + compressedLength));
-  assert.equal(contenido.toString(), "hola hormiga ".repeat(50));
+  const content = inflateRawSync(zip.subarray(contentStart, contentStart + compressedLength));
+  assert.equal(content.toString(), "hola hormiga ".repeat(50));
 });
 
 test("el PDF y el Word salen bien armados, en los dos estilos", async () => {
@@ -106,7 +106,7 @@ test("el PDF y el Word salen bien armados, en los dos estilos", async () => {
     { title: "La colonia", authorName: "Agustín Rojas", titleSource: "titulo", typographyConfiguration: null },
   );
   for (const style of ["manuscrito", "libro"] as const) {
-    const options = { style: style, pageSize: "a4" as const, language: "es" as const };
+    const options = { style, pageSize: "a4" as const, language: "es" as const };
     const pdf = Buffer.from(await createPdf(book, options)).toString("latin1");
     assert.ok(pdf.startsWith("%PDF-1.4"), style);
     assert.ok(pdf.trimEnd().endsWith("%%EOF"), style);

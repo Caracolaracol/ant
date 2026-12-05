@@ -13,20 +13,20 @@ interface Props {
   onUnlock(password: string): Promise<void>;
 }
 
-export function UnlockChamber({ chamberName: nombreDeLaCamara, onUnlock: alDesbloquear }: Props) {
+export function UnlockChamber({ chamberName, onUnlock }: Props) {
   const uiText = useUiText();
   const [password, setPassword] = useState("");
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   /** Intenta desbloquear; si la contraseña es incorrecta, la deja seleccionada para escribirla de nuevo. */
-  const unlock = async (evento: FormEvent) => {
-    evento.preventDefault();
+  const unlock = async (event: FormEvent) => {
+    event.preventDefault();
     if (!password || isWorking) return;
     setIsWorking(true);
     setErrorMessage(null);
     try {
-      await alDesbloquear(password);
+      await onUnlock(password);
     } catch (error) {
       setErrorMessage(errorText(error, uiText));
       setIsWorking(false);
@@ -39,7 +39,7 @@ export function UnlockChamber({ chamberName: nombreDeLaCamara, onUnlock: alDesbl
       <div className="invitacion-icono">
         <Icon iconName="lock" sizeInPixels={26} />
       </div>
-      <h1>{uiText.unlockTitle(nombreDeLaCamara)}</h1>
+      <h1>{uiText.unlockTitle(chamberName)}</h1>
       <p>{uiText.unlockText}</p>
       <form className="desbloquear" onSubmit={unlock}>
         <input
@@ -48,7 +48,7 @@ export function UnlockChamber({ chamberName: nombreDeLaCamara, onUnlock: alDesbl
           autoFocus
           placeholder={uiText.password}
           aria-label={uiText.password}
-          onChange={(evento) => setPassword(evento.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
         />
         <button type="submit" className="invitacion-boton" disabled={!password || isWorking}>
           {isWorking ? uiText.unlocking : uiText.unlock}

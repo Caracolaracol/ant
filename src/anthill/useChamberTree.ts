@@ -27,16 +27,16 @@ export function useChamberTree(
 
   /** Vuelve a leer el árbol (tras crear una nota, o al volver a la ventana). */
   const rereadChamberTree = useCallback(() => {
-    const carpeta = latestFolder.current;
-    if (!carpeta) return setReadTree(null);
-    const soloLasSueltas = latestOnlyLooseNotes.current;
-    readFolderTree(carpeta, soloLasSueltas).then(
-      (entradas) => {
+    const folder = latestFolder.current;
+    if (!folder) return setReadTree(null);
+    const onlyLoose = latestOnlyLooseNotes.current;
+    readFolderTree(folder, onlyLoose).then(
+      (entries) => {
         // Si mientras se leía se cambió de cámara, este árbol ya no sirve.
-        if (latestFolder.current === carpeta && latestOnlyLooseNotes.current === soloLasSueltas) setReadTree({ folder: carpeta, onlyLoose: soloLasSueltas, entries: entradas });
+        if (latestFolder.current === folder && latestOnlyLooseNotes.current === onlyLoose) setReadTree({ folder, onlyLoose, entries });
       },
       (error) => {
-        if (latestFolder.current !== carpeta || latestOnlyLooseNotes.current !== soloLasSueltas) return;
+        if (latestFolder.current !== folder || latestOnlyLooseNotes.current !== onlyLoose) return;
         setReadTree(null);
         showError(error);
       },
@@ -48,8 +48,8 @@ export function useChamberTree(
     const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
       if (windowHasFocus) rereadChamberTree();
     });
-    return () => void stopListening.then((dejar) => dejar());
+    return () => void stopListening.then((stop) => stop());
   }, [rereadChamberTree]);
 
-  return { chamberTree: chamberTree, rereadChamberTree: rereadChamberTree };
+  return { chamberTree, rereadChamberTree };
 }

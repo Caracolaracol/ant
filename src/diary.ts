@@ -15,7 +15,7 @@ export const diaryFolderPath = (chamberFolder: string) =>
 
 /** Fecha local como `AAAA-MM-DD` (no se usa `toISOString`, que pasa a UTC y puede cambiar el día). */
 export function dayKey(day: Date): string {
-  const padTwo = (numero: number) => String(numero).padStart(2, "0");
+  const padTwo = (value: number) => String(value).padStart(2, "0");
   return `${day.getFullYear()}-${padTwo(day.getMonth() + 1)}-${padTwo(day.getDate())}`;
 }
 
@@ -23,8 +23,8 @@ export function dayKey(day: Date): string {
  * Título con que nace la nota de un día, en el idioma de la interfaz (`codigoDeIdioma`):
  * «# Friday, November 20, 2026» o «# Viernes 20 de noviembre de 2026».
  */
-function dailyNoteTitle(dia: Date, languageCode: string): string {
-  let writtenDate = dia.toLocaleDateString(languageCode, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+function dailyNoteTitle(day: Date, languageCode: string): string {
+  let writtenDate = day.toLocaleDateString(languageCode, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   // En español: «viernes, 20 de noviembre de 2026» → «Viernes 20 de noviembre de 2026».
   if (languageCode.startsWith("es")) writtenDate = writtenDate.charAt(0).toUpperCase() + writtenDate.slice(1).replace(",", "");
   return `# ${writtenDate}\n\n`;
@@ -68,10 +68,10 @@ export function daysWithNoteInDiaryFolder(diaryEntries: TreeEntry[]): Set<string
  * carpetas de primer nivel (sin importar mayúsculas, como hace Rust), o `null` si todavía no existe.
  */
 export const anthillDiaryFolderName = (topLevelFolders: string[]) =>
-  topLevelFolders.find((nombre) => nombre.toLowerCase() === DIARY_FOLDER_NAME.toLowerCase()) ?? null;
+  topLevelFolders.find((name) => name.toLowerCase() === DIARY_FOLDER_NAME.toLowerCase()) ?? null;
 
 /** Si `ruta` es una nota diaria (`…/Daily/AAAA-MM-DD.md`), devuelve su `AAAA-MM-DD`; si no, `null`. */
-export function dailyNoteDay(ruta: string | null): string | null {
-  const datedPath = ruta && /[\\/]Daily[\\/](\d{4}-\d{2}-\d{2})\.md$/i.exec(ruta);
+export function dailyNoteDay(path: string | null): string | null {
+  const datedPath = path && /[\\/]Daily[\\/](\d{4}-\d{2}-\d{2})\.md$/i.exec(path);
   return datedPath ? datedPath[1] : null;
 }

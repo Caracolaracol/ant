@@ -71,11 +71,11 @@ export function applyColors(chosenColors: ColorsByVariable, customBackground: Cu
   const gradient = customBackground && customBackground.colores.length > 1 ? backgroundGradient(customBackground) : null;
   if (gradient) documentStyle.setProperty("--fondo-de-la-ventana", gradient);
   else documentStyle.removeProperty("--fondo-de-la-ventana");
-  documentStyle.colorScheme = esColorClaro(chosenColors.fondo ?? DEFAULT_COLORS.fondo) ? "light" : "dark";
+  documentStyle.colorScheme = isLightColor(chosenColors.fondo ?? DEFAULT_COLORS.fondo) ? "light" : "dark";
 }
 
 /** Indica si un color `#rrggbb` es claro (luminancia percibida sobre la mitad). */
-export function esColorClaro(hexColor: string): boolean {
+export function isLightColor(hexColor: string): boolean {
   const numericValue = parseInt(hexColor.replace("#", "").slice(0, 6), 16);
   if (Number.isNaN(numericValue)) return false;
   const [red, green, blue] = [(numericValue >> 16) & 255, (numericValue >> 8) & 255, numericValue & 255];
@@ -100,9 +100,9 @@ function hexOf([red, green, blue]: ColorRgb): string {
 }
 
 /** Mezcla dos colores: `proporcion` 0 es `desde`, 1 es `hasta`. */
-export function mixColors(from: string, hasta: string, ratio: number): string {
-  const [colorFrom, colorHasta] = [rgbDe(from), rgbDe(hasta)];
-  return hexOf(colorFrom.map((canal, i) => canal + (colorHasta[i] - canal) * ratio) as ColorRgb);
+export function mixColors(from: string, to: string, ratio: number): string {
+  const [colorFrom, targetColor] = [rgbDe(from), rgbDe(to)];
+  return hexOf(colorFrom.map((canal, i) => canal + (targetColor[i] - canal) * ratio) as ColorRgb);
 }
 
 /** El color puro de un matiz (en grados), con saturación y brillo al máximo. */
@@ -117,8 +117,8 @@ function pureHueColor(hue: number): ColorRgb {
  * El color `#rrggbb` de un punto de la rueda: el matiz y la saturación dan el color (del blanco del
  * centro al color puro del borde) y la luz lo oscurece hasta el negro o lo aclara hasta el blanco.
  */
-export function wheelHex({ matiz: hue, saturacion, luz: lightness }: WheelColor): string {
-  const wheelColor = hexOf(pureHueColor(hue).map((canal) => 255 + (canal - 255) * saturacion) as ColorRgb);
+export function wheelHex({ matiz: hue, saturacion: saturation, luz: lightness }: WheelColor): string {
+  const wheelColor = hexOf(pureHueColor(hue).map((channel) => 255 + (channel - 255) * saturation) as ColorRgb);
   return lightness <= 0.5 ? mixColors("#000000", wheelColor, lightness * 2) : mixColors(wheelColor, "#ffffff", (lightness - 0.5) * 2);
 }
 
@@ -153,23 +153,23 @@ function luminanceOf(hexColor: string): number {
 
 /** Contraste entre dos colores, según WCAG: de 1 (iguales) a 21 (negro y blanco). */
 export function contrastBetween(colorA: string, colorB: string): number {
-  const [masClara, darker] = [luminanceOf(colorA), luminanceOf(colorB)].sort((a, b) => b - a);
-  return (masClara + 0.05) / (darker + 0.05);
+  const [lighter, darker] = [luminanceOf(colorA), luminanceOf(colorB)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 /** El peor contraste de un color contra todos los del fondo (en un degradado se lee sobre todos). */
-const worstContrast = (color: string, coloresDelFondo: string[]) => Math.min(...coloresDelFondo.map((background) => contrastBetween(color, background)));
+const worstContrast = (color: string, colorsBehind: string[]) => Math.min(...colorsBehind.map((background) => contrastBetween(color, background)));
 
 /**
  * Lleva un color hacia el blanco o el negro (lo que más contraste dé con el fondo) hasta que se
  * lea sobre todos los colores del fondo con al menos `contrasteMinimo`. Si ya se lee, no lo toca.
  */
-export function readableColor(color: string, coloresDelFondo: string[], minimumContrast: number): string {
-  if (worstContrast(color, coloresDelFondo) >= minimumContrast) return color;
-  const towards = worstContrast("#ffffff", coloresDelFondo) >= worstContrast("#000000", coloresDelFondo) ? "#ffffff" : "#000000";
+export function readableColor(color: string, colorsBehind: string[], minimumContrast: number): string {
+  if (worstContrast(color, colorsBehind) >= minimumContrast) return color;
+  const towards = worstContrast("#ffffff", colorsBehind) >= worstContrast("#000000", colorsBehind) ? "#ffffff" : "#000000";
   for (let step = 1; step <= 20; step++) {
     const adjustedColor = mixColors(color, towards, step / 20);
-    if (worstContrast(adjustedColor, coloresDelFondo) >= minimumContrast) return adjustedColor;
+    if (worstContrast(adjustedColor, colorsBehind) >= minimumContrast) return adjustedColor;
   }
   return towards;
 }
@@ -187,8 +187,8 @@ export function paletteForBackground(customBackground: CustomBackground, current
   const isTextLight = worstContrast("#ffffff", colors) >= worstContrast("#000000", colors);
   const extreme = isTextLight ? "#ffffff" : "#000000";
   const text = readableColor(mixColors(extreme, background, 0.12), colors, 7);
-  const actual = (variableName: string) => currentColors[variableName] ?? DEFAULT_COLORS[variableName];
-  const acento = readableColor(actual("acento"), colors, 3);
+  const current = (variableName: string) => currentColors[variableName] ?? DEFAULT_COLORS[variableName];
+  const acento = readableColor(current("acento"), colors, 3);
   return {
     fondo: background,
     "fondo-bajo": mixColors(background, "#000000", isTextLight ? 0.3 : 0.07),
@@ -197,7 +197,7 @@ export function paletteForBackground(customBackground: CustomBackground, current
     titulo: extreme,
     acento,
     // El código, como el acento, con 3:1: más le haría perder su color sobre fondos de tono medio.
-    codigo: readableColor(actual("codigo"), colors, 3),
+    codigo: readableColor(current("codigo"), colors, 3),
     seleccion: mixColors(background, acento, 0.28),
     coincidencia: mixColors(background, acento, 0.16),
   };

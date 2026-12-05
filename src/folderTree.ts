@@ -21,18 +21,18 @@ export const readFolderTree = (folderPath: string, onlyLooseNotes = false) =>
   invoke<TreeEntry[]>("leer_arbol_de_carpeta", { rutaDeLaCarpeta: folderPath, soloNotasSueltas: onlyLooseNotes });
 
 /** Quita las barras del final de una ruta de carpeta. */
-const sinBarraFinal = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
+const withoutTrailingSlash = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
 
 /** Indica si `ruta` está dentro de `rutaDeLaCarpeta` (o es la carpeta misma). */
-export function isInside(ruta: string, folderPath: string): boolean {
-  const folder = sinBarraFinal(folderPath);
-  return ruta === folder || ruta.startsWith(folder + "/") || ruta.startsWith(folder + "\\");
+export function isInside(path: string, folderPath: string): boolean {
+  const folder = withoutTrailingSlash(folderPath);
+  return path === folder || path.startsWith(folder + "/") || path.startsWith(folder + "\\");
 }
 
 /** Carpeta que contiene a `ruta` (sin la barra del final), o `""` si no tiene. */
-export function folderContaining(ruta: string): string {
-  const lastSlashPosition = Math.max(ruta.lastIndexOf("/"), ruta.lastIndexOf("\\"));
-  return lastSlashPosition < 0 ? "" : ruta.slice(0, lastSlashPosition);
+export function folderContaining(path: string): string {
+  const lastSlashPosition = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  return lastSlashPosition < 0 ? "" : path.slice(0, lastSlashPosition);
 }
 
 /**
@@ -40,25 +40,25 @@ export function folderContaining(ruta: string): string {
  * (`soloNotasSueltas`), si es la raíz del hormiguero o una nota suelta en ella (lo que está en sus
  * subcarpetas es de las otras cámaras).
  */
-export function isInChamber(ruta: string, chamberFolder: string, onlyLooseNotes: boolean): boolean {
-  if (!onlyLooseNotes) return isInside(ruta, chamberFolder);
-  const folder = sinBarraFinal(chamberFolder);
-  return ruta === folder || folderContaining(ruta) === folder;
+export function isInChamber(path: string, chamberFolder: string, onlyLooseNotes: boolean): boolean {
+  if (!onlyLooseNotes) return isInside(path, chamberFolder);
+  const folder = withoutTrailingSlash(chamberFolder);
+  return path === folder || folderContaining(path) === folder;
 }
 
 /**
  * Devuelve las carpetas que contienen a `ruta` dentro de `carpetaDeLaCamara`, de la más honda
  * a la más alta (para desplegarlas en el árbol al abrir una nota).
  */
-export function foldersContaining(ruta: string, chamberFolder: string): string[] {
+export function foldersContaining(path: string, chamberFolder: string): string[] {
   const containingFolders: string[] = [];
-  let rutaActual = ruta;
+  let currentPath = path;
   for (;;) {
-    const lastSlashPosition = Math.max(rutaActual.lastIndexOf("/"), rutaActual.lastIndexOf("\\"));
+    const lastSlashPosition = Math.max(currentPath.lastIndexOf("/"), currentPath.lastIndexOf("\\"));
     if (lastSlashPosition <= 0) break;
-    rutaActual = rutaActual.slice(0, lastSlashPosition);
-    if (!isInside(rutaActual, chamberFolder) || rutaActual === sinBarraFinal(chamberFolder)) break;
-    containingFolders.push(rutaActual);
+    currentPath = currentPath.slice(0, lastSlashPosition);
+    if (!isInside(currentPath, chamberFolder) || currentPath === withoutTrailingSlash(chamberFolder)) break;
+    containingFolders.push(currentPath);
   }
   return containingFolders;
 }
@@ -80,4 +80,4 @@ export function findEntryByPath(entries: TreeEntry[], soughtPath: string): TreeE
  * `direction: rtl` para que, si no caben, se corte el principio y se vea el final; sin esta marca
  * la `/` del principio aparecería al final.
  */
-export const markAsLeftToRight = (ruta: string) => `‎${ruta}‎`;
+export const markAsLeftToRight = (path: string) => `‎${path}‎`;

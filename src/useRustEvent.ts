@@ -20,6 +20,6 @@ export type RustEvent = (typeof RUST_EVENTS)[keyof typeof RUST_EVENTS];
 export function useRustEvent(eventName: RustEvent, onEvent: () => void) {
   useEffect(() => {
     const stopListening = listen(eventName, onEvent);
-    return () => void stopListening.then((dejar) => dejar());
+    return () => void stopListening.then((stop) => stop());
   }, [eventName, onEvent]);
 }

@@ -38,9 +38,9 @@ test("un fondo sólido claro cambia el texto que sigue al fondo, pero no el fijo
   assert.ok(contrastBetween(clara.colores_elegidos.texto, "#f6f3ec") >= 7, "el texto se lee");
   assert.equal(clara.colores_elegidos.acento, "#123456", "el fijo no cambia");
   // Cambiar solo las barras no toca el texto.
-  const conBarras = appearanceWithSolidBackground(clara, { "fondo-bajo": "#e0ddd5" });
-  assert.equal(conBarras.colores_elegidos.texto, clara.colores_elegidos.texto);
-  assert.equal(conBarras.colores_elegidos["fondo-bajo"], "#e0ddd5");
+  const withBars = appearanceWithSolidBackground(clara, { "fondo-bajo": "#e0ddd5" });
+  assert.equal(withBars.colores_elegidos.texto, clara.colores_elegidos.texto);
+  assert.equal(withBars.colores_elegidos["fondo-bajo"], "#e0ddd5");
 });
 
 test("el degradado es uno u otro con el fondo sólido", () => {
@@ -50,7 +50,7 @@ test("el degradado es uno u otro con el fondo sólido", () => {
   const withGradient = appearanceWithGradient(base, gradient);
   assert.ok(withGradient.fondo_propio);
   assert.match(windowBackground(withGradient), /^linear-gradient\(135deg/);
-  const backToSolid = appearanceWithSolidBackground(withGradient, { background: withGradient.colores_elegidos.fondo });
+  const backToSolid = appearanceWithSolidBackground(withGradient, { fondo: withGradient.colores_elegidos.fondo });
   assert.equal(backToSolid.fondo_propio, null);
   assert.equal(windowBackground(backToSolid), withGradient.colores_elegidos.fondo);
 });
@@ -64,20 +64,20 @@ test("un color fijo vuelve a seguir al fondo", () => {
 });
 
 test("los temas dejan un fondo sólido sin colores fijos y se reconocen", () => {
-  const conTema = appearanceWithTheme(appearanceWithFixedColor(fullAppearance({}), "texto", "#ffffff"), "papel");
-  assert.equal(appearanceTheme(conTema), "papel");
-  assert.deepEqual(conTema.colores_fijos, []);
+  const withTheme = appearanceWithTheme(appearanceWithFixedColor(fullAppearance({}), "texto", "#ffffff"), "papel");
+  assert.equal(appearanceTheme(withTheme), "papel");
+  assert.deepEqual(withTheme.colores_fijos, []);
   assert.equal(appearanceTheme(fullAppearance({})), "hormiga", "sin colores, el de por defecto");
-  assert.equal(appearanceTheme(appearanceWithFixedColor(conTema, "acento", "#000001")), undefined);
+  assert.equal(appearanceTheme(appearanceWithFixedColor(withTheme, "acento", "#000001")), undefined);
 });
 
 test("variables de la tipografía", () => {
-  const conEditor = appearanceWithTypography(fullAppearance({}), "editor", { fuente: "serif", tamano: 18 });
-  const variables = typographyVariables(conEditor.tipografia);
+  const withEditor = appearanceWithTypography(fullAppearance({}), "editor", { fuente: "serif", tamano: 18 });
+  const variables = typographyVariables(withEditor.tipografia);
   assert.match(variables["--fuente-del-editor"]!, /serif$/);
   assert.equal(variables["--tamano-del-editor"], "18px");
   assert.equal(variables["--tamano-del-editor-con-libro"], "1em", "el tamaño elegido manda sobre el de libro");
   assert.equal(variables["--fuente-de-la-barra"], null, "lo que no se eligió se quita");
-  const withoutSize = typographyVariables(appearanceWithTypography(conEditor, "editor", { tamano: null }).tipografia);
+  const withoutSize = typographyVariables(appearanceWithTypography(withEditor, "editor", { tamano: null }).tipografia);
   assert.equal(withoutSize["--tamano-del-editor-con-libro"], null);
 });

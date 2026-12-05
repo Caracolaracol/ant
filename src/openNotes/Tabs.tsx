@@ -16,22 +16,22 @@ interface Props {
   openNotes: OpenNote[];
   visibleNoteId: string | null;
   onShowNote(noteId: string): void;
-  onCloseNote(idNota: string): void;
+  onCloseNote(noteId: string): void;
 }
 
-export function Tabs({ openNotes: notasAbiertas, visibleNoteId: idDeLaNotaVisible, onShowNote: alMostrarNota, onCloseNote: alCerrarNota }: Props) {
+export function Tabs({ openNotes, visibleNoteId, onShowNote, onCloseNote }: Props) {
   const uiText = useUiText();
   const tabsContainer = useRef<HTMLDivElement>(null);
 
   // La pestaña visible siempre a la vista (si hay más de las que caben, la fila se desplaza).
   useEffect(() => {
     tabsContainer.current?.querySelector(".pestana.visible")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [idDeLaNotaVisible, notasAbiertas.length]);
+  }, [visibleNoteId, openNotes.length]);
 
   return (
     <div className="pestanas" ref={tabsContainer} role="tablist" data-tauri-drag-region>
-      {notasAbiertas.map((note) => {
-        const esLaVisible = note.id === idDeLaNotaVisible;
+      {openNotes.map((note) => {
+        const esLaVisible = note.id === visibleNoteId;
         const noteName = note.filePath ? nameWithoutExtension(fileName(note.filePath)) : uiText.untitled;
         return (
           <div
@@ -40,12 +40,12 @@ export function Tabs({ openNotes: notasAbiertas, visibleNoteId: idDeLaNotaVisibl
             aria-selected={esLaVisible}
             className={`pestana${esLaVisible ? " visible" : ""}`}
             title={note.filePath ?? noteName}
-            onMouseDown={(evento) => {
+            onMouseDown={(event) => {
               // Rueda del mouse: cerrar; botón principal: mostrarla.
-              if (evento.button === 1) {
-                evento.preventDefault();
-                alCerrarNota(note.id);
-              } else if (evento.button === 0) alMostrarNota(note.id);
+              if (event.button === 1) {
+                event.preventDefault();
+                onCloseNote(note.id);
+              } else if (event.button === 0) onShowNote(note.id);
             }}
           >
             <span className="pestana-nombre">
@@ -57,8 +57,8 @@ export function Tabs({ openNotes: notasAbiertas, visibleNoteId: idDeLaNotaVisibl
               className="pestana-cerrar"
               aria-label={uiText.closeTab(noteName)}
               // Sin mousedown: así tocar la × no muestra antes la nota que se cierra.
-              onMouseDown={(evento) => evento.stopPropagation()}
-              onClick={() => alCerrarNota(note.id)}
+              onMouseDown={(event) => event.stopPropagation()}
+              onClick={() => onCloseNote(note.id)}
             >
               <Icon iconName="x" sizeInPixels={12} />
             </button>

@@ -10,7 +10,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { highlightSelectionMatches } from "@codemirror/search";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
-import { temaDelEditor, markdownHighlight } from "../src/editor/theme";
+import { editorTheme, markdownHighlight } from "../src/editor/theme";
 import "../src/App.css";
 
 /** Nota larga de prueba: muchas secciones con títulos, párrafos largos, listas y código. */
@@ -32,15 +32,15 @@ const options = {
   matches: { compartment: new Compartment(), createExtensions: () => highlightSelectionMatches() },
   setting: { compartment: new Compartment(), createExtensions: () => EditorView.lineWrapping },
   markdown: { compartment: new Compartment(), createExtensions: () => [markdown({ base: markdownLanguage, codeLanguages: languages }), markdownHighlight] },
-  seleccion: { compartment: new Compartment(), createExtensions: () => drawSelection() },
+  selection: { compartment: new Compartment(), createExtensions: () => drawSelection() },
 };
 
-const vista = new EditorView({
+const view = new EditorView({
   parent: document.getElementById("editor")!,
   state: EditorState.create({
     doc: longNote(),
     extensions: [
-      history(), highlightActiveLine(), keymap.of([...defaultKeymap, ...historyKeymap]), temaDelEditor,
+      history(), highlightActiveLine(), keymap.of([...defaultKeymap, ...historyKeymap]), editorTheme,
       ...Object.values(options).map((option) => option.compartment.of(option.createExtensions())),
     ],
   }),
@@ -50,7 +50,7 @@ const vista = new EditorView({
 document.querySelectorAll<HTMLInputElement>("input[data-op]").forEach((checkbox) => {
   checkbox.addEventListener("change", () => {
     const option = options[checkbox.dataset.op as keyof typeof options];
-    vista.dispatch({ effects: option.compartment.reconfigure(checkbox.checked ? option.createExtensions() : []) });
+    view.dispatch({ effects: option.compartment.reconfigure(checkbox.checked ? option.createExtensions() : []) });
   });
 });
 
@@ -60,15 +60,15 @@ document.getElementById("motor")!.textContent =
   /Firefox/.test(userAgent) ? "Firefox (Zen)" : /Chrome/.test(userAgent) ? "Chromium" : /Safari/.test(userAgent) ? "WebKit (Safari)" : "?";
 
 // Medidor: cuenta cuadros por segundo y guarda el cuadro más lento del último segundo.
-let cuadros = 0, worst = 0, anterior = performance.now(), start = anterior;
+let frames = 0, worst = 0, previous = performance.now(), start = previous;
 function measure(now: number) {
-  cuadros++;
-  worst = Math.max(worst, now - anterior);
-  anterior = now;
+  frames++;
+  worst = Math.max(worst, now - previous);
+  previous = now;
   if (now - start >= 1000) {
-    document.getElementById("fps")!.textContent = `${Math.round((cuadros * 1000) / (now - start))} fps`;
+    document.getElementById("fps")!.textContent = `${Math.round((frames * 1000) / (now - start))} fps`;
     document.getElementById("peor")!.textContent = `peor cuadro: ${Math.round(worst)} ms`;
-    cuadros = 0; worst = 0; start = now;
+    frames = 0; worst = 0; start = now;
   }
   requestAnimationFrame(measure);
 }

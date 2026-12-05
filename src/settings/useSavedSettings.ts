@@ -19,7 +19,7 @@ export function useSavedSettings(initialSettings: Settings, showError: (error: u
   useEffect(() => {
     readSavedSettings().then(setSettings, showError);
     const stopListening = listenToSettingsChanges(setSettings);
-    return () => void stopListening.then((dejar) => dejar());
+    return () => void stopListening.then((stop) => stop());
   }, [showError]);
 
   /** Cambia algunos ajustes: se aplican al instante y se guardan. */
@@ -30,5 +30,5 @@ export function useSavedSettings(initialSettings: Settings, showError: (error: u
     saveSettingsToDisk(newSettings).catch(showError);
   }, [showError]);
 
-  return { settings: settings, latestSettings: latestSettings, changeSettings: changeSettings };
+  return { settings, latestSettings, changeSettings };
 }

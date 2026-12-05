@@ -23,30 +23,30 @@ const FENCE_PATTERN = /^(\s*)(`{3,}|~{3,})([\w+#.-]*)\s*$/;
  * Si la valla de la línea `numeroDeLinea` abre un bloque que todavía no se cerró: el árbol de
  * sintaxis ve un bloque (`FencedCode`) que empieza en esa línea y no termina en otra valla igual.
  */
-export function opensUnclosedBlock(estado: EditorState, numeroDeLinea: number, fence: string): boolean {
-  const linea = estado.doc.line(numeroDeLinea);
-  let node: ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]> | null = syntaxTree(estado).resolveInner(linea.to, -1);
+export function opensUnclosedBlock(state: EditorState, lineNumber: number, fence: string): boolean {
+  const line = state.doc.line(lineNumber);
+  let node: ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]> | null = syntaxTree(state).resolveInner(line.to, -1);
   while (node && node.name !== "FencedCode") node = node.parent;
-  if (!node || estado.doc.lineAt(node.from).number !== numeroDeLinea) return false;
-  const ultimaLinea = estado.doc.lineAt(node.to);
-  const isClosed = ultimaLinea.number > numeroDeLinea && ultimaLinea.text.trim().startsWith(fence[0].repeat(fence.length));
+  if (!node || state.doc.lineAt(node.from).number !== lineNumber) return false;
+  const lastLine = state.doc.lineAt(node.to);
+  const isClosed = lastLine.number > lineNumber && lastLine.text.trim().startsWith(fence[0].repeat(fence.length));
   return !isClosed;
 }
 
 /** Enter al final de una valla que abre un bloque: agrega una línea vacía y la valla que lo cierra. */
-function closeCodeBlock(vista: EditorView): boolean {
-  const { state: estado } = vista;
-  const cursor = estado.selection.main;
+function closeCodeBlock(view: EditorView): boolean {
+  const { state } = view;
+  const cursor = state.selection.main;
   if (!cursor.empty) return false;
-  const linea = estado.doc.lineAt(cursor.head);
-  const parts = FENCE_PATTERN.exec(linea.text);
-  if (!parts || cursor.head !== linea.to) return false;
+  const line = state.doc.lineAt(cursor.head);
+  const parts = FENCE_PATTERN.exec(line.text);
+  if (!parts || cursor.head !== line.to) return false;
   const [, indent, fence] = parts;
-  if (!opensUnclosedBlock(estado, linea.number, fence)) return false;
+  if (!opensUnclosedBlock(state, line.number, fence)) return false;
   const addedText = `\n${indent}\n${indent}${fence}`;
-  vista.dispatch({
-    changes: { from: linea.to, insert: addedText },
-    selection: EditorSelection.cursor(linea.to + 1 + indent.length),
+  view.dispatch({
+    changes: { from: line.to, insert: addedText },
+    selection: EditorSelection.cursor(line.to + 1 + indent.length),
     scrollIntoView: true,
     userEvent: "input",
   });
@@ -57,20 +57,20 @@ function closeCodeBlock(vista: EditorView): boolean {
 const codeLine = Decoration.line({ class: "cm-linea-de-codigo" });
 
 /** Decoraciones de fondo para las líneas de bloques de código a la vista. */
-function blockDecorations(vista: EditorView): DecorationSet {
+function blockDecorations(view: EditorView): DecorationSet {
   const constructor = new RangeSetBuilder<Decoration>();
   let lastMarkedLine = 0;
-  for (const { from: desde, to: hasta } of vista.visibleRanges) {
-    syntaxTree(vista.state).iterate({
-      from: desde,
-      to: hasta,
+  for (const { from, to } of view.visibleRanges) {
+    syntaxTree(view.state).iterate({
+      from,
+      to,
       enter(node) {
         if (node.name !== "FencedCode") return;
-        const firstLine = vista.state.doc.lineAt(Math.max(node.from, desde)).number;
-        const ultimaLinea = vista.state.doc.lineAt(Math.min(node.to, hasta)).number;
-        for (let numeroDeLinea = Math.max(firstLine, lastMarkedLine + 1); numeroDeLinea <= ultimaLinea; numeroDeLinea++) {
-          constructor.add(vista.state.doc.line(numeroDeLinea).from, vista.state.doc.line(numeroDeLinea).from, codeLine);
-          lastMarkedLine = numeroDeLinea;
+        const firstLine = view.state.doc.lineAt(Math.max(node.from, from)).number;
+        const lastLine = view.state.doc.lineAt(Math.min(node.to, to)).number;
+        for (let lineNumber = Math.max(firstLine, lastMarkedLine + 1); lineNumber <= lastLine; lineNumber++) {
+          constructor.add(view.state.doc.line(lineNumber).from, view.state.doc.line(lineNumber).from, codeLine);
+          lastMarkedLine = lineNumber;
         }
         return false;
       },
@@ -83,12 +83,12 @@ function blockDecorations(vista: EditorView): DecorationSet {
 const codeBlocksWithBackground = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
-    constructor(vista: EditorView) {
-      this.decorations = blockDecorations(vista);
+    constructor(view: EditorView) {
+      this.decorations = blockDecorations(view);
     }
-    update(actualizacion: ViewUpdate) {
-      const treeChanged = syntaxTree(actualizacion.startState) !== syntaxTree(actualizacion.state);
-      if (actualizacion.docChanged || actualizacion.viewportChanged || treeChanged) this.decorations = blockDecorations(actualizacion.view);
+    update(update: ViewUpdate) {
+      const treeChanged = syntaxTree(update.startState) !== syntaxTree(update.state);
+      if (update.docChanged || update.viewportChanged || treeChanged) this.decorations = blockDecorations(update.view);
     }
   },
   { decorations: (plugin) => plugin.decorations },

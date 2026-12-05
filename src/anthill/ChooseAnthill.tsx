@@ -17,17 +17,17 @@ interface Props {
   onChooseFolder(anthillFolder: string): void | Promise<void>;
 }
 
-export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpeta }: Props) {
+export function ChooseAnthill({ language, onChooseFolder }: Props) {
   const uiText = useUiText();
   const [anthillName, setAnthillName] = useState(uiText.defaultAnthill);
-  const [parentFolderForAnthill, setParentFolderForAnthill] = useState<string | null>(null);
+  const [anthillParentFolder, setAnthillParentFolder] = useState<string | null>(null);
   const [shouldFillWithExample, setShouldFillWithExample] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Propone crear el hormiguero en Documentos.
   useEffect(() => {
-    proposedAnthillParent().then(setParentFolderForAnthill, () => {});
+    proposedAnthillParent().then(setAnthillParentFolder, () => {});
   }, []);
 
   /** Corre una acción que entrega una carpeta, mostrando el error si falla y sin dejar pulsar dos veces. */
@@ -36,7 +36,7 @@ export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpet
     setErrorMessage(null);
     try {
       const obtainedFolder = await obtainFolder();
-      if (obtainedFolder) await alElegirCarpeta(obtainedFolder);
+      if (obtainedFolder) await onChooseFolder(obtainedFolder);
     } catch (error) {
       setErrorMessage(String(error));
     } finally {
@@ -45,12 +45,12 @@ export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpet
   }
 
   /** Crea la carpeta nueva y, si se pidió, le escribe el hormiguero de ejemplo. */
-  const digNewAnthill = (evento: FormEvent) => {
-    evento.preventDefault();
-    if (parentFolderForAnthill && anthillName.trim()) {
+  const digNewAnthill = (event: FormEvent) => {
+    event.preventDefault();
+    if (anthillParentFolder && anthillName.trim()) {
       obtainAndDeliverFolder(async () => {
-        const createdFolder = await createNewFolder(parentFolderForAnthill, anthillName);
-        if (shouldFillWithExample) await fillExampleAnthill(createdFolder, idioma);
+        const createdFolder = await createNewFolder(anthillParentFolder, anthillName);
+        if (shouldFillWithExample) await fillExampleAnthill(createdFolder, language);
         return createdFolder;
       });
     }
@@ -58,8 +58,8 @@ export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpet
 
   /** Cambia dónde se creará la carpeta. */
   const changeParentFolder = () =>
-    chooseFolderWithDialog(parentFolderForAnthill).then(
-      (chosenFolder) => chosenFolder && setParentFolderForAnthill(chosenFolder),
+    chooseFolderWithDialog(anthillParentFolder).then(
+      (chosenFolder) => chosenFolder && setAnthillParentFolder(chosenFolder),
       (error) => setErrorMessage(String(error)),
     );
 
@@ -72,14 +72,14 @@ export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpet
             value={anthillName}
             spellCheck={false}
             placeholder={uiText.defaultAnthill}
-            onChange={(evento) => setAnthillName(evento.target.value)}
+            onChange={(event) => setAnthillName(event.target.value)}
           />
         </label>
         <div className="elegir-hormiguero-campo">
           <span>{uiText.inside}</span>
           <div className="elegir-hormiguero-donde">
-            <code title={parentFolderForAnthill ?? undefined}>
-              {parentFolderForAnthill ? markAsLeftToRight(parentFolderForAnthill) : "…"}
+            <code title={anthillParentFolder ?? undefined}>
+              {anthillParentFolder ? markAsLeftToRight(anthillParentFolder) : "…"}
             </code>
             <button type="button" onClick={changeParentFolder}>
               {uiText.change}
@@ -87,7 +87,7 @@ export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpet
           </div>
         </div>
         <label className="elegir-hormiguero-ejemplo">
-          <input type="checkbox" checked={shouldFillWithExample} onChange={(evento) => setShouldFillWithExample(evento.target.checked)} />
+          <input type="checkbox" checked={shouldFillWithExample} onChange={(event) => setShouldFillWithExample(event.target.checked)} />
           <span>
             {uiText.fillWithExample}
             <small>{uiText.fillWithExampleHelp}</small>
@@ -96,7 +96,7 @@ export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpet
         <button
           type="submit"
           className="elegir-hormiguero-cavar"
-          disabled={isWorking || !parentFolderForAnthill || !anthillName.trim()}
+          disabled={isWorking || !anthillParentFolder || !anthillName.trim()}
         >
           {uiText.digAnthill}
         </button>
@@ -105,7 +105,7 @@ export function ChooseAnthill({ language: idioma, onChooseFolder: alElegirCarpet
       <button
         className="elegir-hormiguero-existente"
         disabled={isWorking}
-        onClick={() => obtainAndDeliverFolder(() => chooseFolderWithDialog(parentFolderForAnthill))}
+        onClick={() => obtainAndDeliverFolder(() => chooseFolderWithDialog(anthillParentFolder))}
       >
         {uiText.useFolder}
       </button>

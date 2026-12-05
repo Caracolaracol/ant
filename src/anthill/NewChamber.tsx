@@ -15,25 +15,25 @@ interface Props {
   onClose(): void;
 }
 
-export function NewChamber({ anthillFolder: carpetaDelHormiguero, anthillChambers: camarasDelHormiguero, onDigChamber: alCavarCamara, onClose: alCerrar }: Props) {
+export function NewChamber({ anthillFolder, anthillChambers, onDigChamber, onClose }: Props) {
   const uiText = useUiText();
 
   useEffect(() => {
-    const onEscape = (evento: KeyboardEvent) => evento.key === "Escape" && alCerrar();
+    const onEscape = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [alCerrar]);
+  }, [onClose]);
 
   return (
-    <div className="modal-fondo modal-encima" onMouseDown={(evento) => evento.target === evento.currentTarget && alCerrar()}>
+    <div className="modal-fondo modal-encima" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="modal nuevo-hormiguero" role="dialog" aria-label={uiText.newChamber}>
-        <button className="modal-cerrar" aria-label={uiText.close} onClick={alCerrar}>×</button>
+        <button className="modal-cerrar" aria-label={uiText.close} onClick={onClose}>×</button>
         <h1>{uiText.newChamber}</h1>
         <p className="nuevo-hormiguero-ayuda">{uiText.newChamberHelp}</p>
         <ChooseChamber
-          anthillFolder={carpetaDelHormiguero}
-          existingChambers={camarasDelHormiguero}
-          onChooseChamber={alCavarCamara}
+          anthillFolder={anthillFolder}
+          existingChambers={anthillChambers}
+          onChooseChamber={onDigChamber}
           focusNameOnMount
         />
       </div>

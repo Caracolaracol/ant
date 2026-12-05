@@ -18,15 +18,15 @@ export function extractNoteHeadings(noteText: string): NoteHeading[] {
   const headings: NoteHeading[] = [];
   let linePosition = 0;
   let isInsideCodeBlock = false;
-  for (const linea of noteText.split("\n")) {
-    if (/^\s*(```|~~~)/.test(linea)) isInsideCodeBlock = !isInsideCodeBlock;
+  for (const line of noteText.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) isInsideCodeBlock = !isInsideCodeBlock;
     else if (!isInsideCodeBlock) {
-      const headingParts = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(linea);
+      const headingParts = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
       if (headingParts) {
         headings.push({ text: headingParts[2], level: headingParts[1].length, position: linePosition });
       }
     }
-    linePosition += linea.length + 1;
+    linePosition += line.length + 1;
   }
   return headings;
 }

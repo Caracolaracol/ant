@@ -33,19 +33,19 @@ interface Params {
   showError(error: unknown): void;
 }
 
-export function useChamberData({ anthillFolder: carpetaDelHormiguero, chamberName: nombreDeLaCamara, chamberFolder: carpetaDeLaCamara, latestSettings: ajustesVigentes, changeSettings: cambiarAjustes, showError: mostrarError }: Params) {
-  const [datosDeLaCamara, setChamberData] = useState<ChamberData>(EMPTY_CHAMBER_DATA);
+export function useChamberData({ anthillFolder, chamberName, chamberFolder, latestSettings, changeSettings, showError }: Params) {
+  const [chamberData, setChamberData] = useState<ChamberData>(EMPTY_CHAMBER_DATA);
   // De qué cámara son los datos de ahora: al cambiar de cámara, hasta leer los suyos siguen los de
   // la anterior (ver `sonDeLaCamaraAbierta` al final).
   const [dataIdentifier, setDataIdentifier] = useState<string | null>(null);
   // La cámara a la que pertenecen los datos de ahora: una lectura que vuelve tarde, de otra
   // cámara, se descarta; y no se guarda nada hasta haber leído la cámara abierta.
-  const openChamberName = carpetaDelHormiguero && nombreDeLaCamara && carpetaDeLaCamara
-    ? { anthillFolder: carpetaDelHormiguero, chamberName: nombreDeLaCamara, chamberFolder: carpetaDeLaCamara }
+  const openChamberName = anthillFolder && chamberName && chamberFolder
+    ? { anthillFolder, chamberName, chamberFolder }
     : null;
-  const chamberIdentifier = openChamberName ? `${carpetaDelHormiguero}\n${nombreDeLaCamara}` : null;
-  const latestChamber = useRef({ camaraAbierta: openChamberName, identificadorDeLaCamara: chamberIdentifier });
-  latestChamber.current = { camaraAbierta: openChamberName, identificadorDeLaCamara: chamberIdentifier };
+  const chamberIdentifier = openChamberName ? `${anthillFolder}\n${chamberName}` : null;
+  const latestChamber = useRef({ openChamberName, chamberIdentifier });
+  latestChamber.current = { openChamberName, chamberIdentifier };
   const latestData = useRef<{ identifier: string | null; data: ChamberData }>({ identifier: null, data: EMPTY_CHAMBER_DATA });
   const savesInProgress = useRef(new Map<string, Promise<void>>());
 
@@ -67,60 +67,60 @@ export function useChamberData({ anthillFolder: carpetaDelHormiguero, chamberNam
   const waitForChamberSave = (folder: string) => savesInProgress.current.get(folder);
 
   /** Deja los datos de una cámara como los de ahora. */
-  const useData = useCallback((identificador: string, datos: ChamberData) => {
-    latestData.current = { identifier: identificador, data: datos };
-    setChamberData(datos);
-    setDataIdentifier(identificador);
+  const useData = useCallback((identifier: string, data: ChamberData) => {
+    latestData.current = { identifier, data };
+    setChamberData(data);
+    setDataIdentifier(identifier);
   }, []);
 
   /** Lee los datos de la cámara abierta (o los pasa desde los ajustes si todavía no tiene archivo). */
   const rereadChamberData = useCallback(async () => {
-    const { camaraAbierta: chamber, identificadorDeLaCamara: identificador } = latestChamber.current;
-    if (!chamber || !identificador) {
+    const { openChamberName: chamber, chamberIdentifier: identifier } = latestChamber.current;
+    if (!chamber || !identifier) {
       latestData.current = { identifier: null, data: EMPTY_CHAMBER_DATA };
       setDataIdentifier(null);
       return setChamberData(EMPTY_CHAMBER_DATA);
     }
     const fileData = await readChamberData(chamber.anthillFolder, chamber.chamberName);
-    if (latestChamber.current.identificadorDeLaCamara !== identificador) return;
-    if (fileData) return useData(identificador, dataToUse(fileData, chamber.chamberFolder));
+    if (latestChamber.current.chamberIdentifier !== identifier) return;
+    if (fileData) return useData(identifier, dataToUse(fileData, chamber.chamberFolder));
 
-    const { chamberData: settingsData, settingsWithoutThatData: ajustesSinEsosDatos } = dataLeftInSettings(
-      ajustesVigentes.current,
+    const { chamberData: settingsData, settingsWithoutThatData } = dataLeftInSettings(
+      latestSettings.current,
       chamber.chamberFolder,
       isEntrance(chamber.chamberName),
     );
-    useData(identificador, settingsData);
+    useData(identifier, settingsData);
     if (isDataEmpty(settingsData)) return;
     // Primero se guarda el archivo y solo después se quita de los ajustes: si falla, no se pierde nada.
     await saveData(chamber, settingsData);
-    cambiarAjustes(ajustesSinEsosDatos);
-  }, [ajustesVigentes, cambiarAjustes, saveData, useData]);
+    changeSettings(settingsWithoutThatData);
+  }, [latestSettings, changeSettings, saveData, useData]);
 
   useEffect(() => {
-    rereadChamberData().catch(mostrarError);
-  }, [chamberIdentifier, carpetaDeLaCamara, rereadChamberData, mostrarError]);
+    rereadChamberData().catch(showError);
+  }, [chamberIdentifier, chamberFolder, rereadChamberData, showError]);
   useEffect(() => {
     const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
-      if (windowHasFocus) rereadChamberData().catch(mostrarError);
+      if (windowHasFocus) rereadChamberData().catch(showError);
     });
-    return () => void stopListening.then((dejar) => dejar());
-  }, [rereadChamberData, mostrarError]);
+    return () => void stopListening.then((stop) => stop());
+  }, [rereadChamberData, showError]);
 
   /**
    * Cambia algunos datos de la cámara abierta y los guarda en su archivo. Recibe una función con
    * los datos de ahora, así dos cambios seguidos no se pisan.
    */
   const changeChamberData = useCallback((computeChanges: (currentData: ChamberData) => Partial<ChamberData>) => {
-    const { camaraAbierta: chamber, identificadorDeLaCamara: identifier } = latestChamber.current;
+    const { openChamberName: chamber, chamberIdentifier: identifier } = latestChamber.current;
     if (!chamber || latestData.current.identifier !== identifier) return;
     const newData = { ...latestData.current.data, ...computeChanges(latestData.current.data) };
     useData(identifier!, newData);
-    saveData(chamber, newData).catch(mostrarError);
-  }, [saveData, useData, mostrarError]);
+    saveData(chamber, newData).catch(showError);
+  }, [saveData, useData, showError]);
 
   /** Si los datos ya son los de la cámara abierta (y no los de la anterior, mientras se leen). */
   const areFromOpenChamber = dataIdentifier === chamberIdentifier;
 
-  return { datosDeLaCamara, areFromOpenChamber: areFromOpenChamber, changeChamberData: changeChamberData, waitForChamberSave: waitForChamberSave };
+  return { chamberData, areFromOpenChamber, changeChamberData, waitForChamberSave };
 }

@@ -38,7 +38,7 @@ const inlineCode = Decoration.mark({ class: "cm-codigo-en-linea" });
 /** Línea a la izquierda de cada línea de una cita. */
 const quoteLine = Decoration.line({ class: "cm-linea-de-cita" });
 /** Línea de una tarea, un poco más alta para que su casilla sea fácil de tocar. */
-const lineaDeTarea = Decoration.line({ class: "cm-linea-de-tarea" });
+const taskLine = Decoration.line({ class: "cm-linea-de-tarea" });
 
 /** Viñeta `•` en lugar de la marca de una lista. */
 class Bullet extends WidgetType {
@@ -78,15 +78,15 @@ class TaskCheckbox extends WidgetType {
   eq(other: TaskCheckbox) {
     return other.isDone === this.isDone && other.markPosition === this.markPosition;
   }
-  toDOM(vista: EditorView) {
+  toDOM(view: EditorView) {
     const checkbox = document.createElement("span");
     checkbox.className = this.isDone ? "cm-casilla-de-tarea hecha" : "cm-casilla-de-tarea";
     checkbox.setAttribute("role", "checkbox");
     checkbox.setAttribute("aria-checked", String(this.isDone));
     // En el mousedown (antes de que el editor mueva el cursor a esa línea y muestre las marcas).
-    checkbox.addEventListener("mousedown", (evento) => {
-      evento.preventDefault();
-      vista.dispatch({ changes: { from: this.markPosition + 1, to: this.markPosition + 2, insert: this.isDone ? " " : "x" } });
+    checkbox.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      view.dispatch({ changes: { from: this.markPosition + 1, to: this.markPosition + 2, insert: this.isDone ? " " : "x" } });
     });
     return checkbox;
   }
@@ -96,45 +96,45 @@ class TaskCheckbox extends WidgetType {
 }
 
 /** Decoraciones de la vista del Markdown para las líneas a la vista (salvo las del cursor). */
-function viewDecorations(vista: EditorView, options: ViewOptions): DecorationSet {
-  const { state: estado } = vista;
-  const doc = estado.doc;
+function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet {
+  const { state } = view;
+  const doc = state.doc;
   const cursorLines = new Set<number>();
-  for (const range of estado.selection.ranges) {
-    for (let numeroDeLinea = doc.lineAt(range.from).number; numeroDeLinea <= doc.lineAt(range.to).number; numeroDeLinea++) {
-      cursorLines.add(numeroDeLinea);
+  for (const range of state.selection.ranges) {
+    for (let lineNumber = doc.lineAt(range.from).number; lineNumber <= doc.lineAt(range.to).number; lineNumber++) {
+      cursorLines.add(lineNumber);
     }
   }
   /** Si el tramo está en una línea donde está el cursor (ahí se ven las marcas). */
-  const touchesCursor = (from: number, hasta: number) => {
-    for (let numeroDeLinea = doc.lineAt(from).number; numeroDeLinea <= doc.lineAt(hasta).number; numeroDeLinea++) {
-      if (cursorLines.has(numeroDeLinea)) return true;
+  const touchesCursor = (from: number, to: number) => {
+    for (let lineNumber = doc.lineAt(from).number; lineNumber <= doc.lineAt(to).number; lineNumber++) {
+      if (cursorLines.has(lineNumber)) return true;
     }
     return false;
   };
   /** Si el cursor o algún tramo seleccionado toca el tramo (con sus bordes incluidos). */
-  const touchesSelection = (from: number, hasta: number) => estado.selection.ranges.some((range) => range.from <= hasta && range.to >= from);
+  const touchesSelection = (from: number, to: number) => state.selection.ranges.some((range) => range.from <= to && range.to >= from);
   /** Cuántos espacios siguen a `posicion` en su línea (para esconder la marca con su espacio). */
   const spacesEnd = (position: number) => {
-    const finDeLaLinea = doc.lineAt(position).to;
-    let fin = position;
-    while (fin < finDeLaLinea && doc.sliceString(fin, fin + 1) === " ") fin++;
-    return fin;
+    const lineEnd = doc.lineAt(position).to;
+    let end = position;
+    while (end < lineEnd && doc.sliceString(end, end + 1) === " ") end++;
+    return end;
   };
 
   const decorationSet: Range<Decoration>[] = [];
-  for (const { from: desde, to: hasta } of vista.visibleRanges) {
-    syntaxTree(estado).iterate({
-      from: desde,
-      to: hasta,
+  for (const { from, to } of view.visibleRanges) {
+    syntaxTree(state).iterate({
+      from,
+      to,
       enter(node) {
-        const padre = node.node.parent?.name;
+        const parent = node.node.parent?.name;
         switch (node.name) {
           case "HeaderMark": {
             // Solo los `#` del principio (no los de cierre ni el subrayado `===`).
             if (!options.titulos_sin_almohadillas || touchesCursor(node.from, node.to)) return;
-            const linea = doc.lineAt(node.from);
-            const isAtStart = doc.sliceString(linea.from, node.from).trim() === "";
+            const line = doc.lineAt(node.from);
+            const isAtStart = doc.sliceString(line.from, node.from).trim() === "";
             if (isAtStart && /^#+$/.test(doc.sliceString(node.from, node.to))) {
               decorationSet.push(hiddenMark.range(node.from, spacesEnd(node.to)));
             }
@@ -169,8 +169,8 @@ function viewDecorations(vista: EditorView, options: ViewOptions): DecorationSet
           }
           case "Blockquote": {
             if (!options.citas_con_linea) return;
-            for (let numeroDeLinea = doc.lineAt(node.from).number; numeroDeLinea <= doc.lineAt(node.to).number; numeroDeLinea++) {
-              decorationSet.push(quoteLine.range(doc.line(numeroDeLinea).from));
+            for (let lineNumber = doc.lineAt(node.from).number; lineNumber <= doc.lineAt(node.to).number; lineNumber++) {
+              decorationSet.push(quoteLine.range(doc.line(lineNumber).from));
             }
             return;
           }
@@ -181,19 +181,19 @@ function viewDecorations(vista: EditorView, options: ViewOptions): DecorationSet
             // Solo en listas con viñetas (las numeradas conservan su número), y no en las tareas
             // (ahí va la casilla).
             const item = node.node.parent;
-            const esDeTarea = Boolean(item?.getChild("Task"));
-            if (!options.vinetas_en_listas || esDeTarea || item?.parent?.name !== "BulletList" || touchesCursor(node.from, node.to)) return;
+            const isTaskItem = Boolean(item?.getChild("Task"));
+            if (!options.vinetas_en_listas || isTaskItem || item?.parent?.name !== "BulletList" || touchesCursor(node.from, node.to)) return;
             decorationSet.push(Decoration.replace({ widget: new Bullet() }).range(node.from, node.to));
             return;
           }
           case "TaskMarker": {
-            if (!options.casillas_en_tareas || padre !== "Task") return;
+            if (!options.casillas_en_tareas || parent !== "Task") return;
             const isDone = /x/i.test(doc.sliceString(node.from, node.to));
             // La casilla reemplaza también el `-` de la lista que la precede.
             const listMark = node.node.parent?.parent?.getChild("ListMark");
             const replaceFrom = listMark && listMark.to <= node.from ? listMark.from : node.from;
             // La línea es más alta aunque se vea `- [ ]` (así no salta al entrar y salir el cursor).
-            decorationSet.push(lineaDeTarea.range(doc.lineAt(node.from).from));
+            decorationSet.push(taskLine.range(doc.lineAt(node.from).from));
             // A diferencia de las otras marcas, la casilla se ve también en la línea del cursor
             // (aparece apenas se escribe `- [ ] ` y se puede marcar ahí mismo); `- [ ]` solo
             // vuelve a verse si el cursor o la selección tocan la marca, para poder editarla.
@@ -232,13 +232,13 @@ export function markdownViewExtensions(options: ViewOptions): Extension {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
-      constructor(vista: EditorView) {
-        this.decorations = viewDecorations(vista, options);
+      constructor(view: EditorView) {
+        this.decorations = viewDecorations(view, options);
       }
-      update(actualizacion: ViewUpdate) {
-        const treeChanged = syntaxTree(actualizacion.startState) !== syntaxTree(actualizacion.state);
-        if (actualizacion.docChanged || actualizacion.viewportChanged || actualizacion.selectionSet || treeChanged) {
-          this.decorations = viewDecorations(actualizacion.view, options);
+      update(update: ViewUpdate) {
+        const treeChanged = syntaxTree(update.startState) !== syntaxTree(update.state);
+        if (update.docChanged || update.viewportChanged || update.selectionSet || treeChanged) {
+          this.decorations = viewDecorations(update.view, options);
         }
       }
     },

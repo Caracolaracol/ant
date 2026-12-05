@@ -184,7 +184,7 @@ export interface EditorOptions extends WriterModeOptions {
 }
 
 /** Presets del editor, en el orden en que se ofrecen (sus nombres en `language.tsx`). */
-export type PresetDelEditor = "escritor" | "programador" | "simple";
+export type EditorPreset = "writer" | "programmer" | "simple";
 
 /** Todo apagado: Markdown tal cual se escribe (el preset «Simple»), y la base de los demás. */
 const EDITOR_OPTIONS_OFF: EditorOptions = {
@@ -230,9 +230,9 @@ const FULL_MARKDOWN_VIEW: Partial<EditorOptions> = {
  * el Markdown a la vista, salvo imágenes y casillas) y «Simple» (nada: Markdown tal cual). Después
  * cada opción se puede cambiar por separado.
  */
-export const EDITOR_PRESETS: Record<PresetDelEditor, EditorOptions> = {
-  escritor: { ...EDITOR_OPTIONS_OFF, ...DEFAULT_WRITER_MODE_OPTIONS, ...FULL_MARKDOWN_VIEW },
-  programador: {
+export const EDITOR_PRESETS: Record<EditorPreset, EditorOptions> = {
+  writer: { ...EDITOR_OPTIONS_OFF, ...DEFAULT_WRITER_MODE_OPTIONS, ...FULL_MARKDOWN_VIEW },
+  programmer: {
     ...EDITOR_OPTIONS_OFF,
     mostrar_imagenes: true,
     casillas_en_tareas: true,
@@ -245,9 +245,9 @@ export const EDITOR_PRESETS: Record<PresetDelEditor, EditorOptions> = {
 };
 
 /** El preset que coincide con unas opciones (sin contar el estilo de comillas), o `null` si se personalizaron. */
-export function matchingPreset(options: EditorOptions): PresetDelEditor | null {
-  const keys = (Object.keys(EDITOR_OPTIONS_OFF) as (keyof EditorOptions)[]).filter((clave) => clave !== "estilo_de_comillas");
-  return (Object.keys(EDITOR_PRESETS) as PresetDelEditor[]).find((preset) => keys.every((clave) => EDITOR_PRESETS[preset][clave] === options[clave])) ?? null;
+export function matchingPreset(options: EditorOptions): EditorPreset | null {
+  const keys = (Object.keys(EDITOR_OPTIONS_OFF) as (keyof EditorOptions)[]).filter((key) => key !== "estilo_de_comillas");
+  return (Object.keys(EDITOR_PRESETS) as EditorPreset[]).find((preset) => keys.every((key) => EDITOR_PRESETS[preset][key] === options[key])) ?? null;
 }
 
 /** Si alguna opción de tipografía al escribir está activa. */
@@ -260,18 +260,18 @@ export const hasActiveTypography = (options: EditorOptions) =>
  * guardó nada, las de los ajustes generales (`modo_escritor` y sus opciones).
  */
 export function chamberEditorOptions(
-  saved: { opciones_del_editor?: Partial<EditorOptions> | null; editor?: { mode?: string; opciones_del_modo_escritor?: WriterModeOptions } | null },
+  saved: { opciones_del_editor?: Partial<EditorOptions> | null; editor?: { modo?: string; opciones_del_modo_escritor?: WriterModeOptions } | null },
   settings: Pick<Settings, "modo_escritor" | "opciones_del_modo_escritor">,
 ): EditorOptions {
   // Lo que falta en lo guardado (opciones que se agregaron después) queda apagado, salvo las
   // imágenes, que antes se veían siempre, y las casillas de las tareas (`- [ ]` se espera
   // utilizable; quien no las quiera las apaga en Ajustes → Editor y queda guardado).
   if (saved.opciones_del_editor) return { ...EDITOR_OPTIONS_OFF, mostrar_imagenes: true, casillas_en_tareas: true, ...saved.opciones_del_editor };
-  const anterior = saved.editor;
-  if (anterior?.mode === "programador") return EDITOR_PRESETS.programador;
-  if (anterior?.mode === "simple") return EDITOR_PRESETS.simple;
-  if (anterior?.mode === "escritor") return { ...EDITOR_PRESETS.escritor, ...anterior.opciones_del_modo_escritor };
-  return settings.modo_escritor ? { ...EDITOR_PRESETS.escritor, ...settings.opciones_del_modo_escritor } : EDITOR_PRESETS.simple;
+  const previous = saved.editor;
+  if (previous?.modo === "programador") return EDITOR_PRESETS.programmer;
+  if (previous?.modo === "simple") return EDITOR_PRESETS.simple;
+  if (previous?.modo === "escritor") return { ...EDITOR_PRESETS.writer, ...previous.opciones_del_modo_escritor };
+  return settings.modo_escritor ? { ...EDITOR_PRESETS.writer, ...settings.opciones_del_modo_escritor } : EDITOR_PRESETS.simple;
 }
 
 /** Ajustes de una instalación nueva, mientras se leen los guardados. */
@@ -308,4 +308,4 @@ export const saveSettingsToDisk = (settings: Settings) => invoke<void>("guardar_
 
 /** Llama a `alCambiar` cada vez que se guardan los ajustes. Devuelve la función para dejar de escuchar. */
 export const listenToSettingsChanges = (onChange: (newSettings: Settings) => void): Promise<UnlistenFn> =>
-  listen<Settings>("ajustes-cambiados", (evento) => onChange(evento.payload));
+  listen<Settings>("ajustes-cambiados", (event) => onChange(event.payload));

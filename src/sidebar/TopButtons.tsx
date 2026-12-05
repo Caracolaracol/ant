@@ -8,25 +8,25 @@ import { Icon } from "../Icon";
 import { useUiText } from "../language";
 
 /** El engranaje de los Ajustes, junto al selector de cámaras. */
-export function SettingsButton({ onOpenSettings: onOpenSettings }: { onOpenSettings(): void }) {
+export function SettingsButton({ onOpenSettings }: { onOpenSettings(): void }) {
   const uiText = useUiText();
-  const { showTooltip: mostrarGlobo, hideTooltip: ocultarGlobo, tooltipToRender: globoParaDibujar } = useTooltip();
+  const { showTooltip, hideTooltip, tooltipToRender } = useTooltip();
   return (
     <>
       <button
         type="button"
         className="barra-boton-de-arriba barra-boton-ajustes"
         aria-label={uiText.settings}
-        onMouseEnter={(evento) => mostrarGlobo(evento.currentTarget, uiText.settings)}
-        onMouseLeave={ocultarGlobo}
+        onMouseEnter={(event) => showTooltip(event.currentTarget, uiText.settings)}
+        onMouseLeave={hideTooltip}
         onClick={() => {
-          ocultarGlobo();
+          hideTooltip();
           onOpenSettings();
         }}
       >
         <Icon iconName="settings" sizeInPixels={16} />
       </button>
-      {globoParaDibujar}
+      {tooltipToRender}
     </>
   );
 }
@@ -39,9 +39,9 @@ export interface TasksState {
 }
 
 /** «Tareas», entre el selector de cámaras y el engranaje: su icono y la cuenta de las abiertas. */
-export function TasksButton({ tasks: tasks }: { tasks: TasksState }) {
+export function TasksButton({ tasks }: { tasks: TasksState }) {
   const uiText = useUiText();
-  const { showTooltip: mostrarGlobo, hideTooltip: ocultarGlobo, tooltipToRender: globoParaDibujar } = useTooltip();
+  const { showTooltip, hideTooltip, tooltipToRender } = useTooltip();
   const help = tasks.openCount !== null ? uiText.tasks.sidebarButtonHelp(tasks.openCount) : uiText.tasks.title;
   return (
     <>
@@ -50,17 +50,17 @@ export function TasksButton({ tasks: tasks }: { tasks: TasksState }) {
         className={`barra-boton-de-arriba barra-boton-tareas${tasks.areOpen ? " activo" : ""}`}
         aria-pressed={tasks.areOpen}
         aria-label={help}
-        onMouseEnter={(evento) => mostrarGlobo(evento.currentTarget, tasks.areOpen ? uiText.tasks.backToNotes : help)}
-        onMouseLeave={ocultarGlobo}
+        onMouseEnter={(event) => showTooltip(event.currentTarget, tasks.areOpen ? uiText.tasks.backToNotes : help)}
+        onMouseLeave={hideTooltip}
         onClick={() => {
-          ocultarGlobo();
+          hideTooltip();
           tasks.onPress();
         }}
       >
         <Icon iconName="list-todo" sizeInPixels={16} />
         {tasks.openCount !== null && tasks.openCount > 0 && <span className="barra-boton-cuenta">{tasks.openCount}</span>}
       </button>
-      {globoParaDibujar}
+      {tooltipToRender}
     </>
   );
 }

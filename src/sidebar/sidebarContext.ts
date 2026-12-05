@@ -28,11 +28,11 @@ export interface SidebarData {
   /** Claves de lo fijado en la cámara abierta (lo fijado no se repite en el árbol). */
   visiblePinnedKeys: Set<string>;
   /** Abre el menú de clic derecho con `opciones` donde se hizo el clic. */
-  openContextMenu(evento: React.MouseEvent, options: MenuOption[]): void;
+  openContextMenu(event: React.MouseEvent, options: MenuOption[]): void;
   /** Opciones del clic derecho para fijar algo, o para quitarlo si ya está fijado. */
-  pinOrUnpinOptions(clave: string): MenuOption[];
+  pinOrUnpinOptions(key: string): MenuOption[];
   /** Opciones del clic derecho de una nota o carpeta del árbol: crear junto a ella o dentro, fijar y mostrarla en su carpeta. */
-  entryOptions(ruta: string, isFolder: boolean): MenuOption[];
+  entryOptions(path: string, isFolder: boolean): MenuOption[];
   onOpenNoteFromFile(filePath: string): void;
   onJumpToHeading(headingPosition: number): void;
 }
@@ -40,7 +40,7 @@ export interface SidebarData {
 export const SidebarContext = createContext<SidebarData | null>(null);
 
 /** Datos compartidos de la barra lateral; solo se puede usar dentro de `BarraLateral`. */
-export function useBarraLateral(): SidebarData {
+export function useSidebar(): SidebarData {
   const data = useContext(SidebarContext);
   if (!data) throw new Error("useBarraLateral se usó fuera de BarraLateral");
   return data;

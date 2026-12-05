@@ -8,7 +8,7 @@ import { isEntrance, chamberDisplayName } from "../anthill/anthill";
 import { DugHollow } from "../DugHollow";
 import { Icon } from "../Icon";
 import { useUiText } from "../language";
-import { MenuContextual, type MenuOption } from "../ContextMenu";
+import { ContextMenu, type MenuOption } from "../ContextMenu";
 
 interface Props {
   /** Nombre (de carpeta) de la cámara abierta, o `CAMARA_DE_ENTRADA`. */
@@ -25,7 +25,7 @@ interface Props {
 }
 
 export function ChamberSelector(props: Props) {
-  const { openChamberName: nombreDeLaCamaraAbierta, anthillChambers: camarasDelHormiguero } = props;
+  const { openChamberName, anthillChambers } = props;
   const uiText = useUiText();
   // Posición de la lista desplegada (bajo el botón), o null si está cerrada.
   const [listPosition, setListPosition] = useState<{ x: number; y: number } | null>(null);
@@ -39,11 +39,11 @@ export function ChamberSelector(props: Props) {
   };
 
   const listOptions: MenuOption[] = [
-    ...camarasDelHormiguero.map((chamberName) => ({
+    ...anthillChambers.map((chamberName) => ({
       text: chamberDisplayName(chamberName, uiText.entry),
-      isChecked: chamberName === nombreDeLaCamaraAbierta,
+      isChecked: chamberName === openChamberName,
       icon: props.encryptedChambers.includes(chamberName) ? "lock" : undefined,
-      onChoose: () => chamberName !== nombreDeLaCamaraAbierta && props.onOpenChamber(chamberName),
+      onChoose: () => chamberName !== openChamberName && props.onOpenChamber(chamberName),
     })),
     ...(props.onLockChamber
       ? [{ text: uiText.lockNow, icon: "lock", isSeparatedFromPrevious: true, onChoose: props.onLockChamber }]
@@ -56,15 +56,15 @@ export function ChamberSelector(props: Props) {
       <DugHollow shape="camara" irregularity={3.2} className={`selector-de-camara-hueco${listPosition ? " abierto" : ""}`}>
       <button
         className="selector-de-camara"
-        title={isEntrance(nombreDeLaCamaraAbierta) ? uiText.entranceHelp : props.chamberFolder}
+        title={isEntrance(openChamberName) ? uiText.entranceHelp : props.chamberFolder}
         aria-label={uiText.switchToChamber}
         aria-expanded={Boolean(listPosition)}
         // Sin esto, el mousedown cerraría la lista abierta y el clic la volvería a abrir.
-        onMouseDown={(evento) => evento.stopPropagation()}
-        onClick={(evento) => toggleList(evento.currentTarget)}
+        onMouseDown={(event) => event.stopPropagation()}
+        onClick={(event) => toggleList(event.currentTarget)}
       >
-        <span className="selector-de-camara-nombre">{chamberDisplayName(nombreDeLaCamaraAbierta, uiText.entry)}</span>
-        {props.encryptedChambers.includes(nombreDeLaCamaraAbierta) && (
+        <span className="selector-de-camara-nombre">{chamberDisplayName(openChamberName, uiText.entry)}</span>
+        {props.encryptedChambers.includes(openChamberName) && (
           <span className="selector-de-camara-candado" title={uiText.encryptedChamberLock}>
             <Icon iconName={props.onLockChamber ? "lock-open" : "lock"} sizeInPixels={12} />
           </span>
@@ -73,7 +73,7 @@ export function ChamberSelector(props: Props) {
       </button>
       </DugHollow>
       {listPosition && (
-        <MenuContextual x={listPosition.x} y={listPosition.y} options={listOptions} onClose={closeList} />
+        <ContextMenu x={listPosition.x} y={listPosition.y} options={listOptions} onClose={closeList} />
       )}
     </>
   );

@@ -13,10 +13,10 @@ import { useTooltip } from "../Tooltip";
 import { Icon } from "../Icon";
 import { useUiText } from "../language";
 import { fileName } from "../noteFiles";
-import { useBarraLateral } from "./sidebarContext";
+import { useSidebar } from "./sidebarContext";
 import { ChoosePinIcon } from "./ChoosePinIcon";
 import { TreeEntries, NoteRow, nameWithoutExtension } from "./TreeRows";
-import { Pin, DEFAULT_ICON_BY_KIND } from "./pinKeys";
+import { Pin, DEFAULT_ICON_BY_KIND, type PinKind } from "./pinKeys";
 
 interface Props {
   /** Fijados de la cámara abierta, ya interpretados. */
@@ -25,38 +25,38 @@ interface Props {
   /** Icono elegido para cada fijado, por su clave. */
   chosenIconsByPin: Record<string, string>;
   onOpenChapter(notePath: string, chapterTitle: string): void;
-  onUnpin(clave: string): void;
+  onUnpin(key: string): void;
   /** Cambia el icono de un fijado (`null` vuelve al de su tipo). */
-  onChangePinIcon(clave: string, icono: string | null): void;
+  onChangePinIcon(key: string, icon: string | null): void;
 }
 
 export function Pinned({
-  visiblePinned: fijadosVisibles,
-  chamberTree: arbolDeLaCamara,
-  chosenIconsByPin: iconosElegidosPorFijado,
-  onOpenChapter: alAbrirCapitulo,
-  onUnpin: alQuitarFijado,
-  onChangePinIcon: alCambiarIconoDeFijado,
+  visiblePinned,
+  chamberTree,
+  chosenIconsByPin,
+  onOpenChapter,
+  onUnpin,
+  onChangePinIcon,
 }: Props) {
-  const barra = useBarraLateral();
+  const bar = useSidebar();
   const uiText = useUiText();
   const nameTooltip = useTooltip();
 
   // Carpeta fijada desplegada bajo la grilla (una a la vez), o null.
   const [expandedPinnedFolder, setExpandedPinnedFolder] = useState<string | null>(null);
   // Selector de iconos abierto para un fijado (junto al clic derecho), o null.
-  const [iconChoice, setIconChoice] = useState<{ x: number; y: number; clave: string; currentIcon: string } | null>(null);
+  const [iconChoice, setIconChoice] = useState<{ x: number; y: number; key: string; currentIcon: string } | null>(null);
   const closeIconChoice = useCallback(() => setIconChoice(null), []);
 
   // Al abrir una nota que está dentro de una carpeta fijada, esa carpeta se despliega bajo la grilla.
-  const visibleNotePath = barra.visibleNotePath;
-  const pinnedKeysAsText = fijadosVisibles.map((pinnedItem) => pinnedItem.clave).join("\n");
+  const visibleNotePath = bar.visibleNotePath;
+  const pinnedKeysAsText = visiblePinned.map((pinnedItem) => pinnedItem.key).join("\n");
   useEffect(() => {
-    if (!visibleNotePath || barra.visiblePinnedKeys.has(visibleNotePath)) return;
-    const containingFolderOf = fijadosVisibles.find(
-      (pinnedItem) => !pinnedItem.chapterTitle && pinnedItem.ruta !== visibleNotePath && isInside(visibleNotePath, pinnedItem.ruta),
+    if (!visibleNotePath || bar.visiblePinnedKeys.has(visibleNotePath)) return;
+    const containingFolderOf = visiblePinned.find(
+      (pinnedItem) => !pinnedItem.chapterTitle && pinnedItem.path !== visibleNotePath && isInside(visibleNotePath, pinnedItem.path),
     );
-    if (containingFolderOf) setExpandedPinnedFolder(containingFolderOf.ruta);
+    if (containingFolderOf) setExpandedPinnedFolder(containingFolderOf.path);
   }, [visibleNotePath, pinnedKeysAsText]);
 
   /**
@@ -65,52 +65,52 @@ export function Pinned({
    * (perdería el estado del mouse encima).
    */
   function drawPinButton(pinnedItem: Pin) {
-    const treeEntry = findEntryByPath(arbolDeLaCamara, pinnedItem.ruta);
-    const type = pinnedItem.chapterTitle ? "capitulo" : treeEntry?.esCarpeta ? "carpeta" : "nota";
-    const pinIcon = iconosElegidosPorFijado[pinnedItem.clave] ?? DEFAULT_ICON_BY_KIND[type];
-    const noteName = nameWithoutExtension(fileName(pinnedItem.ruta));
+    const treeEntry = findEntryByPath(chamberTree, pinnedItem.path);
+    const type: PinKind = pinnedItem.chapterTitle ? "chapter" : treeEntry?.esCarpeta ? "folder" : "note";
+    const pinIcon = chosenIconsByPin[pinnedItem.key] ?? DEFAULT_ICON_BY_KIND[type];
+    const noteName = nameWithoutExtension(fileName(pinnedItem.path));
     const displayName = pinnedItem.chapterTitle
       ? `${pinnedItem.chapterTitle} · ${noteName}`
       : treeEntry?.esCarpeta
         ? treeEntry.nombre
         : noteName;
-    const isVisibleNote = pinnedItem.ruta === visibleNotePath;
+    const isVisibleNote = pinnedItem.path === visibleNotePath;
     // Un capítulo está activo si su nota es la visible y el cursor está en su título.
     const isActive = pinnedItem.chapterTitle
-      ? isVisibleNote && barra.visibleNoteHeadings[barra.cursorHeadingIndex]?.text === pinnedItem.chapterTitle
-      : type === "nota" && isVisibleNote;
+      ? isVisibleNote && bar.visibleNoteHeadings[bar.cursorHeadingIndex]?.text === pinnedItem.chapterTitle
+      : type === "note" && isVisibleNote;
     const classes = [
       "fijado",
       isActive && "activo",
       !treeEntry && "perdido",
-      type === "carpeta" && expandedPinnedFolder === pinnedItem.ruta && "desplegado",
+      type === "folder" && expandedPinnedFolder === pinnedItem.path && "desplegado",
     ].filter(Boolean).join(" ");
 
     /** Abre la nota o el capítulo, o despliega la carpeta. */
-    const alHacerClic = () => {
+    const onClick = () => {
       nameTooltip.hideTooltip();
       if (!treeEntry) return;
-      if (pinnedItem.chapterTitle) alAbrirCapitulo(pinnedItem.ruta, pinnedItem.chapterTitle);
-      else if (treeEntry.esCarpeta) setExpandedPinnedFolder((expanded) => (expanded === pinnedItem.ruta ? null : pinnedItem.ruta));
-      else barra.onOpenNoteFromFile(pinnedItem.ruta);
+      if (pinnedItem.chapterTitle) onOpenChapter(pinnedItem.path, pinnedItem.chapterTitle);
+      else if (treeEntry.esCarpeta) setExpandedPinnedFolder((expanded) => (expanded === pinnedItem.path ? null : pinnedItem.path));
+      else bar.onOpenNoteFromFile(pinnedItem.path);
     };
 
     return (
       <button
-        key={pinnedItem.clave}
+        key={pinnedItem.key}
         className={classes}
         aria-label={displayName}
-        onClick={alHacerClic}
-        onMouseEnter={(evento) =>
-          nameTooltip.showTooltip(evento.currentTarget, treeEntry ? displayName : `${displayName} — ${uiText.noLongerThere}`)
+        onClick={onClick}
+        onMouseEnter={(event) =>
+          nameTooltip.showTooltip(event.currentTarget, treeEntry ? displayName : `${displayName} — ${uiText.noLongerThere}`)
         }
         onMouseLeave={nameTooltip.hideTooltip}
-        onContextMenu={(evento) => {
+        onContextMenu={(event) => {
           nameTooltip.hideTooltip();
-          const { clientX: x, clientY: y } = evento;
-          barra.openContextMenu(evento, [
-            { text: uiText.changeIcon, icon: "palette", onChoose: () => setIconChoice({ x, y, clave: pinnedItem.clave, currentIcon: pinIcon }) },
-            { text: uiText.unpin, icon: "pin-off", onChoose: () => alQuitarFijado(pinnedItem.clave) },
+          const { clientX: x, clientY: y } = event;
+          bar.openContextMenu(event, [
+            { text: uiText.changeIcon, icon: "palette", onChoose: () => setIconChoice({ x, y, key: pinnedItem.key, currentIcon: pinIcon }) },
+            { text: uiText.unpin, icon: "pin-off", onChoose: () => onUnpin(pinnedItem.key) },
           ]);
         }}
       >
@@ -120,21 +120,21 @@ export function Pinned({
   }
 
   const expandedFolder =
-    expandedPinnedFolder && barra.visiblePinnedKeys.has(expandedPinnedFolder)
-      ? findEntryByPath(arbolDeLaCamara, expandedPinnedFolder)
+    expandedPinnedFolder && bar.visiblePinnedKeys.has(expandedPinnedFolder)
+      ? findEntryByPath(chamberTree, expandedPinnedFolder)
       : undefined;
   return (
     <section className="barra-seccion barra-fijados" aria-label={uiText.pinned}>
       <div className="fijados-grilla">
-        {fijadosVisibles.map(drawPinButton)}
+        {visiblePinned.map(drawPinButton)}
       </div>
-      {visibleNotePath && barra.visiblePinnedKeys.has(visibleNotePath) && (
+      {visibleNotePath && bar.visiblePinnedKeys.has(visibleNotePath) && (
         <div className="fijados-carpeta">
           <NoteRow
             displayName={nameWithoutExtension(fileName(visibleNotePath))}
             depthLevel={0}
             filePath={visibleNotePath}
-            onClick={() => barra.onOpenNoteFromFile(visibleNotePath)}
+            onClick={() => bar.onOpenNoteFromFile(visibleNotePath)}
             hasContextMenu
           />
         </div>
@@ -150,7 +150,7 @@ export function Pinned({
           x={iconChoice.x}
           y={iconChoice.y}
           currentIcon={iconChoice.currentIcon}
-          onChooseIcon={(chosenIcon) => alCambiarIconoDeFijado(iconChoice.clave, chosenIcon)}
+          onChooseIcon={(chosenIcon) => onChangePinIcon(iconChoice.key, chosenIcon)}
           onClose={closeIconChoice}
         />
       )}

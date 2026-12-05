@@ -17,7 +17,7 @@ export interface ParsedLine {
   text: string;
   due: string | null;
   recurrence: string | null;
-  umbral: string | null;
+  threshold: string | null;
   projects: string[];
   contexts: string[];
   personas: string[];
@@ -74,7 +74,7 @@ const TRIGGER_WORDS = new Set([
 ]);
 
 /** Un número escrito con cifras o con palabras («3», «tres», «three»). */
-function leerNumero(word: string | undefined): number | null {
+function readNumber(word: string | undefined): number | null {
   if (word === undefined) return null;
   if (/^\d+$/.test(word)) return Number(word);
   return NUMBER_WORDS[word] ?? null;
@@ -83,8 +83,8 @@ function leerNumero(word: string | undefined): number | null {
 /** Un día del mes: «15», «15th», «1st», «first», «primero». */
 function readDayOfMonth(word: string | undefined): number | null {
   if (word === undefined) return null;
-  const numero = /^(\d{1,2})(st|nd|rd|th|ro|o)?$/.exec(word);
-  const day = numero ? Number(numero[1]) : ORDINALS[word] ?? null;
+  const value = /^(\d{1,2})(st|nd|rd|th|ro|o)?$/.exec(word);
+  const day = value ? Number(value[1]) : ORDINALS[word] ?? null;
   return day !== null && day >= 1 && day <= 31 ? day : null;
 }
 
@@ -102,42 +102,42 @@ export function looksLikeNaturalLanguage(text: string): boolean {
   const words = text.split(/\s+/).map((word) => normalize(withoutPunctuation(word)));
   return words.some((word, i) =>
     TRIGGER_WORDS.has(word) || MONTHS[word] !== undefined
-    || ((word === "in" || word === "en") && leerNumero(words[i + 1]) !== null && UNITS[words[i + 2]] !== undefined),
+    || ((word === "in" || word === "en") && readNumber(words[i + 1]) !== null && UNITS[words[i + 2]] !== undefined),
   );
 }
 
 /** El próximo día de la semana pedido; con `estricto`, si es hoy se pasa a la semana siguiente. */
-function nextWeekday(hoy: Date, targetDay: number, strict: boolean): Date {
-  let difference = (targetDay - hoy.getUTCDay() + 7) % 7;
+function nextWeekday(today: Date, targetDay: number, strict: boolean): Date {
+  let difference = (targetDay - today.getUTCDay() + 7) % 7;
   if (difference === 0 && strict) difference = 7;
-  return addDays(hoy, difference);
+  return addDays(today, difference);
 }
 
 /** `hoy` más `cantidad` unidades (d, w, m, y). */
-function addUnits(hoy: Date, amount: number, unit: "d" | "w" | "m" | "y"): Date {
-  if (unit === "d") return addDays(hoy, amount);
-  if (unit === "w") return addDays(hoy, amount * 7);
-  if (unit === "m") return addMonths(hoy, amount);
-  return addMonths(hoy, amount * 12);
+function addUnits(today: Date, amount: number, unit: "d" | "w" | "m" | "y"): Date {
+  if (unit === "d") return addDays(today, amount);
+  if (unit === "w") return addDays(today, amount * 7);
+  if (unit === "m") return addMonths(today, amount);
+  return addMonths(today, amount * 12);
 }
 
 /** Un día de un mes de este año, o del próximo si ya pasó (cuando no se dijo el año). */
-function dayOfNextMonth(hoy: Date, mes: number, day: number, anio: number | null): Date | null {
-  const date = parseDate(`${anio ?? hoy.getUTCFullYear()}-${String(mes).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+function dayOfNextMonth(today: Date, month: number, day: number, year: number | null): Date | null {
+  const date = parseDate(`${year ?? today.getUTCFullYear()}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
   if (!date) return null;
-  if (anio === null && date < hoy) return dayOfNextMonth(hoy, mes, day, hoy.getUTCFullYear() + 1);
+  if (year === null && date < today) return dayOfNextMonth(today, month, day, today.getUTCFullYear() + 1);
   return date;
 }
 
 /** Interpreta lo escrito. Paso a paso, cada parte reconocida se marca como usada y no vuelve a contar. */
 class Parser {
   private readonly words: Word[];
-  private readonly hoy: Date;
-  readonly result: ParsedLine = { text: "", due: null, recurrence: null, umbral: null, projects: [], contexts: [], personas: [], priority: null };
+  private readonly today: Date;
+  readonly result: ParsedLine = { text: "", due: null, recurrence: null, threshold: null, projects: [], contexts: [], personas: [], priority: null };
 
   // Sin «propiedades en el constructor» de TypeScript: Node corre estas pruebas quitando solo los tipos.
-  constructor(text: string, hoy: Date) {
-    this.hoy = hoy;
+  constructor(text: string, today: Date) {
+    this.today = today;
     this.words = text.split(/\s+/).filter(Boolean).map((original) => ({ original, normal: normalize(withoutPunctuation(original)), used: false }));
   }
 
@@ -148,7 +148,7 @@ class Parser {
   }
 
   /** Marca como usadas `cantidad` palabras desde `desde`. */
-  private usar(from: number, amount: number) {
+  private consume(from: number, amount: number) {
     for (let i = from; i < from + amount; i++) this.words[i].used = true;
   }
 
@@ -156,14 +156,14 @@ class Parser {
   parse(): ParsedLine | null {
     this.leadingPriority();
     this.signedTags();
-    this.umbral();
+    this.threshold();
     const recurrenceDay = this.recurrence();
     this.date(recurrenceDay);
     this.projectsAndContexts();
     this.priorityInWords();
     this.result.text = this.remainingText();
     const result = this.result;
-    const removedSomething = result.due || result.recurrence || result.umbral || result.projects.length
+    const removedSomething = result.due || result.recurrence || result.threshold || result.projects.length
       || result.contexts.length || result.personas.length || result.priority;
     return removedSomething ? result : null;
   }
@@ -173,7 +173,7 @@ class Parser {
     const first = this.words[0]?.original;
     if (first && /^\([A-Z]\)$/.test(first)) {
       this.result.priority = first[1];
-      this.usar(0, 1);
+      this.consume(0, 1);
     }
   }
 
@@ -185,33 +185,33 @@ class Parser {
       openQuotes += word.original.match(/"/g)?.length ?? 0;
       if (isQuoted) return;
       const original = withoutPunctuation(word.original);
-      const agregar = (list: string[], nombre: string) => {
-        if (!isValidTagName(nombre)) return;
-        if (!list.includes(nombre)) list.push(nombre);
-        this.usar(i, 1);
+      const addTo = (list: string[], name: string) => {
+        if (!isValidTagName(name)) return;
+        if (!list.includes(name)) list.push(name);
+        this.consume(i, 1);
       };
       const persona = personaName(original);
-      if (persona) agregar(this.result.personas, persona);
-      else if (/^\+\S/.test(original)) agregar(this.result.projects, original.slice(1));
-      else if (/^@\S/.test(original)) agregar(this.result.contexts, original.slice(1));
+      if (persona) addTo(this.result.personas, persona);
+      else if (/^\+\S/.test(original)) addTo(this.result.projects, original.slice(1));
+      else if (/^@\S/.test(original)) addTo(this.result.contexts, original.slice(1));
     });
   }
 
   /** «show 3 days before [the due date]» o «mostrar 3 días antes [del vencimiento]». */
-  private umbral() {
+  private threshold() {
     for (let i = 0; i + 2 < this.words.length; i++) {
-      const amount = leerNumero(this.free(i));
+      const amount = readNumber(this.free(i));
       const unit = UNITS[this.free(i + 1) ?? ""];
       if (amount === null || !unit || unit === "y" || (this.free(i + 2) !== "before" && this.free(i + 2) !== "antes")) continue;
       let start = i;
       const PREAMBLE = ["show", "the", "todo", "task", "item", "me", "it", "mostrar", "mostrarla", "mostrarlo", "muestrala", "muestralo", "mostrandola", "la", "tarea"];
       while (start > 0 && PREAMBLE.includes(this.free(start - 1) ?? "")) start--;
       if (!this.words.slice(start, i).some((word) => word.normal.startsWith("show") || word.normal.startsWith("most") || word.normal.startsWith("muest"))) start = i;
-      let fin = i + 3;
+      let end = i + 3;
       const ENDINGS = ["the", "due", "date", "del", "de", "la", "fecha", "vencimiento", "limite"];
-      while (fin < this.words.length && ENDINGS.includes(this.free(fin) ?? "")) fin++;
-      this.usar(start, fin - start);
-      this.result.umbral = `-${amount}${unit}`;
+      while (end < this.words.length && ENDINGS.includes(this.free(end) ?? "")) end++;
+      this.consume(start, end - start);
+      this.result.threshold = `-${amount}${unit}`;
       return;
     }
   }
@@ -223,7 +223,7 @@ class Parser {
       if (word === undefined) continue;
       if (ONE_WORD_RECURRENCES[word]) {
         this.result.recurrence = ONE_WORD_RECURRENCES[word];
-        this.usar(i, 1);
+        this.consume(i, 1);
         return null;
       }
       let from = i + 1;
@@ -233,31 +233,31 @@ class Parser {
       } else if (word !== "every" && word !== "each" && word !== "cada") continue;
       const found = this.recurrenceRest(from);
       if (!found) continue;
-      this.result.recurrence = found.valor;
-      this.usar(i, from - i + found.words);
+      this.result.recurrence = found.value;
+      this.consume(i, from - i + found.words);
       return found.weekday;
     }
     return null;
   }
 
   /** Lo que sigue a «every» / «cada» / «todos los»: cuántas palabras usa, el valor de `rec:` y el día de la semana, si hay. */
-  private recurrenceRest(from: number): { valor: string; words: number; weekday: number | null } | null {
+  private recurrenceRest(from: number): { value: string; words: number; weekday: number | null } | null {
     const first = this.free(from) ?? "";
     const second = this.free(from + 1) ?? "";
-    if (first === "weekday") return { valor: "+1b", words: 1, weekday: null };
-    if (first === "business" && (second === "day" || second === "days")) return { valor: "+1b", words: 2, weekday: null };
+    if (first === "weekday") return { value: "+1b", words: 1, weekday: null };
+    if (first === "business" && (second === "day" || second === "days")) return { value: "+1b", words: 2, weekday: null };
     if ((first === "dia" || first === "dias") && (second === "habil" || second === "habiles" || second === "laboral" || second === "laborales")) {
-      return { valor: "+1b", words: 2, weekday: null };
+      return { value: "+1b", words: 2, weekday: null };
     }
     if (first === "other" || first === "otro" || first === "otra") {
-      if (WEEKDAYS[second] !== undefined) return { valor: "+2w", words: 2, weekday: WEEKDAYS[second] };
-      if (UNITS[second]) return { valor: `+2${UNITS[second]}`, words: 2, weekday: null };
+      if (WEEKDAYS[second] !== undefined) return { value: "+2w", words: 2, weekday: WEEKDAYS[second] };
+      if (UNITS[second]) return { value: `+2${UNITS[second]}`, words: 2, weekday: null };
       return null;
     }
-    if (WEEKDAYS[first] !== undefined) return { valor: "+1w", words: 1, weekday: WEEKDAYS[first] };
-    const amount = leerNumero(first);
-    if (amount !== null && UNITS[second]) return { valor: `+${amount}${UNITS[second]}`, words: 2, weekday: null };
-    if (UNITS[first]) return { valor: `+1${UNITS[first]}`, words: 1, weekday: null };
+    if (WEEKDAYS[first] !== undefined) return { value: "+1w", words: 1, weekday: WEEKDAYS[first] };
+    const amount = readNumber(first);
+    if (amount !== null && UNITS[second]) return { value: `+${amount}${UNITS[second]}`, words: 2, weekday: null };
+    if (UNITS[first]) return { value: `+1${UNITS[first]}`, words: 1, weekday: null };
     return null;
   }
 
@@ -267,27 +267,27 @@ class Parser {
       if (this.free(i) === undefined) continue;
       const found = this.dateIn(i, 0);
       if (found) {
-        this.usar(i, found.words);
+        this.consume(i, found.words);
         this.result.due = writeDate(found.date);
         return;
       }
     }
-    if (recurrenceDay !== null) this.result.due = writeDate(nextWeekday(this.hoy, recurrenceDay, true));
+    if (recurrenceDay !== null) this.result.due = writeDate(nextWeekday(this.today, recurrenceDay, true));
   }
 
   /** Una fecha que empieza en `i`: el día y cuántas palabras usa. `profundidad` limita los «para el …» encadenados. */
   private dateIn(i: number, depth: number): { date: Date; words: number } | null {
-    const hoy = this.hoy;
+    const today = this.today;
     const word = this.free(i);
     if (word === undefined) return null;
     const next = this.free(i + 1);
     const iso = parseDate(word);
     if (iso) return { date: iso, words: 1 };
-    if (word === "today" || word === "tonight" || word === "hoy") return { date: hoy, words: 1 };
-    if (word === "esta" && next === "noche") return { date: hoy, words: 2 };
-    if (word === "pasado" && next === "manana") return { date: addDays(hoy, 2), words: 2 };
-    if (word === "tomorrow" || word === "manana") return { date: addDays(hoy, 1), words: 1 };
-    if (word === "yesterday" || word === "ayer") return { date: addDays(hoy, -1), words: 1 };
+    if (word === "today" || word === "tonight" || word === "hoy") return { date: today, words: 1 };
+    if (word === "esta" && next === "noche") return { date: today, words: 2 };
+    if (word === "pasado" && next === "manana") return { date: addDays(today, 2), words: 2 };
+    if (word === "tomorrow" || word === "manana") return { date: addDays(today, 1), words: 1 };
+    if (word === "yesterday" || word === "ayer") return { date: addDays(today, -1), words: 1 };
 
     // Palabras que anuncian una fecha y se van con ella: «due April 15», «by Friday», «para el viernes».
     const DATE_INTRODUCERS = ["starting", "on", "due", "by", "before", "el", "para", "desde", "antes", "hasta", "del", "de"];
@@ -304,34 +304,34 @@ class Parser {
     if ((word === "this" || word === "next" || word === "este" || word === "esta" || word === "proximo" || word === "proxima")
       && next !== undefined && WEEKDAYS[next] !== undefined) {
       const strict = word === "next" || word.startsWith("proxim");
-      return { date: nextWeekday(hoy, WEEKDAYS[next], strict), words: 2 };
+      return { date: nextWeekday(today, WEEKDAYS[next], strict), words: 2 };
     }
     if (WEEKDAYS[word] !== undefined) {
-      const conProximo = next === "proximo" || next === "que" && this.free(i + 2) === "viene";
-      return { date: nextWeekday(hoy, WEEKDAYS[word], conProximo), words: next === "proximo" ? 2 : conProximo ? 3 : 1 };
+      const withNext = next === "proximo" || next === "que" && this.free(i + 2) === "viene";
+      return { date: nextWeekday(today, WEEKDAYS[word], withNext), words: next === "proximo" ? 2 : withNext ? 3 : 1 };
     }
 
     // «in 3 days», «en 3 días», «dentro de 2 semanas».
     const from = word === "dentro" && next === "de" ? i + 2 : word === "in" || word === "en" ? i + 1 : -1;
     if (from >= 0) {
-      const amount = leerNumero(this.free(from));
+      const amount = readNumber(this.free(from));
       const unit = UNITS[this.free(from + 1) ?? ""];
-      if (amount !== null && unit) return { date: addUnits(hoy, amount, unit), words: from - i + 2 };
+      if (amount !== null && unit) return { date: addUnits(today, amount, unit), words: from - i + 2 };
     }
     // «3 days from now».
-    const cantidad = leerNumero(word);
-    const unidad = UNITS[next ?? ""];
-    if (cantidad !== null && unidad && this.free(i + 2) === "from" && (this.free(i + 3) === "now" || this.free(i + 3) === "today")) {
-      return { date: addUnits(hoy, cantidad, unidad), words: 4 };
+    const amount = readNumber(word);
+    const unit = UNITS[next ?? ""];
+    if (amount !== null && unit && this.free(i + 2) === "from" && (this.free(i + 3) === "now" || this.free(i + 3) === "today")) {
+      return { date: addUnits(today, amount, unit), words: 4 };
     }
 
     // «April 15», «April 15, 2027».
     if (MONTHS[word] !== undefined) {
       const day = readDayOfMonth(next);
       if (day !== null) {
-        const anio = this.readYear(i + 2);
-        const fecha = dayOfNextMonth(hoy, MONTHS[word], day, anio);
-        if (fecha) return { date: fecha, words: anio === null ? 2 : 3 };
+        const year = this.readYear(i + 2);
+        const date = dayOfNextMonth(today, MONTHS[word], day, year);
+        if (date) return { date, words: year === null ? 2 : 3 };
       }
     }
     // «15 April», «15th of April», «15 de abril», «15 de abril de 2027».
@@ -339,13 +339,13 @@ class Parser {
     if (dayOfMonth !== null) {
       let j = i + 1;
       if (this.free(j) === "of" || this.free(j) === "de") j++;
-      const mes = MONTHS[this.free(j) ?? ""];
-      if (mes !== undefined) {
-        let fin = j + 1;
-        if (this.free(fin) === "de" && this.readYear(fin + 1) !== null) fin++;
-        const anio = this.readYear(fin);
-        const fecha = dayOfNextMonth(hoy, mes, dayOfMonth, anio);
-        if (fecha) return { date: fecha, words: fin - i + (anio === null ? 0 : 1) };
+      const month = MONTHS[this.free(j) ?? ""];
+      if (month !== undefined) {
+        let end = j + 1;
+        if (this.free(end) === "de" && this.readYear(end + 1) !== null) end++;
+        const year = this.readYear(end);
+        const date = dayOfNextMonth(today, month, dayOfMonth, year);
+        if (date) return { date, words: end - i + (year === null ? 0 : 1) };
       }
     }
     // «the 15th», «the first of the month», «the 1st of next month».
@@ -371,11 +371,11 @@ class Parser {
 
   /** Ese día de este mes (del próximo si ya pasó) o del mes que viene. */
   private dayOfMonth(day: number, ofNextMonth: boolean): Date {
-    const base = ofNextMonth ? addMonths(this.hoy, 1) : this.hoy;
+    const base = ofNextMonth ? addMonths(this.today, 1) : this.today;
     const date = dayOfNextMonth(base, base.getUTCMonth() + 1, day, base.getUTCFullYear());
-    if (date && (ofNextMonth || date >= this.hoy)) return date;
-    const nextMonthDate = addMonths(this.hoy, 1);
-    return dayOfNextMonth(nextMonthDate, nextMonthDate.getUTCMonth() + 1, day, nextMonthDate.getUTCFullYear()) ?? this.hoy;
+    if (date && (ofNextMonth || date >= this.today)) return date;
+    const nextMonthDate = addMonths(this.today, 1);
+    return dayOfNextMonth(nextMonthDate, nextMonthDate.getUTCMonth() + 1, day, nextMonthDate.getUTCFullYear()) ?? this.today;
   }
 
   /** Un año de cuatro cifras en esa posición, o `null`. */
@@ -394,13 +394,13 @@ class Parser {
       if (!isProject && !isContext) continue;
       let namePosition = i + 1;
       while (namePosition < this.words.length && this.words[namePosition].used) namePosition++;
-      const nombre = this.words[namePosition] ? withoutPunctuation(this.words[namePosition].original) : "";
-      if (!isValidTagName(nombre)) continue;
+      const name = this.words[namePosition] ? withoutPunctuation(this.words[namePosition].original) : "";
+      if (!isValidTagName(name)) continue;
       let start = i;
       while (start > 0 && !this.words[start - 1].used && JOINERS.includes(this.words[start - 1].normal)) start--;
-      this.usar(start, namePosition - start + 1);
+      this.consume(start, namePosition - start + 1);
       const list = isProject ? this.result.projects : this.result.contexts;
-      if (!list.includes(nombre)) list.push(nombre);
+      if (!list.includes(name)) list.push(name);
       i = namePosition;
     }
   }
@@ -416,7 +416,7 @@ class Parser {
       const level = isPriority(word) ? LEVELS[next] : isPriority(next) && word.length > 1 ? LEVELS[word] : undefined;
       if (!level) continue;
       this.result.priority = level;
-      this.usar(i, 2);
+      this.consume(i, 2);
       return;
     }
   }
@@ -433,8 +433,8 @@ class Parser {
 }
 
 /** Interpreta lo escrito el día `hoy` (`AAAA-MM-DD`); `null` si no se reconoce nada. */
-export function parseNaturalLanguage(text: string, hoy: string): ParsedLine | null {
-  const day = parseDate(hoy);
+export function parseNaturalLanguage(text: string, today: string): ParsedLine | null {
+  const day = parseDate(today);
   if (!day || alreadyHasValues(text)) return null;
   return new Parser(text, day).parse();
 }
@@ -444,20 +444,20 @@ export function writeParsedLine(parsed: ParsedLine): string {
   const parts: string[] = [];
   if (parsed.priority) parts.push(`(${parsed.priority})`);
   parts.push(parsed.text || "todo");
-  parts.push(...parsed.projects.map((nombre) => `+${nombre}`));
-  parts.push(...parsed.contexts.map((nombre) => `@${nombre}`));
-  parts.push(...parsed.personas.map((nombre) => `::${nombre}`));
+  parts.push(...parsed.projects.map((name) => `+${name}`));
+  parts.push(...parsed.contexts.map((name) => `@${name}`));
+  parts.push(...parsed.personas.map((name) => `::${name}`));
   if (parsed.due) parts.push(`due:${parsed.due}`);
   if (parsed.recurrence) parts.push(`rec:${parsed.recurrence}`);
-  if (parsed.umbral) parts.push(`t:${parsed.umbral}`);
+  if (parsed.threshold) parts.push(`t:${parsed.threshold}`);
   return parts.join(" ");
 }
 
 /** Lo escrito pasado a todo.txt si había algo que interpretar, o `null` si queda igual. */
-export function rewriteAsTodoTxt(text: string, hoy: string): string | null {
+export function rewriteAsTodoTxt(text: string, today: string): string | null {
   if (!looksLikeNaturalLanguage(text)) return null;
-  const parsed = parseNaturalLanguage(text, hoy);
+  const parsed = parseNaturalLanguage(text, today);
   if (!parsed) return null;
-  const linea = writeParsedLine(parsed);
-  return linea === text.trim() ? null : linea;
+  const line = writeParsedLine(parsed);
+  return line === text.trim() ? null : line;
 }

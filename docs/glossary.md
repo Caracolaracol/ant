@@ -159,3 +159,17 @@ and say so in a comment.
 
 Renaming any of these later needs a migration that reads the old name (`#[serde(alias = "…")]`)
 and a plan for older versions; it is not part of this move.
+
+## Status of the move
+
+- **Done:** files and folders; TypeScript identifiers (variables, functions, components, types,
+  properties of types that are not saved on disk); internal values of the compile model, the
+  pins, the editor presets and tabs, the PDF fonts and alignment, and a few task-list states.
+- **Still in Spanish, on purpose:** everything in «What keeps its name»; the parameters of Rust
+  commands and the fields of Rust structs seen from TypeScript (`rutaDelArchivo`, `esCarpeta`,
+  `hijos`…), which change together with Rust; the word tables of the natural-language parser
+  (they are Spanish words); the URL switches of the test pages (`?tareas`, `?ajustes=apariencia`).
+- **Still in Spanish, to do:** Rust (phase 3); comments, `AGENTS.md`, CSS classes and variables,
+  and the internal values that build CSS classes (task part and tag kinds, draft modes, dialog
+  kinds, compile stage) (phase 4); the website, later.
+

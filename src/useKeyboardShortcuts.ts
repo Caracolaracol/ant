@@ -30,17 +30,17 @@ export function useKeyboardShortcuts(
   onError: (error: unknown) => void,
 ) {
   // Las acciones en una ref: el listener se registra una sola vez y siempre usa las vigentes.
-  const current = useRef({ acciones: actions, atajosElegidos: chosenShortcuts, alTerminarBien: onSuccess, alFallar: onError });
-  current.current = { acciones: actions, atajosElegidos: chosenShortcuts, alTerminarBien: onSuccess, alFallar: onError };
+  const current = useRef({ actions, chosenShortcuts, onSuccess, onError });
+  current.current = { actions, chosenShortcuts, onSuccess, onError };
 
   useEffect(() => {
-    const onKeyDown = (evento: KeyboardEvent) => {
-      if (!(evento.metaKey || evento.ctrlKey)) return;
-      const { acciones: currentActions, atajosElegidos: shortcuts, alTerminarBien: succeed, alFallar: fail } = current.current;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      const { actions: currentActions, chosenShortcuts: shortcuts, onSuccess: succeed, onError: fail } = current.current;
       // Cmd+W cierra la pestaña visible, salvo con una ventanita abierta (Ajustes la cierra ella).
-      const esCmdW = (ES_MAC ? evento.metaKey : evento.ctrlKey) && !evento.shiftKey && !evento.altKey && evento.code === "KeyW";
+      const esCmdW = (ES_MAC ? event.metaKey : event.ctrlKey) && !event.shiftKey && !event.altKey && event.code === "KeyW";
       if (esCmdW) {
-        evento.preventDefault();
+        event.preventDefault();
         if (currentActions.closeVisibleNote && !document.querySelector(".modal-fondo")) currentActions.closeVisibleNote().then(succeed, fail);
         return;
       }
@@ -55,9 +55,9 @@ export function useKeyboardShortcuts(
         ["mostrar_panel", currentActions.toggleSidebar],
         ["mostrar_tareas", currentActions.toggleTasks],
       ];
-      const shortcutAction = actionByShortcut.find(([id]) => isTheShortcut(evento, actionShortcut(shortcuts, id), ES_MAC))?.[1];
+      const shortcutAction = actionByShortcut.find(([id]) => isTheShortcut(event, actionShortcut(shortcuts, id), ES_MAC))?.[1];
       if (!shortcutAction) return;
-      evento.preventDefault();
+      event.preventDefault();
       Promise.resolve(shortcutAction()).then(succeed, fail);
     };
     window.addEventListener("keydown", onKeyDown);

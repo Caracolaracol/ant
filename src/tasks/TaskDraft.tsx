@@ -29,7 +29,7 @@ interface Props {
   initialMode: "insertar" | "normal";
   /** Una herramienta para abrir al empezar (la `r` abre «vence», el `+` abre «proyecto»). */
   initialTool?: DraftTool;
-  hoy: string;
+  today: string;
   existingTags: Record<TagKind, [string, number][]>;
   daysWithTasks: Set<string>;
   /** Guarda las líneas; si devuelve `false` (por ejemplo, la lista cambió fuera), el borrador queda abierto. */
@@ -41,8 +41,8 @@ interface Props {
 interface Suggestions {
   kind: "barra" | "etiqueta";
   from: number;
-  hasta: number;
-  options: { text: string; valor: string }[];
+  to: number;
+  options: { text: string; value: string }[];
   checked: number;
 }
 
@@ -50,9 +50,9 @@ interface Suggestions {
 function wordAt(text: string, cursor: number): [number, number] {
   let start = cursor;
   while (start > 0 && !/\s/.test(text[start - 1])) start--;
-  let fin = cursor;
-  while (fin < text.length && !/\s/.test(text[fin])) fin++;
-  return [start, fin];
+  let end = cursor;
+  while (end < text.length && !/\s/.test(text[end])) end++;
+  return [start, end];
 }
 
 /** La posición del principio de la palabra siguiente (`w`). */
@@ -101,35 +101,35 @@ export function TaskDraft(props: Props) {
   const activeLine = lines[active];
   const isParsedAsNaturalLanguage = props.isNew && lines.length === 1;
   const rewritten = useMemo(
-    () => (isParsedAsNaturalLanguage ? rewriteAsTodoTxt(lines[0].text, props.hoy) : null),
-    [isParsedAsNaturalLanguage, lines, props.hoy],
+    () => (isParsedAsNaturalLanguage ? rewriteAsTodoTxt(lines[0].text, props.today) : null),
+    [isParsedAsNaturalLanguage, lines, props.today],
   );
 
   // Lleva el foco y el cursor al campo que corresponde después de cada cambio.
   useEffect(() => {
     if (tool) return;
     const pending = pendingCursor.current;
-    const campo = fields.current[pending?.linea ?? active];
-    if (!campo) return;
-    campo.focus();
+    const field = fields.current[pending?.linea ?? active];
+    if (!field) return;
+    field.focus();
     if (pending) {
-      campo.setSelectionRange(pending.position, pending.position);
+      field.setSelectionRange(pending.position, pending.position);
       pendingCursor.current = null;
     }
   }, [active, lines, tool, mode]);
 
   /** Cambia el texto de una línea y deja el cursor en `posicion`. */
-  const changeText = (index: number, text: string, posicion?: number) => {
-    setLines((current) => current.map((linea, i) => (i === index ? { ...linea, text: text } : linea)));
-    if (posicion !== undefined) pendingCursor.current = { linea: index, position: posicion };
+  const changeText = (index: number, text: string, position?: number) => {
+    setLines((current) => current.map((line, i) => (i === index ? { ...line, text } : line)));
+    if (position !== undefined) pendingCursor.current = { linea: index, position };
     setMessage(null);
   };
 
   /** Pasa a otra línea (dentro de las que hay). */
   const goToLine = (index: number) => {
     const target = Math.max(0, Math.min(lines.length - 1, index));
-    const posicion = Math.min(fields.current[active]?.selectionStart ?? 0, lines[target].text.length);
-    pendingCursor.current = { linea: target, position: posicion };
+    const position = Math.min(fields.current[active]?.selectionStart ?? 0, lines[target].text.length);
+    pendingCursor.current = { linea: target, position };
     setActive(target);
     setSuggestions(null);
   };
@@ -149,7 +149,7 @@ export function TaskDraft(props: Props) {
     if (active === 0) return;
     const level = activeLine.level + step;
     if (level < 1 || level > lines[active - 1].level + 1) return;
-    setLines(lines.map((linea, i) => (i === active ? { ...linea, level: level } : linea)));
+    setLines(lines.map((line, i) => (i === active ? { ...line, level } : line)));
   };
 
   /** Quita la línea activa (si queda una sola, solo la vacía). */
@@ -164,7 +164,7 @@ export function TaskDraft(props: Props) {
   /** Guarda (o, la primera vez, reescribe el lenguaje natural para revisarlo). */
   const save = async () => {
     if (isSaving) return;
-    const withText = lines.filter((linea) => linea.text.trim());
+    const withText = lines.filter((line) => line.text.trim());
     if (!lines[0].text.trim() || !withText.length) return setMessage({ text: texts.draft.emptyLine, esError: true });
     if (rewritten && rewritten !== rewrittenAlreadySeen) {
       changeText(0, rewritten, rewritten.length);
@@ -180,22 +180,22 @@ export function TaskDraft(props: Props) {
 
   /** Busca qué ofrecer según la palabra donde está el cursor: comandos de `/` o etiquetas. */
   const updateSuggestions = (text: string, cursor: number) => {
-    const [desde, hasta] = wordAt(text, cursor);
-    const word = text.slice(desde, cursor);
+    const [from, to] = wordAt(text, cursor);
+    const word = text.slice(from, cursor);
     if (/^\/[a-z]*$/.test(word)) {
-      const opciones = TOOLBAR_COMMANDS
+      const options = TOOLBAR_COMMANDS
         .filter((command) => command.startsWith(word) || texts.draft.commands[command].toLowerCase().includes(word.slice(1)))
-        .map((command) => ({ text: `${command}  ${texts.draft.commands[command]}`, valor: command }));
-      return setSuggestions(opciones.length ? { kind: "barra", from: desde, hasta, options: opciones, checked: 0 } : null);
+        .map((command) => ({ text: `${command}  ${texts.draft.commands[command]}`, value: command }));
+      return setSuggestions(options.length ? { kind: "barra", from, to, options, checked: 0 } : null);
     }
     const label = /^(\+|@|::)(\S*)$/.exec(word);
     if (label) {
-      const clase: TagKind = label[1] === "+" ? "proyecto" : label[1] === "@" ? "contexto" : "persona";
-      const opciones = props.existingTags[clase]
-        .filter(([nombre]) => nombre !== label[2] && (!label[2] || matchesInOrder(nombre, label[2]) !== null))
+      const kind: TagKind = label[1] === "+" ? "proyecto" : label[1] === "@" ? "contexto" : "persona";
+      const options = props.existingTags[kind]
+        .filter(([name]) => name !== label[2] && (!label[2] || matchesInOrder(name, label[2]) !== null))
         .slice(0, 8)
-        .map(([nombre]) => ({ text: `${label[1]}${nombre}`, valor: `${label[1]}${nombre}` }));
-      return setSuggestions(opciones.length ? { kind: "etiqueta", from: desde, hasta, options: opciones, checked: 0 } : null);
+        .map(([name]) => ({ text: `${label[1]}${name}`, value: `${label[1]}${name}` }));
+      return setSuggestions(options.length ? { kind: "etiqueta", from, to, options, checked: 0 } : null);
     }
     setSuggestions(null);
   };
@@ -206,16 +206,16 @@ export function TaskDraft(props: Props) {
     const option = suggestions.options[index];
     const text = activeLine.text;
     if (suggestions.kind === "barra") {
-      setTool({ which: option.valor as DraftTool, range: [suggestions.from, suggestions.hasta] });
+      setTool({ which: option.value as DraftTool, range: [suggestions.from, suggestions.to] });
     } else {
-      const newText = `${text.slice(0, suggestions.from)}${option.valor} ${text.slice(suggestions.hasta).trimStart()}`;
-      changeText(active, newText, suggestions.from + option.valor.length + 1);
+      const newText = `${text.slice(0, suggestions.from)}${option.value} ${text.slice(suggestions.to).trimStart()}`;
+      changeText(active, newText, suggestions.from + option.value.length + 1);
     }
     setSuggestions(null);
   };
 
   /** Aplica lo elegido en una herramienta a la línea activa (sacando el `/comando` escrito, si lo hubo). */
-  const applyTool = (which: DraftTool, valor: string | null) => {
+  const applyTool = (which: DraftTool, value: string | null) => {
     const range = tool?.range;
     let text = activeLine.text;
     let cursor = text.length;
@@ -224,19 +224,19 @@ export function TaskDraft(props: Props) {
       cursor = Math.min(range[0], text.length);
     }
     const kind = TOOL_CLASS[which];
-    if (kind && valor) {
-      const label = `${TAG_SIGN[kind]}${valor}`;
-      const antes = text.slice(0, cursor).trimEnd();
+    if (kind && value) {
+      const label = `${TAG_SIGN[kind]}${value}`;
+      const before = text.slice(0, cursor).trimEnd();
       const after = text.slice(cursor).trimStart();
-      text = [antes, label, after].filter(Boolean).join(" ");
-      cursor = (antes ? antes.length + 1 : 0) + label.length;
+      text = [before, label, after].filter(Boolean).join(" ");
+      cursor = (before ? before.length + 1 : 0) + label.length;
     } else if (which === "/prio") {
-      const tarea = parseLine(text || "·");
-      text = tarea ? setPriority(tarea, valor).linea.replace(/ ·$/, " ").replace(/^·$/, "") : text;
+      const task = parseLine(text || "·");
+      text = task ? setPriority(task, value).line.replace(/ ·$/, " ").replace(/^·$/, "") : text;
       cursor = text.length;
     } else if (!kind) {
-      const clave = which === "/due" ? "due" : which === "/t" ? "t" : "rec";
-      text = changeValueInLine(text, clave, valor);
+      const key = which === "/due" ? "due" : which === "/t" ? "t" : "rec";
+      text = changeValueInLine(text, key, value);
       cursor = text.length;
     }
     changeText(active, text, cursor);
@@ -245,107 +245,107 @@ export function TaskDraft(props: Props) {
   };
 
   /** Teclas del modo Insertar. */
-  const onInsertKey = (evento: EventoDeTeclado<HTMLInputElement>) => {
+  const onInsertKey = (event: EventoDeTeclado<HTMLInputElement>) => {
     if (suggestions) {
-      if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
-        const step = evento.key === "ArrowDown" ? 1 : -1;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const step = event.key === "ArrowDown" ? 1 : -1;
         setSuggestions({ ...suggestions, checked: (suggestions.checked + step + suggestions.options.length) % suggestions.options.length });
-      } else if (evento.key === "Tab" || evento.key === "Enter") chooseSuggestion(suggestions.checked);
-      else if (evento.key === "Escape") setSuggestions(null);
+      } else if (event.key === "Tab" || event.key === "Enter") chooseSuggestion(suggestions.checked);
+      else if (event.key === "Escape") setSuggestions(null);
       else return;
-      evento.preventDefault();
+      event.preventDefault();
       return;
     }
-    if (evento.key === "Enter") void save();
-    else if (evento.key === "Escape") {
+    if (event.key === "Enter") void save();
+    else if (event.key === "Escape") {
       setMode("normal");
-      const campo = evento.currentTarget;
-      const position = Math.max(0, (campo.selectionStart ?? 0) - 1);
-      campo.setSelectionRange(position, position);
-    } else if (evento.key === "Tab") changeLevel(evento.shiftKey ? -1 : 1);
-    else if (evento.key === "ArrowDown") goToLine(active + 1);
-    else if (evento.key === "ArrowUp") goToLine(active - 1);
+      const field = event.currentTarget;
+      const position = Math.max(0, (field.selectionStart ?? 0) - 1);
+      field.setSelectionRange(position, position);
+    } else if (event.key === "Tab") changeLevel(event.shiftKey ? -1 : 1);
+    else if (event.key === "ArrowDown") goToLine(active + 1);
+    else if (event.key === "ArrowUp") goToLine(active - 1);
     else return;
-    evento.preventDefault();
+    event.preventDefault();
   };
 
   /** Teclas del modo Normal (todas las letras sueltas se atienden aquí: no escriben). */
-  const onNormalKey = (evento: EventoDeTeclado<HTMLInputElement>) => {
-    if (evento.metaKey || evento.ctrlKey || evento.altKey) return;
-    const campo = evento.currentTarget;
-    const text = campo.value;
-    const cursor = campo.selectionStart ?? 0;
-    const llevarA = (position: number) => campo.setSelectionRange(Math.max(0, Math.min(position, text.length)), Math.max(0, Math.min(position, text.length)));
-    const insertAt = (posicion: number) => {
+  const onNormalKey = (event: EventoDeTeclado<HTMLInputElement>) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const field = event.currentTarget;
+    const text = field.value;
+    const cursor = field.selectionStart ?? 0;
+    const moveTo = (position: number) => field.setSelectionRange(Math.max(0, Math.min(position, text.length)), Math.max(0, Math.min(position, text.length)));
+    const insertAt = (position: number) => {
       setMode("insertar");
-      pendingCursor.current = { linea: active, position: posicion };
+      pendingCursor.current = { linea: active, position };
     };
     const pending = pendingKey.current;
     pendingKey.current = null;
-    const tecla = evento.key;
-    if (pending === "d" && tecla === "d") removeLine();
-    else if (pending && tecla === "w") {
-      const fin = nextWord(text, cursor);
-      changeText(active, text.slice(0, cursor) + text.slice(fin), cursor);
+    const key = event.key;
+    if (pending === "d" && key === "d") removeLine();
+    else if (pending && key === "w") {
+      const end = nextWord(text, cursor);
+      changeText(active, text.slice(0, cursor) + text.slice(end), cursor);
       if (pending === "c") insertAt(cursor);
-    } else if (tecla === "d" || tecla === "c") pendingKey.current = tecla;
-    else if (tecla === "h" || tecla === "ArrowLeft") llevarA(cursor - 1);
-    else if (tecla === "l" || tecla === "ArrowRight") llevarA(cursor + 1);
-    else if (tecla === "w") llevarA(nextWord(text, cursor));
-    else if (tecla === "b") llevarA(previousWord(text, cursor));
-    else if (tecla === "e") llevarA(wordEnd(text, cursor));
-    else if (tecla === "0") llevarA(0);
-    else if (tecla === "$") llevarA(text.length - 1);
-    else if (tecla === "x") changeText(active, text.slice(0, cursor) + text.slice(cursor + 1), Math.min(cursor, text.length - 2));
-    else if (tecla === "i") insertAt(cursor);
-    else if (tecla === "a") insertAt(Math.min(cursor + 1, text.length));
-    else if (tecla === "A") insertAt(text.length);
-    else if (tecla === "I") insertAt(0);
-    else if (tecla === "o") addSubtask();
-    else if (tecla === "j" || tecla === "ArrowDown") goToLine(active + 1);
-    else if (tecla === "k" || tecla === "ArrowUp") goToLine(active - 1);
-    else if (tecla === ">") changeLevel(1);
-    else if (tecla === "<") changeLevel(-1);
-    else if (tecla === "Enter") void save();
-    else if (tecla === "Escape") props.onClose();
-    else if (tecla.length !== 1) return;
-    evento.preventDefault();
+    } else if (key === "d" || key === "c") pendingKey.current = key;
+    else if (key === "h" || key === "ArrowLeft") moveTo(cursor - 1);
+    else if (key === "l" || key === "ArrowRight") moveTo(cursor + 1);
+    else if (key === "w") moveTo(nextWord(text, cursor));
+    else if (key === "b") moveTo(previousWord(text, cursor));
+    else if (key === "e") moveTo(wordEnd(text, cursor));
+    else if (key === "0") moveTo(0);
+    else if (key === "$") moveTo(text.length - 1);
+    else if (key === "x") changeText(active, text.slice(0, cursor) + text.slice(cursor + 1), Math.min(cursor, text.length - 2));
+    else if (key === "i") insertAt(cursor);
+    else if (key === "a") insertAt(Math.min(cursor + 1, text.length));
+    else if (key === "A") insertAt(text.length);
+    else if (key === "I") insertAt(0);
+    else if (key === "o") addSubtask();
+    else if (key === "j" || key === "ArrowDown") goToLine(active + 1);
+    else if (key === "k" || key === "ArrowUp") goToLine(active - 1);
+    else if (key === ">") changeLevel(1);
+    else if (key === "<") changeLevel(-1);
+    else if (key === "Enter") void save();
+    else if (key === "Escape") props.onClose();
+    else if (key.length !== 1) return;
+    event.preventDefault();
     // El Escape del modo Normal cierra el borrador: que no lo vuelva a atender la ventanita.
-    evento.stopPropagation();
+    event.stopPropagation();
   };
 
-  const clase = tool ? TOOL_CLASS[tool.which] : undefined;
+  const kind = tool ? TOOL_CLASS[tool.which] : undefined;
   const activeTask = parseLine(activeLine.text);
 
   return (
     <>
-      <div className="modal-fondo tareas-ventanita-fondo" onMouseDown={(evento) => evento.target === evento.currentTarget && props.onClose()}>
+      <div className="modal-fondo tareas-ventanita-fondo" onMouseDown={(event) => event.target === event.currentTarget && props.onClose()}>
         <div className="modal tareas-ventanita tareas-borrador" role="dialog" aria-label={props.isNew ? texts.draft.new : texts.draft.edit}>
           <header className="tareas-borrador-cabecera">
             <h1>{props.isNew ? texts.draft.new : texts.draft.edit}</h1>
             <span className={`tareas-modo ${mode}`}>{texts.draft.modes[mode]}</span>
           </header>
           <div className="tareas-borrador-lineas">
-            {lines.map((linea, i) => (
-              <div key={i} className={`tareas-borrador-linea${i === active ? " activa" : ""}`} style={{ paddingLeft: linea.level * 22 }}>
-                {linea.level > 0 && <span className="tareas-borrador-flecha">↳</span>}
+            {lines.map((line, i) => (
+              <div key={i} className={`tareas-borrador-linea${i === active ? " activa" : ""}`} style={{ paddingLeft: line.level * 22 }}>
+                {line.level > 0 && <span className="tareas-borrador-flecha">↳</span>}
                 <input
-                  ref={(campo) => {
-                    fields.current[i] = campo;
+                  ref={(field) => {
+                    fields.current[i] = field;
                   }}
                   className={`tareas-campo tareas-borrador-campo${mode === "normal" && i === active ? " en-normal" : ""}`}
-                  value={linea.text}
+                  value={line.text}
                   spellCheck={false}
                   placeholder={i === 0 ? texts.draft.placeholder : texts.draft.subtaskPlaceholder}
                   onFocus={() => setActive(i)}
-                  onChange={(evento) => {
-                    changeText(i, evento.target.value);
-                    updateSuggestions(evento.target.value, evento.target.selectionStart ?? evento.target.value.length);
+                  onChange={(event) => {
+                    changeText(i, event.target.value);
+                    updateSuggestions(event.target.value, event.target.selectionStart ?? event.target.value.length);
                   }}
-                  onKeyDown={(evento) => (mode === "insertar" ? onInsertKey(evento) : onNormalKey(evento))}
-                  onKeyUp={(evento) => {
-                    if (mode === "insertar" && (evento.key === "ArrowLeft" || evento.key === "ArrowRight")) {
-                      updateSuggestions(evento.currentTarget.value, evento.currentTarget.selectionStart ?? 0);
+                  onKeyDown={(event) => (mode === "insertar" ? onInsertKey(event) : onNormalKey(event))}
+                  onKeyUp={(event) => {
+                    if (mode === "insertar" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+                      updateSuggestions(event.currentTarget.value, event.currentTarget.selectionStart ?? 0);
                     }
                   }}
                 />
@@ -357,11 +357,11 @@ export function TaskDraft(props: Props) {
               <small>{suggestions.kind === "barra" ? texts.draft.insertData : texts.draft.navigateSuggestions}</small>
               <ul className="tareas-opciones">
                 {suggestions.options.map((option, i) => (
-                  <li key={option.valor}>
+                  <li key={option.value}>
                     <button
                       type="button"
                       className={`tareas-opcion${i === suggestions.checked ? " marcada" : ""}`}
-                      onMouseDown={(evento) => evento.preventDefault()}
+                      onMouseDown={(event) => event.preventDefault()}
                       onClick={() => chooseSuggestion(i)}
                     >
                       {option.text}
@@ -378,26 +378,26 @@ export function TaskDraft(props: Props) {
             </p>
           )}
           {message && <p className={message.esError ? "tareas-error" : "tareas-ayuda"}>{message.text}</p>}
-          <div className="tareas-herramientas" onMouseDown={(evento) => evento.preventDefault()}>
+          <div className="tareas-herramientas" onMouseDown={(event) => event.preventDefault()}>
             {([
               ["/due", texts.draft.tools.due],
               ["/rec", texts.draft.tools.recurrence],
-              ["/t", texts.draft.tools.umbral],
+              ["/t", texts.draft.tools.threshold],
               ["/prio", texts.draft.tools.priority],
               ["/proj", texts.draft.tools.project],
               ["/ctx", texts.draft.tools.context],
               ["persona", texts.draft.tools.persona],
-            ] as [DraftTool, string][]).map(([cual, nombre]) => (
-              <button key={cual} type="button" className="tareas-chip" onClick={() => setTool({ which: cual, range: null })}>{nombre}</button>
+            ] as [DraftTool, string][]).map(([which, name]) => (
+              <button key={which} type="button" className="tareas-chip" onClick={() => setTool({ which, range: null })}>{name}</button>
             ))}
             <span className="tareas-herramientas-separador" />
             <button type="button" className="tareas-chip" onClick={addSubtask}>{texts.draft.tools.subtask}</button>
-            <button type="button" className="tareas-chip" title={texts.draft.tools.meter} aria-label={texts.draft.tools.meter} disabled={active === 0} onClick={() => changeLevel(1)}>&gt;</button>
+            <button type="button" className="tareas-chip" title={texts.draft.tools.indent} aria-label={texts.draft.tools.indent} disabled={active === 0} onClick={() => changeLevel(1)}>&gt;</button>
             <button type="button" className="tareas-chip" title={texts.draft.tools.outdent} aria-label={texts.draft.tools.outdent} disabled={active === 0} onClick={() => changeLevel(-1)}>&lt;</button>
             <button type="button" className="tareas-chip" onClick={removeLine}>{texts.draft.tools.removeLine}</button>
           </div>
           <footer className="tareas-borrador-pie">
-            <span className="tareas-ayuda">{texts.draft.pie}</span>
+            <span className="tareas-ayuda">{texts.draft.footer}</span>
             <div className="tareas-botones">
               <button type="button" className="tareas-boton" onClick={props.onClose}>{texts.cancel}</button>
               <button type="button" className="tareas-boton principal" disabled={isSaving} onClick={() => void save()}>{texts.draft.save}</button>
@@ -409,26 +409,26 @@ export function TaskDraft(props: Props) {
       {tool && (tool.which === "/due" || tool.which === "/t") && (
         <ChooseDate
           title={texts.date.headings[tool.which === "/due" ? "due" : "t"]}
-          initialValue={tool.which === "/due" ? activeTask?.due ?? null : activeTask?.umbral ?? null}
-          hoy={props.hoy}
+          initialValue={tool.which === "/due" ? activeTask?.due ?? null : activeTask?.threshold ?? null}
+          today={props.today}
           acceptsRelative={tool.which === "/t"}
           daysWithTasks={props.daysWithTasks}
-          onChoose={(valor) => applyTool(tool.which, valor)}
+          onChoose={(value) => applyTool(tool.which, value)}
           onClose={() => setTool(null)}
         />
       )}
       {tool?.which === "/rec" && (
-        <ChooseRecurrence initialValue={activeTask?.recurrence ?? null} onChoose={(valor) => applyTool("/rec", valor)} onClose={() => setTool(null)} />
+        <ChooseRecurrence initialValue={activeTask?.recurrence ?? null} onChoose={(value) => applyTool("/rec", value)} onClose={() => setTool(null)} />
       )}
       {tool?.which === "/prio" && (
-        <ChoosePriority initialValue={activeTask?.priority ?? null} onChoose={(valor) => applyTool("/prio", valor)} onClose={() => setTool(null)} />
+        <ChoosePriority initialValue={activeTask?.priority ?? null} onChoose={(value) => applyTool("/prio", value)} onClose={() => setTool(null)} />
       )}
-      {tool && clase && (
+      {tool && kind && (
         <AskTag
-          kind={clase}
-          existing={props.existingTags[clase]}
-          deLaTarea={activeTask ? (clase === "proyecto" ? activeTask.projects : clase === "contexto" ? activeTask.contexts : activeTask.personas) : []}
-          onChoose={(nombre) => applyTool(tool.which, nombre)}
+          kind={kind}
+          existing={props.existingTags[kind]}
+          onTask={activeTask ? (kind === "proyecto" ? activeTask.projects : kind === "contexto" ? activeTask.contexts : activeTask.personas) : []}
+          onChoose={(name) => applyTool(tool.which, name)}
           onClose={() => setTool(null)}
         />
       )}

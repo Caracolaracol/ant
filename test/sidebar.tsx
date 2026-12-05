@@ -21,7 +21,7 @@ import "../src/App.css";
 import { DEFAULT_SETTINGS, chamberEditorOptions, type Settings } from "../src/settings";
 import { SettingsModal } from "../src/settings/SettingsModal";
 import { visibleAppearance, applyAppearance, type Appearance } from "../src/appearance";
-import { BarraLateral } from "../src/sidebar/Sidebar";
+import { Sidebar } from "../src/sidebar/Sidebar";
 import { ENTRANCE_CHAMBER } from "../src/anthill/anthill";
 import { NewNoteOrFolder } from "../src/anthill/NewNoteOrFolder";
 import { NewNoteInvitation } from "../src/openNotes/NewNoteInvitation";
@@ -33,7 +33,7 @@ import { ChoosePinIcon } from "../src/sidebar/ChoosePinIcon";
 import { NewChamber } from "../src/anthill/NewChamber";
 import { UiTextsContext, textsForLanguage } from "../src/language";
 import { extractNoteHeadings } from "../src/noteHeadings";
-import { Editor, type ControlDelEditor } from "../src/editor/Editor";
+import { Editor, type EditorControl } from "../src/editor/Editor";
 import { createWriterModeConfiguration } from "../src/editor/writer";
 import { TasksView } from "../src/tasks/TasksView";
 import { completeOptions, type TaskOptions } from "../src/tasks/taskOptions";
@@ -57,14 +57,14 @@ const chapter1 = `${book}/${isSpanish ? "01 - El hormiguero" : "01 - The anthill
 const chapter2 = `${book}/${isSpanish ? "02 - La lluvia" : "02 - The rain"}.md`;
 const chapter3 = `${book}/${isSpanish ? "03 - La mudanza" : "03 - Moving out"}.md`;
 const characterNotes = isSpanish ? "Personajes" : "Characters";
-const reina = `${characterNotes}/${isSpanish ? "Reina" : "Queen"}.md`;
+const queen = `${characterNotes}/${isSpanish ? "Reina" : "Queen"}.md`;
 const ideas = "Ideas.md";
 const nestMap = isSpanish ? "Mapa del nido.md" : "Map of the nest.md";
-const note = (ruta: string): TreeEntry => ({ nombre: ruta.split("/").pop()!, ruta: `${base}/${ruta}`, esCarpeta: false, hijos: [] });
-const folder = (nombre: string, children: TreeEntry[]): TreeEntry => ({ nombre, ruta: `${base}/${nombre}`, esCarpeta: true, hijos: children });
+const note = (path: string): TreeEntry => ({ nombre: path.split("/").pop()!, ruta: `${base}/${path}`, esCarpeta: false, hijos: [] });
+const folder = (name: string, children: TreeEntry[]): TreeEntry => ({ nombre: name, ruta: `${base}/${name}`, esCarpeta: true, hijos: children });
 const tree: TreeEntry[] = [
   folder(book, [note(chapter1), note(chapter2), note(chapter3)]),
-  folder(characterNotes, [note(reina), note(`${characterNotes}/Mira.md`)]),
+  folder(characterNotes, [note(queen), note(`${characterNotes}/Mira.md`)]),
   note(ideas),
   note(nestMap),
 ];
@@ -95,7 +95,7 @@ const noop = () => {};
 const notesInTabs = [
   { ...visibleNote, id: "p1", filePath: `${base}/${chapter1}` },
   visibleNote,
-  { ...visibleNote, id: "p3", filePath: `${base}/${reina}` },
+  { ...visibleNote, id: "p3", filePath: `${base}/${queen}` },
   { ...visibleNote, id: "p4", filePath: null, hasUnsavedChanges: true },
 ];
 const hasTabs = urlParams.has("pestanas");
@@ -136,11 +136,11 @@ const memoryFiles = new Map<string, string>([
   [`${base}/${ideas}`, isSpanish ? `- [ ] Leer sobre hormigas cortadoras due:${dayFromToday(2)}\n` : `- [ ] Read about leafcutter ants due:${dayFromToday(2)}\n`],
 ]);
 const memoryStore: TaskStore = {
-  leer: async (ruta) => memoryFiles.get(ruta) ?? null,
-  write: async (ruta, texto) => void memoryFiles.set(ruta, texto),
-  createIfMissing: async (ruta, texto) => !memoryFiles.has(ruta) && Boolean(memoryFiles.set(ruta, texto)),
-  findCheckboxes: async (carpeta) =>
-    [...memoryFiles].filter(([ruta]) => ruta.startsWith(carpeta) && ruta.endsWith(".md")).flatMap(([ruta, texto]) => checkboxesInText(ruta, texto)),
+  read: async (filePath) => memoryFiles.get(filePath) ?? null,
+  write: async (filePath, contents) => void memoryFiles.set(filePath, contents),
+  createIfMissing: async (filePath, contents) => !memoryFiles.has(filePath) && Boolean(memoryFiles.set(filePath, contents)),
+  findCheckboxes: async (folderPath) =>
+    [...memoryFiles].filter(([filePath]) => filePath.startsWith(folderPath) && filePath.endsWith(".md")).flatMap(([filePath, contents]) => checkboxesInText(filePath, contents)),
   toggleCheckboxAt: async (checkbox, done) => {
     const lines = (memoryFiles.get(checkbox.ruta) ?? "").split("\n");
     if (lines[checkbox.numeroDeLinea] !== checkbox.linea) throw new Error("casilla-cambiada");
@@ -181,14 +181,14 @@ function TestTasks() {
 function TestSidebar() {
   const [isDiaryModeOn, setIsDiaryModeOn] = useState(urlParams.has("diario"));
   useEffect(() => {
-    const onKeyPress = (evento: KeyboardEvent) => {
-      if (evento.key.toLowerCase() === "d" && !(evento.target instanceof HTMLInputElement)) setIsDiaryModeOn((isActive) => !isActive);
+    const onKeyPress = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === "d" && !(event.target instanceof HTMLInputElement)) setIsDiaryModeOn((isActive) => !isActive);
     };
     window.addEventListener("keydown", onKeyPress);
     return () => window.removeEventListener("keydown", onKeyPress);
   }, []);
   return (
-    <BarraLateral
+    <Sidebar
       chamberFolder={base}
       openChamberName={settings.camara_abierta}
       isChamberEntrance={openTheEntrance}
@@ -206,7 +206,7 @@ function TestSidebar() {
           : null
       }
       visibleNote={visibleNote}
-      openNotePaths={hasTabs ? new Set(notesInTabs.flatMap((nota) => (nota.filePath ? [nota.filePath] : []))) : null}
+      openNotePaths={hasTabs ? new Set(notesInTabs.flatMap((openNote) => (openNote.filePath ? [openNote.filePath] : []))) : null}
       visibleNoteHeadings={extractNoteHeadings(text)}
       cursorHeadingIndex={1}
       widthInPixels={240}
@@ -269,7 +269,7 @@ Outside, the rain kept going **in no hurry**, as if it had *the whole night* ahe
 
 /** El editor de verdad (CodeMirror, con las opciones del escritor) mostrando el capítulo de ejemplo. */
 function TestEditor() {
-  const controlDelEditor = useRef<ControlDelEditor>(null);
+  const editorControl = useRef<EditorControl>(null);
   const editorOptions = chamberEditorOptions({}, settings);
   const editorConfiguration = useMemo(
     () => ({ options: editorOptions, writer: createWriterModeConfiguration(editorOptions, isSpanish ? "es" : "en") }),
@@ -277,14 +277,14 @@ function TestEditor() {
   );
   // El cursor al final, en una línea sin marcas: así el título se ve sin su `#`.
   useEffect(() => {
-    controlDelEditor.current?.showNote("capitulo-de-ejemplo", exampleChapter);
-    controlDelEditor.current?.moveCursorTo(exampleChapter.length);
+    editorControl.current?.showNote("capitulo-de-ejemplo", exampleChapter);
+    editorControl.current?.moveCursorTo(exampleChapter.length);
   }, []);
   return (
     <Editor
-      ref={controlDelEditor}
+      ref={editorControl}
       onChangeText={noop}
-      alMoverCursor={noop}
+      onCursorMove={noop}
       editorConfiguration={editorConfiguration}
       textWidth={null}
       visibleNotePath={null}
@@ -330,10 +330,10 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </main>
     {urlParams.has("ajustes") && <TestSettings />}
     {urlParams.has("nueva") && <NewChamber anthillFolder={anthill} anthillChambers={chambers} onDigChamber={noop} onClose={noop} />}
-    {urlParams.has("nota") && <NewNoteOrFolder whatIsCreated="nota" parentFolder={`${base}/${book}`} visiblePlace={`${novelChamber} / ${book}`} onCreate={noop} onClose={noop} />}
-    {urlParams.has("carpeta") && <NewNoteOrFolder whatIsCreated="carpeta" parentFolder={base} visiblePlace={novelChamber} onCreate={noop} onClose={noop} />}
+    {urlParams.has("nota") && <NewNoteOrFolder whatIsCreated="note" parentFolder={`${base}/${book}`} visiblePlace={`${novelChamber} / ${book}`} onCreate={noop} onClose={noop} />}
+    {urlParams.has("carpeta") && <NewNoteOrFolder whatIsCreated="folder" parentFolder={base} visiblePlace={novelChamber} onCreate={noop} onClose={noop} />}
     {urlParams.has("cifrar") && (
-      <EncryptChamber whatIsDone="cifrar" chamberName="Contraseñas" onConfirm={async () => {}} onClose={noop} />
+      <EncryptChamber whatIsDone="encrypt" chamberName="Contraseñas" onConfirm={async () => {}} onClose={noop} />
     )}
     {urlParams.has("iconos") && <ChoosePinIcon x={120} y={90} currentIcon="drama" onChooseIcon={noop} onClose={noop} />}
   </UiTextsContext.Provider>,

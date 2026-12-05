@@ -22,24 +22,24 @@ interface Props {
 }
 
 export function ChooseChamber(props: Props) {
-  const { anthillFolder: carpetaDelHormiguero, existingChambers: camarasQueYaExisten = [], offerToOpenExisting: ofrecerAbrirUnaQueYaExiste, onChooseChamber: alElegirCamara, focusNameOnMount: enfocarElNombreAlAparecer } = props;
+  const { anthillFolder, existingChambers = [], offerToOpenExisting, onChooseChamber, focusNameOnMount } = props;
   const uiText = useUiText();
   const [chamberName, setChamberName] = useState("");
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const trimmedName = chamberName.trim();
   /** Ejemplos de nombres que todavía no son cámaras (no se propone cavar una que ya existe). */
-  const nonExistingExamples = uiText.chamberExamples.filter((example) => !camarasQueYaExisten.includes(example));
+  const nonExistingExamples = uiText.chamberExamples.filter((example) => !existingChambers.includes(example));
 
   /** Crea la carpeta de la cámara y la entrega; muestra el error si falla (por ejemplo, si ya existe). */
-  const digNewChamber = async (evento: FormEvent) => {
-    evento.preventDefault();
+  const digNewChamber = async (event: FormEvent) => {
+    event.preventDefault();
     if (!trimmedName) return;
     setIsWorking(true);
     setErrorMessage(null);
     try {
-      await createNewFolder(carpetaDelHormiguero, trimmedName);
-      await alElegirCamara(trimmedName);
+      await createNewFolder(anthillFolder, trimmedName);
+      await onChooseChamber(trimmedName);
     } catch (error) {
       setErrorMessage(String(error));
     } finally {
@@ -54,10 +54,10 @@ export function ChooseChamber(props: Props) {
           <span>{uiText.folderName}</span>
           <input
             value={chamberName}
-            autoFocus={enfocarElNombreAlAparecer}
+            autoFocus={focusNameOnMount}
             spellCheck={false}
             placeholder={nonExistingExamples[0] ?? ""}
-            onChange={(evento) => setChamberName(evento.target.value)}
+            onChange={(event) => setChamberName(event.target.value)}
           />
         </label>
         <div className="elegir-camara-ejemplos" aria-label={uiText.examples}>
@@ -69,12 +69,12 @@ export function ChooseChamber(props: Props) {
           {uiText.digChamber}
         </button>
       </form>
-      {ofrecerAbrirUnaQueYaExiste && camarasQueYaExisten.length > 0 && (
+      {offerToOpenExisting && existingChambers.length > 0 && (
         <>
           <div className="elegir-hormiguero-o"><span>{uiText.existingChambers}</span></div>
           <div className="elegir-camara-existentes">
-            {camarasQueYaExisten.map((existingChamber) => (
-              <button key={existingChamber} disabled={isWorking} onClick={() => alElegirCamara(existingChamber)}>
+            {existingChambers.map((existingChamber) => (
+              <button key={existingChamber} disabled={isWorking} onClick={() => onChooseChamber(existingChamber)}>
                 {chamberDisplayName(existingChamber, uiText.entry)}
               </button>
             ))}

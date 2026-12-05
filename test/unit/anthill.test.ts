@@ -52,13 +52,13 @@ import {
   readableColor,
   contrastBetween,
   backgroundGradient,
-  esColorClaro,
+  isLightColor,
   wheelHex,
   paletteForBackground,
 } from "../../src/colors.ts";
 
-const note = (ruta: string): TreeEntry => ({ nombre: ruta.split("/").pop()!, ruta, esCarpeta: false, hijos: [] });
-const folder = (ruta: string, children: TreeEntry[]): TreeEntry => ({ nombre: ruta.split("/").pop()!, ruta, esCarpeta: true, hijos: children });
+const note = (path: string): TreeEntry => ({ nombre: path.split("/").pop()!, ruta: path, esCarpeta: false, hijos: [] });
+const folder = (path: string, children: TreeEntry[]): TreeEntry => ({ nombre: path.split("/").pop()!, ruta: path, esCarpeta: true, hijos: children });
 
 test("sabe si una ruta está dentro de una carpeta (sin confundir prefijos)", () => {
   assert.ok(isInside("/n/Libro/a.md", "/n"));
@@ -210,9 +210,9 @@ test("cambiar de hormiguero pide elegir otra vez la cámara", () => {
 });
 
 test("distingue colores claros y oscuros", () => {
-  assert.ok(esColorClaro("#f6f3ec"));
-  assert.ok(!esColorClaro("#1d1d20"));
-  assert.ok(!esColorClaro("no es un color"));
+  assert.ok(isLightColor("#f6f3ec"));
+  assert.ok(!isLightColor("#1d1d20"));
+  assert.ok(!isLightColor("no es un color"));
 });
 
 test("diario para todo el hormiguero: su carpeta en la raíz y sus días con nota", () => {
@@ -273,26 +273,26 @@ test("las carpetas ocultas no se ofrecen como cámaras, salvo la abierta", () =>
 test("el hormiguero de ejemplo: cada fijado apunta a algo que existe y el todo.txt se lee", () => {
   for (const language of ["en", "es"] as const) {
     const example = exampleAnthill(language, "2026-12-04");
-    const paths = example.files.map((file) => file.ruta);
+    const paths = example.files.map((file) => file.path);
     assert.equal(new Set(paths).size, paths.length, "sin rutas repetidas");
-    for (const { chamberName: nombreDeLaCamara, data: datos } of example.chambersData) {
-      assert.ok(datos.fijados.length > 0);
-      for (const clave of datos.fijados) {
-        assert.ok(datos.iconos_de_fijados[clave], `icono de ${clave}`);
-        const [pathInChamber, chapterTitle] = clave.split("#");
-        const fullPath = `${nombreDeLaCamara}/${pathInChamber}`;
-        const file = example.files.find((possible) => possible.ruta === fullPath);
-        const isFolder = paths.some((ruta) => ruta.startsWith(fullPath + "/"));
+    for (const { chamberName, data } of example.chambersData) {
+      assert.ok(data.fijados.length > 0);
+      for (const key of data.fijados) {
+        assert.ok(data.iconos_de_fijados[key], `icono de ${key}`);
+        const [pathInChamber, chapterTitle] = key.split("#");
+        const fullPath = `${chamberName}/${pathInChamber}`;
+        const file = example.files.find((possible) => possible.path === fullPath);
+        const isFolder = paths.some((path) => path.startsWith(fullPath + "/"));
         assert.ok(file || isFolder, `${language}: el fijado ${fullPath} existe`);
         if (chapterTitle) assert.ok(file?.text.includes(`# ${chapterTitle}\n`), `${language}: el capítulo ${chapterTitle} existe`);
       }
     }
-    assert.ok(paths.some((ruta) => ruta.endsWith("/Daily/2026-12-04.md")), "nota del día de hoy");
-    const chamberWithTasks = example.chambersData.find(({ data: datos }) => datos.modo_tareas)!;
-    const todo = example.files.find((file) => file.ruta === `${chamberWithTasks.chamberName}/Tasks/todo.txt`)!;
+    assert.ok(paths.some((path) => path.endsWith("/Daily/2026-12-04.md")), "nota del día de hoy");
+    const chamberWithTasks = example.chambersData.find(({ data }) => data.modo_tareas)!;
+    const todo = example.files.find((file) => file.path === `${chamberWithTasks.chamberName}/Tasks/todo.txt`)!;
     const tasks = parseFile(todo.text);
     assert.equal(tasks.length, 7);
-    assert.equal(tasks.filter((tarea) => tarea.level > 0).length, 2, "dos subtareas");
-    assert.equal(tasks.filter((tarea) => tarea.done).length, 1);
+    assert.equal(tasks.filter((task) => task.level > 0).length, 2, "dos subtareas");
+    assert.equal(tasks.filter((task) => task.done).length, 1);
   }
 });

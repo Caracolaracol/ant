@@ -12,11 +12,11 @@ const englishConfiguration = createWriterModeConfiguration(DEFAULT_WRITER_MODE_O
 /** Simula teclear `textoTecleado` letra por letra con el modo escritor y devuelve lo que queda. */
 function type(typedText: string, configuration = spanishConfiguration): string {
   let writtenLine = "";
-  for (const caracter of typedText) {
-    const replacement = typographicReplacement(writtenLine, caracter, configuration);
+  for (const character of typedText) {
+    const replacement = typographicReplacement(writtenLine, character, configuration);
     writtenLine = replacement
       ? writtenLine.slice(0, writtenLine.length - replacement.deletedCharacters) + replacement.insertedText
-      : writtenLine + caracter;
+      : writtenLine + character;
   }
   return writtenLine;
 }

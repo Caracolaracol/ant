@@ -82,13 +82,13 @@ export const openChamberFolder = (settings: Settings, anthillChambers: string[] 
 /** Actualiza las referencias locales absolutas; los datos de `.ant/` conservan sus rutas relativas. */
 export function changesWhenRenamingChamber(settings: Settings, previousName: string, newName: string): Partial<Settings> {
   if (!settings.hormiguero) return {};
-  const rutaAnterior = chamberPath(settings.hormiguero, previousName);
+  const previousPath = chamberPath(settings.hormiguero, previousName);
   const newPath = chamberPath(settings.hormiguero, newName);
   /** Cambia la raíz solo si la ruta pertenece a la cámara renombrada. */
-  const changeRoot = (ruta: string) => isInside(ruta, rutaAnterior) ? newPath + ruta.slice(rutaAnterior.length) : ruta;
+  const changeRoot = (path: string) => isInside(path, previousPath) ? newPath + path.slice(previousPath.length) : path;
   /** Los fijados y compilaciones antiguos pueden seguir en los ajustes hasta abrir la cámara. */
-  const changeKeys = <Valor,>(data: Record<string, Valor>) =>
-    Object.fromEntries(Object.entries(data).map(([ruta, valor]) => [changeRoot(ruta), valor]));
+  const changeKeys = <Value,>(data: Record<string, Value>) =>
+    Object.fromEntries(Object.entries(data).map(([path, value]) => [changeRoot(path), value]));
   return {
     camara_abierta: settings.camara_abierta === previousName ? newName : settings.camara_abierta,
     ultima_nota_abierta: settings.ultima_nota_abierta ? changeRoot(settings.ultima_nota_abierta) : null,
@@ -113,11 +113,11 @@ export const changesToChooseAnthill = (anthillFolder: string): Partial<Settings>
 export async function fillExampleAnthill(anthillFolder: string, language: "en" | "es") {
   const example = exampleAnthill(language, dayKey(new Date()));
   for (const file of example.files) {
-    await invoke<boolean>("crear_archivo_si_no_existe", { rutaDelArchivo: fullPathInChamber(file.ruta, anthillFolder), texto: file.text });
+    await invoke<boolean>("crear_archivo_si_no_existe", { rutaDelArchivo: fullPathInChamber(file.path, anthillFolder), texto: file.text });
   }
-  for (const { chamberName: chamberName, data: datos } of example.chambersData) {
+  for (const { chamberName, data } of example.chambersData) {
     if ((await readChamberData(anthillFolder, chamberName)) === null) {
-      await saveChamberData(anthillFolder, chamberName, datos);
+      await saveChamberData(anthillFolder, chamberName, data);
     }
   }
 }

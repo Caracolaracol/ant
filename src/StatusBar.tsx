@@ -18,20 +18,20 @@ interface Props {
   errorMessage: string | null;
 }
 
-export function BarraDeEstado({ noteName: nombreDeLaNota, waitsToBeSaved: esperaQueLaGuarden, textToCount: textoParaContar, errorMessage: mensajeDeError }: Props) {
+export function StatusBar({ noteName, waitsToBeSaved, textToCount, errorMessage }: Props) {
   const uiText = useUiText();
   // El conteo recorre la nota entera: solo se recalcula cuando cambia el texto para contar.
-  const { wordCount: cantidadDePalabras, lineCount: cantidadDeLineas, characterCount: cantidadDeCaracteres } = useMemo(
-    () => countWordsLinesAndCharacters(textoParaContar ?? ""),
-    [textoParaContar],
+  const { wordCount, lineCount, characterCount } = useMemo(
+    () => countWordsLinesAndCharacters(textToCount ?? ""),
+    [textToCount],
   );
   return (
     <footer className="estado">
-      <span>{nombreDeLaNota && (esperaQueLaGuarden ? `${nombreDeLaNota} *` : nombreDeLaNota)}</span>
-      {mensajeDeError ? (
-        <span className="estado-error">{mensajeDeError}</span>
+      <span>{noteName && (waitsToBeSaved ? `${noteName} *` : noteName)}</span>
+      {errorMessage ? (
+        <span className="estado-error">{errorMessage}</span>
       ) : (
-        textoParaContar !== null && <span>{uiText.count(cantidadDePalabras, cantidadDeLineas, cantidadDeCaracteres)}</span>
+        textToCount !== null && <span>{uiText.count(wordCount, lineCount, characterCount)}</span>
       )}
     </footer>
   );

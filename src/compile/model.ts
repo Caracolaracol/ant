@@ -16,22 +16,22 @@ import { typographicReplacement, type WriterModeConfiguration } from "../editor/
 
 /** Un trozo de texto con un mismo estilo. */
 export interface TextRun {
-  texto: string;
-  enCursiva?: boolean;
-  enNegrita?: boolean;
-  estaTachado?: boolean;
-  esCodigo?: boolean;
+  text: string;
+  italic?: boolean;
+  bold?: boolean;
+  strikethrough?: boolean;
+  isCode?: boolean;
 }
 
 /** Estilo de un tramo (todo menos el texto). */
-type RunStyle = Omit<TextRun, "texto">;
+type RunStyle = Omit<TextRun, "text">;
 
 /** Un bloque del texto de un capítulo. */
 export type ChapterBlock =
-  | { tipo: "parrafo"; tramos: TextRun[]; esCita?: boolean; sinSangria?: boolean }
-  | { tipo: "titulo"; nivel: number; tramos: TextRun[] }
-  | { tipo: "escena" }
-  | { tipo: "codigo"; lineas: string[] };
+  | { kind: "paragraph"; textRuns: TextRun[]; isQuote?: boolean; noIndent?: boolean }
+  | { kind: "heading"; level: number; textRuns: TextRun[] }
+  | { kind: "sceneBreak" }
+  | { kind: "code"; lines: string[] };
 
 export interface Chapter {
   /** Título del capítulo, o `null` si no lleva. */
@@ -95,12 +95,12 @@ function styledRuns(node: MarkdownNode, sourceText: string, inheritedStyle: RunS
     // Une tramos seguidos del mismo estilo, para no partir palabras sin necesidad.
     const hasSameStyle =
       lastRun &&
-      lastRun.enCursiva === style.enCursiva &&
-      lastRun.enNegrita === style.enNegrita &&
-      lastRun.estaTachado === style.estaTachado &&
-      lastRun.esCodigo === style.esCodigo;
-    if (hasSameStyle) lastRun.texto += text;
-    else textRuns.push({ texto: text, ...style });
+      lastRun.italic === style.italic &&
+      lastRun.bold === style.bold &&
+      lastRun.strikethrough === style.strikethrough &&
+      lastRun.isCode === style.isCode;
+    if (hasSameStyle) lastRun.text += text;
+    else textRuns.push({ text, ...style });
   };
   let readPosition = node.from;
   for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -129,12 +129,12 @@ function styledRuns(node: MarkdownNode, sourceText: string, inheritedStyle: RunS
       );
     } else {
       const childStyle =
-        nodeType === "Emphasis" ? { ...inheritedStyle, enCursiva: true } :
-        nodeType === "StrongEmphasis" ? { ...inheritedStyle, enNegrita: true } :
-        nodeType === "Strikethrough" ? { ...inheritedStyle, estaTachado: true } :
-        nodeType === "InlineCode" ? { ...inheritedStyle, esCodigo: true } :
+        nodeType === "Emphasis" ? { ...inheritedStyle, italic: true } :
+        nodeType === "StrongEmphasis" ? { ...inheritedStyle, bold: true } :
+        nodeType === "Strikethrough" ? { ...inheritedStyle, strikethrough: true } :
+        nodeType === "InlineCode" ? { ...inheritedStyle, isCode: true } :
         inheritedStyle;
-      for (const textRun of styledRuns(child, sourceText, childStyle)) addText(textRun.texto, textRun);
+      for (const textRun of styledRuns(child, sourceText, childStyle)) addText(textRun.text, textRun);
     }
   }
   if (node.to > readPosition) addText(sourceText.slice(readPosition, node.to));
@@ -145,24 +145,24 @@ function styledRuns(node: MarkdownNode, sourceText: string, inheritedStyle: RunS
 function splitIntoLines(textRuns: TextRun[]): TextRun[][] {
   const lines: TextRun[][] = [[]];
   for (const textRun of textRuns) {
-    textRun.texto.split("\n").forEach((runPart, partNumber) => {
+    textRun.text.split("\n").forEach((runPart, partNumber) => {
       if (partNumber > 0) lines.push([]);
-      if (runPart) lines[lines.length - 1].push({ ...textRun, texto: runPart });
+      if (runPart) lines[lines.length - 1].push({ ...textRun, text: runPart });
     });
   }
   return lines
-    .map((linea) => {
-      if (linea.length) {
-        linea[0] = { ...linea[0], texto: linea[0].texto.trimStart() };
-        linea[linea.length - 1] = { ...linea[linea.length - 1], texto: linea[linea.length - 1].texto.trimEnd() };
+    .map((line) => {
+      if (line.length) {
+        line[0] = { ...line[0], text: line[0].text.trimStart() };
+        line[line.length - 1] = { ...line[line.length - 1], text: line[line.length - 1].text.trimEnd() };
       }
-      return linea.filter((textRun) => textRun.texto);
+      return line.filter((textRun) => textRun.text);
     })
-    .filter((linea) => linea.length);
+    .filter((line) => line.length);
 }
 
 /** Texto plano de unos tramos. */
-export const plainTextOf = (textRuns: TextRun[]) => textRuns.map((textRun) => textRun.texto).join("");
+export const plainTextOf = (textRuns: TextRun[]) => textRuns.map((textRun) => textRun.text).join("");
 
 /** Convierte un bloque de Markdown (y sus hijos) en bloques del libro. */
 function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): ChapterBlock[] {
@@ -171,16 +171,16 @@ function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): 
   if (markdownHeading) {
     const textRuns = splitIntoLines(styledRuns(node, sourceText)).flat();
     // `#` o `# # #` solos son un cambio de escena, no un título vacío.
-    if (!plainTextOf(textRuns).replace(/[#\s]/g, "")) return [{ tipo: "escena" }];
-    return [{ tipo: "titulo", nivel: Number(markdownHeading[2]), tramos: textRuns }];
+    if (!plainTextOf(textRuns).replace(/[#\s]/g, "")) return [{ kind: "sceneBreak" }];
+    return [{ kind: "heading", level: Number(markdownHeading[2]), textRuns }];
   }
   switch (nodeType) {
     case "Paragraph":
       return splitIntoLines(styledRuns(node, sourceText)).map((textRuns): ChapterBlock =>
-        SCENE_BREAK_LINE.test(plainTextOf(textRuns)) ? { tipo: "escena" } : { tipo: "parrafo", tramos: textRuns, esCita: isInQuote },
+        SCENE_BREAK_LINE.test(plainTextOf(textRuns)) ? { kind: "sceneBreak" } : { kind: "paragraph", textRuns, isQuote: isInQuote },
       );
     case "HorizontalRule":
-      return [{ tipo: "escena" }];
+      return [{ kind: "sceneBreak" }];
     case "Blockquote": {
       const blocks: ChapterBlock[] = [];
       for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -191,14 +191,14 @@ function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): 
     case "BulletList":
     case "OrderedList": {
       const blocks: ChapterBlock[] = [];
-      let numeroDeItem = 0;
+      let itemNumber = 0;
       for (let item = node.firstChild; item; item = item.nextSibling) {
         if (item.name !== "ListItem") continue;
-        numeroDeItem++;
+        itemNumber++;
         const itemMark = item.getChild("ListMark");
         const bullet =
           nodeType === "OrderedList"
-            ? `${itemMark ? sourceText.slice(itemMark.from, itemMark.to) : `${numeroDeItem}.`} `
+            ? `${itemMark ? sourceText.slice(itemMark.from, itemMark.to) : `${itemNumber}.`} `
             : "• ";
         let isFirstItemBlock = true;
         for (let child = item.firstChild; child; child = child.nextSibling) {
@@ -210,14 +210,14 @@ function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): 
       return blocks;
     }
     case "Task":
-      return splitIntoLines(styledRuns(node, sourceText)).map((textRuns): ChapterBlock => ({ tipo: "parrafo", tramos: textRuns, esCita: isInQuote }));
+      return splitIntoLines(styledRuns(node, sourceText)).map((textRuns): ChapterBlock => ({ kind: "paragraph", textRuns, isQuote: isInQuote }));
     case "FencedCode":
     case "CodeBlock": {
       const codeLines: string[] = [];
       for (let child = node.firstChild; child; child = child.nextSibling) {
         if (child.name === "CodeText") codeLines.push(...sourceText.slice(child.from, child.to).split("\n"));
       }
-      return codeLines.length ? [{ tipo: "codigo", lineas: codeLines }] : [];
+      return codeLines.length ? [{ kind: "code", lines: codeLines }] : [];
     }
     case "Table":
       // Cada fila como un párrafo, con las celdas separadas; la fila de guiones se omite.
@@ -226,9 +226,9 @@ function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): 
         .split("\n")
         .filter((row) => row.trim() && !/^\s*\|?[\s:|-]+\|?\s*$/.test(row))
         .map((row): ChapterBlock => ({
-          tipo: "parrafo",
-          sinSangria: true,
-          tramos: [{ texto: row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()).join("  ·  ") }],
+          kind: "paragraph",
+          noIndent: true,
+          textRuns: [{ text: row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()).join("  ·  ") }],
         }));
     case "HTMLBlock":
     case "CommentBlock":
@@ -236,15 +236,15 @@ function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): 
     case "ProcessingInstructionBlock":
       return [];
     default:
-      return splitIntoLines(styledRuns(node, sourceText)).map((textRuns): ChapterBlock => ({ tipo: "parrafo", tramos: textRuns, esCita: isInQuote }));
+      return splitIntoLines(styledRuns(node, sourceText)).map((textRuns): ChapterBlock => ({ kind: "paragraph", textRuns, isQuote: isInQuote }));
   }
 }
 
 /** Pone la viñeta de una lista delante del primer párrafo de un ítem (sin sangría). */
 function withListBullet(blocks: ChapterBlock[], bullet: string): ChapterBlock[] {
   return blocks.map((block, position) =>
-    block.tipo === "parrafo"
-      ? { ...block, sinSangria: true, tramos: position === 0 && bullet ? [{ texto: bullet }, ...block.tramos] : block.tramos }
+    block.kind === "paragraph"
+      ? { ...block, noIndent: true, textRuns: position === 0 && bullet ? [{ text: bullet }, ...block.textRuns] : block.textRuns }
       : block,
   );
 }
@@ -262,30 +262,30 @@ export function parseNoteIntoBlocks(noteText: string): ChapterBlock[] {
 function fixRunTypography(textRuns: TextRun[], configuration: WriterModeConfiguration): TextRun[] {
   let lineSoFar = "";
   return textRuns.map((textRun) => {
-    if (textRun.esCodigo) {
-      lineSoFar += textRun.texto;
+    if (textRun.isCode) {
+      lineSoFar += textRun.text;
       return textRun;
     }
     let fixedText = "";
-    for (const caracter of textRun.texto) {
-      const replacement = typographicReplacement(lineSoFar, caracter, configuration);
+    for (const character of textRun.text) {
+      const replacement = typographicReplacement(lineSoFar, character, configuration);
       // Si el reemplazo tendría que borrar texto de un tramo anterior (otro estilo), se omite.
       if (replacement && replacement.deletedCharacters <= fixedText.length) {
         fixedText = fixedText.slice(0, fixedText.length - replacement.deletedCharacters) + replacement.insertedText;
         lineSoFar = lineSoFar.slice(0, lineSoFar.length - replacement.deletedCharacters) + replacement.insertedText;
       } else {
-        fixedText += caracter;
-        lineSoFar += caracter;
+        fixedText += character;
+        lineSoFar += character;
       }
     }
-    return { ...textRun, texto: fixedText };
+    return { ...textRun, text: fixedText };
   });
 }
 
 /** Corrige la tipografía de todos los párrafos y títulos de unos bloques. */
 function fixBlockTypography(blocks: ChapterBlock[], configuration: WriterModeConfiguration): ChapterBlock[] {
   return blocks.map((block) =>
-    block.tipo === "parrafo" || block.tipo === "titulo" ? { ...block, tramos: fixRunTypography(block.tramos, configuration) } : block,
+    block.kind === "paragraph" || block.kind === "heading" ? { ...block, textRuns: fixRunTypography(block.textRuns, configuration) } : block,
   );
 }
 
@@ -299,8 +299,8 @@ export function titleFromFileName(fileName: string): string {
 export function countBlockWords(blocks: ChapterBlock[]): number {
   let wordCount = 0;
   for (const block of blocks) {
-    if (block.tipo !== "parrafo" && block.tipo !== "titulo") continue;
-    for (const word of plainTextOf(block.tramos).split(/\s+/)) if (/[\p{L}\p{N}]/u.test(word)) wordCount++;
+    if (block.kind !== "paragraph" && block.kind !== "heading") continue;
+    for (const word of plainTextOf(block.textRuns).split(/\s+/)) if (/[\p{L}\p{N}]/u.test(word)) wordCount++;
   }
   return wordCount;
 }
@@ -310,10 +310,10 @@ function cleanSceneBreaks(blocks: ChapterBlock[]): ChapterBlock[] {
   const cleanBlocks: ChapterBlock[] = [];
   for (const block of blocks) {
     const isSceneBreakExtra =
-      block.tipo === "escena" && (!cleanBlocks.length || cleanBlocks[cleanBlocks.length - 1].tipo === "escena");
+      block.kind === "sceneBreak" && (!cleanBlocks.length || cleanBlocks[cleanBlocks.length - 1].kind === "sceneBreak");
     if (!isSceneBreakExtra) cleanBlocks.push(block);
   }
-  while (cleanBlocks.length && cleanBlocks[cleanBlocks.length - 1].tipo === "escena") cleanBlocks.pop();
+  while (cleanBlocks.length && cleanBlocks[cleanBlocks.length - 1].kind === "sceneBreak") cleanBlocks.pop();
   return cleanBlocks;
 }
 
@@ -331,14 +331,14 @@ export function compileBook(
     typographyConfiguration: WriterModeConfiguration | null;
   },
 ): Book {
-  const capitulos: Chapter[] = notes.map((note) => {
+  const chapters: Chapter[] = notes.map((note) => {
     let blocks = parseNoteIntoBlocks(note.text);
     if (options.typographyConfiguration) blocks = fixBlockTypography(blocks, options.typographyConfiguration);
     let chapterTitle: string | null = null;
     if (options.titleSource === "titulo") {
       const firstBlock = blocks[0];
-      if (firstBlock?.tipo === "titulo") {
-        chapterTitle = plainTextOf(firstBlock.tramos);
+      if (firstBlock?.kind === "heading") {
+        chapterTitle = plainTextOf(firstBlock.textRuns);
         blocks = blocks.slice(1);
       } else chapterTitle = titleFromFileName(note.fileName);
     } else if (options.titleSource === "archivo") {
@@ -346,6 +346,6 @@ export function compileBook(
     }
     return { title: chapterTitle, blocks: cleanSceneBreaks(blocks) };
   });
-  const cantidadDePalabras = capitulos.reduce((total, chapter) => total + countBlockWords(chapter.blocks), 0);
-  return { title: options.title, authorName: options.authorName, chapters: capitulos, wordCount: cantidadDePalabras };
+  const wordCount = chapters.reduce((total, chapter) => total + countBlockWords(chapter.blocks), 0);
+  return { title: options.title, authorName: options.authorName, chapters, wordCount };
 }

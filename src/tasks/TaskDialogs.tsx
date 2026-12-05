@@ -13,16 +13,16 @@ import { matchesInOrder, isValidNameFor, todayDate, parseDate, parseRecurrence, 
 import { DENSITIES, type TaskOptions } from "./taskOptions";
 
 /** El marco de una ventanita: fondo oscurecido (un clic ahí la cierra) y la caja con su título. */
-export function TaskDialog({ title: title, children, onClose: onClose, kind: kind = "" }: { title: string; children: ReactNode; onClose(): void; kind?: string }) {
+export function TaskDialog({ title, children, onClose, kind = "" }: { title: string; children: ReactNode; onClose(): void; kind?: string }) {
   return (
-    <div className="modal-fondo tareas-ventanita-fondo" onMouseDown={(evento) => evento.target === evento.currentTarget && onClose()}>
+    <div className="modal-fondo tareas-ventanita-fondo" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div
         className={`modal tareas-ventanita ${kind}`}
         role="dialog"
         aria-label={title}
-        onKeyDown={(evento) => {
-          if (evento.key === "Escape" && !evento.defaultPrevented) {
-            evento.preventDefault();
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !event.defaultPrevented) {
+            event.preventDefault();
             onClose();
           }
         }}
@@ -35,9 +35,9 @@ export function TaskDialog({ title: title, children, onClose: onClose, kind: kin
 }
 
 /** Mueve un índice dentro de una lista de `largo` con ↑ ↓ (o j / k si `conLetras`); devuelve el nuevo o `null` si no era una flecha. */
-function arrowStep(evento: EventoDeTeclado, withLetters: boolean): 1 | -1 | null {
-  if (evento.key === "ArrowDown" || (withLetters && evento.key === "j")) return 1;
-  if (evento.key === "ArrowUp" || (withLetters && evento.key === "k")) return -1;
+function arrowStep(event: EventoDeTeclado, withLetters: boolean): 1 | -1 | null {
+  if (event.key === "ArrowDown" || (withLetters && event.key === "j")) return 1;
+  if (event.key === "ArrowUp" || (withLetters && event.key === "k")) return -1;
   return null;
 }
 
@@ -48,25 +48,25 @@ function arrowStep(evento: EventoDeTeclado, withLetters: boolean): 1 | -1 | null
 export function ChooseDate(props: {
   title: string;
   initialValue: string | null;
-  hoy: string;
+  today: string;
   /** Si acepta un umbral relativo al vencimiento (`-3d`, `+1w`). */
   acceptsRelative: boolean;
   daysWithTasks: Set<string>;
-  onChoose(valor: string | null): void;
+  onChoose(value: string | null): void;
   onClose(): void;
 }) {
   const texts = useUiText().tasks;
   const [text, setText] = useState(props.initialValue ?? "");
   const [error, setError] = useState(false);
-  const hoy = parseDate(props.hoy)!;
-  const inside = (days: number) => todayDate(new Date(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate() + days));
-  const daysUntilMonday = ((8 - hoy.getUTCDay()) % 7) || 7;
+  const today = parseDate(props.today)!;
+  const inside = (days: number) => todayDate(new Date(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + days));
+  const daysUntilMonday = ((8 - today.getUTCDay()) % 7) || 7;
   const quick: [string, string][] = [
-    [texts.date.quick.hoy, props.hoy],
+    [texts.date.quick.today, props.today],
     [texts.date.quick.tomorrow, inside(1)],
-    [texts.date.quick.lunes, inside(daysUntilMonday)],
+    [texts.date.quick.monday, inside(daysUntilMonday)],
     [texts.date.quick.week, inside(7)],
-    [texts.date.quick.mes, todayDate(new Date(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, hoy.getUTCDate()))],
+    [texts.date.quick.month, todayDate(new Date(today.getUTCFullYear(), today.getUTCMonth() + 1, today.getUTCDate()))],
   ];
 
   /** Lo escrito como valor de todo.txt, o `null` si no se entiende. */
@@ -74,13 +74,13 @@ export function ChooseDate(props: {
     const clean = written.trim();
     if (parseDate(clean)) return clean;
     if (props.acceptsRelative && /^[+-]?\d+[dbwm]$/.test(clean)) return clean;
-    return parseNaturalLanguage(`x ${clean}`, props.hoy)?.due ?? null;
+    return parseNaturalLanguage(`x ${clean}`, props.today)?.due ?? null;
   };
 
   const apply = () => {
     if (!text.trim()) return props.onChoose(null);
-    const valor = parse(text);
-    if (valor) props.onChoose(valor);
+    const value = parse(text);
+    if (value) props.onChoose(value);
     else setError(true);
   };
 
@@ -91,13 +91,13 @@ export function ChooseDate(props: {
         autoFocus
         value={text}
         placeholder={texts.date.typeADate}
-        onChange={(evento) => {
-          setText(evento.target.value);
+        onChange={(event) => {
+          setText(event.target.value);
           setError(false);
         }}
-        onKeyDown={(evento) => {
-          if (evento.key === "Enter") {
-            evento.preventDefault();
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
             apply();
           }
         }}
@@ -105,8 +105,8 @@ export function ChooseDate(props: {
       {props.acceptsRelative && <p className="tareas-ayuda">{texts.date.thresholdHelp}</p>}
       {error && <p className="tareas-error">{texts.date.invalidDate}</p>}
       <div className="tareas-chips">
-        {quick.map(([nombre, valor]) => (
-          <button key={nombre} type="button" className="tareas-chip" onClick={() => props.onChoose(valor)}>{nombre}</button>
+        {quick.map(([name, value]) => (
+          <button key={name} type="button" className="tareas-chip" onClick={() => props.onChoose(value)}>{name}</button>
         ))}
       </div>
       <div className="tareas-calendario">
@@ -121,40 +121,40 @@ export function ChooseDate(props: {
 }
 
 /** Elegir la recurrencia: cada N días, días hábiles, semanas, meses o años, y si cuenta desde el vencimiento. */
-export function ChooseRecurrence(props: { initialValue: string | null; onChoose(valor: string | null): void; onClose(): void }) {
+export function ChooseRecurrence(props: { initialValue: string | null; onChoose(value: string | null): void; onClose(): void }) {
   const texts = useUiText().tasks;
   const initial = props.initialValue ? parseRecurrence(props.initialValue) : null;
   const [amount, setAmount] = useState(String(initial?.amount ?? 1));
   const [unit, setUnit] = useState<string>(initial?.unit ?? "w");
   const [strict, setStrict] = useState(initial?.strict ?? true);
-  const numero = Number(amount);
-  const isValid = Number.isInteger(numero) && numero > 0;
-  const apply = () => isValid && props.onChoose(`${strict ? "+" : ""}${numero}${unit}`);
+  const value = Number(amount);
+  const isValid = Number.isInteger(value) && value > 0;
+  const apply = () => isValid && props.onChoose(`${strict ? "+" : ""}${value}${unit}`);
   return (
     <TaskDialog title={texts.recurrence.title} onClose={props.onClose}>
       <div
         className="tareas-fila-de-campos"
-        onKeyDown={(evento) => {
-          if (evento.key === "Enter") {
-            evento.preventDefault();
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
             apply();
           }
         }}
       >
         <span>{texts.recurrence.every}</span>
-        <input className="tareas-campo tareas-campo-numero" type="number" min={1} autoFocus value={amount} onChange={(evento) => setAmount(evento.target.value)} />
-        <select className="tareas-campo" value={unit} onChange={(evento) => setUnit(evento.target.value)}>
-          {Object.entries(texts.recurrence.units).map(([letter, nombre]) => <option key={letter} value={letter}>{nombre}</option>)}
+        <input className="tareas-campo tareas-campo-numero" type="number" min={1} autoFocus value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <select className="tareas-campo" value={unit} onChange={(event) => setUnit(event.target.value)}>
+          {Object.entries(texts.recurrence.units).map(([letter, name]) => <option key={letter} value={letter}>{name}</option>)}
         </select>
       </div>
       <label className="tareas-casilla">
-        <input type="checkbox" checked={strict} onChange={(evento) => setStrict(evento.target.checked)} />
+        <input type="checkbox" checked={strict} onChange={(event) => setStrict(event.target.checked)} />
         <span>
           {texts.recurrence.strict}
           <small>{texts.recurrence.strictHelp}</small>
         </span>
       </label>
-      <code className="tareas-vista-previa">rec:{isValid ? `${strict ? "+" : ""}${numero}${unit}` : "…"}</code>
+      <code className="tareas-vista-previa">rec:{isValid ? `${strict ? "+" : ""}${value}${unit}` : "…"}</code>
       <div className="tareas-botones">
         <button type="button" className="tareas-boton" onClick={() => props.onChoose(null)}>{texts.recurrence.remove}</button>
         <button type="button" className="tareas-boton principal" disabled={!isValid} onClick={apply}>{texts.recurrence.apply}</button>
@@ -176,12 +176,12 @@ export function ChoosePriority(props: { initialValue: string | null; onChoose(pr
         ref={container}
         tabIndex={-1}
         className="tareas-prioridades"
-        onKeyDown={(evento) => {
-          const letter = evento.key.toUpperCase();
-          if (evento.key.length === 1 && LETTERS.includes(letter)) props.onChoose(letter);
-          else if (evento.key === "Backspace" || evento.key === "Delete") props.onChoose(null);
+        onKeyDown={(event) => {
+          const letter = event.key.toUpperCase();
+          if (event.key.length === 1 && LETTERS.includes(letter)) props.onChoose(letter);
+          else if (event.key === "Backspace" || event.key === "Delete") props.onChoose(null);
           else return;
-          evento.preventDefault();
+          event.preventDefault();
         }}
       >
         <button type="button" className={`tareas-prioridad-opcion ninguna${props.initialValue === null ? " elegida" : ""}`} onClick={() => props.onChoose(null)}>
@@ -205,8 +205,8 @@ export function ChoosePriority(props: { initialValue: string | null; onChoose(pr
 export function AskTag(props: {
   kind: TagKind;
   existing: [string, number][];
-  deLaTarea: string[];
-  onChoose(nombre: string): void;
+  onTask: string[];
+  onChoose(name: string): void;
   onClose(): void;
 }) {
   const texts = useUiText().tasks;
@@ -216,15 +216,15 @@ export function AskTag(props: {
   const sign = TAG_SIGN[props.kind];
   const written = text.trim().replace(new RegExp(`^${sign.replace("+", "\\+")}`), "");
   const matching = useMemo(
-    () => props.existing.filter(([nombre]) => !written || matchesInOrder(nombre, written) !== null).slice(0, 8),
+    () => props.existing.filter(([name]) => !written || matchesInOrder(name, written) !== null).slice(0, 8),
     [props.existing, written],
   );
-  const options: string[] = matching.map(([nombre]) => nombre);
+  const options: string[] = matching.map(([name]) => name);
   if (written && !options.includes(written)) options.push(written);
 
-  const choose = (nombre: string) => {
-    if (!isValidNameFor(props.kind, nombre)) return setError(true);
-    props.onChoose(nombre);
+  const choose = (name: string) => {
+    if (!isValidNameFor(props.kind, name)) return setError(true);
+    props.onChoose(name);
   };
 
   return (
@@ -234,18 +234,18 @@ export function AskTag(props: {
         autoFocus
         value={text}
         placeholder={`${sign}…`}
-        onChange={(evento) => {
-          setText(evento.target.value);
+        onChange={(event) => {
+          setText(event.target.value);
           setChecked(0);
           setError(false);
         }}
-        onKeyDown={(evento) => {
-          const step = arrowStep(evento, false);
+        onKeyDown={(event) => {
+          const step = arrowStep(event, false);
           if (step) {
-            evento.preventDefault();
-            setChecked((actual) => Math.max(0, Math.min(options.length - 1, actual + step)));
-          } else if (evento.key === "Enter" && options[checked]) {
-            evento.preventDefault();
+            event.preventDefault();
+            setChecked((current) => Math.max(0, Math.min(options.length - 1, current + step)));
+          } else if (event.key === "Enter" && options[checked]) {
+            event.preventDefault();
             choose(options[checked]);
           }
         }}
@@ -253,13 +253,13 @@ export function AskTag(props: {
       <p className="tareas-ayuda">{texts.label.helpers[props.kind]}</p>
       {error && <p className="tareas-error">{texts.invalidName}</p>}
       <ul className="tareas-opciones">
-        {options.map((nombre, i) => {
-          const count = matching.find(([existing]) => existing === nombre)?.[1];
+        {options.map((name, i) => {
+          const count = matching.find(([existing]) => existing === name)?.[1];
           return (
-            <li key={nombre}>
-              <button type="button" className={`tareas-opcion${i === checked ? " marcada" : ""}`} onMouseEnter={() => setChecked(i)} onClick={() => choose(nombre)}>
-                <span className={`etiqueta-${props.kind}`}>{count === undefined ? texts.label.new(`${sign}${nombre}`) : `${sign}${nombre}`}</span>
-                {props.deLaTarea.includes(nombre) && <span className="tareas-opcion-marca">✓</span>}
+            <li key={name}>
+              <button type="button" className={`tareas-opcion${i === checked ? " marcada" : ""}`} onMouseEnter={() => setChecked(i)} onClick={() => choose(name)}>
+                <span className={`etiqueta-${props.kind}`}>{count === undefined ? texts.label.new(`${sign}${name}`) : `${sign}${name}`}</span>
+                {props.onTask.includes(name) && <span className="tareas-opcion-marca">✓</span>}
                 {count !== undefined && <span className="tareas-opcion-cuenta">{count}</span>}
               </button>
             </li>
@@ -277,14 +277,14 @@ export function AskText(props: { title: string; label: string; onAccept(text: st
   return (
     <TaskDialog title={props.title} onClose={props.onClose}>
       <form
-        onSubmit={(evento) => {
-          evento.preventDefault();
+        onSubmit={(event) => {
+          event.preventDefault();
           if (text.trim()) props.onAccept(text.trim());
         }}
       >
         <label className="tareas-etiqueta-del-campo">
           {props.label}
-          <input className="tareas-campo" autoFocus value={text} onChange={(evento) => setText(evento.target.value)} />
+          <input className="tareas-campo" autoFocus value={text} onChange={(event) => setText(event.target.value)} />
         </label>
         <div className="tareas-botones">
           <button type="button" className="tareas-boton" onClick={props.onClose}>{texts.cancel}</button>
@@ -316,24 +316,24 @@ export function Confirm(props: { title: string; text?: string; dangerous?: boole
 export function FilterSelector(props: {
   title: string;
   help: string;
-  options: { valor: string; text: string; count?: number; kind?: string }[];
+  options: { value: string; text: string; count?: number; kind?: string }[];
   selected: string | null;
   empty: string;
-  alMover(valor: string): void;
+  onMove(value: string): void;
   onLeave(): void;
   onRemove(): void;
 }) {
-  const initial = Math.max(0, props.options.findIndex((option) => option.valor === props.selected));
+  const initial = Math.max(0, props.options.findIndex((option) => option.value === props.selected));
   const [checked, setChecked] = useState(initial);
   const container = useRef<HTMLUListElement>(null);
   useEffect(() => container.current?.focus(), []);
   useEffect(() => container.current?.querySelector(".marcada")?.scrollIntoView({ block: "nearest" }), [checked]);
 
-  const mover = (index: number) => {
+  const move = (index: number) => {
     const option = props.options[index];
     if (!option) return;
     setChecked(index);
-    props.alMover(option.valor);
+    props.onMove(option.value);
   };
 
   return (
@@ -343,21 +343,21 @@ export function FilterSelector(props: {
           ref={container}
           tabIndex={-1}
           className="tareas-opciones tareas-selector"
-          onKeyDown={(evento) => {
-            const step = arrowStep(evento, true);
-            if (step) mover(Math.max(0, Math.min(props.options.length - 1, checked + step)));
-            else if (evento.key === "Enter") props.onLeave();
+          onKeyDown={(event) => {
+            const step = arrowStep(event, true);
+            if (step) move(Math.max(0, Math.min(props.options.length - 1, checked + step)));
+            else if (event.key === "Enter") props.onLeave();
             else return;
-            evento.preventDefault();
+            event.preventDefault();
           }}
         >
           {props.options.map((option, i) => (
-            <li key={option.valor}>
+            <li key={option.value}>
               <button
                 type="button"
                 className={`tareas-opcion${i === checked ? " marcada" : ""}`}
                 onClick={() => {
-                  props.alMover(option.valor);
+                  props.onMove(option.value);
                   props.onLeave();
                 }}
               >
@@ -378,40 +378,40 @@ export function FilterSelector(props: {
 /** Un comando de la paleta: su nombre, su tecla y qué hace. */
 export interface PaletteCommand {
   name: string;
-  tecla: string;
+  key: string;
   perform(): void;
 }
 
 /** La paleta de comandos (`:` o Ctrl-P): se escribe parte del nombre y Enter lo corre. */
-export function CommandPalette({ commands: comandos, onClose: alCerrar }: { commands: PaletteCommand[]; onClose(): void }) {
+export function CommandPalette({ commands, onClose }: { commands: PaletteCommand[]; onClose(): void }) {
   const texts = useUiText().tasks;
   const [text, setText] = useState("");
   const [checked, setChecked] = useState(0);
   const list = useRef<HTMLUListElement>(null);
-  const visible = comandos.filter((command) => !text || matchesInOrder(command.name, text) !== null);
+  const visible = commands.filter((command) => !text || matchesInOrder(command.name, text) !== null);
   useEffect(() => list.current?.querySelector(".marcada")?.scrollIntoView({ block: "nearest" }), [checked]);
   const run = (command: PaletteCommand | undefined) => {
     if (!command) return;
-    alCerrar();
+    onClose();
     command.perform();
   };
   return (
-    <TaskDialog title={texts.palette} onClose={alCerrar} kind="tareas-paleta">
+    <TaskDialog title={texts.palette} onClose={onClose} kind="tareas-paleta">
       <input
         className="tareas-campo"
         autoFocus
         value={text}
         placeholder={texts.searchCommand}
-        onChange={(evento) => {
-          setText(evento.target.value);
+        onChange={(event) => {
+          setText(event.target.value);
           setChecked(0);
         }}
-        onKeyDown={(evento) => {
-          const step = arrowStep(evento, false);
-          if (step) setChecked((actual) => Math.max(0, Math.min(visible.length - 1, actual + step)));
-          else if (evento.key === "Enter") run(visible[checked]);
+        onKeyDown={(event) => {
+          const step = arrowStep(event, false);
+          if (step) setChecked((current) => Math.max(0, Math.min(visible.length - 1, current + step)));
+          else if (event.key === "Enter") run(visible[checked]);
           else return;
-          evento.preventDefault();
+          event.preventDefault();
         }}
       />
       <ul ref={list} className="tareas-opciones tareas-selector">
@@ -419,7 +419,7 @@ export function CommandPalette({ commands: comandos, onClose: alCerrar }: { comm
           <li key={command.name}>
             <button type="button" className={`tareas-opcion${i === checked ? " marcada" : ""}`} onMouseEnter={() => setChecked(i)} onClick={() => run(command)}>
               <span>{command.name}</span>
-              {command.tecla && <kbd>{command.tecla}</kbd>}
+              {command.key && <kbd>{command.key}</kbd>}
             </button>
           </li>
         ))}
@@ -429,19 +429,19 @@ export function CommandPalette({ commands: comandos, onClose: alCerrar }: { comm
 }
 
 /** La ayuda (`?`): todos los atajos de la lista, por grupos. */
-export function TasksHelp({ onClose: alCerrar }: { onClose(): void }) {
+export function TasksHelp({ onClose }: { onClose(): void }) {
   const texts = useUiText().tasks;
   return (
-    <TaskDialog title={texts.help} onClose={alCerrar} kind="tareas-ayuda-ventanita">
+    <TaskDialog title={texts.help} onClose={onClose} kind="tareas-ayuda-ventanita">
       <p className="tareas-ayuda">{texts.helpIntro}</p>
       <div className="tareas-ayuda-grupos">
         {texts.helpGroups.map(([group, shortcuts]) => (
           <section key={group}>
             <h2>{group}</h2>
             <dl>
-              {shortcuts.map(([tecla, whatItDoes]) => (
-                <div key={tecla}>
-                  <dt><kbd>{tecla}</kbd></dt>
+              {shortcuts.map(([key, whatItDoes]) => (
+                <div key={key}>
+                  <dt><kbd>{key}</kbd></dt>
                   <dd>{whatItDoes}</dd>
                 </div>
               ))}
@@ -450,7 +450,7 @@ export function TasksHelp({ onClose: alCerrar }: { onClose(): void }) {
         ))}
       </div>
       <div className="tareas-botones">
-        <button type="button" autoFocus className="tareas-boton principal" onClick={alCerrar}>{texts.close}</button>
+        <button type="button" autoFocus className="tareas-boton principal" onClick={onClose}>{texts.close}</button>
       </div>
     </TaskDialog>
   );
@@ -459,31 +459,31 @@ export function TasksHelp({ onClose: alCerrar }: { onClose(): void }) {
 /** Las opciones de la lista (`,`): hechas, futuras, las casillas de las notas, números de línea, paneles, alto de las filas y el día en que empieza la semana. */
 export function ListOptions(props: { options: TaskOptions; change(changes: Partial<TaskOptions>): void; onClose(): void }) {
   const texts = useUiText().tasks;
-  const { options: opciones, change: cambiar } = props;
-  const checkbox = (nombre: string, active: boolean, alCambiar: (activa: boolean) => void) => (
+  const { options, change } = props;
+  const checkbox = (name: string, active: boolean, onChange: (isNowActive: boolean) => void) => (
     <label className="tareas-casilla">
-      <input type="checkbox" checked={active} onChange={(evento) => alCambiar(evento.target.checked)} />
-      <span>{nombre}</span>
+      <input type="checkbox" checked={active} onChange={(event) => onChange(event.target.checked)} />
+      <span>{name}</span>
     </label>
   );
   return (
     <TaskDialog title={texts.optionsTitle} onClose={props.onClose}>
-      {checkbox(texts.showDone, opciones.mostrar_hechas, (active) => cambiar({ mostrar_hechas: active }))}
-      {checkbox(texts.showFuture, opciones.mostrar_futuras, (active) => cambiar({ mostrar_futuras: active }))}
-      {checkbox(texts.noteTasks, opciones.tareas_de_las_notas, (active) => cambiar({ tareas_de_las_notas: active }))}
-      {checkbox(texts.lineNumbers, opciones.numeros_de_linea, (active) => cambiar({ numeros_de_linea: active }))}
-      {checkbox(texts.filtersPanel, opciones.panel_de_filtros, (active) => cambiar({ panel_de_filtros: active }))}
-      {checkbox(texts.detailsPanel, opciones.panel_de_detalles, (active) => cambiar({ panel_de_detalles: active }))}
+      {checkbox(texts.showDone, options.mostrar_hechas, (active) => change({ mostrar_hechas: active }))}
+      {checkbox(texts.showFuture, options.mostrar_futuras, (active) => change({ mostrar_futuras: active }))}
+      {checkbox(texts.noteTasks, options.tareas_de_las_notas, (active) => change({ tareas_de_las_notas: active }))}
+      {checkbox(texts.lineNumbers, options.numeros_de_linea, (active) => change({ numeros_de_linea: active }))}
+      {checkbox(texts.filtersPanel, options.panel_de_filtros, (active) => change({ panel_de_filtros: active }))}
+      {checkbox(texts.detailsPanel, options.panel_de_detalles, (active) => change({ panel_de_detalles: active }))}
       <label className="tareas-etiqueta-del-campo">
         {texts.density}
-        <select className="tareas-campo" value={opciones.densidad} onChange={(evento) => cambiar({ densidad: evento.target.value as TaskOptions["densidad"] })}>
+        <select className="tareas-campo" value={options.densidad} onChange={(event) => change({ densidad: event.target.value as TaskOptions["densidad"] })}>
           {DENSITIES.map((density) => <option key={density} value={density}>{texts.densities[density]}</option>)}
         </select>
       </label>
       <label className="tareas-etiqueta-del-campo">
         {texts.weekStarts}
-        <select className="tareas-campo" value={opciones.semana_empieza_el_lunes ? "lunes" : "domingo"} onChange={(evento) => cambiar({ semana_empieza_el_lunes: evento.target.value === "lunes" })}>
-          <option value="lunes">{texts.lunes}</option>
+        <select className="tareas-campo" value={options.semana_empieza_el_lunes ? "lunes" : "domingo"} onChange={(event) => change({ semana_empieza_el_lunes: event.target.value === "lunes" })}>
+          <option value="lunes">{texts.monday}</option>
           <option value="domingo">{texts.sunday}</option>
         </select>
       </label>

@@ -33,8 +33,8 @@ export const bookPageSize = (options: ExportOptions) =>
 /** Textos que agrega la exportación (portada y final), en el idioma del libro. */
 export function exportAddedTexts(language: "en" | "es") {
   return language === "es"
-    ? { beforeAuthor: "por", alFinal: "FIN", wordCountLabel: (amount: number) => `aprox. ${amount.toLocaleString("es")} palabras` }
-    : { beforeAuthor: "by", alFinal: "END", wordCountLabel: (amount: number) => `about ${amount.toLocaleString("en-US")} words` };
+    ? { beforeAuthor: "por", atEnd: "FIN", wordCountLabel: (amount: number) => `aprox. ${amount.toLocaleString("es")} palabras` }
+    : { beforeAuthor: "by", atEnd: "END", wordCountLabel: (amount: number) => `about ${amount.toLocaleString("en-US")} words` };
 }
 
 /** Apellido del autor para el encabezado del manuscrito (la última palabra del nombre). */

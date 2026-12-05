@@ -37,11 +37,11 @@ test("cuenta palabras, líneas y caracteres", () => {
 });
 
 test("interpreta las claves de los fijados: carpetas, notas y capítulos", () => {
-  assert.deepEqual(parsePinKey("/n/Libro I"), { clave: "/n/Libro I", ruta: "/n/Libro I", chapterTitle: null });
+  assert.deepEqual(parsePinKey("/n/Libro I"), { key: "/n/Libro I", path: "/n/Libro I", chapterTitle: null });
   const chapterKeyOf = chapterKey("/n/02 - La lluvia.md", "La cueva #2");
   assert.deepEqual(parsePinKey(chapterKeyOf), {
-    clave: chapterKeyOf,
-    ruta: "/n/02 - La lluvia.md",
+    key: chapterKeyOf,
+    path: "/n/02 - La lluvia.md",
     chapterTitle: "La cueva #2",
   });
   // Un `#` en el nombre de una carpeta no la convierte en capítulo.
@@ -62,7 +62,7 @@ test("las notas abiertas: en blanco, con archivo y las que esperan guardarse", (
 });
 
 test("con pestañas: dónde se suma la nota que se abre y cuál se ve al cerrar una", () => {
-  const noteWithFile = (ruta: string) => ({ id: fileNoteId(ruta), filePath: ruta, lastKnownText: "texto", hasUnsavedChanges: false, textOnDisk: "texto" });
+  const noteWithFile = (path: string) => ({ id: fileNoteId(path), filePath: path, lastKnownText: "texto", hasUnsavedChanges: false, textOnDisk: "texto" });
   const [uno, dos, tres] = [noteWithFile("/c/uno.md"), noteWithFile("/c/dos.md"), noteWithFile("/c/tres.md")];
   const ids = (notes: { id: string }[]) => notes.map((note) => note.id);
   assert.deepEqual(ids(notesWithOpened([uno, dos], tres, uno.id)), ids([uno, tres, dos]), "junto a la visible");

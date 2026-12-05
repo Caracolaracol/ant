@@ -17,7 +17,7 @@ const MIN_PASSWORD_LENGTH = 8;
 
 interface Props {
   /** Cifrar la cámara, o quitarle el cifrado. */
-  whatIsDone: "cifrar" | "quitar_cifrado";
+  whatIsDone: "encrypt" | "removeEncryption";
   /** Nombre visible de la cámara. */
   chamberName: string;
   /** Cifra (o descifra) con la contraseña; si falla (contraseña incorrecta…), se muestra el error. */
@@ -25,9 +25,9 @@ interface Props {
   onClose(): void;
 }
 
-export function EncryptChamber({ whatIsDone: queSeHace, chamberName: nombreDeLaCamara, onConfirm: alConfirmar, onClose: alCerrar }: Props) {
+export function EncryptChamber({ whatIsDone, chamberName, onConfirm, onClose }: Props) {
   const uiText = useUiText();
-  const isEncrypting = queSeHace === "cifrar";
+  const isEncrypting = whatIsDone === "encrypt";
   const [password, setPassword] = useState("");
   const [repeatedPassword, setRepeatedPassword] = useState("");
   const [understandsRisk, setUnderstandsRisk] = useState(false);
@@ -36,10 +36,10 @@ export function EncryptChamber({ whatIsDone: queSeHace, chamberName: nombreDeLaC
 
   // Escape cierra, salvo mientras se cifra (no se puede dejar a medias desde aquí).
   useEffect(() => {
-    const onEscape = (evento: KeyboardEvent) => evento.key === "Escape" && !isWorking && alCerrar();
+    const onEscape = (event: KeyboardEvent) => event.key === "Escape" && !isWorking && onClose();
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [alCerrar, isWorking]);
+  }, [onClose, isWorking]);
 
   const isPasswordShort = password.length > 0 && password.length < MIN_PASSWORD_LENGTH;
   const passwordsDiffer = repeatedPassword.length > 0 && password !== repeatedPassword;
@@ -48,13 +48,13 @@ export function EncryptChamber({ whatIsDone: queSeHace, chamberName: nombreDeLaC
     : password.length > 0;
 
   /** Cifra o descifra; si sale bien, quien la abrió la cierra. */
-  const confirmar = async (evento: FormEvent) => {
-    evento.preventDefault();
+  const confirm = async (event: FormEvent) => {
+    event.preventDefault();
     if (!canConfirm || isWorking) return;
     setIsWorking(true);
     setErrorMessage(null);
     try {
-      await alConfirmar(password);
+      await onConfirm(password);
     } catch (error) {
       setErrorMessage(errorText(error, uiText));
       setIsWorking(false);
@@ -62,10 +62,10 @@ export function EncryptChamber({ whatIsDone: queSeHace, chamberName: nombreDeLaC
   };
 
   return (
-    <div className="modal-fondo modal-encima" onMouseDown={(evento) => evento.target === evento.currentTarget && !isWorking && alCerrar()}>
-      <div className="modal nuevo-hormiguero cifrar-camara" role="dialog" aria-label={isEncrypting ? uiText.encryptChamberTitle(nombreDeLaCamara) : uiText.removeEncryptionTitle(nombreDeLaCamara)}>
-        <button className="modal-cerrar" aria-label={uiText.close} onClick={alCerrar} disabled={isWorking}>×</button>
-        <h1>{isEncrypting ? uiText.encryptChamberTitle(nombreDeLaCamara) : uiText.removeEncryptionTitle(nombreDeLaCamara)}</h1>
+    <div className="modal-fondo modal-encima" onMouseDown={(event) => event.target === event.currentTarget && !isWorking && onClose()}>
+      <div className="modal nuevo-hormiguero cifrar-camara" role="dialog" aria-label={isEncrypting ? uiText.encryptChamberTitle(chamberName) : uiText.removeEncryptionTitle(chamberName)}>
+        <button className="modal-cerrar" aria-label={uiText.close} onClick={onClose} disabled={isWorking}>×</button>
+        <h1>{isEncrypting ? uiText.encryptChamberTitle(chamberName) : uiText.removeEncryptionTitle(chamberName)}</h1>
         <p className="nuevo-hormiguero-ayuda">{isEncrypting ? uiText.encryptChamberText : uiText.removeEncryptionText}</p>
         {isEncrypting && (
           <>
@@ -76,22 +76,22 @@ export function EncryptChamber({ whatIsDone: queSeHace, chamberName: nombreDeLaC
             <p className="nuevo-hormiguero-ayuda">{uiText.encryptDetails}</p>
           </>
         )}
-        <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={confirmar}>
+        <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={confirm}>
           <label className="elegir-hormiguero-campo">
             <span>{uiText.password}</span>
-            <input type="password" value={password} autoFocus autoComplete="new-password" onChange={(evento) => setPassword(evento.target.value)} />
+            <input type="password" value={password} autoFocus autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
             {isEncrypting && isPasswordShort && <small className="cifrar-camara-pista">{uiText.passwordTooShort}</small>}
           </label>
           {isEncrypting && (
             <label className="elegir-hormiguero-campo">
               <span>{uiText.repeatPassword}</span>
-              <input type="password" value={repeatedPassword} autoComplete="new-password" onChange={(evento) => setRepeatedPassword(evento.target.value)} />
+              <input type="password" value={repeatedPassword} autoComplete="new-password" onChange={(event) => setRepeatedPassword(event.target.value)} />
               {passwordsDiffer && <small className="cifrar-camara-pista">{uiText.passwordsDiffer}</small>}
             </label>
           )}
           {isEncrypting && (
             <label className="cifrar-camara-entiendo">
-              <input type="checkbox" checked={understandsRisk} onChange={(evento) => setUnderstandsRisk(evento.target.checked)} />
+              <input type="checkbox" checked={understandsRisk} onChange={(event) => setUnderstandsRisk(event.target.checked)} />
               <span>{uiText.iUnderstandILoseEverything}</span>
             </label>
           )}

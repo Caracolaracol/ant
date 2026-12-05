@@ -10,7 +10,7 @@ import { EditorView } from "@codemirror/view";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { changeNoteLocation, visibleImages, editorNoteLocation } from "../src/editor/images";
 import { markdownViewExtensions } from "../src/editor/markdownView";
-import { markdownHighlight, temaDelEditor } from "../src/editor/theme";
+import { markdownHighlight, editorTheme } from "../src/editor/theme";
 import { createWriterModeConfiguration, writerModeExtensions } from "../src/editor/writer";
 import { EDITOR_PRESETS } from "../src/settings";
 import "../src/App.css";
@@ -48,7 +48,7 @@ const text = [
   "---",
 ].join("\n");
 
-const vista = new EditorView({
+const view = new EditorView({
   parent: document.getElementById("editor")!,
   state: EditorState.create({
     doc: text,
@@ -57,13 +57,13 @@ const vista = new EditorView({
     extensions: [
       EditorView.lineWrapping,
       markdown({ base: markdownLanguage }),
-      temaDelEditor,
+      editorTheme,
       markdownHighlight,
       editorNoteLocation,
       visibleImages,
-      location.search.includes("escritor") ? writerModeExtensions(createWriterModeConfiguration(EDITOR_PRESETS.escritor, "es")) : [],
-      location.search.includes("escritor") ? markdownViewExtensions(EDITOR_PRESETS.escritor) : [],
+      location.search.includes("escritor") ? writerModeExtensions(createWriterModeConfiguration(EDITOR_PRESETS.writer, "es")) : [],
+      location.search.includes("escritor") ? markdownViewExtensions(EDITOR_PRESETS.writer) : [],
     ],
   }),
 });
-vista.dispatch({ effects: changeNoteLocation.of({ notePath: "/Users/yo/Hormiguero/Novela/Mapa del nido.md", anthillFolder: "/Users/yo/Hormiguero" }) });
+view.dispatch({ effects: changeNoteLocation.of({ notePath: "/Users/yo/Hormiguero/Novela/Mapa del nido.md", anthillFolder: "/Users/yo/Hormiguero" }) });

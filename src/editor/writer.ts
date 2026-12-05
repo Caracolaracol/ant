@@ -40,10 +40,10 @@ export interface WriterModeConfiguration {
  */
 export function createWriterModeConfiguration(
   options: WriterModeOptions,
-  idioma: Language,
+  language: Language,
 ): WriterModeConfiguration {
   const quoteStyleOf =
-    options.estilo_de_comillas === "auto" ? (idioma === "es" ? "latinas" : "curvas") : options.estilo_de_comillas;
+    options.estilo_de_comillas === "auto" ? (language === "es" ? "latinas" : "curvas") : options.estilo_de_comillas;
   return {
     doubleQuotes: options.comillas_tipograficas ? (quoteStyleOf === "latinas" ? ["«", "»"] : ["“", "”"]) : null,
     singleQuotes: options.comillas_tipograficas ? ["‘", "’"] : null,
@@ -53,14 +53,14 @@ export function createWriterModeConfiguration(
     arrows: options.flechas,
     bookFontOn: options.letra_de_libro,
     spellCheck: options.corrector_ortografico,
-    language: idioma,
+    language,
   };
 }
 
 /** Un reemplazo hecho al escribir: el tramo donde quedó y el texto tecleado originalmente. */
 interface DoneReplacement {
   from: number;
-  hasta: number;
+  to: number;
   typedText: string;
 }
 
@@ -86,20 +86,20 @@ type MarkdownNode = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
 const UNTOUCHED_NODES = /^(FencedCode|CodeBlock|InlineCode|CodeText|CodeInfo|CodeMark|HTMLBlock|HTMLTag|Comment|CommentBlock|URL|Autolink)$/;
 
 /** Indica si `posicion` está dentro de código, HTML o una URL, según el árbol del Markdown. */
-function isInsideCode(estado: EditorState, position: number): boolean {
-  for (let node: MarkdownNode | null = syntaxTree(estado).resolveInner(position, -1); node; node = node.parent) {
+function isInsideCode(state: EditorState, position: number): boolean {
+  for (let node: MarkdownNode | null = syntaxTree(state).resolveInner(position, -1); node; node = node.parent) {
     if (UNTOUCHED_NODES.test(node.name)) return true;
   }
   return false;
 }
 
 /** Indica si `posicion` está dentro del encabezado YAML (entre las dos líneas `---` del principio). */
-function isInsideYamlHeader(estado: EditorState, position: number): boolean {
-  const doc = estado.doc;
+function isInsideYamlHeader(state: EditorState, position: number): boolean {
+  const doc = state.doc;
   if (doc.line(1).text.trim() !== "---") return false;
-  for (let numeroDeLinea = 2; numeroDeLinea <= doc.lines; numeroDeLinea++) {
-    const linea = doc.line(numeroDeLinea);
-    if (linea.text.trim() === "---") return position <= linea.from;
+  for (let lineNumber = 2; lineNumber <= doc.lines; lineNumber++) {
+    const line = doc.line(lineNumber);
+    if (line.text.trim() === "---") return position <= line.from;
   }
   return false;
 }
@@ -118,34 +118,34 @@ export function typographicReplacement(
   typedCharacter: string,
   configuration: WriterModeConfiguration,
 ): { deletedCharacters: number; insertedText: string } | null {
-  const caracterAnterior = textBeforeCursor.slice(-1);
+  const previousCharacter = textBeforeCursor.slice(-1);
   const quotesOpen = textBeforeCursor === "" || OPENING_CONTEXT_CHARACTERS.test(textBeforeCursor);
-  const replace = (deletedCharacters: number, insertedText: string) => ({ deletedCharacters: deletedCharacters, insertedText: insertedText });
+  const replace = (deletedCharacters: number, insertedText: string) => ({ deletedCharacters, insertedText });
 
   if (typedCharacter === '"' && configuration.doubleQuotes) return replace(0, configuration.doubleQuotes[quotesOpen ? 0 : 1]);
   // La comilla simple de cierre también es el apóstrofo (it’s, l’amour).
   if (typedCharacter === "'" && configuration.singleQuotes) return replace(0, configuration.singleQuotes[quotesOpen ? 0 : 1]);
 
   if (typedCharacter === "-") {
-    if (configuration.arrows && caracterAnterior === "<") return replace(1, "←");
+    if (configuration.arrows && previousCharacter === "<") return replace(1, "←");
     if (configuration.dialogueDashes) {
       // `---` solo en la línea (separador de Markdown o encabezado YAML) queda tal cual.
       if (textBeforeCursor.trim() === "—") return replace(1, "---");
       // En las tablas de Markdown (`|---|`) los guiones son parte de la sintaxis.
-      if (caracterAnterior === "-" && !textBeforeCursor.trimStart().startsWith("|")) return replace(1, "—");
+      if (previousCharacter === "-" && !textBeforeCursor.trimStart().startsWith("|")) return replace(1, "—");
     }
   }
 
   if (typedCharacter === "." && configuration.ellipsis && textBeforeCursor.endsWith("..")) return replace(2, "…");
 
   if (typedCharacter === ">") {
-    if (configuration.arrows && caracterAnterior === "-") return replace(1, "→");
+    if (configuration.arrows && previousCharacter === "-") return replace(1, "→");
     // `>>` al principio de la línea es una cita dentro de otra cita.
-    if (configuration.guillemetQuotes && caracterAnterior === ">" && !/^\s*(>\s*)+$/.test(textBeforeCursor)) {
+    if (configuration.guillemetQuotes && previousCharacter === ">" && !/^\s*(>\s*)+$/.test(textBeforeCursor)) {
       return replace(1, "»");
     }
   }
-  if (typedCharacter === "<" && configuration.guillemetQuotes && caracterAnterior === "<") return replace(1, "«");
+  if (typedCharacter === "<" && configuration.guillemetQuotes && previousCharacter === "<") return replace(1, "«");
 
   return null;
 }
@@ -155,21 +155,21 @@ export function typographicReplacement(
  * (así Cmd+Z lo deshace de una vez) y lo recuerda para que Backspace pueda revertirlo.
  */
 function typographyAsYouType(configuration: WriterModeConfiguration): Extension {
-  return EditorView.inputHandler.of((vista, fromPosition, toPosition, textoTecleado) => {
-    if (textoTecleado.length !== 1 || fromPosition !== toPosition || vista.composing) return false;
-    const estado = vista.state;
-    if (isInsideCode(estado, fromPosition) || isInsideYamlHeader(estado, fromPosition)) return false;
-    const linea = estado.doc.lineAt(fromPosition);
-    const textBeforeCursor = estado.sliceDoc(linea.from, fromPosition);
-    const replacement = typographicReplacement(textBeforeCursor, textoTecleado, configuration);
+  return EditorView.inputHandler.of((view, fromPosition, toPosition, typedText) => {
+    if (typedText.length !== 1 || fromPosition !== toPosition || view.composing) return false;
+    const state = view.state;
+    if (isInsideCode(state, fromPosition) || isInsideYamlHeader(state, fromPosition)) return false;
+    const line = state.doc.lineAt(fromPosition);
+    const textBeforeCursor = state.sliceDoc(line.from, fromPosition);
+    const replacement = typographicReplacement(textBeforeCursor, typedText, configuration);
     if (!replacement) return false;
     const replacementStart = fromPosition - replacement.deletedCharacters;
     const replacementEnd = replacementStart + replacement.insertedText.length;
-    const originalText = textBeforeCursor.slice(textBeforeCursor.length - replacement.deletedCharacters) + textoTecleado;
-    vista.dispatch({
+    const originalText = textBeforeCursor.slice(textBeforeCursor.length - replacement.deletedCharacters) + typedText;
+    view.dispatch({
       changes: { from: replacementStart, to: toPosition, insert: replacement.insertedText },
       selection: EditorSelection.cursor(replacementEnd),
-      effects: replacementDoneEffect.of({ from: replacementStart, hasta: replacementEnd, typedText: originalText }),
+      effects: replacementDoneEffect.of({ from: replacementStart, to: replacementEnd, typedText: originalText }),
       userEvent: "input.type",
       scrollIntoView: true,
     });
@@ -182,12 +182,12 @@ const undoReplacementWithBackspace = Prec.highest(
   keymap.of([
     {
       key: "Backspace",
-      run(vista) {
-        const replacement = vista.state.field(lastDoneReplacement, false);
-        const seleccion = vista.state.selection.main;
-        if (!replacement || !seleccion.empty || seleccion.head !== replacement.hasta) return false;
-        vista.dispatch({
-          changes: { from: replacement.from, to: replacement.hasta, insert: replacement.typedText },
+      run(view) {
+        const replacement = view.state.field(lastDoneReplacement, false);
+        const selection = view.state.selection.main;
+        if (!replacement || !selection.empty || selection.head !== replacement.to) return false;
+        view.dispatch({
+          changes: { from: replacement.from, to: replacement.to, insert: replacement.typedText },
           selection: EditorSelection.cursor(replacement.from + replacement.typedText.length),
           userEvent: "delete.backward",
         });
@@ -198,7 +198,7 @@ const undoReplacementWithBackspace = Prec.highest(
 );
 
 /** Letra de libro: serifa más grande y columna más angosta si no se eligió un ancho en Ajustes. */
-const letraDeLibro = Prec.highest(
+const bookFontOn = Prec.highest(
   EditorView.theme({
     ".cm-content": {
       // La letra y el tamaño elegidos en Apariencia → Tipografía mandan sobre los de libro.
@@ -214,7 +214,7 @@ const letraDeLibro = Prec.highest(
 export function writerModeExtensions(configuration: WriterModeConfiguration | null): Extension {
   if (!configuration) return [];
   const extensions: Extension[] = [lastDoneReplacement, typographyAsYouType(configuration), undoReplacementWithBackspace];
-  if (configuration.bookFontOn) extensions.push(letraDeLibro);
+  if (configuration.bookFontOn) extensions.push(bookFontOn);
   if (configuration.spellCheck) {
     extensions.push(
       EditorView.contentAttributes.of({ spellcheck: "true", lang: configuration.language, autocorrect: "off", autocapitalize: "off" }),

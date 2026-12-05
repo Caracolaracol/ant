@@ -63,12 +63,13 @@ And:
 [AGENTS.md](AGENTS.md) describes every file and folder and the project's conventions in detail.
 The essentials:
 
-- **Language:** the code (names and comments) is currently written in **Spanish**. New code should
-  follow the code around it. We are considering moving the codebase to English; until then,
-  don't mix languages inside a file.
-- **Names:** descriptive names, even if long: `guardarNotaEnDiscoAhora`, not `guardarYa`. No
+- **Language:** the code is moving from Spanish to English ([docs/glossary.md](docs/glossary.md)
+  has the vocabulary and the plan). Names in TypeScript are already in English; comments, CSS
+  classes and the Rust side are still in Spanish while the move finishes. New names go in English.
+  Fields saved on disk (`ajustes.json`, `.ant/`) keep their Spanish names.
+- **Names:** descriptive names, even if long: `saveNoteToDiskNow`, not `saveNow`. No
   abbreviations or single letters, except `i`/`j` for short loops and `x`/`y` for coordinates.
-  Booleans read as questions (`estaAbierta`) and functions start with a verb.
+  Booleans read as questions (`isOpen`, `hasChambers`) and functions start with a verb.
 - **Comments:** a comment at the top of each file says what it does; each function and non-trivial
   block explains what it does and, when it isn't obvious, why.
 - **Text in the interface:** every visible text goes in `src/language.tsx`, in English and Spanish.

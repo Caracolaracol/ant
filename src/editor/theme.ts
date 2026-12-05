@@ -7,7 +7,7 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 
 /** Estilos de la vista: fondo, texto, cursor, selección y márgenes de lectura. */
-export const temaDelEditor = EditorView.theme(
+export const editorTheme = EditorView.theme(
   {
     // Sin fondo propio: se ve el de la ventana (`body` en App.css), que puede ser un degradado.
     "&": { height: "100%", color: "var(--texto)", backgroundColor: "transparent" },

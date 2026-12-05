@@ -11,13 +11,13 @@ interface Props {
   sizeInPixels?: number;
 }
 
-export function Icon({ iconName: nombreDelIcono, sizeInPixels: tamanoEnPixeles = 16 }: Props) {
-  const drawingElements = ICONS[nombreDelIcono] ?? ICONS["file-text"];
+export function Icon({ iconName, sizeInPixels = 16 }: Props) {
+  const drawingElements = ICONS[iconName] ?? ICONS["file-text"];
   return (
     <svg
       className="icono"
-      width={tamanoEnPixeles}
-      height={tamanoEnPixeles}
+      width={sizeInPixels}
+      height={sizeInPixels}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

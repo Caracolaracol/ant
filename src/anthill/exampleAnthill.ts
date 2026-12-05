@@ -12,7 +12,7 @@ import type { ChamberData } from "./chamberData.ts";
 
 /** Un archivo del ejemplo, con su ruta relativa al hormiguero (con `/`). */
 export interface ExampleFile {
-  ruta: string;
+  path: string;
   text: string;
 }
 
@@ -33,28 +33,28 @@ function addDaysToDate(date: string, days: number): string {
  * Arma el hormiguero de ejemplo en el idioma de la interfaz. `hoy` (`AAAA-MM-DD`) da el nombre de
  * la nota del diario y las fechas de las tareas, para que el ejemplo se vea vivo el día que se crea.
  */
-export function exampleAnthill(language: "en" | "es", hoy: string): ExampleAnthill {
-  const tomorrow = addDaysToDate(hoy, 1);
-  const inAWeek = addDaysToDate(hoy, 7);
-  const yesterday = addDaysToDate(hoy, -1);
-  return language === "es" ? spanishExample(hoy, tomorrow, inAWeek, yesterday) : englishExample(hoy, tomorrow, inAWeek, yesterday);
+export function exampleAnthill(language: "en" | "es", today: string): ExampleAnthill {
+  const tomorrow = addDaysToDate(today, 1);
+  const inAWeek = addDaysToDate(today, 7);
+  const yesterday = addDaysToDate(today, -1);
+  return language === "es" ? spanishExample(today, tomorrow, inAWeek, yesterday) : englishExample(today, tomorrow, inAWeek, yesterday);
 }
 
 /** Datos de una cámara con fijados (y su icono) y lo demás vacío. */
 function dataWithPins(pinned: [clave: string, icono: string][], extra: Partial<ChamberData> = {}): ChamberData {
   return {
-    fijados: pinned.map(([clave]) => clave),
+    fijados: pinned.map(([key]) => key),
     iconos_de_fijados: Object.fromEntries(pinned),
     opciones_de_compilacion_por_carpeta: {},
     ...extra,
   };
 }
 
-function englishExample(hoy: string, tomorrow: string, inAWeek: string, yesterday: string): ExampleAnthill {
+function englishExample(today: string, tomorrow: string, inAWeek: string, yesterday: string): ExampleAnthill {
   return {
     files: [
       {
-        ruta: "Notes/Welcome to Ant.md",
+        path: "Notes/Welcome to Ant.md",
         text: `# Welcome to Ant
 
 This is an example anthill. Look around, change anything, delete what you don't need: these are plain text files in a folder on your computer.
@@ -79,7 +79,7 @@ Headings like the ones in this note appear under the note in the sidebar: use th
 `,
       },
       {
-        ruta: "Notes/Ideas.md",
+        path: "Notes/Ideas.md",
         text: `# Ideas
 
 - [ ] A garden journal with a page per plant
@@ -93,7 +93,7 @@ Headings like the ones in this note appear under the note in the sidebar: use th
 `,
       },
       {
-        ruta: "Notes/Recipes/Lentil soup.md",
+        path: "Notes/Recipes/Lentil soup.md",
         text: `# Lentil soup
 
 ## Ingredients
@@ -111,7 +111,7 @@ Headings like the ones in this note appear under the note in the sidebar: use th
 `,
       },
       {
-        ruta: "Notes/Recipes/Pancakes.md",
+        path: "Notes/Recipes/Pancakes.md",
         text: `# Pancakes
 
 - 1 cup of flour, 1 egg, 1 cup of milk, a pinch of salt.
@@ -119,8 +119,8 @@ Headings like the ones in this note appear under the note in the sidebar: use th
 `,
       },
       {
-        ruta: `Notes/Daily/${hoy}.md`,
-        text: `# ${hoy}
+        path: `Notes/Daily/${today}.md`,
+        text: `# ${today}
 
 Today I started using Ant.
 
@@ -129,7 +129,7 @@ Today I started using Ant.
 `,
       },
       {
-        ruta: "Novel/Characters.md",
+        path: "Novel/Characters.md",
         text: `# Characters
 
 ## Clara
@@ -142,7 +142,7 @@ Her younger brother. Comes back to the island after twenty years with a sealed l
 `,
       },
       {
-        ruta: "Novel/Part I/01 The island.md",
+        path: "Novel/Part I/01 The island.md",
         text: `# The island
 
 The ferry came only on Thursdays, and this Thursday it brought a man nobody expected.
@@ -151,7 +151,7 @@ Clara saw him from the top of the lighthouse: a coat too warm for the season, a 
 `,
       },
       {
-        ruta: "Novel/Part I/02 The letter.md",
+        path: "Novel/Part I/02 The letter.md",
         text: `# The letter
 
 "You haven't opened it," she said.
@@ -160,7 +160,7 @@ Tomás put the envelope on the table, between the bread and the salt. "It isn't 
 `,
       },
       {
-        ruta: "Novel/Outline.md",
+        path: "Novel/Outline.md",
         text: `# Outline
 
 1. Tomás arrives on the island.
@@ -171,7 +171,7 @@ Tomás put the envelope on the table, between the bread and the salt. "It isn't 
 `,
       },
       {
-        ruta: "Work/Projects/Website/Plan.md",
+        path: "Work/Projects/Website/Plan.md",
         text: `# Website plan
 
 ## Goals
@@ -186,7 +186,7 @@ Tomás put the envelope on the table, between the bread and the salt. "It isn't 
 `,
       },
       {
-        ruta: `Work/Meetings/${yesterday} Kickoff.md`,
+        path: `Work/Meetings/${yesterday} Kickoff.md`,
         text: `# Kickoff
 
 - Present: Ana, Luis, me.
@@ -195,9 +195,9 @@ Tomás put the envelope on the table, between the bread and the salt. "It isn't 
 `,
       },
       {
-        ruta: "Work/Tasks/todo.txt",
+        path: "Work/Tasks/todo.txt",
         text: [
-          `(A) ${yesterday} Send the summary to the team +website @email due:${hoy}`,
+          `(A) ${yesterday} Send the summary to the team +website @email due:${today}`,
           `(B) ${yesterday} Write the home page copy +website ::ana due:${inAWeek}`,
           `  ${yesterday} First draft +website`,
           `  ${yesterday} Review with Luis +website ::luis`,
@@ -225,11 +225,11 @@ Tomás put the envelope on the table, between the bread and the salt. "It isn't 
   };
 }
 
-function spanishExample(hoy: string, tomorrow: string, inAWeek: string, yesterday: string): ExampleAnthill {
+function spanishExample(today: string, tomorrow: string, inAWeek: string, yesterday: string): ExampleAnthill {
   return {
     files: [
       {
-        ruta: "Notas/Bienvenida a Ant.md",
+        path: "Notas/Bienvenida a Ant.md",
         text: `# Bienvenida a Ant
 
 Este es un hormiguero de ejemplo. Recórrelo, cambia lo que quieras y borra lo que no te sirva: son archivos de texto en una carpeta de tu computador.
@@ -254,7 +254,7 @@ Los títulos como los de esta nota aparecen bajo la nota en la barra lateral: si
 `,
       },
       {
-        ruta: "Notas/Ideas.md",
+        path: "Notas/Ideas.md",
         text: `# Ideas
 
 - [ ] Un diario del huerto con una página por planta
@@ -268,7 +268,7 @@ Los títulos como los de esta nota aparecen bajo la nota en la barra lateral: si
 `,
       },
       {
-        ruta: "Notas/Recetas/Sopa de lentejas.md",
+        path: "Notas/Recetas/Sopa de lentejas.md",
         text: `# Sopa de lentejas
 
 ## Ingredientes
@@ -286,7 +286,7 @@ Los títulos como los de esta nota aparecen bajo la nota en la barra lateral: si
 `,
       },
       {
-        ruta: "Notas/Recetas/Panqueques.md",
+        path: "Notas/Recetas/Panqueques.md",
         text: `# Panqueques
 
 - 1 taza de harina, 1 huevo, 1 taza de leche y una pizca de sal.
@@ -294,8 +294,8 @@ Los títulos como los de esta nota aparecen bajo la nota en la barra lateral: si
 `,
       },
       {
-        ruta: `Notas/Daily/${hoy}.md`,
-        text: `# ${hoy}
+        path: `Notas/Daily/${today}.md`,
+        text: `# ${today}
 
 Hoy empecé a usar Ant.
 
@@ -304,7 +304,7 @@ Hoy empecé a usar Ant.
 `,
       },
       {
-        ruta: "Novela/Personajes.md",
+        path: "Novela/Personajes.md",
         text: `# Personajes
 
 ## Clara
@@ -317,7 +317,7 @@ Su hermano menor. Vuelve a la isla después de veinte años con una carta cerrad
 `,
       },
       {
-        ruta: "Novela/Parte I/01 La isla.md",
+        path: "Novela/Parte I/01 La isla.md",
         text: `# La isla
 
 La barcaza llegaba solo los jueves, y ese jueves trajo a un hombre que nadie esperaba.
@@ -326,7 +326,7 @@ Clara lo vio desde lo alto del faro: un abrigo demasiado grueso para la época, 
 `,
       },
       {
-        ruta: "Novela/Parte I/02 La carta.md",
+        path: "Novela/Parte I/02 La carta.md",
         text: `# La carta
 
 —No la has abierto —dijo ella.
@@ -337,7 +337,7 @@ Tomás dejó el sobre en la mesa, entre el pan y la sal.
 `,
       },
       {
-        ruta: "Novela/Esquema.md",
+        path: "Novela/Esquema.md",
         text: `# Esquema
 
 1. Tomás llega a la isla.
@@ -348,7 +348,7 @@ Tomás dejó el sobre en la mesa, entre el pan y la sal.
 `,
       },
       {
-        ruta: "Trabajo/Proyectos/Sitio web/Plan.md",
+        path: "Trabajo/Proyectos/Sitio web/Plan.md",
         text: `# Plan del sitio web
 
 ## Objetivos
@@ -363,7 +363,7 @@ Tomás dejó el sobre en la mesa, entre el pan y la sal.
 `,
       },
       {
-        ruta: `Trabajo/Reuniones/${yesterday} Inicio.md`,
+        path: `Trabajo/Reuniones/${yesterday} Inicio.md`,
         text: `# Inicio
 
 - Presentes: Ana, Luis y yo.
@@ -372,9 +372,9 @@ Tomás dejó el sobre en la mesa, entre el pan y la sal.
 `,
       },
       {
-        ruta: "Trabajo/Tasks/todo.txt",
+        path: "Trabajo/Tasks/todo.txt",
         text: [
-          `(A) ${yesterday} Mandar el resumen al equipo +sitio @correo due:${hoy}`,
+          `(A) ${yesterday} Mandar el resumen al equipo +sitio @correo due:${today}`,
           `(B) ${yesterday} Escribir los textos de la portada +sitio ::ana due:${inAWeek}`,
           `  ${yesterday} Primer borrador +sitio`,
           `  ${yesterday} Revisarlo con Luis +sitio ::luis`,

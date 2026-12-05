@@ -17,14 +17,14 @@ function applyLanguage(settings: Partial<Settings>) {
 }
 
 /** Raíz: entrega los textos del idioma actual y los cambia cuando cambian los ajustes. */
-function Root({ initialSettings: initialSettings }: { initialSettings: Settings }) {
+function Root({ initialSettings }: { initialSettings: Settings }) {
   const [language, setLanguage] = useState(validLanguage(initialSettings.idioma));
   useEffect(() => {
     const stopListening = listenToSettingsChanges((newSettings) => {
       applyLanguage(newSettings);
       setLanguage(validLanguage(newSettings.idioma));
     });
-    return () => void stopListening.then((dejar) => dejar());
+    return () => void stopListening.then((stop) => stop());
   }, []);
   return (
     <UiTextsContext.Provider value={textsForLanguage(language)}>

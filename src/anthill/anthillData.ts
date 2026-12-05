@@ -28,11 +28,11 @@ export const saveAnthillData = (anthillFolder: string, data: AnthillData) =>
  * viendo aunque otro computador la haya ignorado, para no dejar al usuario sin cámara).
  */
 export function chambersWithoutHidden(chambers: string[], hiddenFolders: string[], openChamberName: string | null): string[] {
-  return chambers.filter((nombre) => nombre === openChamberName || !hiddenFolders.includes(nombre));
+  return chambers.filter((name) => name === openChamberName || !hiddenFolders.includes(name));
 }
 
 /** Devuelve la lista de ignoradas con `nombreDeLaCarpeta` agregada o quitada, sin repetir. */
 export function changeHiddenFolder(hiddenFolders: string[], folderName: string, isHidden: boolean): string[] {
-  const sinElla = hiddenFolders.filter((nombre) => nombre !== folderName);
-  return isHidden ? [...sinElla, folderName] : sinElla;
+  const withoutIt = hiddenFolders.filter((name) => name !== folderName);
+  return isHidden ? [...withoutIt, folderName] : withoutIt;
 }

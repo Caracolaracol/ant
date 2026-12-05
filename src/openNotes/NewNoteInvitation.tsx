@@ -13,7 +13,7 @@ interface Props {
   onCreateNewNote(): void;
 }
 
-export function NewNoteInvitation({ chamberName: nombreDeLaCamara, newNoteShortcut: atajoDeNotaNueva, onCreateNewNote: alCrearNotaNueva }: Props) {
+export function NewNoteInvitation({ chamberName, newNoteShortcut, onCreateNewNote }: Props) {
   const uiText = useUiText();
   return (
     <div className="invitacion">
@@ -21,10 +21,10 @@ export function NewNoteInvitation({ chamberName: nombreDeLaCamara, newNoteShortc
         <Icon iconName="file-plus" sizeInPixels={26} />
       </div>
       <h1>{uiText.noOpenNoteTitle}</h1>
-      <p>{uiText.noOpenNoteText(nombreDeLaCamara)}</p>
-      <button className="invitacion-boton" onClick={alCrearNotaNueva}>
+      <p>{uiText.noOpenNoteText(chamberName)}</p>
+      <button className="invitacion-boton" onClick={onCreateNewNote}>
         {uiText.newNoteTitle}
-        <kbd>{atajoDeNotaNueva}</kbd>
+        <kbd>{newNoteShortcut}</kbd>
       </button>
     </div>
   );

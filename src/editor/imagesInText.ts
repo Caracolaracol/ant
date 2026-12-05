@@ -11,7 +11,7 @@
 export interface ImageInText {
   /** Dónde empieza y termina, dentro de la línea. */
   from: number;
-  hasta: number;
+  to: number;
   /** Destino tal como está escrito, ya sin `< >` ni `%20` (una ruta relativa o completa, o una dirección web). */
   target: string;
   /** Si es un enlace de Obsidian (`![[…]]`): el destino es un nombre que hay que buscar. */
@@ -26,8 +26,8 @@ const OBSIDIAN_IMAGE_PATTERN = /!\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g;
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"];
 
 /** Si una ruta o nombre tiene extensión de imagen. */
-export const isImageFile = (ruta: string) =>
-  IMAGE_EXTENSIONS.includes(ruta.split(/[?#]/)[0].split(".").pop()?.toLowerCase() ?? "");
+export const isImageFile = (path: string) =>
+  IMAGE_EXTENSIONS.includes(path.split(/[?#]/)[0].split(".").pop()?.toLowerCase() ?? "");
 
 /** Si el destino es una dirección web (o datos en línea) y no un archivo. */
 export const isWebUrl = (target: string) => /^(https?:|data:)/i.test(target);
@@ -47,22 +47,22 @@ export function lineImages(lineText: string): ImageInText[] {
   const images: ImageInText[] = [];
   for (const coincidencia of lineText.matchAll(MARKDOWN_IMAGE_PATTERN)) {
     const writtenTarget = coincidencia[1].startsWith("<") ? coincidencia[1].slice(1, -1) : coincidencia[1];
-    const destino = isWebUrl(writtenTarget) ? writtenTarget : decodePath(writtenTarget);
-    images.push({ from: coincidencia.index, hasta: coincidencia.index + coincidencia[0].length, target: destino, esDeObsidian: false });
+    const target = isWebUrl(writtenTarget) ? writtenTarget : decodePath(writtenTarget);
+    images.push({ from: coincidencia.index, to: coincidencia.index + coincidencia[0].length, target, esDeObsidian: false });
   }
   for (const coincidencia of lineText.matchAll(OBSIDIAN_IMAGE_PATTERN)) {
-    const nombre = coincidencia[1].trim();
-    if (!isImageFile(nombre)) continue;
-    images.push({ from: coincidencia.index, hasta: coincidencia.index + coincidencia[0].length, target: nombre, esDeObsidian: true });
+    const name = coincidencia[1].trim();
+    if (!isImageFile(name)) continue;
+    images.push({ from: coincidencia.index, to: coincidencia.index + coincidencia[0].length, target: name, esDeObsidian: true });
   }
   return images.sort((first, second) => first.from - second.from);
 }
 
 /** Separador de rutas que usa una carpeta (`\` en Windows, `/` en los demás). */
-const separatorOf = (ruta: string) => (ruta.includes("\\") && !ruta.includes("/") ? "\\" : "/");
+const separatorOf = (path: string) => (path.includes("\\") && !path.includes("/") ? "\\" : "/");
 
 /** Si una ruta es completa (`/…`, `C:\…`, `\\servidor\…`). */
-const isAbsolutePath = (ruta: string) => /^(\/|[a-zA-Z]:[\\/]|\\\\)/.test(ruta);
+const isAbsolutePath = (path: string) => /^(\/|[a-zA-Z]:[\\/]|\\\\)/.test(path);
 
 /**
  * Ruta completa del archivo de una imagen de Markdown, a partir de la carpeta de la nota: resuelve

@@ -546,19 +546,25 @@ Mantener esta sección al día cuando se agreguen carpetas o módulos.
 
 ## Nombres en el código
 
+- El código está pasando de español a inglés: `docs/glossary.md` tiene el vocabulario (anthill,
+  chamber, entrance, pinned…) y lo que falta. Los nombres de TypeScript ya están en inglés; los
+  comentarios, las clases CSS y el lado Rust todavía en español. Los nombres nuevos van en inglés.
+  (Algunos nombres citados más abajo en este archivo son todavía los de antes, en español.)
 - Variables, constantes, funciones, componentes, tipos y archivos con nombres **descriptivos**,
-  en español, aunque queden largos: que se entienda qué es o qué hace sin leer el código que lo
-  usa. Mejor `guardarNotaEnDiscoAhora` que `guardarYa`, `textosDeLaInterfaz` que `tx`,
-  `notaAbierta` que `n`, `evento` que `e`, `tieneCambiosSinGuardar` que `sucio`.
+  aunque queden largos: que se entienda qué es o qué hace sin leer el código que lo usa. Mejor
+  `saveNoteToDiskNow` que `saveNow`, `uiText` que `tx`, `openNote` que `n`, `event` que `e`,
+  `hasUnsavedChanges` que `dirty`.
 - Sin abreviaturas ni letras sueltas, tampoco en funciones flecha cortas
-  (`(nota) => nota.ruta`, no `(n) => n.ruta`). Únicas excepciones: `i` / `j` como índice de un
+  (`(note) => note.path`, no `(n) => n.path`). Únicas excepciones: `i` / `j` como índice de un
   bucle de pocas líneas y `x` / `y` para coordenadas.
-- Los booleanos se leen como pregunta (`estaAbierta`, `tieneArchivo`, `hayCamaras`) y las
-  funciones empiezan con un verbo (`abrirNotaDelDia`, `quitarHormigueroDeLaLista`).
-- Al tocar código que todavía tiene nombres cortos, renombrarlos en ese momento.
-- Lo que se guarda en disco (los campos de `ajustes.json`) no se renombra sin migrar los
+- Los booleanos se leen como pregunta (`isOpen`, `hasFile`, `hasChambers`) y las funciones
+  empiezan con un verbo (`openDailyNote`, `removeAnthillFromList`).
+- Al tocar código que todavía tiene nombres cortos o en español, renombrarlos en ese momento.
+- Lo que se guarda en disco (los campos de `ajustes.json` y de `.ant/`, y los valores guardados en
+  ellos: nombres de colores, ids de atajos y de temas, opciones) no se renombra sin migrar los
   archivos existentes: en Rust, `#[serde(alias = "nombre_viejo")]` para seguir leyendo el nombre
-  anterior.
+  anterior. Por eso conservan su nombre en español también en los tipos de TypeScript que los
+  reflejan. Ojo con `as Record<string, …>`: esconde al compilador las claves que ya no calzan.
 
 ## Comentarios en el código
 

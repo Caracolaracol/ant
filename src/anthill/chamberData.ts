@@ -57,33 +57,33 @@ export const saveChamberData = (anthillFolder: string, chamberName: string, data
   invoke<void>("guardar_datos_de_la_camara", { carpetaDelHormiguero: anthillFolder, nombreDeLaCamara: chamberName, datos: data });
 
 /** Quita las barras del final de una ruta de carpeta. */
-const sinBarraFinal = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
+const withoutTrailingSlash = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
 
 /** Ruta relativa a la cámara, con `/` (`.` es la cámara misma). Supone que la ruta está dentro de la cámara. */
-export function relativePathInChamber(ruta: string, chamberFolder: string): string {
-  const folder = sinBarraFinal(chamberFolder);
-  if (ruta === folder) return ".";
-  return ruta.slice(folder.length + 1).replace(/\\/g, "/");
+export function relativePathInChamber(path: string, chamberFolder: string): string {
+  const folder = withoutTrailingSlash(chamberFolder);
+  if (path === folder) return ".";
+  return path.slice(folder.length + 1).replace(/\\/g, "/");
 }
 
 /** Ruta completa a partir de una relativa a la cámara, con el separador que use la carpeta de la cámara. */
 export function fullPathInChamber(relativePath: string, chamberFolder: string): string {
-  const folder = sinBarraFinal(chamberFolder);
+  const folder = withoutTrailingSlash(chamberFolder);
   if (relativePath === "." || relativePath === "") return folder;
   const separator = folder.includes("\\") && !folder.includes("/") ? "\\" : "/";
   return folder + separator + relativePath.split("/").join(separator);
 }
 
 /** Pasa la clave de un fijado a relativa (o a completa), sin tocar el título de un capítulo. */
-function convertPinKey(clave: string, convertPath: (ruta: string) => string): string {
-  const pinnedItem = parsePinKey(clave);
-  const convertedPath = convertPath(pinnedItem.ruta);
+function convertPinKey(key: string, convertPath: (path: string) => string): string {
+  const pinnedItem = parsePinKey(key);
+  const convertedPath = convertPath(pinnedItem.path);
   return pinnedItem.chapterTitle === null ? convertedPath : chapterKey(convertedPath, pinnedItem.chapterTitle);
 }
 
 /** Convierte todas las rutas de unos datos (claves de fijados, carpetas y notas de las compilaciones). */
-function convertDataPaths(data: ChamberData, convertPath: (ruta: string) => string): ChamberData {
-  const convertKey = (clave: string) => convertPinKey(clave, convertPath);
+function convertDataPaths(data: ChamberData, convertPath: (path: string) => string): ChamberData {
+  const convertKey = (key: string) => convertPinKey(key, convertPath);
   return {
     ...(data.opciones_del_editor ? { opciones_del_editor: data.opciones_del_editor } : {}),
     ...(data.editor ? { editor: data.editor } : {}),
@@ -92,7 +92,7 @@ function convertDataPaths(data: ChamberData, convertPath: (ruta: string) => stri
     ...(typeof data.modo_tareas === "boolean" ? { modo_tareas: data.modo_tareas } : {}),
     ...(data.opciones_de_tareas ? { opciones_de_tareas: data.opciones_de_tareas } : {}),
     fijados: (data.fijados ?? []).map(convertKey),
-    iconos_de_fijados: Object.fromEntries(Object.entries(data.iconos_de_fijados ?? {}).map(([clave, icon]) => [convertKey(clave), icon])),
+    iconos_de_fijados: Object.fromEntries(Object.entries(data.iconos_de_fijados ?? {}).map(([key, icon]) => [convertKey(key), icon])),
     opciones_de_compilacion_por_carpeta: Object.fromEntries(
       Object.entries(data.opciones_de_compilacion_por_carpeta ?? {}).map(([folderPath, options]) => [
         convertPath(folderPath),
@@ -104,7 +104,7 @@ function convertDataPaths(data: ChamberData, convertPath: (ruta: string) => stri
 
 /** Datos como se guardan en el archivo: rutas relativas a la cámara. */
 export const dataToSave = (data: ChamberData, chamberFolder: string) =>
-  convertDataPaths(data, (ruta) => relativePathInChamber(ruta, chamberFolder));
+  convertDataPaths(data, (path) => relativePathInChamber(path, chamberFolder));
 
 /** Datos como se usan en la app: rutas completas. */
 export const dataToUse = (fileData: ChamberData, chamberFolder: string) =>
@@ -121,19 +121,19 @@ export const isDataEmpty = (data: ChamberData) =>
  * hasta que se abran.
  */
 export function dataLeftInSettings(settings: Settings, chamberFolder: string, onlyLooseNotes: boolean) {
-  const isFromChamber = (clave: string) => isInChamber(parsePinKey(clave).ruta, chamberFolder, onlyLooseNotes);
+  const isFromChamber = (key: string) => isInChamber(parsePinKey(key).path, chamberFolder, onlyLooseNotes);
   const pinned = settings.fijados ?? [];
   const icons = Object.entries(settings.iconos_de_fijados ?? {});
   const compilations = Object.entries(settings.opciones_de_compilacion_por_carpeta ?? {});
   const chamberData: ChamberData = {
     fijados: pinned.filter(isFromChamber),
-    iconos_de_fijados: Object.fromEntries(icons.filter(([clave]) => isFromChamber(clave))),
+    iconos_de_fijados: Object.fromEntries(icons.filter(([key]) => isFromChamber(key))),
     opciones_de_compilacion_por_carpeta: Object.fromEntries(compilations.filter(([folderPath]) => isFromChamber(folderPath))),
   };
   const settingsWithoutThatData: Partial<Settings> = {
-    fijados: pinned.filter((clave) => !isFromChamber(clave)),
-    iconos_de_fijados: Object.fromEntries(icons.filter(([clave]) => !isFromChamber(clave))),
+    fijados: pinned.filter((key) => !isFromChamber(key)),
+    iconos_de_fijados: Object.fromEntries(icons.filter(([key]) => !isFromChamber(key))),
     opciones_de_compilacion_por_carpeta: Object.fromEntries(compilations.filter(([folderPath]) => !isFromChamber(folderPath))),
   };
-  return { chamberData: chamberData, settingsWithoutThatData: settingsWithoutThatData };
+  return { chamberData, settingsWithoutThatData };
 }

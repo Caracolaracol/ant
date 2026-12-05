@@ -33,19 +33,19 @@ export interface ChamberOptions {
   changeDiaryMode(isActive: boolean): void;
   /** Si tiene lista de tareas, o `null` si no puede tenerla (la «Entrada»: su `todo.txt` sería una nota suelta). */
   tasksMode: boolean | null;
-  changeTasksMode(estaActivo: boolean): void;
+  changeTasksMode(isActive: boolean): void;
   /** Cómo se ve su lista de tareas (aquí importa si suma las casillas de las notas). */
-  taskOptionsState: TaskOptions;
-  changeTaskOptionsOf(cambios: Partial<TaskOptions>): void;
+  taskOptions: TaskOptions;
+  changeTaskOptions(changes: Partial<TaskOptions>): void;
   /** Su apariencia propia, o `null` si usa la de todo el hormiguero. */
   appearance: Appearance | null;
   /** Le da una apariencia propia (o `null`: vuelve a usar la del hormiguero). */
-  changeAppearance(apariencia: Appearance | null): void;
+  changeAppearance(appearance: Appearance | null): void;
 }
 
 interface Params {
   settings: Settings;
-  changeSettings(cambios: Partial<Settings>): void;
+  changeSettings(changes: Partial<Settings>): void;
   /** Cámara que se configura (`CAMARA_DE_ENTRADA` para la «Entrada»). */
   chosenChamber: string | null;
   /** Lo de la cámara abierta, que maneja App. */
@@ -53,76 +53,76 @@ interface Params {
   showError(error: unknown): void;
 }
 
-export function useChosenChamberOptions({ settings: ajustes, changeSettings: cambiarAjustes, chosenChamber: camaraElegida, ofOpenChamber: deLaCamaraAbierta, showError: mostrarError }: Params): ChamberOptions {
-  const anthillFolder = ajustes.hormiguero;
-  const isTheOpenOne = camaraElegida === null || camaraElegida === ajustes.camara_abierta;
+export function useChosenChamberOptions({ settings, changeSettings, chosenChamber, ofOpenChamber, showError }: Params): ChamberOptions {
+  const anthillFolder = settings.hormiguero;
+  const isTheOpenOne = chosenChamber === null || chosenChamber === settings.camara_abierta;
 
   // Lo leído del archivo de la otra cámara: `null` en `datos` si todavía no tiene archivo.
   const [fileRead, setFileRead] = useState<{ chamber: string; data: ChamberData | null } | null>(null);
-  const latestSettings = useRef(ajustes);
-  latestSettings.current = ajustes;
+  const latestSettings = useRef(settings);
+  latestSettings.current = settings;
   // Las escrituras se encadenan: dos cambios seguidos no se pisan.
   const lastSaved = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    if (isTheOpenOne || !anthillFolder || !camaraElegida) return;
+    if (isTheOpenOne || !anthillFolder || !chosenChamber) return;
     let isStillCurrent = true;
-    readChamberData(anthillFolder, camaraElegida).then(
-      (datos) => isStillCurrent && setFileRead({ chamber: camaraElegida, data: datos }),
-      mostrarError,
+    readChamberData(anthillFolder, chosenChamber).then(
+      (data) => isStillCurrent && setFileRead({ chamber: chosenChamber, data }),
+      showError,
     );
     return () => {
       isStillCurrent = false;
     };
-  }, [isTheOpenOne, anthillFolder, camaraElegida, mostrarError]);
+  }, [isTheOpenOne, anthillFolder, chosenChamber, showError]);
 
-  const otherData = fileRead && fileRead.chamber === camaraElegida ? fileRead : null;
+  const otherData = fileRead && fileRead.chamber === chosenChamber ? fileRead : null;
 
   /** Cambia unos datos de la otra cámara y los guarda en su archivo. */
   const changeOtherData = useCallback(
     (computeChanges: (currentData: ChamberData) => Partial<ChamberData>) => {
-      if (!anthillFolder || !camaraElegida || !otherData) return;
+      if (!anthillFolder || !chosenChamber || !otherData) return;
       let base = otherData.data;
       let settingsWithoutMoved: Partial<Settings> | null = null;
       if (!base) {
         // Sin archivo todavía: va en él lo que esa cámara tenía en los ajustes (con rutas relativas).
-        const chamberFolder = chamberPath(anthillFolder, camaraElegida);
-        const { chamberData: datosDeLaCamara, settingsWithoutThatData: ajustesSinEsosDatos } = dataLeftInSettings(latestSettings.current, chamberFolder, isEntrance(camaraElegida));
-        base = dataToSave(datosDeLaCamara, chamberFolder);
-        settingsWithoutMoved = ajustesSinEsosDatos;
+        const chamberFolder = chamberPath(anthillFolder, chosenChamber);
+        const { chamberData, settingsWithoutThatData } = dataLeftInSettings(latestSettings.current, chamberFolder, isEntrance(chosenChamber));
+        base = dataToSave(chamberData, chamberFolder);
+        settingsWithoutMoved = settingsWithoutThatData;
       }
       const newData = { ...base, ...computeChanges(base) };
-      setFileRead({ chamber: camaraElegida, data: newData });
+      setFileRead({ chamber: chosenChamber, data: newData });
       lastSaved.current = lastSaved.current
         .catch(() => {})
-        .then(() => saveChamberData(anthillFolder, camaraElegida, newData))
+        .then(() => saveChamberData(anthillFolder, chosenChamber, newData))
         .then(() => {
           // Primero el archivo y después se quita de los ajustes: si falla, no se pierde nada.
-          if (settingsWithoutMoved) cambiarAjustes(settingsWithoutMoved);
+          if (settingsWithoutMoved) changeSettings(settingsWithoutMoved);
         });
-      lastSaved.current.catch(mostrarError);
+      lastSaved.current.catch(showError);
     },
-    [anthillFolder, camaraElegida, otherData, cambiarAjustes, mostrarError],
+    [anthillFolder, chosenChamber, otherData, changeSettings, showError],
   );
 
-  if (isTheOpenOne) return deLaCamaraAbierta;
-  const datos = otherData?.data ?? EMPTY_CHAMBER_DATA;
-  const opcionesDelEditor = chamberEditorOptions(datos, ajustes);
+  if (isTheOpenOne) return ofOpenChamber;
+  const data = otherData?.data ?? EMPTY_CHAMBER_DATA;
+  const editorOptions = chamberEditorOptions(data, settings);
   return {
-    editorOptions: opcionesDelEditor,
+    editorOptions,
     changeEditorOptions: (changes) =>
       changeOtherData((currentData) => ({
         opciones_del_editor: { ...chamberEditorOptions(currentData, latestSettings.current), ...changes },
         editor: null,
       })),
-    diaryMode: camaraElegida && isEntrance(camaraElegida) ? null : chamberDiaryMode(datos, ajustes),
+    diaryMode: chosenChamber && isEntrance(chosenChamber) ? null : chamberDiaryMode(data, settings),
     changeDiaryMode: (isActive) => changeOtherData(() => ({ modo_diario: isActive })),
-    tasksMode: camaraElegida && isEntrance(camaraElegida) ? null : chamberTasksMode(datos),
+    tasksMode: chosenChamber && isEntrance(chosenChamber) ? null : chamberTasksMode(data),
     changeTasksMode: (isActive) => changeOtherData(() => ({ modo_tareas: isActive })),
-    taskOptionsState: completeOptions(datos.opciones_de_tareas),
-    changeTaskOptionsOf: (changes) =>
+    taskOptions: completeOptions(data.opciones_de_tareas),
+    changeTaskOptions: (changes) =>
       changeOtherData((currentData) => ({ opciones_de_tareas: { ...completeOptions(currentData.opciones_de_tareas), ...changes } })),
-    appearance: datos.apariencia ? fullAppearance(datos.apariencia) : null,
+    appearance: data.apariencia ? fullAppearance(data.apariencia) : null,
     changeAppearance: (appearance) => changeOtherData(() => ({ apariencia: appearance })),
   };
 }

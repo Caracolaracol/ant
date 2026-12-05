@@ -17,11 +17,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Editor, ControlDelEditor } from "./editor/Editor";
+import { Editor, EditorControl } from "./editor/Editor";
 import { createWriterModeConfiguration } from "./editor/writer";
-import { BarraLateral } from "./sidebar/Sidebar";
+import { Sidebar } from "./sidebar/Sidebar";
 import { DEFAULT_SIDEBAR_WIDTH } from "./sidebar/useEdgeDrag";
-import { BarraDeEstado } from "./StatusBar";
+import { StatusBar } from "./StatusBar";
 import { hasActiveTypography, chamberEditorOptions, type Settings, type EditorOptions } from "./settings";
 import { SettingsModal } from "./settings/SettingsModal";
 import { useSavedSettings } from "./settings/useSavedSettings";
@@ -66,79 +66,79 @@ import "./App.css";
  */
 const WINDOW_BUTTONS_SPACE = 80;
 
-function App({ initialSettings: initialSettings }: { initialSettings: Settings }) {
-  const controlDelEditor = useRef<ControlDelEditor>(null);
+function App({ initialSettings }: { initialSettings: Settings }) {
+  const editorControl = useRef<EditorControl>(null);
   const uiText = useUiText();
-  const [mensajeDeError, setErrorMessage] = useState<string | null>(null);
-  const [barraLateralVisible, setBarraLateralVisible] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSidebarVisible, setIsSidebarVisible] = useState(true);
 
   /** Muestra un error en la barra de estado (los de las cámaras cifradas, en el idioma de la app). */
   const latestUiText = useRef(uiText);
   latestUiText.current = uiText;
-  const mostrarError = useCallback((error: unknown) => setErrorMessage(errorText(error, latestUiText.current)), []);
+  const showError = useCallback((error: unknown) => setErrorMessage(errorText(error, latestUiText.current)), []);
   /** Corre una acción del usuario: si sale bien, borra el error anterior; si falla, lo muestra. */
-  const ejecutarMostrandoErrores = useCallback(
-    (action: Promise<unknown>) => void action.then(() => setErrorMessage(null), mostrarError),
-    [mostrarError],
+  const runShowingErrors = useCallback(
+    (action: Promise<unknown>) => void action.then(() => setErrorMessage(null), showError),
+    [showError],
   );
 
-  const { settings: ajustes, latestSettings: ajustesVigentes, changeSettings: cambiarAjustes } = useSavedSettings(initialSettings, mostrarError);
-  const carpetaDelHormiguero = ajustes.hormiguero;
+  const { settings, latestSettings, changeSettings } = useSavedSettings(initialSettings, showError);
+  const anthillFolder = settings.hormiguero;
   const {
-    anthillChambers: camarasDelHormiguero,
-    rereadAnthillChambers: releerCamarasDelHormiguero,
-    hiddenFolders: carpetasIgnoradas,
-    hideFolder: ignorarCarpeta,
-    anthillTaskOptions: opcionesDeTareasDelHormiguero,
-    changeAnthillTaskOptions: cambiarOpcionesDeTareasDelHormiguero,
-  } = useAnthillChambers(carpetaDelHormiguero, mostrarError);
-  const carpetaDeLaCamara = openChamberFolder(ajustes, camarasDelHormiguero);
+    anthillChambers,
+    rereadAnthillChambers,
+    hiddenFolders,
+    hideFolder,
+    anthillTaskOptions,
+    changeAnthillTaskOptions,
+  } = useAnthillChambers(anthillFolder, showError);
+  const chamberFolder = openChamberFolder(settings, anthillChambers);
 
   // Diario para todo el hormiguero: su carpeta `Daily` está en la raíz, aparte de las cámaras (no
   // se muestra como una cámara más), y su árbol se lee aparte para marcar los días con nota. Si la
   // carpeta todavía no existe, se crea con la primera nota diaria.
-  const isDiaryShared = ajustes.diario_para_todo_el_hormiguero && carpetaDelHormiguero !== null;
-  const anthillDiaryName = isDiaryShared ? anthillDiaryFolderName(camarasDelHormiguero ?? []) : null;
-  const sharedDiaryFolder = isDiaryShared && carpetaDelHormiguero
-    ? chamberPath(carpetaDelHormiguero, anthillDiaryName ?? DIARY_FOLDER_NAME)
+  const isDiaryShared = settings.diario_para_todo_el_hormiguero && anthillFolder !== null;
+  const anthillDiaryName = isDiaryShared ? anthillDiaryFolderName(anthillChambers ?? []) : null;
+  const sharedDiaryFolder = isDiaryShared && anthillFolder
+    ? chamberPath(anthillFolder, anthillDiaryName ?? DIARY_FOLDER_NAME)
     : null;
   // Tareas para todo el hormiguero: su `todo.txt` va en la carpeta `Tasks` de la «Queen's chamber»
   // (una cámara más, que se crea si no existe); el botón Tareas está en todas las cámaras.
-  const areTasksShared = ajustes.tareas_para_todo_el_hormiguero && carpetaDelHormiguero !== null;
+  const areTasksShared = settings.tareas_para_todo_el_hormiguero && anthillFolder !== null;
   const { chamberTree: sharedDiaryEntries, rereadChamberTree: rereadSharedDiary } = useChamberTree(
     anthillDiaryName ? sharedDiaryFolder : null,
     false,
-    mostrarError,
+    showError,
   );
   // Las cámaras que se ofrecen (selector, Ajustes, bienvenida): sin la carpeta del diario para todo
   // ni las que el usuario ignoró, salvo que sea justo la cámara abierta. «Cámara nueva» sí las
   // cuenta, para no repetir el nombre. Ajustes → General muestra aparte las ignoradas.
   const chambersWithoutDiary = useMemo(
-    () => (camarasDelHormiguero ?? []).filter((nombre) => nombre !== anthillDiaryName || nombre === ajustes.camara_abierta),
-    [camarasDelHormiguero, anthillDiaryName, ajustes.camara_abierta],
+    () => (anthillChambers ?? []).filter((name) => name !== anthillDiaryName || name === settings.camara_abierta),
+    [anthillChambers, anthillDiaryName, settings.camara_abierta],
   );
   const visibleChambers = useMemo(
-    () => chambersWithoutHidden(chambersWithoutDiary, carpetasIgnoradas, ajustes.camara_abierta),
-    [chambersWithoutDiary, carpetasIgnoradas, ajustes.camara_abierta],
+    () => chambersWithoutHidden(chambersWithoutDiary, hiddenFolders, settings.camara_abierta),
+    [chambersWithoutDiary, hiddenFolders, settings.camara_abierta],
   );
-  const existingHiddenChambers = chambersWithoutDiary.filter((nombre) => !visibleChambers.includes(nombre));
+  const existingHiddenChambers = chambersWithoutDiary.filter((name) => !visibleChambers.includes(name));
   // En la «Entrada» (las notas sueltas de la raíz) el árbol y lo que es de la cámara cambian: lo
   // que está en las subcarpetas del hormiguero es de las otras cámaras.
-  const laCamaraEsLaEntrada = isEntrance(ajustes.camara_abierta);
+  const isChamberEntrance = isEntrance(settings.camara_abierta);
 
   // Cámaras cifradas: si la abierta está bloqueada, no se lee su árbol ni se muestra nada de ella
   // hasta desbloquearla. Al bloquearla se guardan y cierran sus notas y el editor olvida su texto
   // (las notas abiertas se crean más abajo: se llega a ellas por una ref).
-  const closeNotesInside = useRef<(carpeta: string) => Promise<void>>(async () => {});
+  const closeNotesInside = useRef<(folder: string) => Promise<void>>(async () => {});
   // Al bloquear se cierran sus notas, pero la última nota abierta se sigue recordando: al volver a
   // desbloquear la cámara (o al entrar de nuevo) se abre esa.
   const areNotesClosingForLock = useRef(false);
   const encryption = useChamberEncryption({
-    anthillFolder: carpetaDelHormiguero,
-    anthillChambers: camarasDelHormiguero,
-    chamberFolder: carpetaDeLaCamara,
+    anthillFolder,
+    anthillChambers,
+    chamberFolder,
     async prepareToLock(folder) {
-      const isVisibleNoteClosing = notaVisible?.filePath && isInside(notaVisible.filePath, folder);
+      const isVisibleNoteClosing = visibleNote?.filePath && isInside(visibleNote.filePath, folder);
       if (isVisibleNoteClosing) areNotesClosingForLock.current = true;
       try {
         await closeNotesInside.current(folder);
@@ -146,41 +146,41 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
         if (isVisibleNoteClosing) areNotesClosingForLock.current = false;
         throw error;
       }
-      controlDelEditor.current?.forgetNotesInside(folder);
+      editorControl.current?.forgetNotesInside(folder);
     },
-    showError: mostrarError,
+    showError,
   });
   // Mientras no se sabe si está bloqueada (un instante, al cambiar de cámara) se trata como bloqueada.
   const isChamberVisible = encryption.openChamberState === "sin_cifrar" || encryption.openChamberState === "desbloqueada";
-  const { chamberTree: arbolDeLaCamara, rereadChamberTree: releerArbolDeLaCamara } = useChamberTree(isChamberVisible ? carpetaDeLaCamara : null, laCamaraEsLaEntrada, mostrarError);
-  const { datosDeLaCamara: chamberData, areFromOpenChamber: areFromOpenChamber, changeChamberData: cambiarDatosDeLaCamara, waitForChamberSave: esperarGuardadoDeLaCamara } = useChamberData({
-    anthillFolder: carpetaDelHormiguero,
-    chamberName: ajustes.camara_abierta,
-    chamberFolder: carpetaDeLaCamara,
-    latestSettings: ajustesVigentes,
-    changeSettings: cambiarAjustes,
-    showError: mostrarError,
+  const { chamberTree, rereadChamberTree } = useChamberTree(isChamberVisible ? chamberFolder : null, isChamberEntrance, showError);
+  const { chamberData, areFromOpenChamber, changeChamberData, waitForChamberSave } = useChamberData({
+    anthillFolder,
+    chamberName: settings.camara_abierta,
+    chamberFolder,
+    latestSettings,
+    changeSettings,
+    showError,
   });
   const notes = useOpenNotes({
-    controlDelEditor,
-    openChamberFolder: carpetaDeLaCamara,
-    rereadChamberTree: releerArbolDeLaCamara,
-    showError: mostrarError,
-    withTabs: ajustes.notas_en_pestanas,
+    editorControl,
+    openChamberFolder: chamberFolder,
+    rereadChamberTree,
+    showError,
+    withTabs: settings.notas_en_pestanas,
   });
-  const { notaVisible } = notes;
+  const { visibleNote } = notes;
   // Con pestañas, las notas abiertas se resaltan en el árbol de la barra lateral.
-  const rutasDeLasNotasAbiertas = useMemo(
+  const openNotePaths = useMemo(
     () => new Set(notes.openNotes.flatMap((note) => (note.filePath ? [note.filePath] : []))),
     [notes.openNotes],
   );
 
   // Al apagar las pestañas (Ajustes → Editor) queda abierta solo la nota que se ve.
-  const hadTabsBefore = useRef(ajustes.notas_en_pestanas);
+  const hadTabsBefore = useRef(settings.notas_en_pestanas);
   useEffect(() => {
-    if (hadTabsBefore.current && !ajustes.notas_en_pestanas) ejecutarMostrandoErrores(notes.keepOnlyVisibleNote());
-    hadTabsBefore.current = ajustes.notas_en_pestanas;
-  }, [ajustes.notas_en_pestanas]);
+    if (hadTabsBefore.current && !settings.notas_en_pestanas) runShowingErrors(notes.keepOnlyVisibleNote());
+    hadTabsBefore.current = settings.notas_en_pestanas;
+  }, [settings.notas_en_pestanas]);
   const closeNotesWithFile = notes.closeNotesWithFile;
   closeNotesInside.current = closeNotesWithFile;
 
@@ -190,19 +190,19 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
    */
   const unlockChamber = async (password: string) => {
     await encryption.unlockOpenChamber(password);
-    const lastNotePath = ajustesVigentes.current.ultima_nota_abierta;
-    if (!notes.notaVisible && lastNotePath && carpetaDeLaCamara && isInChamber(lastNotePath, carpetaDeLaCamara, laCamaraEsLaEntrada)) {
-      ejecutarMostrandoErrores(notes.openNoteFromFile(lastNotePath));
+    const lastNotePath = latestSettings.current.ultima_nota_abierta;
+    if (!notes.visibleNote && lastNotePath && chamberFolder && isInChamber(lastNotePath, chamberFolder, isChamberEntrance)) {
+      runShowingErrors(notes.openNoteFromFile(lastNotePath));
     }
   };
 
   // Imágenes arrastradas o pegadas en la nota visible (se guardan junto a ella).
-  const { pasteImages: pegarImagenes } = useNoteImages({
-    controlDelEditor,
-    visibleNotePath: notaVisible?.filePath ?? null,
-    anthillFolder: carpetaDelHormiguero,
+  const { pasteImages } = useNoteImages({
+    editorControl,
+    visibleNotePath: visibleNote?.filePath ?? null,
+    anthillFolder,
     openNoteFromFile: notes.openNoteFromFile,
-    runShowingErrors: ejecutarMostrandoErrores,
+    runShowingErrors,
   });
 
   // Ventanita «Nota nueva» o «Carpeta nueva»: qué se crea y dónde, o null si está cerrada. Se
@@ -210,34 +210,34 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
   // con Cmd+N (la nota).
   const [requestedCreation, setRequestedCreation] = useState<{ whatIsCreated: WhatIsCreated; parentFolder: string } | null>(null);
   // La última carpeta creada, para que la barra lateral la despliegue.
-  const [carpetaRecienCreada, setJustCreatedFolder] = useState<string | null>(null);
+  const [justCreatedFolder, setJustCreatedFolder] = useState<string | null>(null);
 
   /**
    * «Nota nueva» de Cmd+N: junto a la nota visible si es de la cámara (así los
    * capítulos de «Libro I» quedan juntos) o, si no, en la cámara misma.
    */
-  const pedirNotaNueva = () => {
-    if (carpetaDeLaCamara && !isChamberVisible) return; // Cámara cifrada bloqueada: primero hay que desbloquearla.
-    if (!carpetaDeLaCamara) return notes.openBlankNote();
-    const visibleNotePath = notaVisible?.filePath;
-    const isVisibleNoteInChamber = visibleNotePath && isInChamber(visibleNotePath, carpetaDeLaCamara, laCamaraEsLaEntrada);
-    setRequestedCreation({ whatIsCreated: "nota", parentFolder: isVisibleNoteInChamber ? folderContaining(visibleNotePath) : carpetaDeLaCamara });
+  const requestNewNote = () => {
+    if (chamberFolder && !isChamberVisible) return; // Cámara cifrada bloqueada: primero hay que desbloquearla.
+    if (!chamberFolder) return notes.openBlankNote();
+    const visibleNotePath = visibleNote?.filePath;
+    const isVisibleNoteInChamber = visibleNotePath && isInChamber(visibleNotePath, chamberFolder, isChamberEntrance);
+    setRequestedCreation({ whatIsCreated: "note", parentFolder: isVisibleNoteInChamber ? folderContaining(visibleNotePath) : chamberFolder });
   };
 
   useKeyboardShortcuts(
     {
-      requestNewNote: pedirNotaNueva,
+      requestNewNote,
       openNoteWithDialog: notes.openNoteWithDialog,
       saveVisibleNote: notes.saveVisibleNote,
       goToNeighborNote: notes.goToNeighborNote,
       // Cmd+W cierra la nota que se ve solo con pestañas (sin ellas no hace nada: no cierra la ventana).
-      closeVisibleNote: ajustes.notas_en_pestanas ? notes.closeVisibleNote : null,
-      toggleSidebar: () => setBarraLateralVisible((visible) => !visible),
-      toggleTasks: () => (areTasksVisible ? closeTasks() : carpetaDeLasTareas !== null && setAreTasksRequested(true)),
+      closeVisibleNote: settings.notas_en_pestanas ? notes.closeVisibleNote : null,
+      toggleSidebar: () => setIsSidebarVisible((visible) => !visible),
+      toggleTasks: () => (areTasksVisible ? closeTasks() : tasksFolder !== null && setAreTasksRequested(true)),
     },
-    ajustes.atajos_de_teclado,
+    settings.atajos_de_teclado,
     () => setErrorMessage(null),
-    mostrarError,
+    showError,
   );
 
   // Lo que se abre encima del editor desde el menú: «Compilar y exportar», Ajustes, «Cámara
@@ -246,50 +246,50 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDiggingNewChamber, setIsDiggingNewChamber] = useState(false);
   // Ventanita para cifrar una cámara o quitarle el cifrado (desde Ajustes → General), o null.
-  const [requestedEncryption, setRequestedEncryption] = useState<{ whatIsDone: "cifrar" | "quitar_cifrado"; chamberName: string } | null>(null);
+  const [requestedEncryption, setRequestedEncryption] = useState<{ whatIsDone: "encrypt" | "removeEncryption"; chamberName: string } | null>(null);
   const [isWelcomeRequested, setIsWelcomeRequested] = useState(false);
   useRustEvent(RUST_EVENTS.openCompile, useCallback(() => setIsCompileOpen(true), []));
   useRustEvent(RUST_EVENTS.openSettings, useCallback(() => setIsSettingsOpen(true), []));
   useRustEvent(RUST_EVENTS.digNewChamber, useCallback(() => setIsDiggingNewChamber(true), []));
   useRustEvent(RUST_EVENTS.openWelcome, useCallback(() => setIsWelcomeRequested(true), []));
-  const needsChamberChoice = !carpetaDeLaCamara;
+  const needsChamberChoice = !chamberFolder;
   const isWelcomeVisible = isWelcomeRequested || needsChamberChoice;
 
   /** Usa la carpeta elegida en la bienvenida como hormiguero; la cámara se elige en la página siguiente. */
   const chooseAnthill = useCallback(async (chosenAnthillFolder: string) => {
-    if (chosenAnthillFolder === ajustesVigentes.current.hormiguero) return;
+    if (chosenAnthillFolder === latestSettings.current.hormiguero) return;
     await closeNotesWithFile();
-    cambiarAjustes({ ...changesToChooseAnthill(chosenAnthillFolder), ultima_nota_abierta: null });
-  }, [closeNotesWithFile, cambiarAjustes, ajustesVigentes]);
+    changeSettings({ ...changesToChooseAnthill(chosenAnthillFolder), ultima_nota_abierta: null });
+  }, [closeNotesWithFile, changeSettings, latestSettings]);
 
   /**
    * Abre una cámara (recién cavada o que ya existía) y cierra lo que se abrió para elegirla. Antes
    * relee la lista de cámaras, así una recién cavada ya está en ella y no parece que falta.
    */
   const openChamber = useCallback(async (chamberName: string) => {
-    if (chamberName !== ajustesVigentes.current.camara_abierta) {
-      await releerCamarasDelHormiguero();
+    if (chamberName !== latestSettings.current.camara_abierta) {
+      await rereadAnthillChambers();
       // Si no se puede guardar la nota, no cambia de cámara ni pierde lo escrito.
       await closeNotesWithFile();
-      cambiarAjustes({ camara_abierta: chamberName, ultima_nota_abierta: null });
+      changeSettings({ camara_abierta: chamberName, ultima_nota_abierta: null });
     }
     setIsDiggingNewChamber(false);
     setIsWelcomeRequested(false);
-  }, [ajustesVigentes, closeNotesWithFile, cambiarAjustes, releerCamarasDelHormiguero]);
+  }, [latestSettings, closeNotesWithFile, changeSettings, rereadAnthillChambers]);
 
   /** Guarda lo abierto antes de mover la carpeta y vuelve a abrir la nota con su nueva ruta. */
   const renameAChamber = async (previousName: string, newName: string) => {
-    const anthill = ajustesVigentes.current.hormiguero;
+    const anthill = latestSettings.current.hormiguero;
     if (!anthill) return;
-    const rutaAnterior = chamberPath(anthill, previousName);
-    await esperarGuardadoDeLaCamara(rutaAnterior);
-    const rutaVisible = notaVisible?.filePath;
-    const movingNote = rutaVisible && isInside(rutaVisible, rutaAnterior) ? rutaVisible : null;
+    const previousPath = chamberPath(anthill, previousName);
+    await waitForChamberSave(previousPath);
+    const visiblePath = visibleNote?.filePath;
+    const movingNote = visiblePath && isInside(visiblePath, previousPath) ? visiblePath : null;
     const isEncrypted = encryption.encryptedChambers.includes(previousName) ||
-      (rutaAnterior === carpetaDeLaCamara && encryption.openChamberState === "desbloqueada");
+      (previousPath === chamberFolder && encryption.openChamberState === "desbloqueada");
     if (movingNote) areNotesClosingForLock.current = true;
     try {
-      await closeNotesWithFile(rutaAnterior);
+      await closeNotesWithFile(previousPath);
     } catch (error) {
       if (movingNote) areNotesClosingForLock.current = false;
       throw error;
@@ -299,60 +299,60 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
     try {
       nameOnDisk = await renameChamber(anthill, previousName, newName);
     } catch (error) {
-      if (movingNote) await notes.openNoteFromFile(movingNote).catch(mostrarError);
+      if (movingNote) await notes.openNoteFromFile(movingNote).catch(showError);
       throw error;
     }
-    controlDelEditor.current?.forgetNotesInside(rutaAnterior);
-    await releerCamarasDelHormiguero();
-    const currentSettings = ajustesVigentes.current;
+    editorControl.current?.forgetNotesInside(previousPath);
+    await rereadAnthillChambers();
+    const currentSettings = latestSettings.current;
     const changes = changesWhenRenamingChamber(
       movingNote ? { ...currentSettings, ultima_nota_abierta: movingNote } : currentSettings,
       previousName,
       nameOnDisk,
     );
-    cambiarAjustes(changes);
+    changeSettings(changes);
     // Si era cifrada, la nota se volverá a abrir solo después de desbloquear la nueva ruta.
     if (movingNote && changes.ultima_nota_abierta && !isEncrypted) {
-      await notes.openNoteFromFile(changes.ultima_nota_abierta).catch(mostrarError);
+      await notes.openNoteFromFile(changes.ultima_nota_abierta).catch(showError);
     }
   };
 
   // Fijados de la cámara abierta: se guardan en su archivo de `.ant/`, no en los ajustes.
 
   /** Fija una carpeta, nota o capítulo arriba de la barra lateral. */
-  const pin = useCallback((clave: string) => {
-    cambiarDatosDeLaCamara(({ fijados }) => (fijados.includes(clave) ? {} : { fijados: [...fijados, clave] }));
-  }, [cambiarDatosDeLaCamara]);
+  const pin = useCallback((key: string) => {
+    changeChamberData(({ fijados: pinnedKeys }) => (pinnedKeys.includes(key) ? {} : { fijados: [...pinnedKeys, key] }));
+  }, [changeChamberData]);
 
   /** Quita un fijado, y su icono si tenía uno elegido. */
-  const unpin = useCallback((clave: string) => {
-    cambiarDatosDeLaCamara(({ fijados, iconos_de_fijados }) => {
-      const { [clave]: _iconoQueSeQuita, ...remainingIcons } = iconos_de_fijados;
-      return { fijados: fijados.filter((pinnedKey) => pinnedKey !== clave), iconos_de_fijados: remainingIcons };
+  const unpin = useCallback((key: string) => {
+    changeChamberData(({ fijados: pinnedKeys, iconos_de_fijados }) => {
+      const { [key]: _iconoQueSeQuita, ...remainingIcons } = iconos_de_fijados;
+      return { fijados: pinnedKeys.filter((pinnedKey) => pinnedKey !== key), iconos_de_fijados: remainingIcons };
     });
-  }, [cambiarDatosDeLaCamara]);
+  }, [changeChamberData]);
 
   /** Cambia el icono de un fijado; `null` vuelve al de su tipo. */
-  const changePinIcon = useCallback((clave: string, icon: string | null) => {
-    cambiarDatosDeLaCamara(({ iconos_de_fijados }) => {
+  const changePinIcon = useCallback((key: string, icon: string | null) => {
+    changeChamberData(({ iconos_de_fijados }) => {
       const pinIcons = { ...iconos_de_fijados };
-      if (icon) pinIcons[clave] = icon;
-      else delete pinIcons[clave];
+      if (icon) pinIcons[key] = icon;
+      else delete pinIcons[key];
       return { iconos_de_fijados: pinIcons };
     });
-  }, [cambiarDatosDeLaCamara]);
+  }, [changeChamberData]);
 
   // Títulos de la nota visible y el título donde está el cursor. La posición del cursor va en una
   // ref y no en el estado: cambia en cada movimiento del mouse al seleccionar, y si cada cambio
   // volviera a dibujar la ventana, el scroll al seleccionar texto largo perdería cuadros. Solo se
   // vuelve a dibujar cuando el cursor pasa a otro título.
-  const visibleNoteText = notaVisible?.lastKnownText ?? "";
-  const titulosDeLaNotaVisible = useMemo(() => extractNoteHeadings(visibleNoteText), [visibleNoteText]);
-  const latestHeadings = useRef(titulosDeLaNotaVisible);
-  latestHeadings.current = titulosDeLaNotaVisible;
+  const visibleNoteText = visibleNote?.lastKnownText ?? "";
+  const visibleNoteHeadings = useMemo(() => extractNoteHeadings(visibleNoteText), [visibleNoteText]);
+  const latestHeadings = useRef(visibleNoteHeadings);
+  latestHeadings.current = visibleNoteHeadings;
   const cursorPosition = useRef(0);
   const [, setCursorHeadingIndex] = useState(-1);
-  const alMoverCursor = useCallback((position: number) => {
+  const onCursorMove = useCallback((position: number) => {
     cursorPosition.current = position;
     setCursorHeadingIndex(headingIndexAtPosition(latestHeadings.current, position));
   }, []);
@@ -360,28 +360,28 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
   // Opciones del editor de la cámara abierta (cada cámara tiene las suyas, en sus datos de `.ant/`;
   // la que no eligió usa las de los ajustes generales) y, para el editor, ya resueltas: las del
   // escritor, con las comillas según el idioma.
-  const editorOptions = chamberEditorOptions(chamberData, ajustes);
-  const configuracionDelEditor = useMemo(
-    () => ({ options: editorOptions, writer: createWriterModeConfiguration(editorOptions, validLanguage(ajustes.idioma)) }),
-    [JSON.stringify(editorOptions), ajustes.idioma],
+  const editorOptions = chamberEditorOptions(chamberData, settings);
+  const editorConfiguration = useMemo(
+    () => ({ options: editorOptions, writer: createWriterModeConfiguration(editorOptions, validLanguage(settings.idioma)) }),
+    [JSON.stringify(editorOptions), settings.idioma],
   );
   // Modo diario de la cámara abierta (cada cámara tiene el suyo). Al cambiar de cámara, mientras se
   // leen sus datos se mantiene el de antes: así el calendario no aparece y desaparece de más.
   const shownDiaryMode = useRef(false);
-  if (areFromOpenChamber) shownDiaryMode.current = chamberDiaryMode(chamberData, ajustes);
-  const modoDiarioActivo = shownDiaryMode.current;
+  if (areFromOpenChamber) shownDiaryMode.current = chamberDiaryMode(chamberData, settings);
+  const isDiaryModeOn = shownDiaryMode.current;
   /** Activa o apaga el modo diario de la cámara abierta (se guarda en sus datos de `.ant/`). */
-  const changeDiaryMode = (isActive: boolean) => cambiarDatosDeLaCamara(() => ({ modo_diario: isActive }));
+  const changeDiaryMode = (isActive: boolean) => changeChamberData(() => ({ modo_diario: isActive }));
 
   // Lista de tareas (ver `tareas/`): una para todo el hormiguero o la de la cámara abierta, si la
   // tiene (la «Entrada» no puede). Va en una carpeta `Tasks` dentro de la cámara de la reina o de la
   // cámara, que se crea al activarla (y nunca se borra al desactivarla). Como el diario, mientras
   // se leen los datos de otra cámara se mantiene lo de antes.
   const shownTasksMode = useRef(false);
-  if (areFromOpenChamber) shownTasksMode.current = !laCamaraEsLaEntrada && chamberTasksMode(chamberData);
-  const tasksBaseFolder = areTasksShared && carpetaDelHormiguero
-    ? chamberPath(carpetaDelHormiguero, queensChamberName(camarasDelHormiguero ?? []))
-    : shownTasksMode.current && carpetaDeLaCamara !== null && isChamberVisible ? carpetaDeLaCamara : null;
+  if (areFromOpenChamber) shownTasksMode.current = !isChamberEntrance && chamberTasksMode(chamberData);
+  const tasksBaseFolder = areTasksShared && anthillFolder
+    ? chamberPath(anthillFolder, queensChamberName(anthillChambers ?? []))
+    : shownTasksMode.current && chamberFolder !== null && isChamberVisible ? chamberFolder : null;
   // La carpeta `Tasks` ya creada (Rust devuelve su ruta, que puede ser una «tasks» que ya existía).
   const [preparedFolder, setPreparedFolder] = useState<{ base: string; tasks: string } | null>(null);
   useEffect(() => {
@@ -391,64 +391,64 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
     if (preparedFolder?.base === tasksBaseFolder) return;
     let isStillCurrent = true;
     // Antes, el `todo.txt` iba en la raíz de la cámara, o en una `Tasks` de la raíz del hormiguero: se muda.
-    const previousFolder = areTasksShared && carpetaDelHormiguero ? chamberPath(carpetaDelHormiguero, TASK_NOTES_FOLDER) : tasksBaseFolder;
+    const previousFolder = areTasksShared && anthillFolder ? chamberPath(anthillFolder, TASK_NOTES_FOLDER) : tasksBaseFolder;
     prepareTasksFolder(tasksBaseFolder, previousFolder).then((taskFolder) => {
       if (!isStillCurrent) return;
       setPreparedFolder({ base: tasksBaseFolder, tasks: taskFolder });
       // La cámara de la reina puede ser nueva, y la carpeta `Tasks` no tiene que verse en el árbol.
-      void releerCamarasDelHormiguero();
-      releerArbolDeLaCamara();
-    }, mostrarError);
+      void rereadAnthillChambers();
+      rereadChamberTree();
+    }, showError);
     return () => {
       isStillCurrent = false;
     };
   }, [tasksBaseFolder]);
-  const carpetaDeLasTareas = preparedFolder && preparedFolder.base === tasksBaseFolder ? preparedFolder.tasks : null;
+  const tasksFolder = preparedFolder && preparedFolder.base === tasksBaseFolder ? preparedFolder.tasks : null;
   const [areTasksRequested, setAreTasksRequested] = useState(false);
-  const areTasksVisible = areTasksRequested && carpetaDeLasTareas !== null;
+  const areTasksVisible = areTasksRequested && tasksFolder !== null;
   /** Cambia cómo se ve la lista de tareas de la cámara abierta (en sus datos de `.ant/`). */
-  const changeChamberTaskOptionsNow = useCallback(
-    (changes: Partial<TaskOptions>) => cambiarDatosDeLaCamara((data) => ({ opciones_de_tareas: { ...completeOptions(data.opciones_de_tareas), ...changes } })),
-    [cambiarDatosDeLaCamara],
+  const changeOpenChamberTaskOptions = useCallback(
+    (changes: Partial<TaskOptions>) => changeChamberData((data) => ({ opciones_de_tareas: { ...completeOptions(data.opciones_de_tareas), ...changes } })),
+    [changeChamberData],
   );
   // Cómo se ve la lista: la del hormiguero (en `.ant/hormiguero.json`) o la de la cámara.
-  const taskOptions = areTasksShared ? opcionesDeTareasDelHormiguero : completeOptions(chamberData.opciones_de_tareas);
-  const changeTaskOptions = areTasksShared ? cambiarOpcionesDeTareasDelHormiguero : changeChamberTaskOptionsNow;
+  const taskOptions = areTasksShared ? anthillTaskOptions : completeOptions(chamberData.opciones_de_tareas);
+  const changeTaskOptions = areTasksShared ? changeAnthillTaskOptions : changeOpenChamberTaskOptions;
   // Dónde se buscan las casillas de las notas: en todo el hormiguero, o en la cámara de la lista.
-  const notasConCasillas = { folder: (areTasksShared ? carpetaDelHormiguero : tasksBaseFolder) ?? "", onlyLooseNotes: false };
-  const { openCount: cuantasAbiertas, setCount: cambiarCuenta, rereadCount: releerCuenta } = useOpenTaskCount(
-    carpetaDeLasTareas,
-    taskOptions.tareas_de_las_notas && notasConCasillas.folder ? notasConCasillas : null,
+  const notesWithCheckboxes = { folder: (areTasksShared ? anthillFolder : tasksBaseFolder) ?? "", onlyLooseNotes: false };
+  const { openCount, setCount, rereadCount } = useOpenTaskCount(
+    tasksFolder,
+    taskOptions.tareas_de_las_notas && notesWithCheckboxes.folder ? notesWithCheckboxes : null,
   );
   /** Activa o apaga la lista de tareas de la cámara abierta (se guarda en sus datos de `.ant/`). */
-  const changeTasksMode = (isActive: boolean) => cambiarDatosDeLaCamara(() => ({ modo_tareas: isActive }));
+  const changeTasksMode = (isActive: boolean) => changeChamberData(() => ({ modo_tareas: isActive }));
   /** Vuelve a las notas desde la lista de tareas (y pone al día la cuenta del botón). */
   const closeTasks = () => {
     setAreTasksRequested(false);
-    releerCuenta();
+    rereadCount();
   };
   // Al pasar a otra nota (desde la barra, Cmd+O, la nota siguiente…), se vuelve a las notas.
-  const idDeLaNotaVisible = notaVisible?.id ?? null;
-  useEffect(() => setAreTasksRequested(false), [idDeLaNotaVisible]);
+  const visibleNoteId = visibleNote?.id ?? null;
+  useEffect(() => setAreTasksRequested(false), [visibleNoteId]);
 
   /** Cambia opciones del editor de la cámara abierta (se guardan en sus datos de `.ant/`, ya con la forma nueva). */
   const changeEditorOptions = (changes: Partial<EditorOptions>) =>
-    cambiarDatosDeLaCamara((data) => ({
-      opciones_del_editor: { ...chamberEditorOptions(data, ajustesVigentes.current), ...changes },
+    changeChamberData((data) => ({
+      opciones_del_editor: { ...chamberEditorOptions(data, latestSettings.current), ...changes },
       editor: null,
     }));
 
   // Apariencia que se ve: la propia de la cámara abierta (si tiene una y se permite) o la de todo
   // el hormiguero. Al cambiar de cámara, mientras se leen sus datos, queda la de antes.
   const openChamberAppearance = chamberData.apariencia ? fullAppearance(chamberData.apariencia) : null;
-  const shownAppearance = visibleAppearance(ajustes, openChamberAppearance);
+  const shownAppearance = visibleAppearance(settings, openChamberAppearance);
   const shownAppearanceAsText = JSON.stringify(shownAppearance);
   useEffect(() => applyAppearance(shownAppearance), [shownAppearanceAsText]);
   /** Le da a la cámara abierta su propia apariencia (o `null`: vuelve a la del hormiguero). */
-  const changeChamberAppearance = (appearance: Appearance | null) => cambiarDatosDeLaCamara(() => ({ apariencia: appearance }));
+  const changeChamberAppearance = (appearance: Appearance | null) => changeChamberData(() => ({ apariencia: appearance }));
 
-  const visibleNoteName = !notaVisible ? null : notaVisible.filePath ? fileName(notaVisible.filePath) : uiText.untitled;
-  const visibleNoteWaitsToBeSaved = notaVisible !== null && waitsToBeSaved(notaVisible);
+  const visibleNoteName = !visibleNote ? null : visibleNote.filePath ? fileName(visibleNote.filePath) : uiText.untitled;
+  const visibleNoteWaitsToBeSaved = visibleNote !== null && waitsToBeSaved(visibleNote);
 
   // Al entrar a la app se vuelve a abrir la última nota (si todavía existe); si no había, la app
   // arranca sin notas, con la invitación a crear una. Nunca se crea una nota de la nada.
@@ -459,29 +459,29 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
     const lastNotePath = initialSettings.ultima_nota_abierta;
     // Si es de una cámara cifrada bloqueada, se sigue recordando: se abre al desbloquearla.
     if (lastNotePath) {
-      notes.openNoteFromFile(lastNotePath).catch((error) => !isChamberLockedError(error) && cambiarAjustes({ ultima_nota_abierta: null }));
+      notes.openNoteFromFile(lastNotePath).catch((error) => !isChamberLockedError(error) && changeSettings({ ultima_nota_abierta: null }));
     }
   }, []);
 
   // Se recuerda la última nota abierta (o que no quedó ninguna, al cerrar la última). Una nota en
   // blanco sin archivo no cambia lo recordado.
-  const rutaDeLaNotaVisible = notaVisible?.filePath ?? null;
+  const visibleNotePath = visibleNote?.filePath ?? null;
   useEffect(() => {
-    if (notaVisible && !rutaDeLaNotaVisible) return;
+    if (visibleNote && !visibleNotePath) return;
     if (areNotesClosingForLock.current) {
       areNotesClosingForLock.current = false;
-      if (!notaVisible) return;
+      if (!visibleNote) return;
     }
-    if (rutaDeLaNotaVisible !== ajustesVigentes.current.ultima_nota_abierta) cambiarAjustes({ ultima_nota_abierta: rutaDeLaNotaVisible });
-  }, [rutaDeLaNotaVisible, notaVisible === null]);
+    if (visibleNotePath !== latestSettings.current.ultima_nota_abierta) changeSettings({ ultima_nota_abierta: visibleNotePath });
+  }, [visibleNotePath, visibleNote === null]);
 
   // Sin el menú de clic derecho del sistema (que en la ventana solo ofrece «Recargar» o
   // «Inspeccionar»): la barra lateral tiene el suyo (`MenuContextual`). Se deja en el editor y en
   // los campos de texto, donde trae cortar, copiar, pegar y las sugerencias del corrector.
   useEffect(() => {
-    const onRequestSystemMenu = (evento: MouseEvent) => {
-      const clickPosition = evento.target instanceof Element ? evento.target : null;
-      if (!clickPosition?.closest(".cm-editor, input, textarea")) evento.preventDefault();
+    const onRequestSystemMenu = (event: MouseEvent) => {
+      const clickPosition = event.target instanceof Element ? event.target : null;
+      if (!clickPosition?.closest(".cm-editor, input, textarea")) event.preventDefault();
     };
     window.addEventListener("contextmenu", onRequestSystemMenu);
     return () => window.removeEventListener("contextmenu", onRequestSystemMenu);
@@ -496,15 +496,15 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
   }, [visibleNoteName, visibleNoteWaitsToBeSaved, areTasksVisible, uiText]);
 
   /** Ancho de la barra lateral (el panel) en píxeles. */
-  const sidebarWidth = ajustes.ancho_de_la_barra_lateral ?? DEFAULT_SIDEBAR_WIDTH;
+  const sidebarWidth = settings.ancho_de_la_barra_lateral ?? DEFAULT_SIDEBAR_WIDTH;
 
   /** Devuelve el foco al editor al cerrar una ventanita. */
-  const focusEditor = () => controlDelEditor.current?.focus();
+  const focusEditor = () => editorControl.current?.focus();
 
   /** Una carpeta de la cámara como se muestra: el nombre de la cámara y las subcarpetas («Novela / Libro I»). */
   const visiblePlaceInChamber = (folderPath: string) => {
-    const chamberName = chamberDisplayName(ajustes.camara_abierta ?? "", uiText.entry);
-    const subfolders = carpetaDeLaCamara ? folderPath.slice(carpetaDeLaCamara.length).split(/[\\/]/).filter(Boolean) : [];
+    const chamberName = chamberDisplayName(settings.camara_abierta ?? "", uiText.entry);
+    const subfolders = chamberFolder ? folderPath.slice(chamberFolder.length).split(/[\\/]/).filter(Boolean) : [];
     return [chamberName, ...subfolders].join(" / ");
   };
 
@@ -516,149 +516,149 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
       <div
         className="arrastre"
         data-tauri-drag-region
-        style={{ paddingLeft: Math.max(barraLateralVisible ? sidebarWidth : 0, WINDOW_BUTTONS_SPACE) }}
+        style={{ paddingLeft: Math.max(isSidebarVisible ? sidebarWidth : 0, WINDOW_BUTTONS_SPACE) }}
       >
-        {ajustes.notas_en_pestanas && notes.openNotes.length > 0 && isChamberVisible && (
+        {settings.notas_en_pestanas && notes.openNotes.length > 0 && isChamberVisible && (
           <Tabs
             openNotes={notes.openNotes}
-            visibleNoteId={notaVisible?.id ?? null}
+            visibleNoteId={visibleNote?.id ?? null}
             onShowNote={notes.showOpenNote}
-            onCloseNote={(noteId) => ejecutarMostrandoErrores(notes.closeNote(noteId))}
+            onCloseNote={(noteId) => runShowingErrors(notes.closeNote(noteId))}
           />
         )}
       </div>
       <div className="cuerpo">
-        {barraLateralVisible && (
-          <BarraLateral
-            chamberFolder={carpetaDeLaCamara}
-            openChamberName={ajustes.camara_abierta}
-            isChamberEntrance={laCamaraEsLaEntrada}
+        {isSidebarVisible && (
+          <Sidebar
+            chamberFolder={chamberFolder}
+            openChamberName={settings.camara_abierta}
+            isChamberEntrance={isChamberEntrance}
             isChamberLocked={!isChamberVisible}
             anthillChambers={visibleChambers}
             encryptedChambers={encryption.encryptedChambers}
             onLockChamber={
-              encryption.openChamberState === "desbloqueada" && carpetaDeLaCamara
-                ? () => ejecutarMostrandoErrores(encryption.lockChamber(carpetaDeLaCamara))
+              encryption.openChamberState === "desbloqueada" && chamberFolder
+                ? () => runShowingErrors(encryption.lockChamber(chamberFolder))
                 : null
             }
-            chamberTree={arbolDeLaCamara}
+            chamberTree={chamberTree}
             pinKeys={chamberData.fijados}
             chosenIconsByPin={chamberData.iconos_de_fijados}
-            isDiaryModeOn={modoDiarioActivo}
+            isDiaryModeOn={isDiaryModeOn}
             diaryForWholeAnthill={sharedDiaryFolder ? { folder: sharedDiaryFolder, entries: sharedDiaryEntries } : null}
-            visibleNote={notaVisible}
-            openNotePaths={ajustes.notas_en_pestanas ? rutasDeLasNotasAbiertas : null}
-            visibleNoteHeadings={titulosDeLaNotaVisible}
-            cursorHeadingIndex={headingIndexAtPosition(titulosDeLaNotaVisible, cursorPosition.current)}
+            visibleNote={visibleNote}
+            openNotePaths={settings.notas_en_pestanas ? openNotePaths : null}
+            visibleNoteHeadings={visibleNoteHeadings}
+            cursorHeadingIndex={headingIndexAtPosition(visibleNoteHeadings, cursorPosition.current)}
             widthInPixels={sidebarWidth}
-            onChangeWidth={(widthInPixels) => cambiarAjustes({ ancho_de_la_barra_lateral: widthInPixels })}
+            onChangeWidth={(widthInPixels) => changeSettings({ ancho_de_la_barra_lateral: widthInPixels })}
             onOpenNoteFromFile={(filePath) => {
               setAreTasksRequested(false);
-              ejecutarMostrandoErrores(notes.openNoteFromFile(filePath));
+              runShowingErrors(notes.openNoteFromFile(filePath));
             }}
             onOpenChapter={(notePath, title) => {
               setAreTasksRequested(false);
-              ejecutarMostrandoErrores(notes.openChapter(notePath, title));
+              runShowingErrors(notes.openChapter(notePath, title));
             }}
             onOpenDailyNote={(chosenDay) => {
               setAreTasksRequested(false);
-              ejecutarMostrandoErrores(
-                notes.openDailyNote(chosenDay, isDiaryShared ? carpetaDelHormiguero : null).then(() => {
+              runShowingErrors(
+                notes.openDailyNote(chosenDay, isDiaryShared ? anthillFolder : null).then(() => {
                   // La nota nueva (y, la primera vez, la carpeta `Daily`) tiene que aparecer.
                   if (!isDiaryShared) return;
                   rereadSharedDiary();
-                  void releerCamarasDelHormiguero();
+                  void rereadAnthillChambers();
                 }),
               );
             }}
             onJumpToHeading={(headingPosition) => {
               setAreTasksRequested(false);
-              controlDelEditor.current?.moveCursorTo(headingPosition);
+              editorControl.current?.moveCursorTo(headingPosition);
             }}
             onPin={pin}
             onUnpin={unpin}
             onChangePinIcon={changePinIcon}
-            onOpenChamber={(chamberName) => ejecutarMostrandoErrores(openChamber(chamberName))}
+            onOpenChamber={(chamberName) => runShowingErrors(openChamber(chamberName))}
             onRequestNewChamber={() => setIsDiggingNewChamber(true)}
-            onRequestCreate={(queSeCrea, carpetaDondeCrearla) => setRequestedCreation({ whatIsCreated: queSeCrea, parentFolder: carpetaDondeCrearla })}
-            justCreatedFolder={carpetaRecienCreada}
-            tasks={carpetaDeLasTareas !== null ? {
+            onRequestCreate={(whatIsCreated, parentFolder) => setRequestedCreation({ whatIsCreated, parentFolder })}
+            justCreatedFolder={justCreatedFolder}
+            tasks={tasksFolder !== null ? {
               areOpen: areTasksVisible,
-              openCount: cuantasAbiertas,
+              openCount,
               onPress: () => (areTasksVisible ? closeTasks() : setAreTasksRequested(true)),
               // La carpeta `Tasks` no se muestra en el árbol de la cámara (ni en el de la cámara de la reina).
-              hiddenPaths: [carpetaDeLasTareas],
+              hiddenPaths: [tasksFolder],
             } : null}
             onOpenSettings={() => setIsSettingsOpen(true)}
           />
         )}
         <Editor
-          ref={controlDelEditor}
+          ref={editorControl}
           onChangeText={notes.onChangeTextInEditor}
-          alMoverCursor={alMoverCursor}
-          editorConfiguration={configuracionDelEditor}
-          textWidth={ajustes.ancho_del_texto}
-          visibleNotePath={rutaDeLaNotaVisible}
-          anthillFolder={carpetaDelHormiguero}
-          onPasteImages={pegarImagenes}
-          isHidden={!notaVisible || encryption.isChamberLocked || areTasksVisible}
+          onCursorMove={onCursorMove}
+          editorConfiguration={editorConfiguration}
+          textWidth={settings.ancho_del_texto}
+          visibleNotePath={visibleNotePath}
+          anthillFolder={anthillFolder}
+          onPasteImages={pasteImages}
+          isHidden={!visibleNote || encryption.isChamberLocked || areTasksVisible}
         />
-        {areTasksVisible && carpetaDeLasTareas && (
+        {areTasksVisible && tasksFolder && (
           <TasksView
-            key={carpetaDeLasTareas}
-            tasksFolder={carpetaDeLasTareas}
-            linksFolder={preparedFolder?.base ?? carpetaDeLasTareas}
-            placeName={areTasksShared && carpetaDelHormiguero ? fileName(carpetaDelHormiguero) : chamberDisplayName(ajustes.camara_abierta ?? "", uiText.entry)}
-            newNotesSubfolder={fileName(carpetaDeLasTareas)}
-            notesWithCheckboxes={notasConCasillas}
+            key={tasksFolder}
+            tasksFolder={tasksFolder}
+            linksFolder={preparedFolder?.base ?? tasksFolder}
+            placeName={areTasksShared && anthillFolder ? fileName(anthillFolder) : chamberDisplayName(settings.camara_abierta ?? "", uiText.entry)}
+            newNotesSubfolder={fileName(tasksFolder)}
+            notesWithCheckboxes={notesWithCheckboxes}
             store={DISK_STORE}
             options={taskOptions}
             changeOptions={changeTaskOptions}
-            onOpenNote={(notePath, numeroDeLinea) => {
+            onOpenNote={(notePath, lineNumber) => {
               closeTasks();
               // La nota puede ser nueva (Shift+O): que aparezca en el árbol.
-              releerArbolDeLaCamara();
-              ejecutarMostrandoErrores(numeroDeLinea === undefined ? notes.openNoteFromFile(notePath) : notes.openNoteAtLine(notePath, numeroDeLinea));
+              rereadChamberTree();
+              runShowingErrors(lineNumber === undefined ? notes.openNoteFromFile(notePath) : notes.openNoteAtLine(notePath, lineNumber));
             }}
             prepareNoteChange={async () => {
               await notes.saveAllChangedNotes();
             }}
-            onChangeNote={() => ejecutarMostrandoErrores(notes.reloadNotesChangedOutsideAnt())}
+            onChangeNote={() => runShowingErrors(notes.reloadNotesChangedOutsideAnt())}
             onClose={() => {
               closeTasks();
               focusEditor();
             }}
-            onError={mostrarError}
-            onChangeOpenCount={cambiarCuenta}
+            onError={showError}
+            onChangeOpenCount={setCount}
           />
         )}
-        {encryption.isChamberLocked && carpetaDeLaCamara && !areTasksVisible && (
+        {encryption.isChamberLocked && chamberFolder && !areTasksVisible && (
           <UnlockChamber
-            key={carpetaDeLaCamara}
-            chamberName={chamberDisplayName(ajustes.camara_abierta ?? "", uiText.entry)}
+            key={chamberFolder}
+            chamberName={chamberDisplayName(settings.camara_abierta ?? "", uiText.entry)}
             onUnlock={unlockChamber}
           />
         )}
-        {!notaVisible && carpetaDeLaCamara && isChamberVisible && !areTasksVisible && (
+        {!visibleNote && chamberFolder && isChamberVisible && !areTasksVisible && (
           <NewNoteInvitation
-            chamberName={chamberDisplayName(ajustes.camara_abierta ?? "", uiText.entry)}
-            newNoteShortcut={shortcutText(actionShortcut(ajustes.atajos_de_teclado, "nota_nueva"), ES_MAC)}
-            onCreateNewNote={() => setRequestedCreation({ whatIsCreated: "nota", parentFolder: carpetaDeLaCamara })}
+            chamberName={chamberDisplayName(settings.camara_abierta ?? "", uiText.entry)}
+            newNoteShortcut={shortcutText(actionShortcut(settings.atajos_de_teclado, "nota_nueva"), ES_MAC)}
+            onCreateNewNote={() => setRequestedCreation({ whatIsCreated: "note", parentFolder: chamberFolder })}
           />
         )}
       </div>
       {isCompileOpen && !isWelcomeVisible && (
         <Compile
-          chamberFolder={carpetaDeLaCamara}
-          chamberTree={arbolDeLaCamara}
-          visibleNotePath={rutaDeLaNotaVisible}
-          settings={ajustes}
+          chamberFolder={chamberFolder}
+          chamberTree={chamberTree}
+          visibleNotePath={visibleNotePath}
+          settings={settings}
           writerModeOptions={hasActiveTypography(editorOptions) ? editorOptions : null}
           openNoteTextByPath={notes.openNoteTextByPath}
-          changeSettings={cambiarAjustes}
+          changeSettings={changeSettings}
           savedOptionsByFolder={chamberData.opciones_de_compilacion_por_carpeta}
           onRememberOptions={(folderPath, options) =>
-            cambiarDatosDeLaCamara(({ opciones_de_compilacion_por_carpeta }) => ({
+            changeChamberData(({ opciones_de_compilacion_por_carpeta }) => ({
               opciones_de_compilacion_por_carpeta: { ...opciones_de_compilacion_por_carpeta, [folderPath]: options },
             }))
           }
@@ -670,30 +670,30 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
       )}
       {isSettingsOpen && !isWelcomeVisible && (
         <SettingsModal
-          settings={ajustes}
-          changeSettings={cambiarAjustes}
+          settings={settings}
+          changeSettings={changeSettings}
           anthillChambers={visibleChambers}
           hiddenChambers={existingHiddenChambers}
-          onHideChamber={ignorarCarpeta}
-          onOpenChamber={(chamberName) => ejecutarMostrandoErrores(openChamber(chamberName))}
-          onChooseAnthill={(chosenFolder) => ejecutarMostrandoErrores(chooseAnthill(chosenFolder))}
+          onHideChamber={hideFolder}
+          onOpenChamber={(chamberName) => runShowingErrors(openChamber(chamberName))}
+          onChooseAnthill={(chosenFolder) => runShowingErrors(chooseAnthill(chosenFolder))}
           onRenameChamber={renameAChamber}
           onRequestNewChamber={() => setIsDiggingNewChamber(true)}
           encryptedChambers={encryption.encryptedChambers}
           editorOptions={editorOptions}
           changeEditorOptions={changeEditorOptions}
-          chamberDiaryMode={laCamaraEsLaEntrada || !carpetaDeLaCamara ? null : modoDiarioActivo}
+          chamberDiaryMode={isChamberEntrance || !chamberFolder ? null : isDiaryModeOn}
           changeDiaryMode={changeDiaryMode}
-          chamberTasksMode={laCamaraEsLaEntrada || !carpetaDeLaCamara ? null : shownTasksMode.current}
+          chamberTasksMode={isChamberEntrance || !chamberFolder ? null : shownTasksMode.current}
           changeTasksMode={changeTasksMode}
           chamberTaskOptions={completeOptions(chamberData.opciones_de_tareas)}
-          changeChamberTaskOptions={changeChamberTaskOptionsNow}
-          anthillTaskOptions={opcionesDeTareasDelHormiguero}
-          changeAnthillTaskOptions={cambiarOpcionesDeTareasDelHormiguero}
+          changeChamberTaskOptions={changeOpenChamberTaskOptions}
+          anthillTaskOptions={anthillTaskOptions}
+          changeAnthillTaskOptions={changeAnthillTaskOptions}
           chamberAppearance={areFromOpenChamber ? openChamberAppearance : null}
           changeChamberAppearance={changeChamberAppearance}
-          showError={mostrarError}
-          onRequestEncryption={(queSeHace, nombreDeLaCamara) => setRequestedEncryption({ whatIsDone: queSeHace, chamberName: nombreDeLaCamara })}
+          showError={showError}
+          onRequestEncryption={(whatIsDone, chamberName) => setRequestedEncryption({ whatIsDone, chamberName })}
           onClose={() => {
             setIsSettingsOpen(false);
             focusEditor();
@@ -702,28 +702,28 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
       )}
       {isWelcomeVisible && (
         <Welcome
-          language={validLanguage(ajustes.idioma)}
-          onChangeLanguage={(chosenLanguage) => cambiarAjustes({ idioma: chosenLanguage })}
-          anthillFolder={carpetaDelHormiguero}
+          language={validLanguage(settings.idioma)}
+          onChangeLanguage={(chosenLanguage) => changeSettings({ idioma: chosenLanguage })}
+          anthillFolder={anthillFolder}
           anthillChambers={visibleChambers}
           onChooseAnthill={chooseAnthill}
           onChooseChamber={openChamber}
-          startAtChambers={Boolean(carpetaDelHormiguero) && needsChamberChoice}
+          startAtChambers={Boolean(anthillFolder) && needsChamberChoice}
           onClose={needsChamberChoice ? undefined : () => setIsWelcomeRequested(false)}
         />
       )}
-      {requestedCreation && carpetaDeLaCamara && !isWelcomeVisible && (
+      {requestedCreation && chamberFolder && !isWelcomeVisible && (
         <NewNoteOrFolder
           whatIsCreated={requestedCreation.whatIsCreated}
           parentFolder={requestedCreation.parentFolder}
           visiblePlace={visiblePlaceInChamber(requestedCreation.parentFolder)}
           onCreate={async (createdPath) => {
             setRequestedCreation(null);
-            if (requestedCreation.whatIsCreated === "carpeta") setJustCreatedFolder(createdPath);
-            else await notes.openNoteFromFile(createdPath).catch(mostrarError);
+            if (requestedCreation.whatIsCreated === "folder") setJustCreatedFolder(createdPath);
+            else await notes.openNoteFromFile(createdPath).catch(showError);
             // Lo nuevo aparece en el árbol; una nota suelta en la raíz también hace aparecer la «Entrada».
-            releerArbolDeLaCamara();
-            void releerCamarasDelHormiguero();
+            rereadChamberTree();
+            void rereadAnthillChambers();
             focusEditor();
           }}
           onClose={() => {
@@ -732,30 +732,30 @@ function App({ initialSettings: initialSettings }: { initialSettings: Settings }
           }}
         />
       )}
-      {requestedEncryption && carpetaDelHormiguero && (
+      {requestedEncryption && anthillFolder && (
         <EncryptChamber
           whatIsDone={requestedEncryption.whatIsDone}
           chamberName={requestedEncryption.chamberName}
           onConfirm={async (password) => {
-            const folder = chamberPath(carpetaDelHormiguero, requestedEncryption.chamberName);
-            if (requestedEncryption.whatIsDone === "cifrar") await encryption.encryptAChamber(folder, password);
+            const folder = chamberPath(anthillFolder, requestedEncryption.chamberName);
+            if (requestedEncryption.whatIsDone === "encrypt") await encryption.encryptAChamber(folder, password);
             else await encryption.removeChamberEncryption(folder, password);
             setRequestedEncryption(null);
           }}
           onClose={() => setRequestedEncryption(null)}
         />
       )}
-      {isDiggingNewChamber && carpetaDelHormiguero && !isWelcomeVisible && (
+      {isDiggingNewChamber && anthillFolder && !isWelcomeVisible && (
         <NewChamber
-          anthillFolder={carpetaDelHormiguero}
-          anthillChambers={camarasDelHormiguero ?? []}
+          anthillFolder={anthillFolder}
+          anthillChambers={anthillChambers ?? []}
           onDigChamber={openChamber} onClose={() => setIsDiggingNewChamber(false)} />
       )}
-      <BarraDeEstado
+      <StatusBar
         noteName={visibleNoteName}
         waitsToBeSaved={visibleNoteWaitsToBeSaved}
-        textToCount={notaVisible ? notaVisible.lastKnownText : null}
-        errorMessage={mensajeDeError}
+        textToCount={visibleNote ? visibleNote.lastKnownText : null}
+        errorMessage={errorMessage}
       />
     </main>
   );

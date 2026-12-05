@@ -12,7 +12,7 @@ import { createNewFolder } from "./anthill";
 import "./Anthill.css";
 
 /** Qué se crea: una nota (`.md`) o una carpeta. */
-export type WhatIsCreated = "nota" | "carpeta";
+export type WhatIsCreated = "note" | "folder";
 
 interface Props {
   whatIsCreated: WhatIsCreated;
@@ -24,32 +24,32 @@ interface Props {
   onClose(): void;
 }
 
-export function NewNoteOrFolder({ whatIsCreated: queSeCrea, parentFolder: carpetaDondeCrearla, visiblePlace: lugarVisible, onCreate: alCrear, onClose: alCerrar }: Props) {
+export function NewNoteOrFolder({ whatIsCreated, parentFolder, visiblePlace, onCreate, onClose }: Props) {
   const uiText = useUiText();
-  const isFolder = queSeCrea === "carpeta";
-  const [nombre, setName] = useState(isFolder ? uiText.proposedFolderName : uiText.proposedNoteName);
+  const isFolder = whatIsCreated === "folder";
+  const [name, setName] = useState(isFolder ? uiText.proposedFolderName : uiText.proposedNoteName);
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const trimmedName = nombre.trim();
+  const trimmedName = name.trim();
   const title = isFolder ? uiText.newFolderTitle : uiText.newNoteTitle;
 
   useEffect(() => {
-    const onEscape = (evento: KeyboardEvent) => evento.key === "Escape" && alCerrar();
+    const onEscape = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [alCerrar]);
+  }, [onClose]);
 
   /** Crea la nota o la carpeta y la entrega; si falla (ya hay una con ese nombre), muestra el error. */
-  const create = async (evento: FormEvent) => {
-    evento.preventDefault();
+  const create = async (event: FormEvent) => {
+    event.preventDefault();
     if (!trimmedName) return;
     setIsWorking(true);
     setErrorMessage(null);
     try {
       const createdPath = isFolder
-        ? await createNewFolder(carpetaDondeCrearla, trimmedName)
-        : await createNewNote(carpetaDondeCrearla, trimmedName);
-      await alCrear(createdPath);
+        ? await createNewFolder(parentFolder, trimmedName)
+        : await createNewNote(parentFolder, trimmedName);
+      await onCreate(createdPath);
     } catch (error) {
       setErrorMessage(String(error));
       setIsWorking(false);
@@ -57,23 +57,23 @@ export function NewNoteOrFolder({ whatIsCreated: queSeCrea, parentFolder: carpet
   };
 
   return (
-    <div className="modal-fondo modal-encima" onMouseDown={(evento) => evento.target === evento.currentTarget && alCerrar()}>
+    <div className="modal-fondo modal-encima" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="modal nuevo-hormiguero" role="dialog" aria-label={title}>
-        <button className="modal-cerrar" aria-label={uiText.close} onClick={alCerrar}>×</button>
+        <button className="modal-cerrar" aria-label={uiText.close} onClick={onClose}>×</button>
         <h1>{title}</h1>
         <p className="nuevo-hormiguero-ayuda">
-          {uiText.willBeCreatedIn} <b>{lugarVisible}</b>
+          {uiText.willBeCreatedIn} <b>{visiblePlace}</b>
         </p>
         <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={create}>
           <label className="elegir-hormiguero-campo">
             <span>{uiText.noteName}</span>
             <input
-              value={nombre}
+              value={name}
               autoFocus
               // Seleccionado al aparecer: se escribe el nombre encima, o Enter deja el propuesto.
-              onFocus={(evento) => evento.currentTarget.select()}
+              onFocus={(event) => event.currentTarget.select()}
               spellCheck={false}
-              onChange={(evento) => setName(evento.target.value)}
+              onChange={(event) => setName(event.target.value)}
             />
           </label>
           <button type="submit" className="elegir-hormiguero-cavar" disabled={isWorking || !trimmedName}>

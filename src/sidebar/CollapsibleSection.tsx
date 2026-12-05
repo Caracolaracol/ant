@@ -18,16 +18,16 @@ interface Props {
   children: ReactNode;
 }
 
-export function CollapsibleSection({ isVisible: estaVisible, children }: Props) {
+export function CollapsibleSection({ isVisible, children }: Props) {
   // Si está en la página (también mientras se pliega) y si está desplegada (la clase que la anima).
   // Si ya se ve al montarse (al abrir la app), aparece sin animación.
-  const [isMounted, setIsMounted] = useState(estaVisible);
-  const [isExpanded, setIsExpanded] = useState(estaVisible);
+  const [isMounted, setIsMounted] = useState(isVisible);
+  const [isExpanded, setIsExpanded] = useState(isVisible);
   const lastContent = useRef(children);
-  if (estaVisible) lastContent.current = children;
+  if (isVisible) lastContent.current = children;
 
   useEffect(() => {
-    if (estaVisible) {
+    if (isVisible) {
       // Se pone plegada y se despliega dos cuadros después, cuando el navegador ya la dibujó con
       // alto 0: si no, no habría desde dónde animar.
       setIsMounted(true);
@@ -39,12 +39,12 @@ export function CollapsibleSection({ isVisible: estaVisible, children }: Props) 
     setIsExpanded(false);
     const wait = setTimeout(() => setIsMounted(false), COLLAPSE_DURATION);
     return () => clearTimeout(wait);
-  }, [estaVisible]);
+  }, [isVisible]);
 
   if (!isMounted) return null;
   return (
-    <div className={`seccion-plegable${isExpanded ? " desplegada" : ""}`} aria-hidden={!estaVisible || undefined} inert={!estaVisible}>
-      <div className="seccion-plegable-interior">{estaVisible ? children : lastContent.current}</div>
+    <div className={`seccion-plegable${isExpanded ? " desplegada" : ""}`} aria-hidden={!isVisible || undefined} inert={!isVisible}>
+      <div className="seccion-plegable-interior">{isVisible ? children : lastContent.current}</div>
     </div>
   );
 }

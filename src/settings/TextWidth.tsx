@@ -35,19 +35,19 @@ function currentColumnWidth(): number | null {
   return column ? Math.round(column.getBoundingClientRect().width) : null;
 }
 
-export function TextWidth({ textWidth: anchoDelTexto, changeTextWidth: cambiarAnchoDelTexto }: Props) {
+export function TextWidth({ textWidth, changeTextWidth }: Props) {
   const uiText = useUiText();
   // Mientras se arrastra: el ancho que se está probando (sin guardar todavía).
   const [trialWidth, setTrialWidth] = useState<number | null>(null);
   const [columnEdges, setColumnEdges] = useState<{ left: number; right: number } | null>(null);
   const [automaticWidth] = useState(() => currentColumnWidth() ?? 680);
   const isDragging = trialWidth !== null;
-  const currentWidth = trialWidth ?? anchoDelTexto;
+  const currentWidth = trialWidth ?? textWidth;
 
-  const valorDeLaLinea = currentWidth === null ? Math.min(automaticWidth, MAX_TEXT_WIDTH) : currentWidth === 0 ? FULL_WIDTH_VALUE : currentWidth;
+  const lineValue = currentWidth === null ? Math.min(automaticWidth, MAX_TEXT_WIDTH) : currentWidth === 0 ? FULL_WIDTH_VALUE : currentWidth;
   const widthText =
     currentWidth === null ? uiText.textWidthAutomatic : currentWidth === 0 ? uiText.textWidthFull : `${currentWidth} px`;
-  const traveledPercent = ((valorDeLaLinea - MIN_TEXT_WIDTH) / (FULL_WIDTH_VALUE - MIN_TEXT_WIDTH)) * 100;
+  const traveledPercent = ((lineValue - MIN_TEXT_WIDTH) / (FULL_WIDTH_VALUE - MIN_TEXT_WIDTH)) * 100;
 
   // Mientras se arrastra, los Ajustes se vuelven transparentes (ver `.mirando-el-texto` en el CSS).
   useEffect(() => {
@@ -69,15 +69,15 @@ export function TextWidth({ textWidth: anchoDelTexto, changeTextWidth: cambiarAn
   }, [isDragging, trialWidth]);
 
   /** Mientras se mueve la línea: el editor cambia al instante, pero todavía no se guarda. */
-  const tryWidth = (valor: number) => {
-    const newWidth = valor >= FULL_WIDTH_VALUE ? 0 : valor;
+  const tryWidth = (value: number) => {
+    const newWidth = value >= FULL_WIDTH_VALUE ? 0 : value;
     setTrialWidth(newWidth);
     applyWidthInEditor(newWidth);
   };
   /** Al soltar la línea (o con el teclado), se guarda lo que se probó. */
   const saveTrial = () => {
     if (trialWidth === null) return;
-    cambiarAnchoDelTexto(trialWidth);
+    changeTextWidth(trialWidth);
     setTrialWidth(null);
   };
   // Si se cierran los Ajustes en medio del arrastre, no se pierde lo probado.
@@ -93,10 +93,10 @@ export function TextWidth({ textWidth: anchoDelTexto, changeTextWidth: cambiarAn
         <button
           type="button"
           className="editor-ancho-automatico"
-          disabled={anchoDelTexto === null && !isDragging}
+          disabled={textWidth === null && !isDragging}
           onClick={() => {
             applyWidthInEditor(null);
-            cambiarAnchoDelTexto(null);
+            changeTextWidth(null);
           }}
         >
           {uiText.automatic}
@@ -109,10 +109,10 @@ export function TextWidth({ textWidth: anchoDelTexto, changeTextWidth: cambiarAn
         min={MIN_TEXT_WIDTH}
         max={FULL_WIDTH_VALUE}
         step={WIDTH_STEP}
-        value={valorDeLaLinea}
+        value={lineValue}
         aria-valuetext={widthText}
         style={{ "--recorrido": `${traveledPercent}%` } as CSSProperties}
-        onChange={(evento) => tryWidth(Number(evento.target.value))}
+        onChange={(event) => tryWidth(Number(event.target.value))}
         onPointerUp={saveTrial}
         onKeyUp={saveTrial}
         onBlur={saveTrial}

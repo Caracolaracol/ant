@@ -12,9 +12,9 @@ interface Props {
 }
 
 /** Pide el nombre de la carpeta y muestra cualquier error sin perder el nombre escrito. */
-export function RenameChamber({ previousName: nombreAnterior, onRename: alRenombrar, onClose: alCerrar }: Props) {
+export function RenameChamber({ previousName, onRename, onClose }: Props) {
   const uiText = useUiText();
-  const [nombre, setName] = useState(nombreAnterior);
+  const [name, setName] = useState(previousName);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const nameField = useRef<HTMLInputElement>(null);
@@ -23,19 +23,19 @@ export function RenameChamber({ previousName: nombreAnterior, onRename: alRenomb
     nameField.current?.focus();
     nameField.current?.select();
   }, []);
-  const newName = nombre.trim();
-  const canSave = !isSaving && newName !== "" && newName !== nombreAnterior;
-  const title = uiText.renameChamberTitle(nombreAnterior);
+  const newName = name.trim();
+  const canSave = !isSaving && newName !== "" && newName !== previousName;
+  const title = uiText.renameChamberTitle(previousName);
 
   /** Solo cierra el diálogo cuando terminó el cambio en disco. */
-  const saveName = async (evento: FormEvent) => {
-    evento.preventDefault();
+  const saveName = async (event: FormEvent) => {
+    event.preventDefault();
     if (!canSave) return;
     setIsSaving(true);
     setErrorMessage(null);
     try {
-      await alRenombrar(newName);
-      alCerrar();
+      await onRename(newName);
+      onClose();
     } catch (error) {
       setErrorMessage(errorText(error, uiText));
       setIsSaving(false);
@@ -45,26 +45,26 @@ export function RenameChamber({ previousName: nombreAnterior, onRename: alRenomb
   return (
     <div
       className="modal-fondo modal-encima"
-      onMouseDown={(evento) => !isSaving && evento.target === evento.currentTarget && alCerrar()}
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape") {
-          evento.stopPropagation();
-          if (!isSaving) alCerrar();
+      onMouseDown={(event) => !isSaving && event.target === event.currentTarget && onClose()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          if (!isSaving) onClose();
         }
       }}
     >
       <div className="modal nuevo-hormiguero" role="dialog" aria-modal="true" aria-label={title}>
-        <button className="modal-cerrar" aria-label={uiText.close} disabled={isSaving} onClick={alCerrar}>×</button>
+        <button className="modal-cerrar" aria-label={uiText.close} disabled={isSaving} onClick={onClose}>×</button>
         <h1>{title}</h1>
         <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={saveName}>
           <label className="elegir-hormiguero-campo">
             <span>{uiText.noteName}</span>
             <input
               ref={nameField}
-              value={nombre}
+              value={name}
               readOnly={isSaving}
               spellCheck={false}
-              onChange={(evento) => setName(evento.target.value)}
+              onChange={(event) => setName(event.target.value)}
             />
           </label>
           <button type="submit" className="elegir-hormiguero-cavar" disabled={!canSave}>{uiText.renameChamberSave}</button>

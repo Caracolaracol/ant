@@ -14,11 +14,11 @@ const MAX_SIDEBAR_WIDTH = 520;
  * cambia; `alSoltarConAnchoNuevo` recibe el ancho final (solo si cambió).
  */
 export function useEdgeDrag(
-  barraLateral: RefObject<HTMLElement | null>,
+  sidebar: RefObject<HTMLElement | null>,
   onReleaseWithNewWidth: (widthInPixels: number) => void,
 ) {
   return (pressEvent: EventoDePuntero<HTMLDivElement>) => {
-    const sidebarElement = barraLateral.current;
+    const sidebarElement = sidebar.current;
     if (pressEvent.button !== 0 || !sidebarElement) return;
     pressEvent.preventDefault();
     const edge = pressEvent.currentTarget;
@@ -29,19 +29,19 @@ export function useEdgeDrag(
     // El puntero ↔ se mantiene en toda la ventana aunque el mouse se salga del borde.
     document.documentElement.classList.add("redimensionando");
 
-    const alMoverElMouse = (evento: PointerEvent) => {
-      const requestedWidth = initialWidth + evento.clientX - initialMousePosition;
+    const onMouseMove = (event: PointerEvent) => {
+      const requestedWidth = initialWidth + event.clientX - initialMousePosition;
       currentWidthNow = Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, requestedWidth));
       sidebarElement.style.width = `${currentWidthNow}px`;
     };
     const onRelease = () => {
-      edge.removeEventListener("pointermove", alMoverElMouse);
+      edge.removeEventListener("pointermove", onMouseMove);
       edge.removeEventListener("pointerup", onRelease);
       edge.removeEventListener("pointercancel", onRelease);
       document.documentElement.classList.remove("redimensionando");
       if (currentWidthNow !== initialWidth) onReleaseWithNewWidth(Math.round(currentWidthNow));
     };
-    edge.addEventListener("pointermove", alMoverElMouse);
+    edge.addEventListener("pointermove", onMouseMove);
     edge.addEventListener("pointerup", onRelease);
     edge.addEventListener("pointercancel", onRelease);
   };

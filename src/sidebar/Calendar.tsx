@@ -34,26 +34,26 @@ function monthCells(firstDay: Date): (Date | null)[] {
   return cells;
 }
 
-export function Calendar({ daysWithNote: diasQueTienenNota, visibleNoteDay: diaDeLaNotaVisible, onChooseDay: alElegirDia }: Props) {
-  const [mesVisible, setMesVisible] = useState(() => firstDayOfMonth(new Date()));
+export function Calendar({ daysWithNote, visibleNoteDay, onChooseDay }: Props) {
+  const [visibleMonth, setVisibleMonth] = useState(() => firstDayOfMonth(new Date()));
   const uiText = useUiText();
-  const claveDeHoy = dayKey(new Date());
+  const todayKey = dayKey(new Date());
 
   /** Avanza (`paso` = 1) o retrocede (`paso` = -1) un mes. */
   const changeMonth = (step: 1 | -1) =>
-    setMesVisible((mes) => new Date(mes.getFullYear(), mes.getMonth() + step, 1));
+    setVisibleMonth((month) => new Date(month.getFullYear(), month.getMonth() + step, 1));
 
   // «November 2026» o «noviembre 2026» (sin el «de» que pone el español).
-  const monthName = mesVisible
+  const monthName = visibleMonth
     .toLocaleDateString(uiText.locale, { month: "long", year: "numeric" })
     .replace(" de ", " ");
 
   return (
     <section className="calendario">
       <div className="calendario-cabecera">
-        <button className="calendario-flecha" title={uiText.mesAnterior} onClick={() => changeMonth(-1)}>‹</button>
+        <button className="calendario-flecha" title={uiText.previousMonth} onClick={() => changeMonth(-1)}>‹</button>
         {/* Clic en el mes: vuelve al mes de hoy. */}
-        <span className="calendario-mes" title={uiText.goToToday} onClick={() => setMesVisible(firstDayOfMonth(new Date()))}>
+        <span className="calendario-mes" title={uiText.goToToday} onClick={() => setVisibleMonth(firstDayOfMonth(new Date()))}>
           {monthName}
         </span>
         <button className="calendario-flecha" title={uiText.nextMonth} onClick={() => changeMonth(1)}>›</button>
@@ -63,15 +63,15 @@ export function Calendar({ daysWithNote: diasQueTienenNota, visibleNoteDay: diaD
         {uiText.weekDays.map((dayInitial, i) => (
           <span key={`inicial-${i}`} className="calendario-semana">{dayInitial}</span>
         ))}
-        {monthCells(mesVisible).map((day, i) => {
+        {monthCells(visibleMonth).map((day, i) => {
           if (!day) return <span key={i} />;
           const thisDayKey = dayKey(day);
           const classes = ["calendario-dia"];
-          if (thisDayKey === claveDeHoy) classes.push("hoy");
-          if (thisDayKey === diaDeLaNotaVisible) classes.push("activo");
-          if (diasQueTienenNota.has(thisDayKey)) classes.push("con-nota");
+          if (thisDayKey === todayKey) classes.push("hoy");
+          if (thisDayKey === visibleNoteDay) classes.push("activo");
+          if (daysWithNote.has(thisDayKey)) classes.push("con-nota");
           return (
-            <button key={i} className={classes.join(" ")} title={thisDayKey} onClick={() => alElegirDia(day)}>
+            <button key={i} className={classes.join(" ")} title={thisDayKey} onClick={() => onChooseDay(day)}>
               {day.getDate()}
             </button>
           );

@@ -19,7 +19,7 @@ export interface ShortcutAction {
   id: ActionId;
   byDefault: string;
   /** Si la atiende el menú de la app (Rust) y no la ventana. */
-  esDelMenu?: boolean;
+  isInMenu?: boolean;
 }
 
 export type ActionId =
@@ -45,9 +45,9 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
   { id: "nota_anterior", byDefault: "CmdOrCtrl+Shift+BracketLeft" },
   { id: "mostrar_panel", byDefault: "CmdOrCtrl+Backslash" },
   { id: "mostrar_tareas", byDefault: "CmdOrCtrl+KeyT" },
-  { id: "camara_nueva", byDefault: "CmdOrCtrl+Shift+KeyN", esDelMenu: true },
-  { id: "compilar", byDefault: "CmdOrCtrl+Shift+KeyE", esDelMenu: true },
-  { id: "ajustes", byDefault: "CmdOrCtrl+Comma", esDelMenu: true },
+  { id: "camara_nueva", byDefault: "CmdOrCtrl+Shift+KeyN", isInMenu: true },
+  { id: "compilar", byDefault: "CmdOrCtrl+Shift+KeyE", isInMenu: true },
+  { id: "ajustes", byDefault: "CmdOrCtrl+Comma", isInMenu: true },
 ];
 
 /**
@@ -88,21 +88,21 @@ const MODIFIER_KEYS = /^(Meta|Control|Alt|Shift|OS|CapsLock)/;
  * tiene que llevar ⌘ (en macOS) o Ctrl (en los demás), y una tecla que no sea un modificador. En
  * macOS, Ctrl también vale como modificador aparte.
  */
-export function keyShortcut(tecla: PressedKey, esMac: boolean): string | null {
-  if (!tecla.code || MODIFIER_KEYS.test(tecla.code)) return null;
-  const hasMainKey = esMac ? tecla.metaKey : tecla.ctrlKey;
+export function keyShortcut(key: PressedKey, esMac: boolean): string | null {
+  if (!key.code || MODIFIER_KEYS.test(key.code)) return null;
+  const hasMainKey = esMac ? key.metaKey : key.ctrlKey;
   if (!hasMainKey) return null;
   const parts = ["CmdOrCtrl"];
-  if (esMac && tecla.ctrlKey) parts.push("Ctrl");
-  if (!esMac && tecla.metaKey) parts.push("Super");
-  if (tecla.altKey) parts.push("Alt");
-  if (tecla.shiftKey) parts.push("Shift");
-  parts.push(tecla.code);
+  if (esMac && key.ctrlKey) parts.push("Ctrl");
+  if (!esMac && key.metaKey) parts.push("Super");
+  if (key.altKey) parts.push("Alt");
+  if (key.shiftKey) parts.push("Shift");
+  parts.push(key.code);
   return parts.join("+");
 }
 
 /** Si una tecla pulsada es el atajo `atajo`. */
-export const isTheShortcut = (tecla: PressedKey, shortcut: string, esMac: boolean) => keyShortcut(tecla, esMac) === shortcut;
+export const isTheShortcut = (key: PressedKey, shortcut: string, esMac: boolean) => keyShortcut(key, esMac) === shortcut;
 
 /** Cómo se lee cada tecla en pantalla (las demás, con su nombre sin `Key` ni `Digit`). */
 const KEY_TEXT: Record<string, string> = {
@@ -118,13 +118,13 @@ const KEY_TEXT: Record<string, string> = {
 export function shortcutText(shortcut: string, esMac: boolean): string {
   const parts = shortcut.split("+");
   const keyCode = parts.pop() ?? "";
-  const tecla = KEY_TEXT[keyCode] ?? keyCode.replace(/^(Key|Digit|Numpad)/, "");
+  const key = KEY_TEXT[keyCode] ?? keyCode.replace(/^(Key|Digit|Numpad)/, "");
   const has = (modifier: string) => parts.includes(modifier);
   if (esMac) {
-    return `${has("Ctrl") ? "⌃" : ""}${has("Alt") ? "⌥" : ""}${has("Shift") ? "⇧" : ""}${has("CmdOrCtrl") ? "⌘" : ""}${tecla}`;
+    return `${has("Ctrl") ? "⌃" : ""}${has("Alt") ? "⌥" : ""}${has("Shift") ? "⇧" : ""}${has("CmdOrCtrl") ? "⌘" : ""}${key}`;
   }
   const modifiers = [has("CmdOrCtrl") && "Ctrl", has("Super") && "Win", has("Alt") && "Alt", has("Shift") && "Shift"].filter(Boolean);
-  return [...modifiers, tecla].join("+");
+  return [...modifiers, key].join("+");
 }
 
 /** Qué impide usar un atajo para una acción: otra acción que ya lo tiene, o que lo usa el sistema. */
@@ -132,8 +132,8 @@ export type ShortcutRejection = { type: "reservado" } | { type: "en_uso"; id: Ac
 
 /** Por qué no se puede usar `atajo` para la acción `id`, o `null` si se puede. */
 export function shortcutRejection(chosenShortcuts: Record<string, string>, id: ActionId, shortcut: string): ShortcutRejection | null {
-  const delEditor = EDITOR_SHORTCUTS.find((editorShortcut) => editorShortcut.shortcut === shortcut);
-  if (delEditor) return { type: "en_uso", id: delEditor.id };
+  const fromEditor = EDITOR_SHORTCUTS.find((editorShortcut) => editorShortcut.shortcut === shortcut);
+  if (fromEditor) return { type: "en_uso", id: fromEditor.id };
   if (RESERVED_SHORTCUTS.includes(shortcut)) return { type: "reservado" };
   const otherAction = SHORTCUT_ACTIONS.find((action) => action.id !== id && actionShortcut(chosenShortcuts, action.id) === shortcut);
   return otherAction ? { type: "en_uso", id: otherAction.id } : null;

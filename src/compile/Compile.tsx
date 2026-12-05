@@ -42,7 +42,7 @@ interface Props {
 
 /** Una carpeta que se puede compilar, con su profundidad para dibujarla con sangría. */
 interface CompilableFolder {
-  ruta: string;
+  path: string;
   name: string;
   depthLevel: number;
   notes: TreeEntry[];
@@ -50,7 +50,7 @@ interface CompilableFolder {
 
 /** Una nota de la lista de capítulos. */
 interface ListChapter {
-  ruta: string;
+  path: string;
   /** Ruta relativa a la carpeta compilada («Parte I / 01 Inicio.md»). */
   displayName: string;
   isInBook: boolean;
@@ -75,17 +75,17 @@ function compilableFolders(chamberFolder: string, chamberTree: TreeEntry[]): Com
   const diaryPath = findDiaryFolder(chamberTree)?.ruta;
   const folders: CompilableFolder[] = [
     {
-      ruta: chamberFolder,
+      path: chamberFolder,
       name: fileName(chamberFolder),
       depthLevel: 0,
       notes: entryNotes(chamberTree, diaryPath),
     },
   ];
-  const walkSubfolders = (entries: TreeEntry[], nivelDeProfundidad: number) => {
+  const walkSubfolders = (entries: TreeEntry[], depthLevel: number) => {
     for (const entry of entries) {
       if (!entry.esCarpeta || entry.ruta === diaryPath) continue;
-      folders.push({ ruta: entry.ruta, name: entry.nombre, depthLevel: nivelDeProfundidad, notes: entryNotes(entry.hijos) });
-      walkSubfolders(entry.hijos, nivelDeProfundidad + 1);
+      folders.push({ path: entry.ruta, name: entry.nombre, depthLevel, notes: entryNotes(entry.hijos) });
+      walkSubfolders(entry.hijos, depthLevel + 1);
     }
   };
   walkSubfolders(chamberTree, 1);
@@ -93,53 +93,53 @@ function compilableFolders(chamberFolder: string, chamberTree: TreeEntry[]): Com
 }
 
 /** Ruta de la carpeta que contiene `ruta`. */
-const containingFolder = (ruta: string) => ruta.replace(/[\\/][^\\/]*$/, "");
+const containingFolder = (path: string) => path.replace(/[\\/][^\\/]*$/, "");
 
 /** Une una carpeta y un nombre de archivo con el separador que use la carpeta. */
-const joinFolderAndName = (folder: string, nombreDelArchivo: string) =>
-  `${folder}${folder.includes("\\") ? "\\" : "/"}${nombreDelArchivo}`;
+const joinFolderAndName = (folder: string, name: string) =>
+  `${folder}${folder.includes("\\") ? "\\" : "/"}${name}`;
 
 /** Quita de un título lo que no puede ir en un nombre de archivo. */
 const safeFileName = (title: string) => title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Ant";
 
 export function Compile({
-  chamberFolder: carpetaDeLaCamara,
-  chamberTree: arbolDeLaCamara,
-  visibleNotePath: rutaDeLaNotaVisible,
-  settings: ajustes,
-  writerModeOptions: opcionesDelModoEscritor,
-  openNoteTextByPath: textoDeNotaAbiertaPorRuta,
-  changeSettings: cambiarAjustes,
-  savedOptionsByFolder: opcionesGuardadasPorCarpeta,
-  onRememberOptions: alRecordarOpciones,
-  onClose: alCerrar,
+  chamberFolder,
+  chamberTree,
+  visibleNotePath,
+  settings,
+  writerModeOptions,
+  openNoteTextByPath,
+  changeSettings,
+  savedOptionsByFolder,
+  onRememberOptions,
+  onClose,
 }: Props) {
   const uiText = useUiText();
-  const language = validLanguage(ajustes.idioma);
+  const language = validLanguage(settings.idioma);
   const folders = useMemo(
-    () => (carpetaDeLaCamara ? compilableFolders(carpetaDeLaCamara, arbolDeLaCamara) : []),
-    [carpetaDeLaCamara, arbolDeLaCamara],
+    () => (chamberFolder ? compilableFolders(chamberFolder, chamberTree) : []),
+    [chamberFolder, chamberTree],
   );
 
   // Carpeta propuesta: la de la nota visible (si es una de las que se pueden compilar), si no,
   // la última que se compiló, y si no, la de la cámara.
   const [chosenFolderPath, setChosenFolderPath] = useState(() => {
-    const visibleNoteFolder = rutaDeLaNotaVisible
-      ? folders.find((folder) => folder.ruta === containingFolder(rutaDeLaNotaVisible))
+    const visibleNoteFolder = visibleNotePath
+      ? folders.find((folder) => folder.path === containingFolder(visibleNotePath))
       : undefined;
-    const alreadyCompiledFolder = folders.find((folder) => opcionesGuardadasPorCarpeta[folder.ruta]);
-    return (visibleNoteFolder ?? alreadyCompiledFolder ?? folders[0])?.ruta ?? "";
+    const alreadyCompiledFolder = folders.find((folder) => savedOptionsByFolder[folder.path]);
+    return (visibleNoteFolder ?? alreadyCompiledFolder ?? folders[0])?.path ?? "";
   });
-  const chosenFolder = folders.find((folder) => folder.ruta === chosenFolderPath);
-  const savedOptions: CompileOptions | undefined = opcionesGuardadasPorCarpeta[chosenFolderPath];
+  const chosenFolder = folders.find((folder) => folder.path === chosenFolderPath);
+  const savedOptions: CompileOptions | undefined = savedOptionsByFolder[chosenFolderPath];
 
   const [chapters, setChapters] = useState<ListChapter[]>([]);
   const [bookTitle, setBookTitle] = useState("");
-  const [nombreDelAutor, setAuthorName] = useState(ajustes.nombre_del_autor);
+  const [authorName, setAuthorName] = useState(settings.nombre_del_autor);
   const [format, setFormat] = useState<CompileOptions["formato"]>("docx");
   const [style, setStyle] = useState<CompileOptions["estilo"]>("manuscrito");
   const [pageSize, setPageSize] = useState<CompileOptions["pagina"]>(language === "es" ? "a4" : "carta");
-  const [origenDelTitulo, setTitleSource] = useState<CompileOptions["origenTitulo"]>("titulo");
+  const [titleSource, setTitleSource] = useState<CompileOptions["origenTitulo"]>("titulo");
   const [fixTypography, setFixTypography] = useState(true);
   const [textByPath, setTextByPath] = useState<Map<string, string>>(new Map());
   const [exportState, setExportState] = useState<ExportState>({ stage: "listo" });
@@ -151,15 +151,15 @@ export function Compile({
     if (!chosenFolder) return;
     const notePaths = chosenFolder.notes.map((note) => note.ruta);
     const orderedPaths = [
-      ...(savedOptions?.orden.filter((ruta) => notePaths.includes(ruta)) ?? []),
-      ...notePaths.filter((ruta) => !savedOptions?.orden.includes(ruta)),
+      ...(savedOptions?.orden.filter((path) => notePaths.includes(path)) ?? []),
+      ...notePaths.filter((path) => !savedOptions?.orden.includes(path)),
     ];
-    const folderPrefixLength = chosenFolder.ruta.length + 1;
+    const folderPrefixLength = chosenFolder.path.length + 1;
     setChapters(
-      orderedPaths.map((ruta) => ({
-        ruta,
-        displayName: ruta.slice(folderPrefixLength).split(/[\\/]/).join(" / "),
-        isInBook: !savedOptions?.excluidas.includes(ruta),
+      orderedPaths.map((path) => ({
+        path,
+        displayName: path.slice(folderPrefixLength).split(/[\\/]/).join(" / "),
+        isInBook: !savedOptions?.excluidas.includes(path),
       })),
     );
     setBookTitle(savedOptions?.titulo ?? chosenFolder.name);
@@ -178,7 +178,7 @@ export function Compile({
     let isStillCurrent = true;
     Promise.all(
       (chosenFolder?.notes ?? []).map(
-        async (note) => [note.ruta, textoDeNotaAbiertaPorRuta(note.ruta) ?? (await readNoteFromDisk(note.ruta).catch(() => ""))] as const,
+        async (note) => [note.ruta, openNoteTextByPath(note.ruta) ?? (await readNoteFromDisk(note.ruta).catch(() => ""))] as const,
       ),
     ).then((pathsAndTexts) => isStillCurrent && setTextByPath(new Map(pathsAndTexts)));
     return () => {
@@ -189,20 +189,20 @@ export function Compile({
   // Palabras de cada nota (sin marcas de Markdown ni notas %% %%), calculadas una vez por texto.
   const wordsByPath = useMemo(() => {
     const words = new Map<string, number>();
-    for (const [ruta, text] of textByPath) words.set(ruta, countBlockWords(parseNoteIntoBlocks(text)));
+    for (const [path, text] of textByPath) words.set(path, countBlockWords(parseNoteIntoBlocks(text)));
     return words;
   }, [textByPath]);
   const chaptersInBook = chapters.filter((chapter) => chapter.isInBook);
-  const bookWords = chaptersInBook.reduce((total, chapter) => total + (wordsByPath.get(chapter.ruta) ?? 0), 0);
+  const bookWords = chaptersInBook.reduce((total, chapter) => total + (wordsByPath.get(chapter.path) ?? 0), 0);
 
   // Escape cierra el diálogo (si no está exportando).
   useEffect(() => {
-    const onEscape = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape" && !isExporting) alCerrar();
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isExporting) onClose();
     };
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [isExporting, alCerrar]);
+  }, [isExporting, onClose]);
 
   /** Mueve el capítulo de `posicion` un lugar (−1 sube, 1 baja). */
   const moveChapter = (position: number, step: -1 | 1) =>
@@ -225,37 +225,37 @@ export function Compile({
     setExportState({ stage: "trabajando" });
     try {
       const notesToCompile = chaptersInBook.map((chapter) => ({
-        fileName: fileName(chapter.ruta),
-        text: textByPath.get(chapter.ruta) ?? "",
+        fileName: fileName(chapter.path),
+        text: textByPath.get(chapter.path) ?? "",
       }));
       // La corrección usa las comillas y reglas del modo escritor (o las de por defecto si está apagado).
-      const configuracionTipografica = fixTypography
+      const typographyConfiguration = fixTypography
         ? createWriterModeConfiguration(
-            opcionesDelModoEscritor ?? DEFAULT_WRITER_MODE_OPTIONS,
+            writerModeOptions ?? DEFAULT_WRITER_MODE_OPTIONS,
             language,
           )
         : null;
       const book = compileBook(notesToCompile, {
         title: bookTitle,
-        authorName: nombreDelAutor,
-        titleSource: origenDelTitulo,
-        typographyConfiguration: configuracionTipografica,
+        authorName,
+        titleSource,
+        typographyConfiguration,
       });
-      const exportOptions = { style: style, pageSize: pageSize, language: language };
+      const exportOptions = { style, pageSize, language };
       const fileBytes = extension === "docx" ? await createDocx(book, exportOptions) : await createPdf(book, exportOptions);
       await saveBinaryFileToDisk(destinationPath, fileBytes);
       const optionsToRemember: CompileOptions = {
-        orden: chapters.map((chapter) => chapter.ruta),
-        excluidas: chapters.filter((chapter) => !chapter.isInBook).map((chapter) => chapter.ruta),
+        orden: chapters.map((chapter) => chapter.path),
+        excluidas: chapters.filter((chapter) => !chapter.isInBook).map((chapter) => chapter.path),
         titulo: bookTitle,
         formato: format,
         estilo: style,
         pagina: pageSize,
-        origenTitulo: origenDelTitulo,
+        origenTitulo: titleSource,
         tipografia: fixTypography,
       };
-      cambiarAjustes({ nombre_del_autor: nombreDelAutor });
-      alRecordarOpciones(chosenFolderPath, optionsToRemember);
+      changeSettings({ nombre_del_autor: authorName });
+      onRememberOptions(chosenFolderPath, optionsToRemember);
       setExportState({
         stage: "hecho",
         message: uiText.exported(fileName(destinationPath)),
@@ -267,17 +267,17 @@ export function Compile({
   }
 
   /** Botones de una opción con pocas alternativas (formato, estilo). */
-  function optionButtons<Valor extends string>(
-    chosenValue: Valor,
-    possibleValues: readonly Valor[],
+  function optionButtons<Value extends string>(
+    chosenValue: Value,
+    possibleValues: readonly Value[],
     displayNames: Record<string, string>,
-    onChoose: (valor: Valor) => void,
+    onChoose: (value: Value) => void,
   ) {
     return (
       <div className="segmentos">
-        {possibleValues.map((valor) => (
-          <button key={valor} className={valor === chosenValue ? "elegido" : ""} onClick={() => onChoose(valor)}>
-            {displayNames[valor]}
+        {possibleValues.map((value) => (
+          <button key={value} className={value === chosenValue ? "elegido" : ""} onClick={() => onChoose(value)}>
+            {displayNames[value]}
           </button>
         ))}
       </div>
@@ -285,19 +285,19 @@ export function Compile({
   }
 
   return (
-    <div className="compilar-fondo" onMouseDown={(evento) => evento.target === evento.currentTarget && !isExporting && alCerrar()}>
+    <div className="compilar-fondo" onMouseDown={(event) => event.target === event.currentTarget && !isExporting && onClose()}>
       <div className="compilar" role="dialog" aria-label={uiText.compileTitle}>
         <h1>{uiText.compileTitle}</h1>
-        {!carpetaDeLaCamara ? (
+        {!chamberFolder ? (
           <p className="compilar-ayuda">{uiText.compileWithoutFolder}</p>
         ) : (
           <div className="compilar-columnas">
             <section className="compilar-capitulos">
               <label className="compilar-campo">
                 <span>{uiText.bookFolder}</span>
-                <select value={chosenFolderPath} onChange={(evento) => setChosenFolderPath(evento.target.value)}>
+                <select value={chosenFolderPath} onChange={(event) => setChosenFolderPath(event.target.value)}>
                   {folders.map((folder) => (
-                    <option key={folder.ruta} value={folder.ruta}>
+                    <option key={folder.path} value={folder.path}>
                       {"  ".repeat(folder.depthLevel) + folder.name}
                     </option>
                   ))}
@@ -308,18 +308,18 @@ export function Compile({
               <div className="compilar-lista">
                 {chapters.length === 0 && <p className="compilar-ayuda">{uiText.noNotes}</p>}
                 {chapters.map((chapter, position) => (
-                  <div key={chapter.ruta} className={`compilar-item${chapter.isInBook ? "" : " fuera"}`}>
+                  <div key={chapter.path} className={`compilar-item${chapter.isInBook ? "" : " fuera"}`}>
                     <input
                       type="checkbox"
                       checked={chapter.isInBook}
-                      onChange={(evento) =>
+                      onChange={(event) =>
                         setChapters((list) =>
-                          list.map((other) => (other.ruta === chapter.ruta ? { ...other, isInBook: evento.target.checked } : other)),
+                          list.map((other) => (other.path === chapter.path ? { ...other, isInBook: event.target.checked } : other)),
                         )
                       }
                     />
-                    <span className="compilar-nombre" title={chapter.ruta}>{chapter.displayName.replace(/\.(md|markdown|txt)$/i, "")}</span>
-                    <span className="compilar-palabras">{(wordsByPath.get(chapter.ruta) ?? 0).toLocaleString(uiText.locale)}</span>
+                    <span className="compilar-nombre" title={chapter.path}>{chapter.displayName.replace(/\.(md|markdown|txt)$/i, "")}</span>
+                    <span className="compilar-palabras">{(wordsByPath.get(chapter.path) ?? 0).toLocaleString(uiText.locale)}</span>
                     <button title={uiText.moveUp} disabled={position === 0} onClick={() => moveChapter(position, -1)}>↑</button>
                     <button title={uiText.moveDown} disabled={position === chapters.length - 1} onClick={() => moveChapter(position, 1)}>↓</button>
                   </div>
@@ -333,11 +333,11 @@ export function Compile({
             <section className="compilar-opciones">
               <label className="compilar-campo">
                 <span>{uiText.bookTitle}</span>
-                <input value={bookTitle} onChange={(evento) => setBookTitle(evento.target.value)} />
+                <input value={bookTitle} onChange={(event) => setBookTitle(event.target.value)} />
               </label>
               <label className="compilar-campo">
                 <span>{uiText.author}</span>
-                <input value={nombreDelAutor} onChange={(evento) => setAuthorName(evento.target.value)} />
+                <input value={authorName} onChange={(event) => setAuthorName(event.target.value)} />
               </label>
               <div className="compilar-campo">
                 <span>{uiText.format}</span>
@@ -353,7 +353,7 @@ export function Compile({
                   <span>{uiText.bookPage}</span>
                   <select
                     value={pageSize}
-                    onChange={(evento) => setPageSize(evento.target.value as CompileOptions["pagina"])}
+                    onChange={(event) => setPageSize(event.target.value as CompileOptions["pagina"])}
                   >
                     {(["a4", "carta"] as const).map((size) => (
                       <option key={size} value={size}>{uiText.pages[size]}</option>
@@ -364,8 +364,8 @@ export function Compile({
               <label className="compilar-campo">
                 <span>{uiText.chaptersTitle}</span>
                 <select
-                  value={origenDelTitulo}
-                  onChange={(evento) => setTitleSource(evento.target.value as CompileOptions["origenTitulo"])}
+                  value={titleSource}
+                  onChange={(event) => setTitleSource(event.target.value as CompileOptions["origenTitulo"])}
                 >
                   {(["titulo", "archivo", "ninguno"] as const).map((source) => (
                     <option key={source} value={source}>{uiText.titleSources[source]}</option>
@@ -373,7 +373,7 @@ export function Compile({
                 </select>
               </label>
               <label className="compilar-casilla">
-                <input type="checkbox" checked={fixTypography} onChange={(evento) => setFixTypography(evento.target.checked)} />
+                <input type="checkbox" checked={fixTypography} onChange={(event) => setFixTypography(event.target.checked)} />
                 <span>{uiText.fixTypography}</span>
               </label>
               <p className="compilar-ayuda">{uiText.ownNotesHelp}</p>
@@ -393,11 +393,11 @@ export function Compile({
               </button>
             )}
           </span>
-          <button onClick={alCerrar} disabled={isExporting}>{uiText.close}</button>
+          <button onClick={onClose} disabled={isExporting}>{uiText.close}</button>
           <button
             className="principal"
             onClick={exportBook}
-            disabled={!carpetaDeLaCamara || !chaptersInBook.length || isExporting || textByPath.size === 0}
+            disabled={!chamberFolder || !chaptersInBook.length || isExporting || textByPath.size === 0}
           >
             {uiText.export}
           </button>

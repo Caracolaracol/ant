@@ -150,7 +150,7 @@ export function startingGradient(appearance: Appearance): CustomBackground {
 export const appearanceWithFixedColor = (appearance: Appearance, variableName: string, color: string): Appearance => ({
   ...appearance,
   colores_elegidos: { ...appearance.colores_elegidos, [variableName]: color },
-  colores_fijos: [...appearance.colores_fijos.filter((nombre) => nombre !== variableName), variableName],
+  colores_fijos: [...appearance.colores_fijos.filter((name) => name !== variableName), variableName],
 });
 
 /** Un color del texto vuelve a seguir al fondo: se recalcula ya con el fondo de ahora. */
@@ -160,13 +160,13 @@ export function appearanceWithAutomaticColor(appearance: Appearance, variableNam
   return {
     ...appearance,
     colores_elegidos: { ...appearance.colores_elegidos, [variableName]: palette[variableName] },
-    colores_fijos: appearance.colores_fijos.filter((nombre) => nombre !== variableName),
+    colores_fijos: appearance.colores_fijos.filter((name) => name !== variableName),
   };
 }
 
 /** Un tema listo: todos sus colores, de un color sólido y sin colores fijos. La tipografía queda. */
-export function appearanceWithTheme(appearance: Appearance, idDelTema: string): Appearance {
-  const position = THEMES.findIndex((tema) => tema.id === idDelTema);
+export function appearanceWithTheme(appearance: Appearance, themeId: string): Appearance {
+  const position = THEMES.findIndex((theme) => theme.id === themeId);
   // El primer tema es el de `App.css`: elegirlo deja los colores sin cambios guardados.
   const colors = position <= 0 ? {} : { ...THEMES[position].colors };
   return { ...appearance, colores_elegidos: colors, fondo_propio: null, colores_fijos: [] };
@@ -175,7 +175,7 @@ export function appearanceWithTheme(appearance: Appearance, idDelTema: string): 
 /** El tema que coincide con todos los colores que se ven, o `undefined` si se retocó o hay degradado. */
 export function appearanceTheme(appearance: Appearance): string | undefined {
   if (appearance.fondo_propio) return undefined;
-  return THEMES.find((tema) => Object.entries(tema.colors).every(([nombre, color]) => appearanceColor(appearance, nombre) === color))?.id;
+  return THEMES.find((theme) => Object.entries(theme.colors).every(([name, color]) => appearanceColor(appearance, name) === color))?.id;
 }
 
 /** Cambia la letra o el tamaño de una parte. */
@@ -210,8 +210,8 @@ export function typographyVariables(typography: AppTypography): Record<string, s
 export function applyAppearance(appearance: Appearance) {
   applyColors(appearance.colores_elegidos, appearance.fondo_propio);
   const documentStyle = document.documentElement.style;
-  for (const [variable, valor] of Object.entries(typographyVariables(appearance.tipografia))) {
-    if (valor) documentStyle.setProperty(variable, valor);
+  for (const [variable, value] of Object.entries(typographyVariables(appearance.tipografia))) {
+    if (value) documentStyle.setProperty(variable, value);
     else documentStyle.removeProperty(variable);
   }
 }

@@ -81,11 +81,11 @@ const escapeXml = (text: string) =>
 /** Un tramo de texto como «run» de Word, con su cursiva, negrita, tachado o letra de código. */
 function runAsWordRun(textRun: TextRun): string {
   const runProperties =
-    (textRun.esCodigo ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : "") +
-    (textRun.enNegrita ? "<w:b/>" : "") +
-    (textRun.enCursiva ? "<w:i/>" : "") +
-    (textRun.estaTachado ? "<w:strike/>" : "");
-  return `<w:r>${runProperties ? `<w:rPr>${runProperties}</w:rPr>` : ""}<w:t xml:space="preserve">${escapeXml(textRun.texto)}</w:t></w:r>`;
+    (textRun.isCode ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : "") +
+    (textRun.bold ? "<w:b/>" : "") +
+    (textRun.italic ? "<w:i/>" : "") +
+    (textRun.strikethrough ? "<w:strike/>" : "");
+  return `<w:r>${runProperties ? `<w:rPr>${runProperties}</w:rPr>` : ""}<w:t xml:space="preserve">${escapeXml(textRun.text)}</w:t></w:r>`;
 }
 
 /** Un párrafo con estilo y, si hace falta, salto de página antes. */
@@ -100,23 +100,23 @@ function blocksAsWordParagraphs(blocks: ChapterBlock[], measures: StyleMeasures,
   // Tras un título o un cambio de escena, el párrafo siguiente puede ir sin sangría.
   let isSectionStart = true;
   for (const block of blocks) {
-    if (block.tipo === "parrafo") {
-      const styleName = block.esCita
+    if (block.kind === "paragraph") {
+      const styleName = block.isQuote
         ? "Cita"
-        : block.sinSangria || (isSectionStart && measures.firstParagraphUnindented)
+        : block.noIndent || (isSectionStart && measures.firstParagraphUnindented)
           ? "SinSangria"
           : "Normal";
-      paragraphs += wordParagraph(styleName, block.tramos.map(runAsWordRun).join(""), hasPageBreak);
+      paragraphs += wordParagraph(styleName, block.textRuns.map(runAsWordRun).join(""), hasPageBreak);
       isSectionStart = false;
-    } else if (block.tipo === "titulo") {
-      paragraphs += wordParagraph(block.nivel <= 2 ? "Heading2" : "Heading3", block.tramos.map(runAsWordRun).join(""), hasPageBreak);
+    } else if (block.kind === "heading") {
+      paragraphs += wordParagraph(block.level <= 2 ? "Heading2" : "Heading3", block.textRuns.map(runAsWordRun).join(""), hasPageBreak);
       isSectionStart = true;
-    } else if (block.tipo === "escena") {
-      paragraphs += wordParagraph("Escena", runAsWordRun({ texto: measures.sceneBreakMark }), hasPageBreak);
+    } else if (block.kind === "sceneBreak") {
+      paragraphs += wordParagraph("Escena", runAsWordRun({ text: measures.sceneBreakMark }), hasPageBreak);
       isSectionStart = true;
     } else {
-      for (const codeLine of block.lineas) {
-        paragraphs += wordParagraph("Codigo", runAsWordRun({ texto: codeLine || " " }), hasPageBreak);
+      for (const codeLine of block.lines) {
+        paragraphs += wordParagraph("Codigo", runAsWordRun({ text: codeLine || " " }), hasPageBreak);
       }
       isSectionStart = false;
     }
@@ -164,8 +164,8 @@ export async function createDocx(book: Book, options: ExportOptions): Promise<Ui
   const pageSize = bookPageSize(options);
   const pointsToTwips = (dots: number) => Math.round(dots * 20);
   const pageWidth = pointsToTwips(pageSize.ancho);
-  const altoDePagina = pointsToTwips(pageSize.alto);
-  const textHeight = altoDePagina - measures.margins.superior - measures.margins.inferior;
+  const pageHeight = pointsToTwips(pageSize.alto);
+  const textHeight = pageHeight - measures.margins.superior - measures.margins.inferior;
   const textWidth = pageWidth - measures.margins.left - measures.margins.right;
   const languageCode = options.language === "es" ? "es-ES" : "en-US";
 
@@ -175,46 +175,46 @@ export async function createDocx(book: Book, options: ExportOptions): Promise<Ui
   if (options.style === "manuscrito") {
     titlePage += wordParagraph(
       "SinSangria",
-      runAsWordRun({ texto: book.authorName }) +
+      runAsWordRun({ text: book.authorName }) +
         "<w:r><w:tab/></w:r>" +
-        runAsWordRun({ texto: wordCountText(book.wordCount, exportTexts) }),
+        runAsWordRun({ text: wordCountText(book.wordCount, exportTexts) }),
       false,
       `<w:tabs><w:tab w:val="right" w:pos="${textWidth}"/></w:tabs>`,
     );
     titlePage += wordParagraph(
       "Title",
-      runAsWordRun({ texto: book.title }),
+      runAsWordRun({ text: book.title }),
       false,
       `<w:spacing w:before="${Math.round(textHeight / 2 - 2 * measures.lineSpacing)}"/>`,
     );
   } else {
-    titlePage += wordParagraph("Title", runAsWordRun({ texto: book.title }), false, `<w:spacing w:before="${Math.round(textHeight / 3)}"/>`);
+    titlePage += wordParagraph("Title", runAsWordRun({ text: book.title }), false, `<w:spacing w:before="${Math.round(textHeight / 3)}"/>`);
   }
   if (book.authorName) {
     const authorLine = options.style === "manuscrito" ? `${exportTexts.beforeAuthor} ${book.authorName}` : book.authorName;
-    titlePage += wordParagraph("Autor", runAsWordRun({ texto: authorLine }));
+    titlePage += wordParagraph("Autor", runAsWordRun({ text: authorLine }));
   }
 
   // Capítulos: el título (estilo «Heading 1») empieza página nueva; sin título, el salto va en el primer párrafo.
   let chapters = "";
   for (const chapter of book.chapters) {
     if (!chapter.title && !chapter.blocks.length) continue;
-    if (chapter.title) chapters += wordParagraph("Heading1", runAsWordRun({ texto: chapter.title }));
+    if (chapter.title) chapters += wordParagraph("Heading1", runAsWordRun({ text: chapter.title }));
     chapters += blocksAsWordParagraphs(chapter.blocks, measures, !chapter.title);
   }
   if (options.style === "manuscrito") {
-    chapters += wordParagraph("Escena", runAsWordRun({ texto: exportTexts.alFinal }), false, `<w:spacing w:before="${measures.lineSpacing}"/>`);
+    chapters += wordParagraph("Escena", runAsWordRun({ text: exportTexts.atEnd }), false, `<w:spacing w:before="${measures.lineSpacing}"/>`);
   }
 
   // Manuscrito: encabezado «Apellido / Título / página» arriba a la derecha.
   // Libro: número de página al pie, centrado. En los dos, la portada va sin ninguno (`titlePg`).
   const headerOrFooterReference =
     options.style === "manuscrito" ? '<w:headerReference w:type="default" r:id="rId3"/>' : '<w:footerReference w:type="default" r:id="rId4"/>';
-  const sectionProperties = `<w:sectPr>${headerOrFooterReference}<w:pgSz w:w="${pageWidth}" w:h="${altoDePagina}"/><w:pgMar w:top="${measures.margins.superior}" w:right="${measures.margins.right}" w:bottom="${measures.margins.inferior}" w:left="${measures.margins.left}" w:header="720" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
+  const sectionProperties = `<w:sectPr>${headerOrFooterReference}<w:pgSz w:w="${pageWidth}" w:h="${pageHeight}"/><w:pgMar w:top="${measures.margins.superior}" w:right="${measures.margins.right}" w:bottom="${measures.margins.inferior}" w:left="${measures.margins.left}" w:header="720" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
 
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${WORD_NAMESPACES}><w:body>${titlePage}${chapters}${sectionProperties}</w:body></w:document>`;
-  const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", runAsWordRun({ texto: manuscriptHeader(book.authorName, book.title) }) + CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="right"/>')}</w:hdr>`;
-  const pieXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="center"/>')}</w:ftr>`;
+  const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", runAsWordRun({ text: manuscriptHeader(book.authorName, book.title) }) + CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="right"/>')}</w:hdr>`;
+  const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="center"/>')}</w:ftr>`;
   const creationDate = new Date().toISOString().replace(/\.\d+Z$/, "Z");
 
   return createZip([
@@ -241,7 +241,7 @@ export async function createDocx(book: Book, options: ExportOptions): Promise<Ui
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`,
     },
     { name: "word/header1.xml", content: headerXml },
-    { name: "word/footer1.xml", content: pieXml },
+    { name: "word/footer1.xml", content: footerXml },
     {
       name: "docProps/core.xml",
       content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

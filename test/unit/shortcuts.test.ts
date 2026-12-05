@@ -14,7 +14,7 @@ import {
 } from "../../src/shortcuts.ts";
 
 /** Una tecla pulsada de ejemplo. */
-const tecla = (code: string, modifiers: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) => ({
+const key = (code: string, modifiers: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) => ({
   code,
   metaKey: false,
   ctrlKey: false,
@@ -24,18 +24,18 @@ const tecla = (code: string, modifiers: Partial<{ metaKey: boolean; ctrlKey: boo
 });
 
 test("lee el atajo de una tecla pulsada, con ⌘ en macOS y Ctrl en los demás", () => {
-  assert.equal(keyShortcut(tecla("KeyN", { metaKey: true, shiftKey: true }), true), "CmdOrCtrl+Shift+KeyN");
-  assert.equal(keyShortcut(tecla("KeyN", { ctrlKey: true }), false), "CmdOrCtrl+KeyN");
-  assert.equal(keyShortcut(tecla("KeyN", { ctrlKey: true }), true), null, "en macOS hace falta ⌘");
-  assert.equal(keyShortcut(tecla("KeyN", { metaKey: true, ctrlKey: true, altKey: true }), true), "CmdOrCtrl+Ctrl+Alt+KeyN");
-  assert.equal(keyShortcut(tecla("MetaLeft", { metaKey: true }), true), null, "solo un modificador todavía no es un atajo");
-  assert.equal(keyShortcut(tecla("KeyN"), true), null, "una letra sola se escribe, no es un atajo");
+  assert.equal(keyShortcut(key("KeyN", { metaKey: true, shiftKey: true }), true), "CmdOrCtrl+Shift+KeyN");
+  assert.equal(keyShortcut(key("KeyN", { ctrlKey: true }), false), "CmdOrCtrl+KeyN");
+  assert.equal(keyShortcut(key("KeyN", { ctrlKey: true }), true), null, "en macOS hace falta ⌘");
+  assert.equal(keyShortcut(key("KeyN", { metaKey: true, ctrlKey: true, altKey: true }), true), "CmdOrCtrl+Ctrl+Alt+KeyN");
+  assert.equal(keyShortcut(key("MetaLeft", { metaKey: true }), true), null, "solo un modificador todavía no es un atajo");
+  assert.equal(keyShortcut(key("KeyN"), true), null, "una letra sola se escribe, no es un atajo");
 });
 
 test("reconoce los atajos por defecto", () => {
-  assert.ok(isTheShortcut(tecla("Backslash", { metaKey: true }), actionShortcut({}, "mostrar_panel"), true));
-  assert.ok(isTheShortcut(tecla("BracketRight", { metaKey: true, shiftKey: true }), actionShortcut({}, "nota_siguiente"), true));
-  assert.ok(!isTheShortcut(tecla("KeyN", { metaKey: true, shiftKey: true }), actionShortcut({}, "nota_nueva"), true));
+  assert.ok(isTheShortcut(key("Backslash", { metaKey: true }), actionShortcut({}, "mostrar_panel"), true));
+  assert.ok(isTheShortcut(key("BracketRight", { metaKey: true, shiftKey: true }), actionShortcut({}, "nota_siguiente"), true));
+  assert.ok(!isTheShortcut(key("KeyN", { metaKey: true, shiftKey: true }), actionShortcut({}, "nota_nueva"), true));
   assert.equal(actionShortcut({ nota_nueva: "CmdOrCtrl+KeyT" }, "nota_nueva"), "CmdOrCtrl+KeyT");
 });
 

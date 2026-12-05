@@ -19,13 +19,13 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
 }
 
-export function DugHollow({ shape: forma, irregularity: irregularidad, className, children, ...hollowProps }: Props) {
+export function DugHollow({ shape, irregularity, className, children, ...hollowProps }: Props) {
   const container = useRef<HTMLDivElement>(null);
   // Se cava al montarse y se vuelve a cavar sola si el hueco cambia de tamaño.
   useEffect(() => (container.current ? cavarHuecos(container.current) : undefined), []);
   return (
     <div ref={container} className="hueco-contenedor">
-      <div {...hollowProps} data-irregularidad={irregularidad} className={`hueco hueco-cavado${forma === "sala" ? " gigante" : ""}${className ? ` ${className}` : ""}`}>
+      <div {...hollowProps} data-irregularidad={irregularity} className={`hueco hueco-cavado${shape === "sala" ? " gigante" : ""}${className ? ` ${className}` : ""}`}>
         {children}
       </div>
     </div>

@@ -30,7 +30,7 @@ interface Props {
 /** Distancia mínima entre el menú y los bordes de la ventana, en píxeles. */
 const WINDOW_EDGE_MARGIN = 8;
 
-export function MenuContextual({ x, y, options: opciones, onClose: alCerrar }: Props) {
+export function ContextMenu({ x, y, options, onClose }: Props) {
   const menuElement = useRef<HTMLDivElement>(null);
   // Posición final, corrida hacia adentro si el menú no cabía donde se hizo el clic.
   const [position, setPosition] = useState({ x, y });
@@ -41,36 +41,36 @@ export function MenuContextual({ x, y, options: opciones, onClose: alCerrar }: P
   useLayoutEffect(() => {
     const menu = menuElement.current;
     if (!menu) return;
-    const { offsetWidth: width, offsetHeight: alto } = menu;
+    const { offsetWidth: width, offsetHeight: height } = menu;
     setPosition({
       x: Math.max(WINDOW_EDGE_MARGIN, Math.min(x, window.innerWidth - width - WINDOW_EDGE_MARGIN)),
-      y: Math.max(WINDOW_EDGE_MARGIN, Math.min(y, window.innerHeight - alto - WINDOW_EDGE_MARGIN)),
+      y: Math.max(WINDOW_EDGE_MARGIN, Math.min(y, window.innerHeight - height - WINDOW_EDGE_MARGIN)),
     });
-  }, [x, y, opciones.length]);
+  }, [x, y, options.length]);
 
   /** Elige una opción y cierra el menú. */
   const chooseOption = (option: MenuOption) => {
-    alCerrar();
+    onClose();
     option.onChoose();
   };
 
   // Se cierra ante cualquier clic, scroll, cambio de tamaño o al salir de la ventana. Con el
   // teclado: ↑ ↓ mueven la opción activa, Enter la elige y Escape cierra.
-  const latestOptions = useRef({ opciones, indiceDeLaOpcionActiva: activeOptionIndex, elegirOpcion: chooseOption });
-  latestOptions.current = { opciones, indiceDeLaOpcionActiva: activeOptionIndex, elegirOpcion: chooseOption };
+  const latestOptions = useRef({ options, activeOptionIndex, chooseOption });
+  latestOptions.current = { options, activeOptionIndex, chooseOption };
   useEffect(() => {
-    const closeMenu = () => alCerrar();
-    const onKeyDown = (evento: KeyboardEvent) => {
-      const { opciones: currentOptions, indiceDeLaOpcionActiva: currentIndex, elegirOpcion: choose } = latestOptions.current;
-      if (evento.key === "Escape") alCerrar();
-      else if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
-        const step = evento.key === "ArrowDown" ? 1 : -1;
+    const closeMenu = () => onClose();
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { options: currentOptions, activeOptionIndex: currentIndex, chooseOption: choose } = latestOptions.current;
+      if (event.key === "Escape") onClose();
+      else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const step = event.key === "ArrowDown" ? 1 : -1;
         const amount = currentOptions.length;
         setActiveOptionIndex(currentIndex < 0 ? (step > 0 ? 0 : amount - 1) : (currentIndex + step + amount) % amount);
-      } else if (evento.key === "Enter" && currentIndex >= 0) choose(currentOptions[currentIndex]);
+      } else if (event.key === "Enter" && currentIndex >= 0) choose(currentOptions[currentIndex]);
       else return;
-      evento.preventDefault();
-      evento.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
     };
     const closingEvents = ["mousedown", "blur", "resize", "wheel"] as const;
     for (const eventName of closingEvents) window.addEventListener(eventName, closeMenu);
@@ -79,10 +79,10 @@ export function MenuContextual({ x, y, options: opciones, onClose: alCerrar }: P
       for (const eventName of closingEvents) window.removeEventListener(eventName, closeMenu);
       window.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [alCerrar]);
+  }, [onClose]);
 
   // Si alguna opción lleva icono o marca, todas dejan su lugar, así los textos quedan alineados.
-  const hasIconColumn = opciones.some((option) => option.icon || option.isChecked !== undefined);
+  const hasIconColumn = options.some((option) => option.icon || option.isChecked !== undefined);
 
   return (
     // Detiene el mousedown para que hacer clic en una opción no cierre el menú antes de elegirla.
@@ -91,10 +91,10 @@ export function MenuContextual({ x, y, options: opciones, onClose: alCerrar }: P
       className="menu-contextual"
       role="menu"
       style={{ left: position.x, top: position.y }}
-      onMouseDown={(evento) => evento.stopPropagation()}
-      onContextMenu={(evento) => evento.preventDefault()}
+      onMouseDown={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.preventDefault()}
     >
-      {opciones.map((option, i) => (
+      {options.map((option, i) => (
         <div
           key={i}
           role="menuitem"

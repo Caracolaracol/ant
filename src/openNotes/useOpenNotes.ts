@@ -21,7 +21,7 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { ControlDelEditor } from "../editor/Editor";
+import type { EditorControl } from "../editor/Editor";
 import { openOrCreateDailyNote } from "../diary";
 import { useUiText } from "../language";
 import { extractNoteHeadings } from "../noteHeadings";
@@ -41,11 +41,11 @@ const SAVE_DELAY = 600;
 const COUNT_DELAY = 250;
 
 /** Une una carpeta y un nombre de archivo con el separador que use la carpeta. */
-const joinFolderAndName = (folder: string, nombreDelArchivo: string) =>
-  `${folder.replace(/[\\/]+$/, "")}${folder.includes("\\") ? "\\" : "/"}${nombreDelArchivo}`;
+const joinFolderAndName = (folder: string, name: string) =>
+  `${folder.replace(/[\\/]+$/, "")}${folder.includes("\\") ? "\\" : "/"}${name}`;
 
 interface OpenNotesParams {
-  controlDelEditor: RefObject<ControlDelEditor | null>;
+  editorControl: RefObject<EditorControl | null>;
   /** Cámara abierta: allí se propone guardar las notas nuevas y van las notas diarias. */
   openChamberFolder: string | null;
   /** Vuelve a leer el árbol de la cámara (tras crear una nota). */
@@ -57,11 +57,11 @@ interface OpenNotesParams {
 }
 
 export function useOpenNotes({
-  controlDelEditor,
-  openChamberFolder: carpetaDeLaCamaraAbierta,
-  rereadChamberTree: releerArbolDeLaCamara,
-  showError: mostrarError,
-  withTabs: conPestanas,
+  editorControl,
+  openChamberFolder,
+  rereadChamberTree,
+  showError,
+  withTabs,
 }: OpenNotesParams) {
   const uiText = useUiText();
   const [openNotes, setOpenNotes] = useState<OpenNote[]>([]);
@@ -75,10 +75,10 @@ export function useOpenNotes({
   latestVisibleNoteId.current = visibleNoteIdNow;
   const latestUiText = useRef(uiText);
   latestUiText.current = uiText;
-  const latestChamberFolder = useRef(carpetaDeLaCamaraAbierta);
-  latestChamberFolder.current = carpetaDeLaCamaraAbierta;
-  const latestWithTabs = useRef(conPestanas);
-  latestWithTabs.current = conPestanas;
+  const latestChamberFolder = useRef(openChamberFolder);
+  latestChamberFolder.current = openChamberFolder;
+  const latestWithTabs = useRef(withTabs);
+  latestWithTabs.current = withTabs;
 
   // Un temporizador de guardado por nota con cambios.
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -100,8 +100,8 @@ export function useOpenNotes({
 
   /** Texto actual de una nota: el del editor (al día) o, si el editor no la tiene, el último conocido. */
   const currentNoteText = useCallback(
-    (note: OpenNote) => controlDelEditor.current?.getNoteText(note.id) ?? note.lastKnownText,
-    [controlDelEditor],
+    (note: OpenNote) => editorControl.current?.getNoteText(note.id) ?? note.lastKnownText,
+    [editorControl],
   );
 
   /** Mensaje de error para un archivo que cambió fuera de Ant y no se quiso pisar. */
@@ -179,24 +179,24 @@ export function useOpenNotes({
       if (openNote.hasUnsavedChanges && diskText !== currentNoteText(openNote)) {
         throw changedOutsideAntError(openNote.filePath);
       }
-      controlDelEditor.current?.replaceTextFromDisk(openNote.id, diskText);
+      editorControl.current?.replaceTextFromDisk(openNote.id, diskText);
       changeNoteData(openNote.id, {
         lastKnownText: diskText,
         textOnDisk: diskText,
         hasUnsavedChanges: false,
       });
     }
-  }, [controlDelEditor, currentNoteText, changeNoteData]);
+  }, [editorControl, currentNoteText, changeNoteData]);
 
   // Al salir de la ventana se guarda lo pendiente; al volver, se recargan las notas que
   // cambiaron fuera de Ant.
   useEffect(() => {
     const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
-      if (windowHasFocus) reloadNotesChangedOutsideAnt().catch(mostrarError);
-      else saveAllChangedNotes().catch(mostrarError);
+      if (windowHasFocus) reloadNotesChangedOutsideAnt().catch(showError);
+      else saveAllChangedNotes().catch(showError);
     });
-    return () => void stopListening.then((dejar) => dejar());
-  }, [reloadNotesChangedOutsideAnt, saveAllChangedNotes, mostrarError]);
+    return () => void stopListening.then((stop) => stop());
+  }, [reloadNotesChangedOutsideAnt, saveAllChangedNotes, showError]);
 
   // Antes de cerrar la ventana (botón rojo) se guarda lo pendiente; si falla, la ventana se
   // cierra igual, para no dejarla trabada.
@@ -204,7 +204,7 @@ export function useOpenNotes({
     const stopListening = getCurrentWindow().onCloseRequested(() =>
       saveAllChangedNotes().then(() => {}, () => {}),
     );
-    return () => void stopListening.then((dejar) => dejar());
+    return () => void stopListening.then((stop) => stop());
   }, [saveAllChangedNotes]);
 
   // Al salir de la app (Cmd+Q, el Dock) Rust espera a que se guarde lo pendiente.
@@ -216,20 +216,20 @@ export function useOpenNotes({
   /** Lleva el cursor al título `tituloBuscado` de la nota visible, cuyo texto es `textoDeLaNota`. */
   const moveCursorToHeading = useCallback((noteText: string, soughtHeading: string) => {
     const title = extractNoteHeadings(noteText).find((bookmark) => bookmark.text === soughtHeading);
-    if (title) controlDelEditor.current?.moveCursorTo(title.position);
-  }, [controlDelEditor]);
+    if (title) editorControl.current?.moveCursorTo(title.position);
+  }, [editorControl]);
 
   /** Lleva el cursor al principio de una línea de la nota visible (contando desde 0). */
-  const moveCursorToLine = useCallback((noteText: string, numeroDeLinea: number) => {
+  const moveCursorToLine = useCallback((noteText: string, lineNumber: number) => {
     const lines = noteText.split("\n");
-    const position = lines.slice(0, Math.min(numeroDeLinea, lines.length)).reduce((sum, linea) => sum + linea.length + 1, 0);
-    controlDelEditor.current?.moveCursorTo(Math.min(position, noteText.length));
-  }, [controlDelEditor]);
+    const position = lines.slice(0, Math.min(lineNumber, lines.length)).reduce((sum, line) => sum + line.length + 1, 0);
+    editorControl.current?.moveCursorTo(Math.min(position, noteText.length));
+  }, [editorControl]);
 
   /** Lleva el cursor al lugar pedido (un título o una línea) de la nota visible. */
-  const moveCursorToLocation = useCallback((noteText: string, lugar: { title: string } | { linea: number }) => {
-    if ("title" in lugar) moveCursorToHeading(noteText, lugar.title);
-    else moveCursorToLine(noteText, lugar.linea);
+  const moveCursorToLocation = useCallback((noteText: string, location: { title: string } | { linea: number }) => {
+    if ("title" in location) moveCursorToHeading(noteText, location.title);
+    else moveCursorToLine(noteText, location.linea);
   }, [moveCursorToHeading, moveCursorToLine]);
 
   // Al cambiar la nota visible, el editor la muestra (o la crea con su texto la primera vez) y, si
@@ -237,10 +237,10 @@ export function useOpenNotes({
   useEffect(() => {
     const noteToShow = latestOpenNotes.current.find((note) => note.id === visibleNoteIdNow);
     if (!noteToShow) return;
-    controlDelEditor.current?.showNote(noteToShow.id, noteToShow.lastKnownText);
+    editorControl.current?.showNote(noteToShow.id, noteToShow.lastKnownText);
     if (locationToShow.current) moveCursorToLocation(noteToShow.lastKnownText, locationToShow.current);
     locationToShow.current = null;
-  }, [visibleNoteIdNow, controlDelEditor, moveCursorToLocation]);
+  }, [visibleNoteIdNow, editorControl, moveCursorToLocation]);
 
   /**
    * Cada tecla en el editor: la nota visible queda con cambios (eso vuelve a dibujar la ventana
@@ -255,16 +255,16 @@ export function useOpenNotes({
     if (changedNote && !changedNote.hasUnsavedChanges) changeNoteData(noteId, { hasUnsavedChanges: true });
     clearTimeout(countTimer.current);
     countTimer.current = setTimeout(() => {
-      const noteText = controlDelEditor.current?.getNoteText(noteId);
+      const noteText = editorControl.current?.getNoteText(noteId);
       if (noteText !== undefined) changeNoteData(noteId, { lastKnownText: noteText });
     }, COUNT_DELAY);
     if (!changedNote?.filePath) return;
     clearTimeout(saveTimers.current.get(noteId));
     saveTimers.current.set(
       noteId,
-      setTimeout(() => saveNoteToDiskNow(noteId).catch(mostrarError), SAVE_DELAY),
+      setTimeout(() => saveNoteToDiskNow(noteId).catch(showError), SAVE_DELAY),
     );
-  }, [controlDelEditor, changeNoteData, saveNoteToDiskNow, mostrarError]);
+  }, [editorControl, changeNoteData, saveNoteToDiskNow, showError]);
 
   /**
    * Deja visible `notaQueQueda` como la única nota con archivo abierta: las demás con archivo se
@@ -278,12 +278,12 @@ export function useOpenNotes({
       (note) => note.filePath || (!note.lastKnownText && !note.hasUnsavedChanges),
     );
     await Promise.all(closingNotes.map((note) => saveNoteToDiskNow(note.id)));
-    for (const nota of closingNotes) {
-      if (!nota.filePath) controlDelEditor.current?.forgetNote(nota.id);
+    for (const note of closingNotes) {
+      if (!note.filePath) editorControl.current?.forgetNote(note.id);
     }
     setOpenNotes([...otherNotes.filter((note) => !closingNotes.includes(note)), remainingNote]);
     setVisibleNoteId(remainingNote.id);
-  }, [controlDelEditor, saveNoteToDiskNow]);
+  }, [editorControl, saveNoteToDiskNow]);
 
   /**
    * Con pestañas: muestra `notaQueSeAbre` sin cerrar las demás. Si ya estaba abierta, queda en su
@@ -293,12 +293,12 @@ export function useOpenNotes({
   const addToOpenNotes = useCallback((openingNote: OpenNote) => {
     const newNotes = notesWithOpened(latestOpenNotes.current, openingNote, latestVisibleNoteId.current);
     for (const note of latestOpenNotes.current) {
-      if (!newNotes.some((remainingNote) => remainingNote.id === note.id)) controlDelEditor.current?.forgetNote(note.id);
+      if (!newNotes.some((remainingNote) => remainingNote.id === note.id)) editorControl.current?.forgetNote(note.id);
     }
     latestOpenNotes.current = newNotes;
     setOpenNotes(newNotes);
     setVisibleNoteId(openingNote.id);
-  }, [controlDelEditor]);
+  }, [editorControl]);
 
   /** Muestra una nota que se abre: con pestañas se suma a las abiertas; sin ellas, queda sola. */
   const showOpeningNote = useCallback(
@@ -311,32 +311,32 @@ export function useOpenNotes({
    * Abre la nota de `rutaDelArchivo` en lugar de la que había. Siempre lee el archivo, así se
    * abre con lo que hay en el disco aunque haya cambiado fuera de Ant.
    */
-  const openNoteFromFile = useCallback(async (rutaDelArchivo: string) => {
-    const alreadyOpen = latestOpenNotes.current.find((note) => note.filePath === rutaDelArchivo);
+  const openNoteFromFile = useCallback(async (filePath: string) => {
+    const alreadyOpen = latestOpenNotes.current.find((note) => note.filePath === filePath);
     if (alreadyOpen?.hasUnsavedChanges) return showOpeningNote(alreadyOpen);
-    const diskText = await readNoteFromDisk(rutaDelArchivo);
-    const noteId = alreadyOpen?.id ?? fileNoteId(rutaDelArchivo);
+    const diskText = await readNoteFromDisk(filePath);
+    const noteId = alreadyOpen?.id ?? fileNoteId(filePath);
     // Si el editor la recuerda de antes, se pone al día con el archivo (pudo cambiar fuera de Ant)
     // sin perder su cursor ni su historial.
-    const editor = controlDelEditor.current;
+    const editor = editorControl.current;
     if (editor?.remembersNote(noteId)) editor.replaceTextFromDisk(noteId, diskText);
     await showOpeningNote({
       id: noteId,
-      filePath: rutaDelArchivo,
+      filePath,
       lastKnownText: diskText,
       textOnDisk: diskText,
       hasUnsavedChanges: false,
     });
-  }, [controlDelEditor, showOpeningNote]);
+  }, [editorControl, showOpeningNote]);
 
   /** Abre la nota de un capítulo fijado y lleva el cursor a su título. */
   /** Abre una nota y lleva el cursor a un lugar (un título o una línea); si ya se ve, solo mueve el cursor. */
-  const openNoteAtLocation = useCallback(async (filePath: string, lugar: { title: string } | { linea: number }) => {
+  const openNoteAtLocation = useCallback(async (filePath: string, location: { title: string } | { linea: number }) => {
     const alreadyOpen = latestOpenNotes.current.find((note) => note.filePath === filePath);
     if (alreadyOpen && alreadyOpen.id === latestVisibleNoteId.current) {
-      return moveCursorToLocation(currentNoteText(alreadyOpen), lugar);
+      return moveCursorToLocation(currentNoteText(alreadyOpen), location);
     }
-    locationToShow.current = lugar;
+    locationToShow.current = location;
     try {
       await openNoteFromFile(filePath);
     } catch (error) {
@@ -353,7 +353,7 @@ export function useOpenNotes({
 
   /** Abre una nota en una línea (contando desde 0): la de una tarea escrita como casilla. */
   const openNoteAtLine = useCallback(
-    (filePath: string, numeroDeLinea: number) => openNoteAtLocation(filePath, { linea: numeroDeLinea }),
+    (filePath: string, lineNumber: number) => openNoteAtLocation(filePath, { linea: lineNumber }),
     [openNoteAtLocation],
   );
 
@@ -367,8 +367,8 @@ export function useOpenNotes({
     const diaryParentFolder = sharedDiaryFolder ?? latestChamberFolder.current;
     if (!diaryParentFolder) throw new Error(latestUiText.current.diaryWithoutFolder);
     await openNoteFromFile(await openOrCreateDailyNote(diaryParentFolder, chosenDay, latestUiText.current.locale));
-    releerArbolDeLaCamara();
-  }, [openNoteFromFile, releerArbolDeLaCamara]);
+    rereadChamberTree();
+  }, [openNoteFromFile, rereadChamberTree]);
 
   /** Muestra el diálogo «Abrir» (empezando en la cámara) y abre la nota elegida. */
   const openNoteWithDialog = useCallback(async () => {
@@ -403,8 +403,8 @@ export function useOpenNotes({
     // Quien espera este guardado (`cerrarNota`) puede leer la ref antes de que React actualice la vista.
     latestOpenNotes.current = latestOpenNotes.current.map((note) => (note.id === savingNote.id ? { ...note, ...changes } : note));
     changeNoteData(savingNote.id, changes);
-    releerArbolDeLaCamara();
-  }, [saveNoteToDiskNow, currentNoteText, changeNoteData, releerArbolDeLaCamara]);
+    rereadChamberTree();
+  }, [saveNoteToDiskNow, currentNoteText, changeNoteData, rereadChamberTree]);
 
   /** Guarda la nota visible (Cmd+S, o Cmd+Shift+S con `enOtroArchivo`). */
   const saveVisibleNote = useCallback(
@@ -437,11 +437,11 @@ export function useOpenNotes({
     const remainingNotes = latestOpenNotes.current.filter((note) => note.id !== noteId);
     latestOpenNotes.current = remainingNotes;
     setOpenNotes(remainingNotes);
-    if (!closingNote.filePath && isBlankNote(closingNote)) controlDelEditor.current?.forgetNote(noteId);
+    if (!closingNote.filePath && isBlankNote(closingNote)) editorControl.current?.forgetNote(noteId);
     if (latestVisibleNoteId.current === noteId) {
       setVisibleNoteId(noteShownAfterClose(remainingNotes, closingPosition)?.id ?? null);
     }
-  }, [saveNote, saveNoteToDiskNow, controlDelEditor]);
+  }, [saveNote, saveNoteToDiskNow, editorControl]);
 
   /** Cierra la nota visible (Cmd+W con pestañas). */
   const closeVisibleNote = useCallback(async () => {
@@ -490,31 +490,31 @@ export function useOpenNotes({
   /** Texto de una nota abierta, con sus cambios sin guardar (para compilarla tal como se ve). */
   const openNoteTextByPath = useCallback((filePath: string) => {
     const note = latestOpenNotes.current.find((openNote) => openNote.filePath === filePath);
-    return note ? controlDelEditor.current?.getNoteText(note.id) : undefined;
-  }, [controlDelEditor]);
+    return note ? editorControl.current?.getNoteText(note.id) : undefined;
+  }, [editorControl]);
 
   /** La nota que se ve en el editor, o `null` si no hay ninguna abierta. */
-  const notaVisible = openNotes.find((note) => note.id === visibleNoteIdNow) ?? null;
+  const visibleNote = openNotes.find((note) => note.id === visibleNoteIdNow) ?? null;
 
   return {
-    openNotes: openNotes,
-    notaVisible,
-    showOpenNote: showOpenNote,
-    closeNote: closeNote,
-    closeVisibleNote: closeVisibleNote,
-    keepOnlyVisibleNote: keepOnlyVisibleNote,
-    openNoteFromFile: openNoteFromFile,
-    openChapter: openChapter,
-    openNoteAtLine: openNoteAtLine,
-    openDailyNote: openDailyNote,
-    openNoteWithDialog: openNoteWithDialog,
-    openBlankNote: openBlankNote,
-    saveVisibleNote: saveVisibleNote,
-    closeNotesWithFile: closeNotesWithFile,
-    goToNeighborNote: goToNeighborNote,
-    onChangeTextInEditor: onChangeTextInEditor,
-    openNoteTextByPath: openNoteTextByPath,
-    saveAllChangedNotes: saveAllChangedNotes,
-    reloadNotesChangedOutsideAnt: reloadNotesChangedOutsideAnt,
+    openNotes,
+    visibleNote,
+    showOpenNote,
+    closeNote,
+    closeVisibleNote,
+    keepOnlyVisibleNote,
+    openNoteFromFile,
+    openChapter,
+    openNoteAtLine,
+    openDailyNote,
+    openNoteWithDialog,
+    openBlankNote,
+    saveVisibleNote,
+    closeNotesWithFile,
+    goToNeighborNote,
+    onChangeTextInEditor,
+    openNoteTextByPath,
+    saveAllChangedNotes,
+    reloadNotesChangedOutsideAnt,
   };
 }

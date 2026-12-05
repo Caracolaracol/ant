@@ -7,7 +7,7 @@ import type { TreeEntry } from "../folderTree";
 import { waitsToBeSaved } from "../openNotes/openNote";
 import { Icon } from "../Icon";
 import { useUiText } from "../language";
-import { useBarraLateral } from "./sidebarContext";
+import { useSidebar } from "./sidebarContext";
 import { chapterKey } from "./pinKeys";
 
 /** Sangría en píxeles para un nivel de profundidad del árbol. */
@@ -24,21 +24,21 @@ const ARROW_WIDTH = 14;
 export const nameWithoutExtension = (fileName: string) => fileName.replace(/\.(md|markdown|txt)$/i, "");
 
 /** Títulos de la nota visible, con el título donde está el cursor resaltado. */
-function VisibleNoteHeadings({ depthLevel: depthLevel }: { depthLevel: number }) {
-  const barra = useBarraLateral();
-  const pinnablePath = barra.visibleNotePath;
+function VisibleNoteHeadings({ depthLevel }: { depthLevel: number }) {
+  const bar = useSidebar();
+  const pinnablePath = bar.visibleNotePath;
   return (
     <>
-      {barra.visibleNoteHeadings.map((title, index) => (
+      {bar.visibleNoteHeadings.map((title, index) => (
         <div
           key={`${title.position}-${title.text}`}
-          className={`barra-marcador${index === barra.cursorHeadingIndex ? " actual" : ""}`}
+          className={`barra-marcador${index === bar.cursorHeadingIndex ? " actual" : ""}`}
           style={{ paddingLeft: indentInPixels(depthLevel) + ARROW_WIDTH + (title.level - 1) * 10 }}
-          onClick={() => barra.onJumpToHeading(title.position)}
+          onClick={() => bar.onJumpToHeading(title.position)}
           // Clic derecho: fijar el título como capítulo (si la nota está en la cámara).
           onContextMenu={
             pinnablePath
-              ? (evento) => barra.openContextMenu(evento, barra.pinOrUnpinOptions(chapterKey(pinnablePath, title.text)))
+              ? (event) => bar.openContextMenu(event, bar.pinOrUnpinOptions(chapterKey(pinnablePath, title.text)))
               : undefined
           }
         >
@@ -62,25 +62,25 @@ interface NoteRowProps {
  * Fila de una nota. La visible (activa) lleva al final un botoncito si tiene títulos: los muestra
  * debajo o los esconde. Empiezan escondidos, así abrir una nota no despliega todo de una vez.
  */
-export function NoteRow({ displayName: nombreVisible, depthLevel: nivelDeProfundidad, filePath: rutaDelArchivo, onClick: alHacerClic, hasContextMenu: tieneMenuContextual = false }: NoteRowProps) {
-  const barra = useBarraLateral();
+export function NoteRow({ displayName, depthLevel, filePath, onClick, hasContextMenu = false }: NoteRowProps) {
+  const bar = useSidebar();
   const uiText = useUiText();
-  const isVisibleNote = rutaDelArchivo === barra.visibleNotePath;
+  const isVisibleNote = filePath === bar.visibleNotePath;
   // Con pestañas, las notas abiertas se resaltan con un fondo (la visible, además, en negrita).
-  const isInATab = barra.openNotePaths.has(rutaDelArchivo);
-  const hasHeadings = isVisibleNote && barra.visibleNoteHeadings.length > 0;
-  const areHeadingsShown = hasHeadings && barra.notesWithExpandedHeadings.has(rutaDelArchivo);
+  const isInATab = bar.openNotePaths.has(filePath);
+  const hasHeadings = isVisibleNote && bar.visibleNoteHeadings.length > 0;
+  const areHeadingsShown = hasHeadings && bar.notesWithExpandedHeadings.has(filePath);
   return (
     <>
       <div
         className={`barra-nota${isVisibleNote ? " activa" : ""}${isInATab ? " en-pestana" : ""}`}
-        style={{ paddingLeft: indentInPixels(nivelDeProfundidad) + ARROW_WIDTH }}
-        onClick={alHacerClic}
-        onContextMenu={tieneMenuContextual ? (evento) => barra.openContextMenu(evento, barra.entryOptions(rutaDelArchivo, false)) : undefined}
+        style={{ paddingLeft: indentInPixels(depthLevel) + ARROW_WIDTH }}
+        onClick={onClick}
+        onContextMenu={hasContextMenu ? (event) => bar.openContextMenu(event, bar.entryOptions(filePath, false)) : undefined}
       >
         <span className="barra-nombre">
-          {nombreVisible}
-          {isVisibleNote && barra.visibleNote && waitsToBeSaved(barra.visibleNote) && " *"}
+          {displayName}
+          {isVisibleNote && bar.visibleNote && waitsToBeSaved(bar.visibleNote) && " *"}
         </span>
         {hasHeadings && (
           <button
@@ -89,31 +89,31 @@ export function NoteRow({ displayName: nombreVisible, depthLevel: nivelDeProfund
             aria-expanded={areHeadingsShown}
             title={areHeadingsShown ? uiText.hideHeadings : uiText.showHeadings}
             aria-label={areHeadingsShown ? uiText.hideHeadings : uiText.showHeadings}
-            onClick={(evento) => {
-              evento.stopPropagation();
-              barra.toggleHeadings(rutaDelArchivo);
+            onClick={(event) => {
+              event.stopPropagation();
+              bar.toggleHeadings(filePath);
             }}
           >
             <Icon iconName="chevron-right" sizeInPixels={13} />
           </button>
         )}
       </div>
-      {areHeadingsShown && <VisibleNoteHeadings depthLevel={nivelDeProfundidad + 1} />}
+      {areHeadingsShown && <VisibleNoteHeadings depthLevel={depthLevel + 1} />}
     </>
   );
 }
 
 /** Fila de una carpeta con su flecha y, si está desplegada, su contenido. */
-function FolderRow({ folder: folder, depthLevel: depthLevel }: { folder: TreeEntry; depthLevel: number }) {
-  const barra = useBarraLateral();
-  const isExpanded = barra.expandedFolders.has(folder.ruta);
+function FolderRow({ folder, depthLevel }: { folder: TreeEntry; depthLevel: number }) {
+  const bar = useSidebar();
+  const isExpanded = bar.expandedFolders.has(folder.ruta);
   return (
     <div>
       <div
         className="barra-carpeta"
         style={{ paddingLeft: indentInPixels(depthLevel) }}
-        onClick={() => barra.toggleFolder(folder.ruta)}
-        onContextMenu={(evento) => barra.openContextMenu(evento, barra.entryOptions(folder.ruta, true))}
+        onClick={() => bar.toggleFolder(folder.ruta)}
+        onContextMenu={(event) => bar.openContextMenu(event, bar.entryOptions(folder.ruta, true))}
       >
         <span className="barra-flecha">{isExpanded ? "▾" : "▸"}</span>
         <span className="barra-nombre">{folder.nombre}</span>
@@ -124,22 +124,22 @@ function FolderRow({ folder: folder, depthLevel: depthLevel }: { folder: TreeEnt
 }
 
 /** Dibuja las entradas del árbol (carpetas y notas), saltándose las fijadas (ya están arriba). */
-export function TreeEntries({ entries: entries, depthLevel: nivelDeProfundidad }: { entries: TreeEntry[]; depthLevel: number }) {
-  const barra = useBarraLateral();
+export function TreeEntries({ entries, depthLevel }: { entries: TreeEntry[]; depthLevel: number }) {
+  const bar = useSidebar();
   return (
     <>
       {entries
-        .filter((entry) => !barra.visiblePinnedKeys.has(entry.ruta))
+        .filter((entry) => !bar.visiblePinnedKeys.has(entry.ruta))
         .map((entry) =>
           entry.esCarpeta ? (
-            <FolderRow key={entry.ruta} folder={entry} depthLevel={nivelDeProfundidad} />
+            <FolderRow key={entry.ruta} folder={entry} depthLevel={depthLevel} />
           ) : (
             <NoteRow
               key={entry.ruta}
               displayName={nameWithoutExtension(entry.nombre)}
-              depthLevel={nivelDeProfundidad}
+              depthLevel={depthLevel}
               filePath={entry.ruta}
-              onClick={() => barra.onOpenNoteFromFile(entry.ruta)}
+              onClick={() => bar.onOpenNoteFromFile(entry.ruta)}
               hasContextMenu
             />
           ),

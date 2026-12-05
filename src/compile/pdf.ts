@@ -19,14 +19,14 @@ import {
 } from "./format.ts";
 import { compressBytes, joinBytes } from "./zip.ts";
 
-type PdfFont = "normal" | "cursiva" | "negrita" | "negritaCursiva" | "mono";
+type PdfFont = "regular" | "italic" | "bold" | "boldItalic" | "mono";
 
 /** Nombre de cada fuente en el PDF y su identificador en las páginas. */
 const PDF_FONTS: Record<PdfFont, { nombreEnElPdf: string; identificador: string }> = {
-  normal: { nombreEnElPdf: "Times-Roman", identificador: "F1" },
-  cursiva: { nombreEnElPdf: "Times-Italic", identificador: "F2" },
-  negrita: { nombreEnElPdf: "Times-Bold", identificador: "F3" },
-  negritaCursiva: { nombreEnElPdf: "Times-BoldItalic", identificador: "F4" },
+  regular: { nombreEnElPdf: "Times-Roman", identificador: "F1" },
+  italic: { nombreEnElPdf: "Times-Italic", identificador: "F2" },
+  bold: { nombreEnElPdf: "Times-Bold", identificador: "F3" },
+  boldItalic: { nombreEnElPdf: "Times-BoldItalic", identificador: "F4" },
   mono: { nombreEnElPdf: "Courier", identificador: "F5" },
 };
 
@@ -49,15 +49,15 @@ const QUESTION_MARK_CODE = 63;
 /** Convierte texto a códigos WinAnsi (un byte por carácter). */
 function winAnsiCodes(text: string): number[] {
   const codes: number[] = [];
-  for (const caracter of text.normalize("NFC")) {
-    const substitute = NON_WINANSI_SUBSTITUTES[caracter];
+  for (const character of text.normalize("NFC")) {
+    const substitute = NON_WINANSI_SUBSTITUTES[character];
     if (substitute !== undefined) {
       for (const substituteCharacter of substitute) codes.push(substituteCharacter.charCodeAt(0));
       continue;
     }
-    const codePoint = caracter.codePointAt(0)!;
+    const codePoint = character.codePointAt(0)!;
     if ((codePoint >= 32 && codePoint <= 126) || (codePoint >= 160 && codePoint <= 255)) codes.push(codePoint);
-    else codes.push(SPECIAL_WINANSI_CODES[caracter] ?? QUESTION_MARK_CODE);
+    else codes.push(SPECIAL_WINANSI_CODES[character] ?? QUESTION_MARK_CODE);
   }
   return codes;
 }
@@ -67,35 +67,35 @@ function widthInPoints(codes: number[], font: PdfFont, fontSize: number): number
   if (font === "mono") return (codes.length * 600 * fontSize) / 1000;
   const fontWidths = CHARACTER_WIDTHS_BY_FONT[font];
   let widthSum = 0;
-  for (const codigo of codes) widthSum += fontWidths[codigo - 32] || 500;
+  for (const code of codes) widthSum += fontWidths[code - 32] || 500;
   return (widthSum * fontSize) / 1000;
 }
 
 /** Cadena de texto de PDF: `(…)` con paréntesis y barras escapados y los bytes altos en octal. */
 function toPdfString(codes: number[]): string {
   let pdfString = "(";
-  for (const codigo of codes) {
-    if (codigo === 40 || codigo === 41 || codigo === 92) pdfString += "\\" + String.fromCharCode(codigo);
-    else if (codigo < 32 || codigo > 126) pdfString += "\\" + codigo.toString(8).padStart(3, "0");
-    else pdfString += String.fromCharCode(codigo);
+  for (const code of codes) {
+    if (code === 40 || code === 41 || code === 92) pdfString += "\\" + String.fromCharCode(code);
+    else if (code < 32 || code > 126) pdfString += "\\" + code.toString(8).padStart(3, "0");
+    else pdfString += String.fromCharCode(code);
   }
   return pdfString + ")";
 }
 
 /** Número con dos decimales como máximo, como los escribe un PDF. */
-const numeroDelPdf = (numero: number) => String(Math.round(numero * 100) / 100);
+const pdfNumber = (value: number) => String(Math.round(value * 100) / 100);
 
 /** Fuente de un tramo según su estilo. */
 const runFont = (textRun: TextRun): PdfFont =>
-  textRun.esCodigo
+  textRun.isCode
     ? "mono"
-    : textRun.enNegrita && textRun.enCursiva
-      ? "negritaCursiva"
-      : textRun.enNegrita
-        ? "negrita"
-        : textRun.enCursiva
-          ? "cursiva"
-          : "normal";
+    : textRun.bold && textRun.italic
+      ? "boldItalic"
+      : textRun.bold
+        ? "bold"
+        : textRun.italic
+          ? "italic"
+          : "regular";
 
 /** Un trozo de palabra con una misma fuente. */
 interface WordChunk {
@@ -124,7 +124,7 @@ function measuredWords(textRuns: TextRun[], fontSize: number, forcedFont?: PdfFo
   let currentWord: MeasuredWord | null = null;
   for (const textRun of textRuns) {
     const font = forcedFont ?? runFont(textRun);
-    for (const piece of textRun.texto.split(/(\s+)/)) {
+    for (const piece of textRun.text.split(/(\s+)/)) {
       if (!piece) continue;
       if (/^\s+$/.test(piece)) {
         if (currentWord) {
@@ -135,7 +135,7 @@ function measuredWords(textRuns: TextRun[], fontSize: number, forcedFont?: PdfFo
         continue;
       }
       const codes = winAnsiCodes(piece);
-      const chunk = { codes: codes, font: font, width: widthInPoints(codes, font, fontSize), isStrikethrough: textRun.estaTachado };
+      const chunk = { codes, font, width: widthInPoints(codes, font, fontSize), isStrikethrough: textRun.strikethrough };
       currentWord ??= { chunks: [], width: 0, followingSpaceWidth: 0 };
       currentWord.chunks.push(chunk);
       currentWord.width += chunk.width;
@@ -146,11 +146,11 @@ function measuredWords(textRuns: TextRun[], fontSize: number, forcedFont?: PdfFo
 }
 
 /** Corta las palabras en líneas que quepan en `anchoDisponible` (la primera, menos la sangría). */
-function breakIntoLines(palabras: MeasuredWord[], availableWidth: number, firstLineIndent: number): TextLine[] {
+function breakIntoLines(words: MeasuredWord[], availableWidth: number, firstLineIndent: number): TextLine[] {
   const lines: TextLine[] = [];
   let lineWords: MeasuredWord[] = [];
   let lineWidth = 0;
-  for (const word of palabras) {
+  for (const word of words) {
     const widthForThisLine = availableWidth - (lines.length === 0 ? firstLineIndent : 0);
     const addedWidth = lineWords.length
       ? lineWords[lineWords.length - 1].followingSpaceWidth + word.width
@@ -204,12 +204,12 @@ function pageLayout(options: ExportOptions) {
 }
 
 type PageLayout = ReturnType<typeof pageLayout>;
-type Alignment = "izquierda" | "centro" | "derecha" | "justificado";
+type Alignment = "left" | "center" | "right" | "justified";
 
 /** Opciones para dibujar un párrafo. */
 interface ParagraphOptions {
   fontSize: number;
-  altoDeLinea: number;
+  lineHeight: number;
   firstLineIndentation?: number;
   extraLeftMargin?: number;
   extraRightMargin?: number;
@@ -240,61 +240,61 @@ class Typesetter {
   }
 
   /** Indica si caben `alto` puntos más en la página actual. */
-  fits(alto: number) {
-    return this.cursorY - alto >= this.layout.margins.inferior - 0.01;
+  fits(height: number) {
+    return this.cursorY - height >= this.layout.margins.inferior - 0.01;
   }
 
   /** Baja el cursor (un espacio en blanco); si no cabe, no pasa a la página siguiente. */
-  leaveSpace(alto: number) {
-    this.cursorY = Math.max(this.cursorY - alto, this.layout.margins.inferior);
+  leaveSpace(height: number) {
+    this.cursorY = Math.max(this.cursorY - height, this.layout.margins.inferior);
   }
 
   /** Dibuja una línea con su alineación; `bordeIzquierdo` y `anchoDisponible` delimitan dónde va. */
   drawLine(
-    linea: TextLine,
+    line: TextLine,
     leftEdge: number,
     availableWidth: number,
     alignment: Alignment,
     fontSize: number,
-    altoDeLinea: number,
+    lineHeight: number,
   ) {
     const operations = this.operationsByPage[this.operationsByPage.length - 1];
-    const lineaBase = this.cursorY - fontSize;
+    const baseline = this.cursorY - fontSize;
     let horizontalPosition = leftEdge;
     let extraWordSpacing = 0;
-    if (alignment === "centro") horizontalPosition += (availableWidth - linea.width) / 2;
-    else if (alignment === "derecha") horizontalPosition += availableWidth - linea.width;
-    else if (alignment === "justificado" && linea.words.length > 1) {
-      extraWordSpacing = (availableWidth - linea.width) / (linea.words.length - 1);
+    if (alignment === "center") horizontalPosition += (availableWidth - line.width) / 2;
+    else if (alignment === "right") horizontalPosition += availableWidth - line.width;
+    else if (alignment === "justified" && line.words.length > 1) {
+      extraWordSpacing = (availableWidth - line.width) / (line.words.length - 1);
       // Si la línea quedaría demasiado estirada (palabras muy largas), mejor no justificarla.
       if (extraWordSpacing > fontSize * 1.2) extraWordSpacing = 0;
     }
     const strikeLines: string[] = [];
     operations.push("BT");
     let currentFont = "";
-    linea.words.forEach((word, wordPosition) => {
+    line.words.forEach((word, wordPosition) => {
       for (const chunk of word.chunks) {
-        const fontChange = `/${PDF_FONTS[chunk.font].identificador} ${numeroDelPdf(fontSize)} Tf`;
+        const fontChange = `/${PDF_FONTS[chunk.font].identificador} ${pdfNumber(fontSize)} Tf`;
         if (fontChange !== currentFont) {
           operations.push(fontChange);
           currentFont = fontChange;
         }
-        operations.push(`1 0 0 1 ${numeroDelPdf(horizontalPosition)} ${numeroDelPdf(lineaBase)} Tm ${toPdfString(chunk.codes)} Tj`);
+        operations.push(`1 0 0 1 ${pdfNumber(horizontalPosition)} ${pdfNumber(baseline)} Tm ${toPdfString(chunk.codes)} Tj`);
         if (chunk.isStrikethrough) {
-          const strikeY = numeroDelPdf(lineaBase + fontSize * 0.28);
+          const strikeY = pdfNumber(baseline + fontSize * 0.28);
           strikeLines.push(
-            `${numeroDelPdf(horizontalPosition)} ${strikeY} m ${numeroDelPdf(horizontalPosition + chunk.width)} ${strikeY} l S`,
+            `${pdfNumber(horizontalPosition)} ${strikeY} m ${pdfNumber(horizontalPosition + chunk.width)} ${strikeY} l S`,
           );
         }
         horizontalPosition += chunk.width;
       }
-      if (wordPosition < linea.words.length - 1) {
+      if (wordPosition < line.words.length - 1) {
         horizontalPosition += word.followingSpaceWidth + extraWordSpacing;
       }
     });
     operations.push("ET");
-    if (strikeLines.length) operations.push(`${numeroDelPdf(fontSize / 20)} w`, ...strikeLines);
-    this.cursorY -= altoDeLinea;
+    if (strikeLines.length) operations.push(`${pdfNumber(fontSize / 20)} w`, ...strikeLines);
+    this.cursorY -= lineHeight;
   }
 
   /**
@@ -308,15 +308,15 @@ class Typesetter {
     const availableWidth = this.textWidth - (options.extraLeftMargin ?? 0) - (options.extraRightMargin ?? 0);
     const indent = options.firstLineIndentation ?? 0;
     const lines = breakIntoLines(words, availableWidth, indent);
-    const alto = options.altoDeLinea;
-    if (!this.fits(alto) || (lines.length > 1 && !this.fits(2 * alto))) this.startNewPage();
-    lines.forEach((linea, linePosition) => {
+    const height = options.lineHeight;
+    if (!this.fits(height) || (lines.length > 1 && !this.fits(2 * height))) this.startNewPage();
+    lines.forEach((line, linePosition) => {
       const remainingLines = lines.length - linePosition;
-      if (!this.fits(alto) || (remainingLines === 2 && linePosition >= 2 && !this.fits(2 * alto))) this.startNewPage();
+      if (!this.fits(height) || (remainingLines === 2 && linePosition >= 2 && !this.fits(2 * height))) this.startNewPage();
       const thisLineIndent = linePosition === 0 ? indent : 0;
-      const esLaUltimaLinea = linePosition === lines.length - 1;
-      const alignment = options.alignment === "justificado" && esLaUltimaLinea ? "izquierda" : options.alignment;
-      this.drawLine(linea, leftEdge + thisLineIndent, availableWidth - thisLineIndent, alignment, options.fontSize, alto);
+      const isLastLine = linePosition === lines.length - 1;
+      const alignment = options.alignment === "justified" && isLastLine ? "left" : options.alignment;
+      this.drawLine(line, leftEdge + thisLineIndent, availableWidth - thisLineIndent, alignment, options.fontSize, height);
     });
   }
 }
@@ -324,43 +324,43 @@ class Typesetter {
 /** Dibuja los bloques de un capítulo. */
 function drawChapterBlocks(typesetter: Typesetter, blocks: ChapterBlock[], layout: PageLayout) {
   let isSectionStart = true;
-  const normalTextOptions = { fontSize: layout.fontSize, altoDeLinea: layout.lineSpacing };
+  const normalTextOptions = { fontSize: layout.fontSize, lineHeight: layout.lineSpacing };
   for (const block of blocks) {
-    if (block.tipo === "parrafo") {
-      const isUnindented = block.sinSangria || block.esCita || (isSectionStart && layout.firstParagraphUnindented);
-      typesetter.drawParagraph(block.tramos, {
+    if (block.kind === "paragraph") {
+      const isUnindented = block.noIndent || block.isQuote || (isSectionStart && layout.firstParagraphUnindented);
+      typesetter.drawParagraph(block.textRuns, {
         ...normalTextOptions,
         firstLineIndentation: isUnindented ? 0 : layout.firstLineIndentation,
-        extraLeftMargin: block.esCita ? layout.quoteIndent : 0,
-        extraRightMargin: block.esCita ? layout.quoteIndent : 0,
-        alignment: layout.justifyText ? "justificado" : "izquierda",
+        extraLeftMargin: block.isQuote ? layout.quoteIndent : 0,
+        extraRightMargin: block.isQuote ? layout.quoteIndent : 0,
+        alignment: layout.justifyText ? "justified" : "left",
       });
       isSectionStart = false;
-    } else if (block.tipo === "titulo") {
+    } else if (block.kind === "heading") {
       // Un título dentro del capítulo no queda solo al pie: necesita lugar para unas líneas más.
       if (!typesetter.fits(layout.lineSpacing * 3)) typesetter.startNewPage();
       else typesetter.leaveSpace(layout.lineSpacing * 0.5);
-      const titleFont: PdfFont = block.nivel <= 2 ? "negrita" : "negritaCursiva";
-      const titleRuns = block.tramos.map((textRun) => ({
+      const titleFont: PdfFont = block.level <= 2 ? "bold" : "boldItalic";
+      const titleRuns = block.textRuns.map((textRun) => ({
         ...textRun,
-        enNegrita: true,
-        enCursiva: titleFont === "negritaCursiva" || textRun.enCursiva,
+        bold: true,
+        italic: titleFont === "boldItalic" || textRun.italic,
       }));
-      typesetter.drawParagraph(titleRuns, { ...normalTextOptions, alignment: "izquierda" });
+      typesetter.drawParagraph(titleRuns, { ...normalTextOptions, alignment: "left" });
       isSectionStart = true;
-    } else if (block.tipo === "escena") {
+    } else if (block.kind === "sceneBreak") {
       if (!typesetter.fits(layout.lineSpacing * 3)) typesetter.startNewPage();
       else if (layout.justifyText) typesetter.leaveSpace(layout.lineSpacing * 0.5);
-      typesetter.drawParagraph([{ texto: layout.sceneBreakMark }], { ...normalTextOptions, alignment: "centro" });
+      typesetter.drawParagraph([{ text: layout.sceneBreakMark }], { ...normalTextOptions, alignment: "center" });
       if (layout.justifyText) typesetter.leaveSpace(layout.lineSpacing * 0.5);
       isSectionStart = true;
     } else {
       const codeSize = layout.fontSize - 2;
-      for (const codeLine of block.lineas) {
-        typesetter.drawParagraph([{ texto: codeLine || " ", esCodigo: true }], {
+      for (const codeLine of block.lines) {
+        typesetter.drawParagraph([{ text: codeLine || " ", isCode: true }], {
           fontSize: codeSize,
-          altoDeLinea: codeSize * 1.25,
-          alignment: "izquierda",
+          lineHeight: codeSize * 1.25,
+          alignment: "left",
           forcedFont: "mono",
         });
       }
@@ -382,7 +382,7 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
   const layout = pageLayout(options);
   const exportTexts = exportAddedTexts(options.language);
   const typesetter = new Typesetter(layout);
-  const normalTextOptions = { fontSize: layout.fontSize, altoDeLinea: layout.lineSpacing };
+  const normalTextOptions = { fontSize: layout.fontSize, lineHeight: layout.lineSpacing };
 
   // Portada.
   typesetter.startNewPage();
@@ -391,24 +391,24 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
     const wordCountLabel = wordCountText(book.wordCount, exportTexts);
     const firstLineHeight = typesetter.cursorY;
     if (book.authorName) {
-      typesetter.drawParagraph([{ texto: book.authorName }], { ...normalTextOptions, alignment: "izquierda" });
+      typesetter.drawParagraph([{ text: book.authorName }], { ...normalTextOptions, alignment: "left" });
     }
     typesetter.cursorY = firstLineHeight;
-    typesetter.drawParagraph([{ texto: wordCountLabel }], { ...normalTextOptions, alignment: "derecha" });
+    typesetter.drawParagraph([{ text: wordCountLabel }], { ...normalTextOptions, alignment: "right" });
     typesetter.cursorY = layout.alto / 2 + layout.lineSpacing;
-    typesetter.drawParagraph([{ texto: book.title }], { ...normalTextOptions, alignment: "centro" });
+    typesetter.drawParagraph([{ text: book.title }], { ...normalTextOptions, alignment: "center" });
     if (book.authorName) {
-      typesetter.drawParagraph([{ texto: `${exportTexts.beforeAuthor} ${book.authorName}` }], {
+      typesetter.drawParagraph([{ text: `${exportTexts.beforeAuthor} ${book.authorName}` }], {
         ...normalTextOptions,
-        alignment: "centro",
+        alignment: "center",
       });
     }
   } else {
     typesetter.leaveSpace((layout.alto - layout.margins.superior - layout.margins.inferior) / 3);
-    typesetter.drawParagraph([{ texto: book.title }], { fontSize: 22, altoDeLinea: 28, alignment: "centro" });
+    typesetter.drawParagraph([{ text: book.title }], { fontSize: 22, lineHeight: 28, alignment: "center" });
     typesetter.leaveSpace(14);
     if (book.authorName) {
-      typesetter.drawParagraph([{ texto: book.authorName }], { fontSize: 13, altoDeLinea: 18, alignment: "centro" });
+      typesetter.drawParagraph([{ text: book.authorName }], { fontSize: 13, lineHeight: 18, alignment: "center" });
     }
   }
 
@@ -419,10 +419,10 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
     typesetter.startNewPage();
     if (chapter.title) {
       typesetter.leaveSpace(layout.chapterTitleDrop);
-      typesetter.drawParagraph([{ texto: chapter.title }], {
+      typesetter.drawParagraph([{ text: chapter.title }], {
         fontSize: layout.chapterTitleSize,
-        altoDeLinea: Math.max(layout.lineSpacing, layout.chapterTitleSize * 1.3),
-        alignment: "centro",
+        lineHeight: Math.max(layout.lineSpacing, layout.chapterTitleSize * 1.3),
+        alignment: "center",
       });
       typesetter.leaveSpace(layout.spaceAfterChapterTitle);
     }
@@ -431,24 +431,24 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
   if (options.style === "manuscrito") {
     if (!typesetter.fits(layout.lineSpacing * 2)) typesetter.startNewPage();
     else typesetter.leaveSpace(layout.lineSpacing);
-    typesetter.drawParagraph([{ texto: exportTexts.alFinal }], { ...normalTextOptions, alignment: "centro" });
+    typesetter.drawParagraph([{ text: exportTexts.atEnd }], { ...normalTextOptions, alignment: "center" });
   }
 
   // Encabezado (manuscrito) o número de página al pie (libro), en todas menos la portada.
   const header = manuscriptHeader(book.authorName, book.title);
   typesetter.operationsByPage.forEach((operations, pagePosition) => {
     if (pagePosition === 0) return;
-    const numeroDePagina = String(pagePosition + 1);
+    const pageNumber = String(pagePosition + 1);
     if (options.style === "manuscrito") {
-      const codes = winAnsiCodes(header + numeroDePagina);
-      const horizontalPosition = layout.ancho - layout.margins.right - widthInPoints(codes, "normal", 12);
+      const codes = winAnsiCodes(header + pageNumber);
+      const horizontalPosition = layout.ancho - layout.margins.right - widthInPoints(codes, "regular", 12);
       operations.push(
-        `BT /F1 12 Tf 1 0 0 1 ${numeroDelPdf(horizontalPosition)} ${numeroDelPdf(layout.alto - 36 - 12)} Tm ${toPdfString(codes)} Tj ET`,
+        `BT /F1 12 Tf 1 0 0 1 ${pdfNumber(horizontalPosition)} ${pdfNumber(layout.alto - 36 - 12)} Tm ${toPdfString(codes)} Tj ET`,
       );
     } else {
-      const codes = winAnsiCodes(numeroDePagina);
-      const horizontalPosition = (layout.ancho - widthInPoints(codes, "normal", 9)) / 2;
-      operations.push(`BT /F1 9 Tf 1 0 0 1 ${numeroDelPdf(horizontalPosition)} 32 Tm ${toPdfString(codes)} Tj ET`);
+      const codes = winAnsiCodes(pageNumber);
+      const horizontalPosition = (layout.ancho - widthInPoints(codes, "regular", 9)) / 2;
+      operations.push(`BT /F1 9 Tf 1 0 0 1 ${pdfNumber(horizontalPosition)} 32 Tm ${toPdfString(codes)} Tj ET`);
     }
   });
 
@@ -472,11 +472,11 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
     `<< /Title ${pdfInfoText(book.title)} /Author ${pdfInfoText(book.authorName)} /Creator (Ant) /Producer (Ant) >>`,
   );
   const pageResources = `<< /Font << ${fonts.map((font, position) => `/${font.identificador} ${3 + position} 0 R`).join(" ")} >> >>`;
-  for (let posicion = 0; posicion < pages.length; posicion++) {
-    const content = utf8Encoder.encode(pages[posicion].join("\n"));
+  for (let position = 0; position < pages.length; position++) {
+    const content = utf8Encoder.encode(pages[position].join("\n"));
     const compressedContent = await compressBytes(content, "deflate");
     objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${numeroDelPdf(layout.ancho)} ${numeroDelPdf(layout.alto)}] /Resources ${pageResources} /Contents ${firstPageObjectNumber + posicion * 2 + 1} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdfNumber(layout.ancho)} ${pdfNumber(layout.alto)}] /Resources ${pageResources} /Contents ${firstPageObjectNumber + position * 2 + 1} 0 R >>`,
     );
     const contentBytes = compressedContent ?? content;
     objects.push(

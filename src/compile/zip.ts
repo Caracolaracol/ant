@@ -12,20 +12,20 @@ export interface ZipEntry {
 
 /** Tabla del CRC-32 (el control de integridad que lleva cada archivo del ZIP). */
 const TABLA_DEL_CRC32 = (() => {
-  const tabla = new Uint32Array(256);
+  const table = new Uint32Array(256);
   for (let byte = 0; byte < 256; byte++) {
-    let valor = byte;
-    for (let bit = 0; bit < 8; bit++) valor = valor & 1 ? 0xedb88320 ^ (valor >>> 1) : valor >>> 1;
-    tabla[byte] = valor >>> 0;
+    let value = byte;
+    for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    table[byte] = value >>> 0;
   }
-  return tabla;
+  return table;
 })();
 
 /** CRC-32 de unos bytes. */
 export function computeCrc32(bytes: Uint8Array): number {
-  let valorDelCrc = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) valorDelCrc = TABLA_DEL_CRC32[(valorDelCrc ^ bytes[i]) & 0xff] ^ (valorDelCrc >>> 8);
-  return (valorDelCrc ^ 0xffffffff) >>> 0;
+  let crcValue = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crcValue = TABLA_DEL_CRC32[(crcValue ^ bytes[i]) & 0xff] ^ (crcValue >>> 8);
+  return (crcValue ^ 0xffffffff) >>> 0;
 }
 
 /** Comprime con el `CompressionStream` del sistema (`deflate-raw` para ZIP, `deflate` para PDF), o `null` si no está. */
@@ -41,12 +41,12 @@ export async function compressBytes(bytes: Uint8Array, compressionFormat: "defla
 
 /** Une varios trozos de bytes en uno. */
 export function joinBytes(chunks: Uint8Array[]): Uint8Array {
-  const largoTotal = chunks.reduce((total, chunk) => total + chunk.length, 0);
-  const joinedBytes = new Uint8Array(largoTotal);
+  const totalLength = chunks.reduce((total, chunk) => total + chunk.length, 0);
+  const joinedBytes = new Uint8Array(totalLength);
   let position = 0;
-  for (const trozo of chunks) {
-    joinedBytes.set(trozo, position);
-    position += trozo.length;
+  for (const chunk of chunks) {
+    joinedBytes.set(chunk, position);
+    position += chunk.length;
   }
   return joinedBytes;
 }

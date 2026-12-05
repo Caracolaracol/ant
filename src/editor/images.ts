@@ -30,9 +30,9 @@ export const changeNoteLocation = StateEffect.define<NoteLocation>();
 /** Dónde está la nota de este estado del editor. */
 const noteLocation = StateField.define<NoteLocation>({
   create: () => ({ notePath: null, anthillFolder: null }),
-  update(lugar, transaction) {
-    for (const effect of transaction.effects) if (effect.is(changeNoteLocation)) lugar = effect.value;
-    return lugar;
+  update(location, transaction) {
+    for (const effect of transaction.effects) if (effect.is(changeNoteLocation)) location = effect.value;
+    return location;
   },
 });
 
@@ -85,8 +85,8 @@ async function imageUrl(image: NoteImage): Promise<string | null> {
 }
 
 /** Tipo de una imagen por su extensión (para mostrar bien las SVG desde la memoria). */
-function imageType(ruta: string): string {
-  const extension = ruta.split(".").pop()?.toLowerCase() ?? "";
+function imageType(path: string): string {
+  const extension = path.split(".").pop()?.toLowerCase() ?? "";
   if (extension === "svg") return "image/svg+xml";
   if (extension === "jpg") return "image/jpeg";
   return `image/${extension}`;
@@ -108,20 +108,20 @@ class NoteImage extends WidgetType {
     return other.target === this.target && other.esDeObsidian === this.esDeObsidian && other.noteFolder === this.noteFolder && other.anthillFolder === this.anthillFolder;
   }
 
-  toDOM(vista: EditorView) {
+  toDOM(view: EditorView) {
     const container = document.createElement("div");
     container.className = "cm-imagen";
     /** Si no se encuentra o no se puede leer, muestra su nombre tenue en lugar de la imagen. */
     const showNotFound = () => {
       container.className = "cm-imagen no-encontrada";
       container.textContent = `⚠ ${this.target}`;
-      vista.requestMeasure();
+      view.requestMeasure();
     };
     const image = document.createElement("img");
     image.alt = "";
     image.draggable = false;
     // Al cargar cambia el alto de la línea: CodeMirror tiene que volver a medir.
-    image.onload = () => vista.requestMeasure();
+    image.onload = () => view.requestMeasure();
     image.onerror = showNotFound;
     container.append(image);
     imageUrl(this).then((direction) => (direction ? (image.src = direction) : showNotFound()), showNotFound);
@@ -141,22 +141,22 @@ class NoteImage extends WidgetType {
 }
 
 /** Decoraciones de las imágenes de las líneas `primeraLinea`…`ultimaLinea` (numeradas desde 1). */
-function lineDecorations(estado: EditorState, firstLine: number, ultimaLinea: number): Range<Decoration>[] {
-  const { notePath: rutaDeLaNota, anthillFolder: carpetaDelHormiguero } = estado.field(noteLocation);
-  const noteFolder = rutaDeLaNota ? folderContaining(rutaDeLaNota) : null;
+function lineDecorations(state: EditorState, firstLine: number, lastLine: number): Range<Decoration>[] {
+  const { notePath, anthillFolder } = state.field(noteLocation);
+  const noteFolder = notePath ? folderContaining(notePath) : null;
   const decorationSet: Range<Decoration>[] = [];
-  for (let numeroDeLinea = firstLine; numeroDeLinea <= ultimaLinea; numeroDeLinea++) {
-    const linea = estado.doc.line(numeroDeLinea);
-    for (const image of lineImages(linea.text)) {
-      const widget = new NoteImage(image.target, image.esDeObsidian, noteFolder, carpetaDelHormiguero);
-      decorationSet.push(Decoration.widget({ widget, block: true, side: 1 }).range(linea.to));
+  for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber++) {
+    const line = state.doc.line(lineNumber);
+    for (const image of lineImages(line.text)) {
+      const widget = new NoteImage(image.target, image.esDeObsidian, noteFolder, anthillFolder);
+      decorationSet.push(Decoration.widget({ widget, block: true, side: 1 }).range(line.to));
     }
   }
   return decorationSet;
 }
 
 /** Todas las imágenes de la nota (al abrirla o al cambiar dónde está). */
-const wholeNoteDecorations = (estado: EditorState) => Decoration.set(lineDecorations(estado, 1, estado.doc.lines));
+const wholeNoteDecorations = (state: EditorState) => Decoration.set(lineDecorations(state, 1, state.doc.lines));
 
 /** Imágenes de la nota, al día con cada cambio (revisando solo las líneas que cambiaron). */
 const noteImages = StateField.define<DecorationSet>({
@@ -166,19 +166,19 @@ const noteImages = StateField.define<DecorationSet>({
     if (!transaction.docChanged) return decorationSet;
     let updatedDecorations = decorationSet.map(transaction.changes);
     const doc = transaction.state.doc;
-    transaction.changes.iterChangedRanges((_desdeAntes, _hastaAntes, from, hasta) => {
+    transaction.changes.iterChangedRanges((_desdeAntes, _hastaAntes, from, to) => {
       const firstLine = doc.lineAt(from);
-      const ultimaLinea = doc.lineAt(hasta);
+      const lastLine = doc.lineAt(to);
       updatedDecorations = updatedDecorations.update({
         filterFrom: firstLine.from,
-        filterTo: ultimaLinea.to,
-        filter: (fromDecoration) => fromDecoration < firstLine.from || fromDecoration > ultimaLinea.to,
-        add: lineDecorations(transaction.state, firstLine.number, ultimaLinea.number),
+        filterTo: lastLine.to,
+        filter: (fromDecoration) => fromDecoration < firstLine.from || fromDecoration > lastLine.to,
+        add: lineDecorations(transaction.state, firstLine.number, lastLine.number),
       });
     });
     return updatedDecorations;
   },
-  provide: (campo) => EditorView.decorations.from(campo),
+  provide: (field) => EditorView.decorations.from(field),
 });
 
 /**

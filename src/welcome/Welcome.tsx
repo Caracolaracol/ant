@@ -32,7 +32,7 @@ interface Props {
   /** Cámaras que ya tiene el hormiguero (para ofrecer abrir una). */
   anthillChambers: string[];
   /** Recibe la carpeta del hormiguero creado o elegido en la página 3. */
-  onChooseAnthill(carpetaDelHormiguero: string): void | Promise<void>;
+  onChooseAnthill(anthillFolder: string): void | Promise<void>;
   /** Recibe el nombre de la cámara cavada o elegida en la página 4. */
   onChooseChamber(chamberName: string): void | Promise<void>;
   /** Abre directo en la página de las cámaras (ya hay hormiguero, falta la cámara). */
@@ -51,7 +51,7 @@ const CHAMBERS_PAGE = 3;
 const WHEEL_STEP_PAUSE = 650;
 
 export function Welcome(props: Props) {
-  const { language: idioma, onChangeLanguage: alCambiarIdioma, anthillFolder: carpetaDelHormiguero, anthillChambers: camarasDelHormiguero, onChooseChamber: alElegirCamara, startAtChambers: empezarEnLasCamaras, onClose: alCerrar } = props;
+  const { language, onChangeLanguage, anthillFolder, anthillChambers, onChooseChamber, startAtChambers, onClose } = props;
   const uiText = useUiText();
   const scrollingNest = useRef<HTMLDivElement>(null);
   const chambersRow = useRef<HTMLDivElement>(null);
@@ -80,22 +80,22 @@ export function Welcome(props: Props) {
   }, []);
 
   /** Página que se ve ahora (la más cercana al scroll). */
-  const paginaVisible = () => {
+  const visiblePage = () => {
     const nest = scrollingNest.current;
     return nest ? Math.round(nest.scrollLeft / (nest.clientWidth || 1)) : 0;
   };
 
   /** Lleva el nido hasta la página `numeroDePagina` (desde 0); sin animación si `deInmediato`. */
-  const goToPage = useCallback((numeroDePagina: number, immediately = false) => {
+  const goToPage = useCallback((pageNumber: number, immediately = false) => {
     const nest = scrollingNest.current;
     if (!nest) return;
-    const targetPage = Math.max(0, Math.min(PAGE_COUNT - 1, numeroDePagina));
+    const targetPage = Math.max(0, Math.min(PAGE_COUNT - 1, pageNumber));
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     nest.scrollTo({ left: targetPage * nest.clientWidth, behavior: immediately || prefersReducedMotion ? "auto" : "smooth" });
   }, []);
 
   // Si falta solo la cámara, se abre directo en esa página (solo al aparecer, no cada vez que cambia).
-  const startedAtChambers = useRef(empezarEnLasCamaras);
+  const startedAtChambers = useRef(startAtChambers);
   useEffect(() => {
     if (startedAtChambers.current) goToPage(CHAMBERS_PAGE, true);
   }, [goToPage]);
@@ -118,13 +118,13 @@ export function Welcome(props: Props) {
     const nest = scrollingNest.current;
     if (!nest) return;
     let isPaused = false;
-    const onWheel = (evento: WheelEvent) => {
-      if (evento.ctrlKey || Math.abs(evento.deltaY) <= Math.abs(evento.deltaX)) return;
-      evento.preventDefault();
-      if (isPaused || Math.abs(evento.deltaY) < 4) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      if (isPaused || Math.abs(event.deltaY) < 4) return;
       isPaused = true;
       setTimeout(() => (isPaused = false), WHEEL_STEP_PAUSE);
-      goToPage(paginaVisible() + Math.sign(evento.deltaY));
+      goToPage(visiblePage() + Math.sign(event.deltaY));
     };
     nest.addEventListener("wheel", onWheel, { passive: false });
     return () => nest.removeEventListener("wheel", onWheel);
@@ -133,19 +133,19 @@ export function Welcome(props: Props) {
   // Teclado: flechas, Re Pág/Av Pág, Inicio y Fin (salvo mientras se escribe el nombre), y
   // Escape para cerrar si se puede.
   useEffect(() => {
-    const onKeyDown = (evento: KeyboardEvent) => {
-      if (evento.metaKey || evento.ctrlKey || evento.altKey || (evento.target as Element).closest("input")) return;
-      if (["ArrowRight", "ArrowDown", "PageDown"].includes(evento.key)) goToPage(paginaVisible() + 1);
-      else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(evento.key)) goToPage(paginaVisible() - 1);
-      else if (evento.key === "Home") goToPage(0);
-      else if (evento.key === "End") goToPage(PAGE_COUNT - 1);
-      else if (evento.key === "Escape" && alCerrar) alCerrar();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || (event.target as Element).closest("input")) return;
+      if (["ArrowRight", "ArrowDown", "PageDown"].includes(event.key)) goToPage(visiblePage() + 1);
+      else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(event.key)) goToPage(visiblePage() - 1);
+      else if (event.key === "Home") goToPage(0);
+      else if (event.key === "End") goToPage(PAGE_COUNT - 1);
+      else if (event.key === "Escape" && onClose) onClose();
       else return;
-      evento.preventDefault();
+      event.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [goToPage, alCerrar]);
+  }, [goToPage, onClose]);
 
   // La hormiga de abajo avanza según lo recorrido, mira hacia donde va y mueve las patas
   // mientras hay scroll. El hoyo de la página visible se rellena. Todo directo en el DOM, como en
@@ -153,7 +153,7 @@ export function Welcome(props: Props) {
   useEffect(() => {
     const nest = scrollingNest.current;
     if (!nest) return;
-    let scrollAnterior = nest.scrollLeft;
+    let previousScroll = nest.scrollLeft;
     let idleTimer: ReturnType<typeof setTimeout> | undefined;
     const moveTheAnt = () => {
       const ant = tourAnt.current;
@@ -163,14 +163,14 @@ export function Welcome(props: Props) {
       const traveledFraction = maxScroll > 0 ? nest.scrollLeft / maxScroll : 0;
       const scrollRoom = track.clientWidth - ant.getBoundingClientRect().width;
       ant.style.setProperty("--x", `${traveledFraction * scrollRoom}px`);
-      if (nest.scrollLeft !== scrollAnterior) ant.classList.toggle("atras", nest.scrollLeft < scrollAnterior);
-      scrollAnterior = nest.scrollLeft;
+      if (nest.scrollLeft !== previousScroll) ant.classList.toggle("atras", nest.scrollLeft < previousScroll);
+      previousScroll = nest.scrollLeft;
       ant.classList.add("caminando");
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => ant.classList.remove("caminando"), 160);
-      const numeroDePaginaVisible = paginaVisible();
+      const visiblePageNumber = visiblePage();
       tourHoles.current?.querySelectorAll("button").forEach((hole, holeNumber) => {
-        hole.toggleAttribute("aria-current", holeNumber === numeroDePaginaVisible);
+        hole.toggleAttribute("aria-current", holeNumber === visiblePageNumber);
       });
     };
     nest.addEventListener("scroll", moveTheAnt, { passive: true });
@@ -185,8 +185,8 @@ export function Welcome(props: Props) {
   }, []);
 
   /** Botón para pasar de la página `numeroDePagina` a la siguiente. */
-  const continueButtonFrom = (numeroDePagina: number) => (
-    <button className="bienvenida-boton" onClick={() => goToPage(numeroDePagina + 1)}>
+  const continueButtonFrom = (pageNumber: number) => (
+    <button className="bienvenida-boton" onClick={() => goToPage(pageNumber + 1)}>
       {uiText.welcomeContinue} <span aria-hidden="true">→</span>
     </button>
   );
@@ -205,17 +205,17 @@ export function Welcome(props: Props) {
               <span key={availableLanguage.id}>
                 {position > 0 && <span aria-hidden="true"> / </span>}
                 <button
-                  aria-current={availableLanguage.id === idioma || undefined}
+                  aria-current={availableLanguage.id === language || undefined}
                   lang={availableLanguage.id}
-                  onClick={() => alCambiarIdioma(availableLanguage.id)}
+                  onClick={() => onChangeLanguage(availableLanguage.id)}
                 >
                   {availableLanguage.id.toUpperCase()}
                 </button>
               </span>
             ))}
           </span>
-          {alCerrar && (
-            <button className="bienvenida-cerrar" onClick={alCerrar}>{uiText.welcomeBack}</button>
+          {onClose && (
+            <button className="bienvenida-cerrar" onClick={onClose}>{uiText.welcomeBack}</button>
           )}
         </nav>
       </header>
@@ -250,11 +250,11 @@ export function Welcome(props: Props) {
               <h2>{uiText.welcomeAnthillTitle}</h2>
               <p>{uiText.welcomeAnthillText}</p>
               {/* Si ya hay hormiguero (al volver a la bienvenida), se puede seguir con ese. */}
-              {carpetaDelHormiguero && !wantsOtherAnthill ? (
+              {anthillFolder && !wantsOtherAnthill ? (
                 <>
                   <div className="bienvenida-elegido">
                     <span>{uiText.welcomeAnthillChosen}</span>
-                    <code title={carpetaDelHormiguero}>{markAsLeftToRight(carpetaDelHormiguero)}</code>
+                    <code title={anthillFolder}>{markAsLeftToRight(anthillFolder)}</code>
                   </div>
                   {continueButtonFrom(ANTHILL_PAGE)}
                   <button className="bienvenida-enlace" onClick={() => setWantsOtherAnthill(true)}>
@@ -262,7 +262,7 @@ export function Welcome(props: Props) {
                   </button>
                 </>
               ) : (
-                <ChooseAnthill language={idioma} onChooseFolder={chooseAnthillAndContinue} />
+                <ChooseAnthill language={language} onChooseFolder={chooseAnthillAndContinue} />
               )}
             </div>
           </section>
@@ -272,12 +272,12 @@ export function Welcome(props: Props) {
               <p className="bienvenida-etiqueta">{uiText.welcomeChambersLabel}</p>
               <h2>{uiText.welcomeChambersTitle}</h2>
               <p>{uiText.welcomeChambersText}</p>
-              {carpetaDelHormiguero ? (
+              {anthillFolder ? (
                 <ChooseChamber
-                  anthillFolder={carpetaDelHormiguero}
-                  existingChambers={camarasDelHormiguero}
+                  anthillFolder={anthillFolder}
+                  existingChambers={anthillChambers}
                   offerToOpenExisting
-                  onChooseChamber={alElegirCamara}
+                  onChooseChamber={onChooseChamber}
                 />
               ) : (
                 <>
@@ -298,9 +298,9 @@ export function Welcome(props: Props) {
           <AntDrawing className="bienvenida-hormiga" ref={tourAnt} />
         </div>
         <ol className="bienvenida-hoyos" ref={tourHoles}>
-          {Array.from({ length: PAGE_COUNT }, (_, numeroDePagina) => (
-            <li key={numeroDePagina}>
-              <button aria-label={uiText.welcomePage(numeroDePagina + 1)} onClick={() => goToPage(numeroDePagina)} />
+          {Array.from({ length: PAGE_COUNT }, (_, pageNumber) => (
+            <li key={pageNumber}>
+              <button aria-label={uiText.welcomePage(pageNumber + 1)} onClick={() => goToPage(pageNumber)} />
             </li>
           ))}
         </ol>

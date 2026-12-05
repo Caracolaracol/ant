@@ -4,8 +4,8 @@
 
 /** Un fijado ya interpretado: su clave, la ruta de su nota o carpeta y, si es un capítulo, su título. */
 export interface Pin {
-  clave: string;
-  ruta: string;
+  key: string;
+  path: string;
   chapterTitle: string | null;
 }
 
@@ -13,22 +13,22 @@ export interface Pin {
 const CHAPTER_KEY_PATTERN = /^(.*?\.(?:md|markdown|txt))#(.+)$/i;
 
 /** Interpreta la clave de un fijado. */
-export function parsePinKey(clave: string): Pin {
-  const chapterParts = CHAPTER_KEY_PATTERN.exec(clave);
+export function parsePinKey(key: string): Pin {
+  const chapterParts = CHAPTER_KEY_PATTERN.exec(key);
   return chapterParts
-    ? { clave, ruta: chapterParts[1], chapterTitle: chapterParts[2] }
-    : { clave, ruta: clave, chapterTitle: null };
+    ? { key, path: chapterParts[1], chapterTitle: chapterParts[2] }
+    : { key, path: key, chapterTitle: null };
 }
 
 /** Clave con la que se fija un capítulo de una nota. */
 export const chapterKey = (notePath: string, chapterTitle: string) => `${notePath}#${chapterTitle}`;
 
 /** Tipo de un fijado, que decide su icono por defecto. */
-export type PinKind = "carpeta" | "nota" | "capitulo";
+export type PinKind = "folder" | "note" | "chapter";
 
 /** Icono de cada tipo de fijado mientras el usuario no elija otro (nombres de `icons.ts`). */
 export const DEFAULT_ICON_BY_KIND: Record<PinKind, string> = {
-  carpeta: "folder",
-  nota: "file-text",
-  capitulo: "bookmark",
+  folder: "folder",
+  note: "file-text",
+  chapter: "bookmark",
 };

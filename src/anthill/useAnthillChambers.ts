@@ -94,16 +94,16 @@ export function useAnthillChambers(anthillFolder: string | null, showError: (err
     const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
       if (windowHasFocus) rereadAnthillChambers();
     });
-    return () => void stopListening.then((dejar) => dejar());
+    return () => void stopListening.then((stop) => stop());
   }, [rereadAnthillChambers]);
 
   return {
-    anthillChambers: anthillChambers,
-    rereadAnthillChambers: rereadAnthillChambers,
-    hiddenFolders: hiddenFolders,
-    hideFolder: hideFolder,
+    anthillChambers,
+    rereadAnthillChambers,
+    hiddenFolders,
+    hideFolder,
     /** Las opciones de la lista de tareas de todo el hormiguero, completas. */
     anthillTaskOptions: completeOptions(taskOptionsState),
-    changeAnthillTaskOptions: changeAnthillTaskOptions,
+    changeAnthillTaskOptions,
   };
 }

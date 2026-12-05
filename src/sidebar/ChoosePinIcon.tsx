@@ -20,7 +20,7 @@ interface Props {
   onClose(): void;
 }
 
-export function ChoosePinIcon({ x, y, currentIcon: iconoActual, onChooseIcon: alElegirIcono, onClose: alCerrar }: Props) {
+export function ChoosePinIcon({ x, y, currentIcon, onChooseIcon, onClose }: Props) {
   const uiText = useUiText();
   const selectorBox = useRef<HTMLDivElement>(null);
   const nameTooltip = useTooltip();
@@ -37,23 +37,23 @@ export function ChoosePinIcon({ x, y, currentIcon: iconoActual, onChooseIcon: al
 
   // Se cierra con un clic fuera o con Escape.
   useEffect(() => {
-    const onClickOutside = (evento: MouseEvent) => {
-      if (!selectorBox.current?.contains(evento.target as Node)) alCerrar();
+    const onClickOutside = (event: MouseEvent) => {
+      if (!selectorBox.current?.contains(event.target as Node)) onClose();
     };
-    const onEscape = (evento: KeyboardEvent) => evento.key === "Escape" && alCerrar();
+    const onEscape = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("mousedown", onClickOutside);
     window.addEventListener("keydown", onEscape);
     return () => {
       window.removeEventListener("mousedown", onClickOutside);
       window.removeEventListener("keydown", onEscape);
     };
-  }, [alCerrar]);
+  }, [onClose]);
 
   /** Elige un icono (o el de por defecto, con `null`) y cierra. */
   const chooseAndClose = (chosenIcon: string | null) => {
     nameTooltip.hideTooltip();
-    alElegirIcono(chosenIcon);
-    alCerrar();
+    onChooseIcon(chosenIcon);
+    onClose();
   };
 
   return createPortal(
@@ -63,16 +63,16 @@ export function ChoosePinIcon({ x, y, currentIcon: iconoActual, onChooseIcon: al
           <section key={iconGroup}>
             <div className="elegir-icono-grupo">{uiText.iconGroups[iconGroup]}</div>
             <div className="elegir-icono-grilla">
-              {ICON_GROUPS[iconGroup].map((nombreDelIcono) => (
+              {ICON_GROUPS[iconGroup].map((iconName) => (
                 <button
-                  key={nombreDelIcono}
-                  className={`elegir-icono-opcion${nombreDelIcono === iconoActual ? " elegido" : ""}`}
-                  aria-label={nombreDelIcono}
-                  onClick={() => chooseAndClose(nombreDelIcono)}
-                  onMouseEnter={(evento) => nameTooltip.showTooltip(evento.currentTarget, nombreDelIcono.replace(/-/g, " "))}
+                  key={iconName}
+                  className={`elegir-icono-opcion${iconName === currentIcon ? " elegido" : ""}`}
+                  aria-label={iconName}
+                  onClick={() => chooseAndClose(iconName)}
+                  onMouseEnter={(event) => nameTooltip.showTooltip(event.currentTarget, iconName.replace(/-/g, " "))}
                   onMouseLeave={nameTooltip.hideTooltip}
                 >
-                  <Icon iconName={nombreDelIcono} sizeInPixels={18} />
+                  <Icon iconName={iconName} sizeInPixels={18} />
                 </button>
               ))}
             </div>

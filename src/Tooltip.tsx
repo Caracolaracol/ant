@@ -30,12 +30,12 @@ export function useTooltip() {
     setVisibleTooltip(null);
   }, []);
 
-  const showTooltip = useCallback((hoveredElement: HTMLElement, texto: string) => {
+  const showTooltip = useCallback((hoveredElement: HTMLElement, text: string) => {
     clearTimeout(delayTimer.current);
     delayTimer.current = setTimeout(() => {
       const elementRect = hoveredElement.getBoundingClientRect();
       setVisibleTooltip({
-        text: texto,
+        text,
         x: elementRect.left + elementRect.width / 2,
         y: elementRect.bottom + 6,
       });
@@ -45,20 +45,20 @@ export function useTooltip() {
   useEffect(() => () => clearTimeout(delayTimer.current), []);
 
   const tooltipToRender = visibleTooltip ? createPortal(<FloatingTooltip {...visibleTooltip} />, document.body) : null;
-  return { showTooltip: showTooltip, hideTooltip: hideTooltip, tooltipToRender: tooltipToRender };
+  return { showTooltip, hideTooltip, tooltipToRender };
 }
 
 /** El rótulo en sí: centrado bajo el elemento, pero sin salirse de la ventana. */
-function FloatingTooltip({ text: texto, x, y }: VisibleTooltip) {
+function FloatingTooltip({ text, x, y }: VisibleTooltip) {
   const tooltipElement = useRef<HTMLDivElement>(null);
   const [leftOffset, setLeftOffset] = useState(x);
   useEffect(() => {
     const tooltipWidth = tooltipElement.current?.offsetWidth ?? 0;
     setLeftOffset(Math.max(8, Math.min(window.innerWidth - tooltipWidth - 8, x - tooltipWidth / 2)));
-  }, [x, texto]);
+  }, [x, text]);
   return (
     <div ref={tooltipElement} className="globo" role="tooltip" style={{ left: leftOffset, top: y }}>
-      {texto}
+      {text}
     </div>
   );
 }

@@ -10,18 +10,18 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { opensUnclosedBlock } from "../../src/editor/programmer.ts";
 
 /** Estado del editor con Markdown y su árbol de sintaxis ya armado. */
-function estadoCon(text: string) {
-  const estado = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
-  ensureSyntaxTree(estado, estado.doc.length, 5000);
-  return estado;
+function stateWith(text: string) {
+  const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
+  ensureSyntaxTree(state, state.doc.length, 5000);
+  return state;
 }
 
 test("una valla recién escrita abre un bloque sin cerrar", () => {
-  assert.ok(opensUnclosedBlock(estadoCon("Texto\n\n```js"), 3, "```"));
-  assert.ok(opensUnclosedBlock(estadoCon("```"), 1, "```"));
+  assert.ok(opensUnclosedBlock(stateWith("Texto\n\n```js"), 3, "```"));
+  assert.ok(opensUnclosedBlock(stateWith("```"), 1, "```"));
 });
 
 test("una valla de un bloque que ya se cerró no se vuelve a cerrar", () => {
-  assert.ok(!opensUnclosedBlock(estadoCon("```js\nconst a = 1;\n```\n"), 1, "```"));
-  assert.ok(!opensUnclosedBlock(estadoCon("```js\nconst a = 1;\n```\n"), 3, "```"), "la de cierre no abre nada");
+  assert.ok(!opensUnclosedBlock(stateWith("```js\nconst a = 1;\n```\n"), 1, "```"));
+  assert.ok(!opensUnclosedBlock(stateWith("```js\nconst a = 1;\n```\n"), 3, "```"), "la de cierre no abre nada");
 });

@@ -53,6 +53,6 @@ export const showFileInFolder = (filePath: string) =>
   invoke<void>("mostrar_archivo_en_su_carpeta", { rutaDelArchivo: filePath });
 
 /** Devuelve solo el nombre del archivo (o carpeta) de una ruta; sirve en macOS, Linux y Windows. */
-export function fileName(ruta: string): string {
-  return ruta.split(/[\\/]/).filter(Boolean).pop() ?? ruta;
+export function fileName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 }
