@@ -89,5 +89,6 @@ request.
 
 ## License
 
-By contributing, you agree that your contributions are released under the
-[MIT License](LICENSE), like the rest of Ant.
+By contributing, you agree to license your contributions under the
+[GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`), like Ant's current source.
+Preserve notices for any third-party code you include.

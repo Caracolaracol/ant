@@ -587,13 +587,13 @@ Keep this section up to date when folders or modules are added.
 
 ## License
 
-- MIT (`LICENSE`), © 2026 Agustin Rojas. Also declared in `package.json`, `website/package.json`
-  and `src-tauri/Cargo.toml`.
-- Third-party code: its license goes in `THIRD_PARTY_LICENSES.md` (today, Tuxedo by Webstone
-  Technologies Inc, MIT: `src/tasks/` ports part of its code) and the files that port it start
-  with a `/*! … */` notice (Vite removes it when building: that's why the license ships as a
-  file). `tauri.conf.json` copies `LICENSE` and `THIRD_PARTY_LICENSES.md` into the app
-  (`bundle.resources`).
+- GNU General Public License version 3 only (`LICENSE`), © 2026 Agustin Rojas. Use the SPDX ID
+  `GPL-3.0-only` in `package.json`, `website/package.json` and `src-tauri/Cargo.toml`. Releases
+  through v0.5.5 retain their original MIT license; don't rewrite or move their tags.
+- Preserve third-party license notices in `THIRD_PARTY_LICENSES.md`. In particular, `src/tasks/`
+  ports Tuxedo (MIT) and identifies it in `/*! … */` notices. `tauri.conf.json` copies `LICENSE`
+  and `THIRD_PARTY_LICENSES.md` into the app (`bundle.resources`). Make the corresponding source
+  available with each GPLv3 binary release.
 
 ## Git
 

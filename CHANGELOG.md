@@ -15,6 +15,10 @@ for the "What's new" page of the website (`website/src/lib/novedades.ts`).
 
 ## [Unreleased]
 
+### Changed
+
+- Ant's current source is now licensed under GPLv3 only. Releases through v0.5.5 remain under MIT.
+
 ## [0.5.5] - 2026-12-04
 
 <!-- web

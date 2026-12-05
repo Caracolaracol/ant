@@ -9,7 +9,7 @@ Markdown notes, saved as plain text files on your computer.
 
 [![Latest version](https://img.shields.io/github/v/release/Caracolaracol/ant?label=version&color=e5ea15&labelColor=1d1d20)](https://github.com/Caracolaracol/ant/releases/latest)
 [![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-1d1d20?logo=tauri&logoColor=e5ea15)](https://github.com/Caracolaracol/ant/releases/latest)
-[![MIT license](https://img.shields.io/badge/license-MIT-e5ea15?labelColor=1d1d20)](LICENSE)
+[![GPLv3 license](https://img.shields.io/badge/license-GPLv3-e5ea15?labelColor=1d1d20)](LICENSE)
 
 [**Download**](https://github.com/Caracolaracol/ant/releases/latest) ·
 [Website](https://caracolaracol.github.io/ant/) ·
@@ -196,4 +196,4 @@ code (MIT; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)). Icons are fr
 
 ## License
 
-[MIT](LICENSE) © 2026 Agustín Rojas
+Copyright © 2026 Agustín Rojas. The current source is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Releases through v0.5.5 remain available under their original MIT license. [Third-party notices](THIRD_PARTY_LICENSES.md) still apply.
