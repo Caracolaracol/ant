@@ -1,6 +1,6 @@
-// Hormiga vista desde arriba, mirando a la derecha: la misma del sitio (website/src/components/
-// Hormiga.astro). Las patas van en dos grupos (trípodes), como caminan las hormigas de verdad:
-// con la clase `caminando` en un ancestro, los grupos se mueven alternados (ver Welcome.css).
+// Ant seen from above, facing right: the same as the website's (website/src/components/
+// Hormiga.astro). The legs go in two groups (tripods), the way real ants walk: with the `walking`
+// class on an ancestor, the groups move alternately (see Welcome.css).
 
 import type { Ref } from "react";
 

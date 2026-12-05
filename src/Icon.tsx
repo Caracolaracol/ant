@@ -1,13 +1,13 @@
-// Dibuja un icono de `icons.ts` como SVG en línea, del color del texto que lo rodea. Lo usan
-// los fijados de la barra lateral, el selector de iconos, el selector de cámaras y el menú de clic derecho.
+// Draws an icon from `icons.ts` as inline SVG, in the color of the surrounding text. Used by the
+// sidebar pins, the icon picker, the chamber selector and the right-click menu.
 
 import { createElement } from "react";
 import { ICONS } from "./icons";
 
 interface Props {
-  /** Nombre del icono (una clave de `ICONOS`); si no existe, se dibuja el de una nota. */
+  /** Name of the icon (a key of `ICONS`); if it doesn't exist, a note's icon is drawn. */
   iconName: string;
-  /** Lado en píxeles. */
+  /** Side in pixels. */
   sizeInPixels?: number;
 }
 

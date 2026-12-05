@@ -1,13 +1,13 @@
-// Ajustes (Ant → Settings… / Ajustes… o Cmd+,): una ventanita sobre la ventana principal, no una
-// ventana aparte. Está dividida en dos: a la izquierda la lista de áreas de ajustes y a la
-// derecha las opciones del área elegida:
-//   General (idioma, hormiguero y cámaras) · Editor (lo de cada cámara, `EditorPanel.tsx`) ·
-//   Apariencia (colores, fondo y tipografía, de todo el hormiguero o de cada cámara,
-//   `AppearancePanel.tsx`) · Atajos (teclas de cada acción, en `ShortcutsPanel.tsx`).
-// Los cambios se aplican y guardan al instante (`cambiarAjustes`, de App); se cierra con Escape,
-// Cmd+W, la × o un clic fuera. Los textos salen de `language.tsx`, así cambia de idioma apenas se
-// elige otro. Para agregar un área nueva: sumarla a `AREAS_DE_AJUSTES` (y su nombre a `areas` en
-// `language.tsx`), crear su panel y mostrarlo en `ModalAjustes`.
+// Settings (Ant → Settings… or Cmd+,): a dialog over the main window, not a separate window.
+// It's split in two: on the left the list of settings areas and on the right the options of the
+// chosen area:
+//   General (language, anthill and chambers) · Editor (what belongs to each chamber,
+//   `EditorPanel.tsx`) · Appearance (colors, background and typography, of the whole anthill or of
+//   each chamber, `AppearancePanel.tsx`) · Shortcuts (keys of each action, in `ShortcutsPanel.tsx`).
+// Changes apply and save instantly (`changeSettings`, from App); it closes with Escape, Cmd+W,
+// the × or a click outside. The texts come from `language.tsx`, so it switches language as soon
+// as another is chosen. To add a new area: add it to `SETTINGS_AREAS` (and its name to `areas` in
+// `language.tsx`), create its panel and show it in `SettingsModal`.
 
 import type { TaskOptions } from "../tasks/taskOptions";
 import { useEffect, useState } from "react";
@@ -24,26 +24,26 @@ import { ShortcutsPanel } from "./ShortcutsPanel";
 import { Icon } from "../Icon";
 import "./SettingsModal.css";
 
-/** Presets del editor, en el orden en que se ofrecen (sus nombres y ayudas en `language.tsx`). */
+/** Editor presets, in the order they're offered (their names and help in `language.tsx`). */
 
-/** Anchos máximos de la columna del texto que ofrece el selector, en píxeles. */
+/** Maximum widths of the text column offered by the picker, in pixels. */
 
-/** Áreas de ajustes que aparecen en la columna izquierda (sus nombres están en `language.tsx`). */
+/** Settings areas shown in the left column (their names are in `language.tsx`). */
 const SETTINGS_AREAS = ["general", "editor", "apariencia", "atajos"] as const;
 type SettingsArea = (typeof SETTINGS_AREAS)[number];
 
-interface PropsDeUnPanel {
+interface PanelProps {
   settings: Settings;
   changeSettings(changes: Partial<Settings>): void;
 }
 
 /**
- * Área «General»: idioma de la interfaz, el hormiguero (se puede cambiar por otra carpeta) y sus
- * cámaras, con la abierta marcada y las cifradas con candado. Desde aquí se abre otra cámara, se
- * cava una nueva y se cifra una (o se le quita el cifrado). Cada carpeta del hormiguero es una
- * cámara, aunque se haya creado fuera de Ant; la que no lo sea se oculta con el ojo tachado (y
- * vuelve desde «Carpetas ocultas», debajo). Al cambiar de hormiguero, la bienvenida pide elegir
- * una de sus cámaras.
+ * «General» area: interface language, the anthill (it can be changed for another folder) and its
+ * chambers, with the open one marked and the encrypted ones with a padlock. From here another
+ * chamber is opened, a new one dug and one encrypted (or its encryption removed). Each folder of
+ * the anthill is a chamber, even if created outside Ant; one that isn't is hidden with the
+ * crossed-out eye (and comes back from «Hidden folders», below). When the anthill changes, the
+ * welcome asks to choose one of its chambers.
  */
 function PanelGeneral({
   settings,
@@ -57,12 +57,12 @@ function PanelGeneral({
   onRenameChamber,
   hiddenChambers,
   onHideChamber,
-}: PropsDeUnPanel & Pick<Props, "anthillChambers" | "onRequestNewChamber" | "encryptedChambers" | "onRequestEncryption" | "onOpenChamber" | "onChooseAnthill" | "onRenameChamber" | "hiddenChambers" | "onHideChamber">) {
+}: PanelProps & Pick<Props, "anthillChambers" | "onRequestNewChamber" | "encryptedChambers" | "onRequestEncryption" | "onOpenChamber" | "onChooseAnthill" | "onRenameChamber" | "hiddenChambers" | "onHideChamber">) {
   const uiText = useUiText();
   const anthillFolder = settings.hormiguero;
   const [chamberToRename, setChamberToRename] = useState<string | null>(null);
 
-  /** Elige otra carpeta como hormiguero con el diálogo del sistema. */
+  /** Chooses another folder as the anthill with the system dialog. */
   const switchAnthill = () =>
     chooseFolderWithDialog(anthillFolder).then(
       (chosenFolder) => chosenFolder && chosenFolder !== anthillFolder && onChooseAnthill(chosenFolder),
@@ -118,7 +118,7 @@ function PanelGeneral({
                       </span>
                     )}
                   </div>
-                  {/* La Entrada no tiene carpeta propia: no se cambia su nombre ni se cifra. */}
+                  {/* The Entrance has no folder of its own: it can't be renamed or encrypted. */}
                   {!isEntrance(chamberName) && (
                     <button
                       className="setting-chamber-secondary setting-chamber-icon"
@@ -137,7 +137,7 @@ function PanelGeneral({
                       {isEncrypted ? uiText.removeEncryptionButton : uiText.encryptChamberButton}
                     </button>
                   )}
-                  {/* La abierta no se oculta (la app quedaría sin cámara); la Entrada no es una carpeta. */}
+                  {/* The open one isn't hidden (the app would be left without a chamber); the Entrance isn't a folder. */}
                   {!isEntrance(chamberName) && !isOpen && (
                     <button
                       className="setting-chamber-secondary setting-chamber-icon"
@@ -191,48 +191,48 @@ function PanelGeneral({
 
 interface Props {
   settings: Settings;
-  /** Aplica y guarda un cambio al instante (no hay botón «Aceptar», como en macOS). */
+  /** Applies and saves a change instantly (there's no «OK» button, as on macOS). */
   changeSettings(changes: Partial<Settings>): void;
-  /** Cámaras del hormiguero, para la lista del área General. */
+  /** The anthill's chambers, for the General area's list. */
   anthillChambers: string[];
-  /** Carpetas del hormiguero que el usuario ocultó (no son cámaras), para devolverlas. */
+  /** Folders of the anthill the user hid (they aren't chambers), to bring them back. */
   hiddenChambers: string[];
-  /** Oculta una carpeta de las cámaras (`true`) o la vuelve a mostrar (`false`). */
+  /** Hides a folder from the chambers (`true`) or shows it again (`false`). */
   onHideChamber(folderName: string, isHidden: boolean): void;
   onOpenChamber(chamberName: string): void;
   onChooseAnthill(anthillFolder: string): void;
   onRenameChamber(previousName: string, newName: string): Promise<void>;
-  /** Abre la ventanita «Cámara nueva» encima de los Ajustes. */
+  /** Opens the «New chamber» dialog over Settings. */
   onRequestNewChamber(): void;
-  /** Cámaras cifradas, para marcarlas y ofrecer quitarles el cifrado. */
+  /** Encrypted chambers, to mark them and offer removing their encryption. */
   encryptedChambers: string[];
-  /** Opciones del editor de la cámara abierta, y cómo cambiarlas (se guardan en sus datos de `.ant/`). */
+  /** Editor options of the open chamber, and how to change them (saved in its `.ant/` data). */
   editorOptions: EditorOptions;
   changeEditorOptions(changes: Partial<EditorOptions>): void;
   /**
-   * Si la cámara abierta tiene el modo diario (se guarda en sus datos de `.ant/`), o `null` si no
-   * puede tenerlo: sin cámara abierta, o en la «Entrada» (su `Daily` sería otra cámara).
+   * Whether the open chamber has diary mode (saved in its `.ant/` data), or `null` if it can't
+   * have it: without an open chamber, or in the «Entrance» (its `Daily` would be another chamber).
    */
   chamberDiaryMode: boolean | null;
   changeDiaryMode(isActive: boolean): void;
-  /** Si la cámara abierta tiene lista de tareas (en sus datos de `.ant/`), o `null` si no puede tenerla (sin cámara o en la «Entrada»). */
+  /** Whether the open chamber has a task list (in its `.ant/` data), or `null` if it can't have one (no chamber or in the «Entrance»). */
   chamberTasksMode: boolean | null;
   changeTasksMode(isActive: boolean): void;
-  /** Cómo se ve la lista de tareas de la cámara abierta, y cómo cambiarlo (en sus datos de `.ant/`). */
+  /** How the open chamber's task list looks, and how to change it (in its `.ant/` data). */
   chamberTaskOptions: TaskOptions;
   changeChamberTaskOptions(changes: Partial<TaskOptions>): void;
-  /** Lo mismo de la lista de todo el hormiguero (en `.ant/hormiguero.json`). */
+  /** The same for the whole anthill's list (in `.ant/hormiguero.json`). */
   anthillTaskOptions: TaskOptions;
   changeAnthillTaskOptions(changes: Partial<TaskOptions>): void;
-  /** Apariencia propia de la cámara abierta (en sus datos de `.ant/`), o `null` si usa la del hormiguero. */
+  /** The open chamber's own appearance (in its `.ant/` data), or `null` if it uses the anthill's. */
   chamberAppearance: Appearance | null;
   changeChamberAppearance(appearance: Appearance | null): void;
-  /** Muestra un error (al leer o guardar los datos de otra cámara desde el área Editor). */
+  /** Shows an error (when reading or saving another chamber's data from the Editor area). */
   showError(error: unknown): void;
-  /** Abre la ventanita para cifrar una cámara o quitarle el cifrado. */
+  /** Opens the dialog to encrypt a chamber or remove its encryption. */
   onRequestEncryption(whatIsDone: "encrypt" | "removeEncryption", chamberName: string): void;
   onClose(): void;
-  /** Área que se muestra al abrir (por defecto, General); la usa la página de prueba. */
+  /** Area shown on opening (General by default); the test page uses it. */
   initialArea?: string;
 }
 
@@ -265,7 +265,7 @@ export function SettingsModal({
   initialArea,
 }: Props) {
   const uiText = useUiText();
-  // Lo de la cámara abierta, que maneja App: lo usan Editor y Apariencia.
+  // What belongs to the open chamber, handled by App: used by Editor and Appearance.
   const ofOpenChamber = {
     editorOptions,
     changeEditorOptions,
@@ -282,15 +282,15 @@ export function SettingsModal({
     SETTINGS_AREAS.find((area) => area === initialArea) ?? "general",
   );
 
-  // Escape y Cmd+W cierran los Ajustes (Cmd+W no cierra la ventana principal). Si hay una
-  // ventanita encima (cámara nueva) o una lista abierta, Escape la cierra a ella primero.
+  // Escape and Cmd+W close Settings (Cmd+W doesn't close the main window). If there's a dialog on
+  // top (new chamber) or an open list, Escape closes that first.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // También una lista abierta (la de cámaras del área Editor): Escape la cierra a ella.
+      // Also an open list (the Editor area's chambers): Escape closes it.
       const hasDialogOnTop = document.querySelector(".modal-on-top, .context-menu");
-      const esEscape = event.key === "Escape" && !hasDialogOnTop;
-      const esCmdW = event.metaKey && event.key.toLowerCase() === "w";
-      if (esEscape || esCmdW) {
+      const isEscape = event.key === "Escape" && !hasDialogOnTop;
+      const isCmdW = event.metaKey && event.key.toLowerCase() === "w";
+      if (isEscape || isCmdW) {
         event.preventDefault();
         onClose();
       }
@@ -302,8 +302,8 @@ export function SettingsModal({
   return (
     <div className="modal-backdrop settings-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="modal settings" role="dialog" aria-label={uiText.settings}>
-        {/* Cabecera de la ventanita, a todo el ancho: el título y la × para cerrar, fuera de lo
-            que se está configurando (y fijas, sin desplazarse con las opciones). */}
+        {/* Header of the dialog, full width: the title and the × to close, outside of what's being
+            configured (and fixed, not scrolling with the options). */}
         <header className="settings-header">
           <span>{uiText.settings}</span>
           <button className="settings-close" aria-label={uiText.close} onClick={onClose}>×</button>

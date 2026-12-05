@@ -1,11 +1,11 @@
-// Escucha un evento que manda Rust a la ventana (los ítems del menú, `before-quit`) mientras
-// el componente que lo usa está montado. Los nombres de los eventos están en `EVENTOS_DE_RUST`,
-// iguales a los de `src-tauri/src/menu.rs` y `lib.rs`.
+// Listens to an event Rust sends to the window (the menu items, `before-quit`) while the
+// component using it is mounted. The event names are in `RUST_EVENTS`, the same as in
+// `src-tauri/src/menu.rs` and `lib.rs`.
 
 import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 
-/** Eventos que Rust manda a la ventana principal. */
+/** Events Rust sends to the main window. */
 export const RUST_EVENTS = {
   openSettings: "open-settings",
   openWelcome: "open-welcome",
@@ -16,7 +16,7 @@ export const RUST_EVENTS = {
 
 export type RustEvent = (typeof RUST_EVENTS)[keyof typeof RUST_EVENTS];
 
-/** Llama a `alRecibirElEvento` cada vez que llega `nombreDelEvento`. Conviene pasarle un callback estable (`useCallback`). */
+/** Calls `onEvent` every time `eventName` arrives. Best pass it a stable callback (`useCallback`). */
 export function useRustEvent(eventName: RustEvent, onEvent: () => void) {
   useEffect(() => {
     const stopListening = listen(eventName, onEvent);

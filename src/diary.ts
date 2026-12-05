@@ -1,39 +1,39 @@
-// Modo diario desde la interfaz: fechas en formato `AAAA-MM-DD` (el nombre de cada nota diaria),
-// el título con que nace cada nota y la llamada a Rust (`src-tauri/src/diary.rs`) que crea la
-// carpeta `Daily` y la nota del día si todavía no existen. El diario puede ser de cada cámara (su
-// `Daily`) o uno para todo el hormiguero (`Daily` en la raíz, aparte de las cámaras).
+// Diary mode from the interface: dates in `YYYY-MM-DD` format (the name of each daily note), the
+// title each note is born with and the call to Rust (`src-tauri/src/diary.rs`) that creates the
+// `Daily` folder and the day's note if they don't exist yet. The diary can be per chamber (its
+// `Daily`) or one for the whole anthill (`Daily` at the root, apart from the chambers).
 
 import { invoke } from "@tauri-apps/api/core";
 import type { TreeEntry } from "./folderTree";
 
-/** Nombre de la carpeta de notas diarias, dentro de la cámara o del hormiguero (igual que en Rust). */
+/** Name of the daily notes folder, inside the chamber or the anthill (the same as in Rust). */
 export const DIARY_FOLDER_NAME = "Daily";
 
-/** Ruta donde se crearía la carpeta `Daily` dentro de la cámara, con el mismo separador que use su ruta. */
+/** Path where the `Daily` folder would be created inside the chamber, with the same separator its path uses. */
 export const diaryFolderPath = (chamberFolder: string) =>
   `${chamberFolder.replace(/[\\/]+$/, "")}${chamberFolder.includes("\\") ? "\\" : "/"}${DIARY_FOLDER_NAME}`;
 
-/** Fecha local como `AAAA-MM-DD` (no se usa `toISOString`, que pasa a UTC y puede cambiar el día). */
+/** Local date as `YYYY-MM-DD` (not `toISOString`, which converts to UTC and can change the day). */
 export function dayKey(day: Date): string {
   const padTwo = (value: number) => String(value).padStart(2, "0");
   return `${day.getFullYear()}-${padTwo(day.getMonth() + 1)}-${padTwo(day.getDate())}`;
 }
 
 /**
- * Título con que nace la nota de un día, en el idioma de la interfaz (`codigoDeIdioma`):
- * «# Friday, November 20, 2026» o «# Viernes 20 de noviembre de 2026».
+ * Title a day's note is born with, in the interface language (`languageCode`):
+ * «# Friday, November 20, 2026» or «# Viernes 20 de noviembre de 2026».
  */
 function dailyNoteTitle(day: Date, languageCode: string): string {
   let writtenDate = day.toLocaleDateString(languageCode, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  // En español: «viernes, 20 de noviembre de 2026» → «Viernes 20 de noviembre de 2026».
+  // In Spanish: «viernes, 20 de noviembre de 2026» → «Viernes 20 de noviembre de 2026».
   if (languageCode.startsWith("es")) writtenDate = writtenDate.charAt(0).toUpperCase() + writtenDate.slice(1).replace(",", "");
   return `# ${writtenDate}\n\n`;
 }
 
 /**
- * Devuelve la ruta de la nota de `dia` en la carpeta `Daily` de `carpetaDondeVaElDiario` (la
- * cámara, o el hormiguero si el diario es uno para todo), creándola si no existe (Rust usa la
- * carpeta `Daily` que ya haya, aunque esté escrita `daily` o `DAILY`).
+ * Returns the path of `day`'s note in the `Daily` folder of `diaryParentFolder` (the chamber, or
+ * the anthill if the diary is shared), creating it if missing (Rust uses the `Daily` folder that
+ * already exists, even if it's spelled `daily` or `DAILY`).
  */
 export const openOrCreateDailyNote = (diaryParentFolder: string, day: Date, languageCode: string) =>
   invoke<string>("open_or_create_daily_note", {
@@ -42,17 +42,17 @@ export const openOrCreateDailyNote = (diaryParentFolder: string, day: Date, lang
     initialText: dailyNoteTitle(day, languageCode),
   });
 
-/** Carpeta `Daily` del primer nivel del árbol, sin importar mayúsculas (`Daily`, `daily`…). */
+/** `Daily` folder at the top level of the tree, ignoring case (`Daily`, `daily`…). */
 export const findDiaryFolder = (chamberTree: TreeEntry[]) =>
   chamberTree.find(
     (entry) => entry.isFolder && entry.name.toLowerCase() === DIARY_FOLDER_NAME.toLowerCase(),
   );
 
-/** Días que ya tienen nota, según el árbol de la cámara abierta (`Daily/AAAA-MM-DD.md`). */
+/** Days that already have a note, according to the open chamber's tree (`Daily/YYYY-MM-DD.md`). */
 export const daysWithNote = (chamberTree: TreeEntry[]) =>
   daysWithNoteInDiaryFolder(findDiaryFolder(chamberTree)?.children ?? []);
 
-/** Días que ya tienen nota, según lo que hay dentro de la carpeta `Daily` (`AAAA-MM-DD.md`). */
+/** Days that already have a note, according to what's inside the `Daily` folder (`YYYY-MM-DD.md`). */
 export function daysWithNoteInDiaryFolder(diaryEntries: TreeEntry[]): Set<string> {
   const days = new Set<string>();
   for (const entry of diaryEntries) {
@@ -63,14 +63,14 @@ export function daysWithNoteInDiaryFolder(diaryEntries: TreeEntry[]): Set<string
 }
 
 /**
- * Diario para todo el hormiguero (`Ajustes.diario_para_todo_el_hormiguero`): su carpeta es `Daily`
- * en la raíz del hormiguero, aparte de las cámaras. Devuelve el nombre con que ya existe entre las
- * carpetas de primer nivel (sin importar mayúsculas, como hace Rust), o `null` si todavía no existe.
+ * Diary for the whole anthill (`Settings.diario_para_todo_el_hormiguero`): its folder is `Daily`
+ * at the anthill's root, apart from the chambers. Returns the name it already has among the
+ * top-level folders (ignoring case, as Rust does), or `null` if it doesn't exist yet.
  */
 export const anthillDiaryFolderName = (topLevelFolders: string[]) =>
   topLevelFolders.find((name) => name.toLowerCase() === DIARY_FOLDER_NAME.toLowerCase()) ?? null;
 
-/** Si `ruta` es una nota diaria (`…/Daily/AAAA-MM-DD.md`), devuelve su `AAAA-MM-DD`; si no, `null`. */
+/** If `path` is a daily note (`…/Daily/YYYY-MM-DD.md`), returns its `YYYY-MM-DD`; otherwise `null`. */
 export function dailyNoteDay(path: string | null): string | null {
   const datedPath = path && /[\\/]Daily[\\/](\d{4}-\d{2}-\d{2})\.md$/i.exec(path);
   return datedPath ? datedPath[1] : null;

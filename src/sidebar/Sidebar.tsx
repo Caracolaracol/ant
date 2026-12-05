@@ -1,27 +1,27 @@
-// Barra lateral de la ventana principal (el «panel»). Simple a propósito: no tiene líneas
-// separadoras, las secciones se separan solo con espacio. De arriba hacia abajo:
-//   0. En una fila, el selector de cámaras, «Tareas» si hay lista de tareas (la de la cámara o la
-//      de todo el hormiguero; cambia el editor por la lista, y su carpeta `Tasks` no aparece en el
-//      árbol) y el engranaje de los Ajustes (`TopButtons.tsx`). El selector de cámaras (`ChamberSelector.tsx`): el nombre de la cámara abierta, que al
-//      tocarlo despliega las otras para cambiar de cámara (y «Cámara nueva…»). Si la cámara es
-//      cifrada y está bloqueada, la barra muestra solo esto.
-//   1. El calendario del modo diario si la cámara lo tiene, o siempre si el diario es uno para
-//      todo el hormiguero (Ajustes → Editor; `Calendar.tsx`): la nota diaria abierta se ve como su día
-//      marcado (no se repite su nombre debajo). Al cambiar a una cámara sin diario se pliega con una
-//      animación (`CollapsibleSection.tsx`). En ese modo la carpeta `Daily` no aparece en el árbol: a las notas
-//      diarias se llega desde el calendario.
-//   2. Los fijados (`Pinned.tsx`): carpetas, notas y capítulos fijados con clic derecho → Fijar
-//      arriba, como una grilla de iconos.
-//   3. La cámara abierta como árbol de subcarpetas y notas (`TreeRows.tsx`). En la «Entrada»
-//      son solo las notas sueltas de la raíz del hormiguero, y no hay diario (su carpeta `Daily`
-//      sería otra cámara).
-// Bajo la nota visible aparecen sus títulos (`#`, `##`, …) para saltar a ellos, como en Left.
-// El borde derecho no se ve, pero al pasar el mouse el puntero cambia a ↔ y arrastrándolo se
-// ensancha o achica la barra (`useArrastreDelBorde`; doble clic vuelve al ancho por defecto).
-// Clic derecho (menú propio, `MenuContextual`): en una nota o carpeta, crear una nota o carpeta
-// junto a ella o dentro, fijarla y mostrarla en su carpeta; en el espacio libre, crear en la cámara.
-// Lo que comparten las filas (nota visible, carpetas desplegadas, menú…) va por
-// `ContextoDeLaBarraLateral`.
+// Sidebar of the main window (the «panel»). Simple on purpose: it has no separator lines, sections
+// are separated only by space. From top to bottom:
+//   0. In one row, the chamber selector, «Tasks» if there's a task list (the chamber's or the
+//      whole anthill's; it swaps the editor for the list, and its `Tasks` folder doesn't show in the
+//      tree) and the Settings gear (`TopButtons.tsx`). The chamber selector (`ChamberSelector.tsx`): the open chamber's name, which
+//      when touched opens the others to switch chambers (and «New chamber…»). If the chamber is
+//      encrypted and locked, the sidebar shows only this.
+//   1. The diary mode calendar if the chamber has it, or always if the diary is one for the whole
+//      anthill (Settings → Editor; `Calendar.tsx`): the open daily note shows as its marked day (its
+//      name isn't repeated below). When switching to a chamber without a diary it collapses with an
+//      animation (`CollapsibleSection.tsx`). In that mode the `Daily` folder doesn't show in the tree:
+//      daily notes are reached from the calendar.
+//   2. The pins (`Pinned.tsx`): folders, notes and chapters pinned with right click → Pin to the
+//      top, as a grid of icons.
+//   3. The open chamber as a tree of subfolders and notes (`TreeRows.tsx`). In the «Entrance» it's
+//      only the loose notes at the anthill's root, and there's no diary (its `Daily` folder would
+//      be another chamber).
+// Under the visible note its headings (`#`, `##`, …) appear to jump to them, as in Left.
+// The right edge isn't visible, but on hover the pointer turns into ↔ and dragging it widens or
+// narrows the sidebar (`useEdgeDrag`; a double click goes back to the default width).
+// Right click (own menu, `ContextMenu`): on a note or folder, create a note or folder next to it
+// or inside, pin it and show it in its folder; on the empty space, create in the chamber.
+// What the rows share (visible note, expanded folders, menu…) goes through
+// `SidebarContext`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TreeEntry, folderContaining, foldersContaining, isInside, isInChamber } from "../folderTree";
@@ -43,65 +43,65 @@ import { parsePinKey } from "./pinKeys";
 import { useEdgeDrag } from "./useEdgeDrag";
 
 interface Props {
-  /** Carpeta de la cámara abierta, o `null` si no hay ninguna. */
+  /** Folder of the open chamber, or `null` if there's none. */
   chamberFolder: string | null;
-  /** Nombre de la cámara abierta (`ENTRANCE_CHAMBER` para la «Entrada»), o `null`. */
+  /** Name of the open chamber (`ENTRANCE_CHAMBER` for the «Entrance»), or `null`. */
   openChamberName: string | null;
-  /** Si la cámara abierta es la «Entrada»: solo son suyas las notas sueltas de la raíz del hormiguero. */
+  /** Whether the open chamber is the «Entrance»: only the loose notes at the anthill's root are its own. */
   isChamberEntrance: boolean;
   /**
-   * Si la cámara abierta es cifrada y está bloqueada (o todavía no se sabe): la barra muestra solo
-   * el selector de cámaras, nada de lo que hay dentro.
+   * Whether the open chamber is encrypted and locked (or it isn't known yet): the sidebar shows
+   * only the chamber selector, nothing of what's inside.
    */
   isChamberLocked: boolean;
-  /** Las cámaras del hormiguero, para el selector, y cuáles están cifradas (llevan candado). */
+  /** The anthill's chambers, for the selector, and which are encrypted (they carry a padlock). */
   anthillChambers: string[];
   encryptedChambers: string[];
-  /** Bloquea la cámara abierta (si es cifrada y está desbloqueada; si no, `null`). */
+  /** Locks the open chamber (if it's encrypted and unlocked; otherwise, `null`). */
   onLockChamber: (() => void) | null;
   chamberTree: TreeEntry[];
-  /** Claves de todo lo fijado (de los ajustes); solo se muestran las de la cámara abierta. */
+  /** Keys of everything pinned (from the data); only the open chamber's show. */
   pinKeys: string[];
-  /** Icono elegido para cada fijado, por su clave. */
+  /** Icon chosen for each pin, by its key. */
   chosenIconsByPin: Record<string, string>;
-  /** Si la cámara abierta tiene el modo diario (muestra el calendario). */
+  /** Whether the open chamber has diary mode (shows the calendar). */
   isDiaryModeOn: boolean;
   /**
-   * Diario para todo el hormiguero (pisa a `modoDiarioActivo`): la carpeta `Daily` de la raíz y lo
-   * que tiene adentro. Con él, el calendario está en todas las cámaras, también en la «Entrada».
+   * Diary for the whole anthill (overrides `isDiaryModeOn`): the `Daily` folder at the root and
+   * what's inside it. With it, the calendar is in every chamber, also in the «Entrance».
    */
   diaryForWholeAnthill: { folder: string; entries: TreeEntry[] } | null;
-  /** Nota del editor; la barra solo la resalta si pertenece a la cámara abierta. */
+  /** The editor's note; the sidebar only highlights it if it belongs to the open chamber. */
   visibleNote: OpenNote | null;
-  /** Con pestañas, las rutas de las notas abiertas, que se resaltan en el árbol; sin ellas, `null`. */
+  /** With tabs, the paths of the open notes, highlighted in the tree; without them, `null`. */
   openNotePaths: Set<string> | null;
-  /** Títulos de la nota visible (los calcula App tras una pausa al escribir). */
+  /** Headings of the visible note (App computes them after a typing pause). */
   visibleNoteHeadings: NoteHeading[];
-  /** Índice del título donde está el cursor, o -1. */
+  /** Index of the heading where the cursor is, or -1. */
   cursorHeadingIndex: number;
-  /** Ancho de la barra en píxeles. */
+  /** Width of the sidebar in pixels. */
   widthInPixels: number;
-  /** Se llama al soltar el borde tras arrastrarlo, con el ancho nuevo (o `null` para el de por defecto). */
+  /** Called when releasing the edge after dragging it, with the new width (or `null` for the default). */
   onChangeWidth(widthInPixels: number | null): void;
   onOpenNoteFromFile(filePath: string): void;
-  /** Abre una nota y lleva el cursor a su título `tituloDelCapitulo` (un capítulo fijado). */
+  /** Opens a note and takes the cursor to its heading `chapterTitle` (a pinned chapter). */
   onOpenChapter(notePath: string, chapterTitle: string): void;
-  /** Abre (o crea) la nota diaria de `diaElegido`. */
+  /** Opens (or creates) the daily note of `chosenDay`. */
   onOpenDailyNote(chosenDay: Date): void;
   onJumpToHeading(headingPosition: number): void;
   onPin(key: string): void;
   onUnpin(key: string): void;
-  /** Cambia el icono de un fijado (`null` vuelve al de por defecto). */
+  /** Changes a pin's icon (`null` goes back to the default). */
   onChangePinIcon(key: string, icon: string | null): void;
   onOpenChamber(chamberName: string): void;
   onRequestNewChamber(): void;
-  /** Pide crear una nota o carpeta dentro de `carpetaDondeCrearla` (abre la ventanita del nombre). */
+  /** Asks to create a note or folder inside `parentFolder` (opens the name dialog). */
   onRequestCreate(whatIsCreated: WhatIsCreated, parentFolder: string): void;
-  /** Carpeta recién creada: se despliega (y las que la contienen) para que se vea. */
+  /** Just-created folder: it's expanded (with those containing it) so it shows. */
   justCreatedFolder: string | null;
   /**
-   * Las tareas de la cámara abierta (si tiene lista): si se ven ahora, cuántas quedan abiertas y
-   * qué hacer al tocar su botón; `null` si no tiene. Sus archivos no se muestran en el árbol.
+   * The open chamber's tasks (if it has a list): whether they show now, how many remain open and
+   * what to do when its button is touched; `null` if it has none. Their files aren't shown in the tree.
    */
   tasks: (TasksState & { hiddenPaths: string[] }) | null;
   onOpenSettings(): void;
@@ -109,7 +109,7 @@ interface Props {
 
 export function Sidebar(props: Props) {
   const { chamberFolder, isChamberEntrance, chamberTree } = props;
-  /** Si una ruta es de la cámara abierta (en la «Entrada», solo lo que está suelto en la raíz). */
+  /** Whether a path belongs to the open chamber (in the «Entrance», only what's loose at the root). */
   const isFromChamber = (path: string) => chamberFolder !== null && isInChamber(path, chamberFolder, isChamberEntrance);
   const uiText = useUiText();
   const visibleNote = props.visibleNote?.filePath && isFromChamber(props.visibleNote.filePath) ? props.visibleNote : undefined;
@@ -118,15 +118,15 @@ export function Sidebar(props: Props) {
   const sidebarElement = useRef<HTMLElement>(null);
   const onEdgePress = useEdgeDrag(sidebarElement, props.onChangeWidth);
 
-  // Días con nota en `Daily/` (el de la cámara o el de todo el hormiguero), para marcarlos en el
-  // calendario (solo se recalcula si cambia el árbol).
+  // Days with a note in `Daily/` (the chamber's or the whole anthill's), to mark them in the
+  // calendar (only recomputed if the tree changes).
   const { diaryForWholeAnthill } = props;
   const daysWithDiaryNote = useMemo(
     () => (diaryForWholeAnthill ? daysWithNoteInDiaryFolder(diaryForWholeAnthill.entries) : daysWithNote(chamberTree)),
     [diaryForWholeAnthill, chamberTree],
   );
 
-  // Carpetas desplegadas. Al abrir una nota se despliegan las que la contienen.
+  // Expanded folders. When a note opens, those containing it expand.
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!chamberFolder || !visibleNotePath) return;
@@ -136,10 +136,10 @@ export function Sidebar(props: Props) {
     );
   }, [chamberFolder, visibleNotePath]);
 
-  // Notas que muestran sus títulos: empiezan plegadas y el usuario las despliega con el botón que
-  // aparece en la nota activa. Se recuerdan mientras la app esté abierta.
+  // Notes showing their headings: they start collapsed and the user expands them with the button
+  // that appears on the active note. They're remembered while the app is open.
   const [notesWithExpandedHeadings, setNotesWithExpandedHeadings] = useState<Set<string>>(new Set());
-  /** Muestra u oculta los títulos de una nota. */
+  /** Shows or hides a note's headings. */
   const toggleHeadings = (notePath: string) =>
     setNotesWithExpandedHeadings((expandedSet) => {
       const newOnes = new Set(expandedSet);
@@ -147,7 +147,7 @@ export function Sidebar(props: Props) {
       return newOnes;
     });
 
-  // Al crear una carpeta, se despliegan ella y las que la contienen, para que se vea en el árbol.
+  // When a folder is created, it and those containing it expand, so it shows in the tree.
   const { justCreatedFolder } = props;
   useEffect(() => {
     if (!chamberFolder || !justCreatedFolder) return;
@@ -155,7 +155,7 @@ export function Sidebar(props: Props) {
     setExpandedFolders((expandedSet) => new Set([...expandedSet, ...foldersToExpand]));
   }, [chamberFolder, justCreatedFolder]);
 
-  /** Despliega o pliega una carpeta. */
+  /** Expands or collapses a folder. */
   const toggleFolder = useCallback((folderPath: string) => {
     setExpandedFolders((expandedSet) => {
       const newOnes = new Set(expandedSet);
@@ -164,34 +164,33 @@ export function Sidebar(props: Props) {
     });
   }, []);
 
-  // Menú de clic derecho abierto (posición y opciones), o null.
+  // Right-click menu open (position and options), or null.
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; options: MenuOption[] } | null>(null);
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
-  // Solo cuentan los fijados que están dentro de la cámara abierta: al cambiar de cámara,
-  // cada uno muestra los suyos.
+  // Only the pins inside the open chamber count: when changing chambers, each one shows its own.
   const visiblePinned = chamberFolder
     ? props.pinKeys.map(parsePinKey).filter((pinnedItem) => isFromChamber(pinnedItem.path))
     : [];
 
-  // Con el modo diario activo, la carpeta `Daily` se esconde del árbol y su nota abierta se muestra
-  // bajo el calendario. Se usa la carpeta `Daily` que ya exista (aunque esté en minúsculas) o, si
-  // no, donde se creará. Con un diario por cámara, la «Entrada» no tiene: su `Daily` sería otra
-  // cámara. El diario para todo el hormiguero está fuera de las cámaras, así que no está en el árbol.
+  // With diary mode on, the `Daily` folder is hidden from the tree and its open note shows under
+  // the calendar. The existing `Daily` folder is used (even if lowercase) or, if not, where it will
+  // be created. With a diary per chamber, the «Entrance» has none: its `Daily` would be another
+  // chamber. The diary for the whole anthill is outside the chambers, so it isn't in the tree.
   const diaryFolder = diaryForWholeAnthill
     ? diaryForWholeAnthill.folder
     : props.isDiaryModeOn && chamberFolder && !isChamberEntrance
       ? (findDiaryFolder(chamberTree)?.path ?? diaryFolderPath(chamberFolder))
       : null;
-  // Con lista de tareas, su `todo.txt` y `done.txt` tampoco aparecen: se ven con el botón Tareas.
+  // With a task list, its `todo.txt` and `done.txt` don't show either: they're seen with the Tasks button.
   const hiddenPathSet = new Set([...(diaryFolder ? [diaryFolder] : []), ...(props.tasks?.hiddenPaths ?? [])]);
   const treeWithoutHidden = hiddenPathSet.size ? chamberTree.filter((entry) => !hiddenPathSet.has(entry.path)) : chamberTree;
-  // La nota diaria del editor (también la del diario para todo, que no es de la cámara abierta).
+  // The editor's daily note (also the shared diary's, which isn't the open chamber's).
   const editorPath = props.visibleNote?.filePath ?? null;
   const visibleDailyNotePath = diaryFolder && editorPath && isInside(editorPath, diaryFolder)
     ? editorPath : null;
 
-  /** Opciones del clic derecho para fijar algo, o para quitarlo si ya está fijado. */
+  /** Right-click options to pin something, or to unpin it if it's already pinned. */
   function pinOrUnpinOptions(key: string): MenuOption[] {
     return props.pinKeys.includes(key)
       ? [{ text: uiText.unpin, icon: "pin-off", onChoose: () => props.onUnpin(key) }]
@@ -199,8 +198,8 @@ export function Sidebar(props: Props) {
   }
 
   /**
-   * Opciones del clic derecho para crear una nota o carpeta en `carpetaDondeCrear`. En la
-   * «Entrada» no se crean carpetas: una carpeta en la raíz del hormiguero sería otra cámara.
+   * Right-click options to create a note or folder in `createFolderTarget`. In the «Entrance»
+   * folders aren't created: a folder at the anthill's root would be another chamber.
    */
   function createOptionsIn(createFolderTarget: string): MenuOption[] {
     const options: MenuOption[] = [
@@ -212,8 +211,8 @@ export function Sidebar(props: Props) {
     return options;
   }
 
-  // Lo que comparten las filas del árbol y los fijados. La nota diaria abierta no se repite bajo el
-  // calendario: ahí basta con el día marcado.
+  // What the tree rows and the pins share. The open daily note isn't repeated under the calendar:
+  // the marked day is enough there.
   const sharedData: SidebarData = {
     visibleNote,
     visibleNotePath,
@@ -232,7 +231,7 @@ export function Sidebar(props: Props) {
     },
     pinOrUnpinOptions,
     entryOptions: (path, isFolder) => [
-      // Dentro de la carpeta, o junto a la nota.
+      // Inside the folder, or next to the note.
       ...createOptionsIn(isFolder ? path : folderContaining(path)),
       ...pinOrUnpinOptions(path).map((option, i) => (i === 0 ? { ...option, isSeparatedFromPrevious: true } : option)),
       { text: uiText.showInFinder, icon: "folder-open", onChoose: () => void showFileInFolder(path).catch(() => {}) },
@@ -244,15 +243,15 @@ export function Sidebar(props: Props) {
   return (
     <SidebarContext.Provider value={sharedData}>
       <nav className="sidebar" ref={sidebarElement} style={{ width: props.widthInPixels }}>
-        {/* Clic derecho en el espacio libre: crear una nota o carpeta en la cámara. Las filas
-            tienen su propio menú (y detienen el evento). */}
+        {/* Right click on the empty space: create a note or folder in the chamber. The rows have
+            their own menu (and stop the event). */}
         <div
           className="sidebar-content"
           onContextMenu={(event) =>
             chamberFolder && !props.isChamberLocked && sharedData.openContextMenu(event, createOptionsIn(chamberFolder))
           }
         >
-          {/* En una fila: el selector de cámaras, el botón Tareas (si hay lista) y el engranaje. */}
+          {/* In one row: the chamber selector, the Tasks button (if there's a list) and the gear. */}
           <div className="sidebar-header">
             {chamberFolder && props.openChamberName && (
               <ChamberSelector
@@ -270,8 +269,8 @@ export function Sidebar(props: Props) {
           </div>
           {!props.isChamberLocked && (
           <>
-          {/* El calendario se pliega al cambiar a una cámara sin modo diario (y se despliega al
-              volver a una con diario): lo de abajo sube suave en vez de saltar. */}
+          {/* The calendar collapses when switching to a chamber without diary mode (and expands when
+              coming back to one with a diary): what's below moves up smoothly instead of jumping. */}
           <CollapsibleSection isVisible={diaryFolder !== null}>
             <section className="sidebar-diary">
               <Calendar
@@ -292,7 +291,7 @@ export function Sidebar(props: Props) {
             />
           )}
           {chamberFolder && (
-            // Sin encabezado: el nombre de la cámara ya está arriba, en el selector.
+            // No header: the chamber's name is already at the top, in the selector.
             <section className="sidebar-section">
               {treeWithoutHidden.length ? (
                 <TreeEntries entries={treeWithoutHidden} depthLevel={0} />
@@ -304,7 +303,7 @@ export function Sidebar(props: Props) {
           </>
           )}
         </div>
-        {/* Borde invisible para cambiar el ancho; doble clic vuelve al ancho por defecto. */}
+        {/* Invisible edge to change the width; a double click goes back to the default width. */}
         <div
           className="sidebar-handle"
           title={uiText.barBorder}

@@ -1,9 +1,9 @@
-// Exportación a Word (.docx). Escribe a mano el XML de WordprocessingML (el formato de Word) y lo
-// empaqueta con `zip.ts`, sin librerías. Usa los estilos con nombre de Word («Title»,
-// «Heading 1», «Heading 2»…), así el libro se puede seguir editando cómodo: el panel de
-// navegación de Word muestra los capítulos y cambiar un estilo cambia todo el libro.
+// Export to Word (.docx). Writes WordprocessingML's XML (Word's format) by hand and packs it with
+// `zip.ts`, without libraries. It uses Word's named styles («Title», «Heading 1», «Heading 2»…),
+// so the book stays comfortable to edit: Word's navigation pane shows the chapters and changing a
+// style changes the whole book.
 //
-// Medidas en «twips» (1/20 de punto) y tamaños de letra en medios puntos, como los pide Word.
+// Measures in «twips» (1/20 of a point) and font sizes in half points, as Word expects them.
 
 import type { ChapterBlock, Book, TextRun } from "./model.ts";
 import {
@@ -15,27 +15,27 @@ import {
 } from "./format.ts";
 import { createZip } from "./zip.ts";
 
-/** Medidas de cada estilo de libro, en las unidades de Word. */
+/** Measures of each book style, in Word units. */
 interface StyleMeasures {
   fontName: string;
-  /** Tamaño de letra en medios puntos. */
+  /** Font size in half points. */
   fontSize: number;
-  /** Interlineado: 240 = sencillo, 480 = doble. */
+  /** Line spacing: 240 = single, 480 = double. */
   lineSpacing: number;
   firstLineIndentation: number;
   justifyText: boolean;
   margins: { superior: number; inferior: number; left: number; right: number };
-  /** Espacio antes del título de cada capítulo (para bajarlo en la página). */
+  /** Space before each chapter's title (to lower it on the page). */
   spaceBeforeChapter: number;
   spaceAfterChapter: number;
   chapterTitleSize: number;
   bookTitleSize: number;
   sceneBreakMark: string;
-  /** El primer párrafo de cada capítulo o escena va sin sangría (costumbre de los libros impresos). */
+  /** The first paragraph of each chapter or scene goes without indent (a printed-book custom). */
   firstParagraphUnindented: boolean;
 }
 
-/** Medidas del manuscrito estándar y del libro. */
+/** Measures of the standard manuscript and of the book. */
 function styleMeasures(options: ExportOptions): StyleMeasures {
   if (options.style === "manuscrito") {
     return {
@@ -69,7 +69,7 @@ function styleMeasures(options: ExportOptions): StyleMeasures {
   };
 }
 
-/** Escapa el texto para XML y quita los caracteres de control que XML no admite. */
+/** Escapes text for XML and removes the control characters XML doesn't allow. */
 const escapeXml = (text: string) =>
   text
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
@@ -78,7 +78,7 @@ const escapeXml = (text: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-/** Un tramo de texto como «run» de Word, con su cursiva, negrita, tachado o letra de código. */
+/** A run of text as a Word «run», with its italic, bold, strikethrough or code font. */
 function runAsWordRun(textRun: TextRun): string {
   const runProperties =
     (textRun.isCode ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : "") +
@@ -88,16 +88,16 @@ function runAsWordRun(textRun: TextRun): string {
   return `<w:r>${runProperties ? `<w:rPr>${runProperties}</w:rPr>` : ""}<w:t xml:space="preserve">${escapeXml(textRun.text)}</w:t></w:r>`;
 }
 
-/** Un párrafo con estilo y, si hace falta, salto de página antes. */
+/** A paragraph with a style and, if needed, a page break before. */
 function wordParagraph(styleName: string, content: string, withPageBreakBefore = false, extraProperties = ""): string {
   return `<w:p><w:pPr><w:pStyle w:val="${styleName}"/>${withPageBreakBefore ? "<w:pageBreakBefore/>" : ""}${extraProperties}</w:pPr>${content}</w:p>`;
 }
 
-/** Los bloques de un capítulo como párrafos de Word. */
+/** A chapter's blocks as Word paragraphs. */
 function blocksAsWordParagraphs(blocks: ChapterBlock[], measures: StyleMeasures, pageBreakOnFirst: boolean): string {
   let paragraphs = "";
   let hasPageBreak = pageBreakOnFirst;
-  // Tras un título o un cambio de escena, el párrafo siguiente puede ir sin sangría.
+  // After a heading or a scene break, the next paragraph may go without indent.
   let isSectionStart = true;
   for (const block of blocks) {
     if (block.kind === "paragraph") {
@@ -125,7 +125,7 @@ function blocksAsWordParagraphs(blocks: ChapterBlock[], measures: StyleMeasures,
   return paragraphs;
 }
 
-/** Hoja de estilos del documento. */
+/** The document's style sheet. */
 function stylesheet(measures: StyleMeasures, languageCode: string): string {
   const font = measures.fontName;
   const wordFont = `<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:eastAsia="${font}" w:cs="${font}"/>`;
@@ -150,14 +150,14 @@ ${paragraphStyle("Encabezado", "header", '<w:spacing w:line="240" w:lineRule="au
 </w:styles>`;
 }
 
-/** Espacios de nombres XML de los documentos de Word. */
+/** XML namespaces of Word documents. */
 const WORD_NAMESPACES =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
-/** Número de página como campo de Word (se actualiza solo). */
-const CAMPO_NUMERO_DE_PAGINA = '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>';
+/** Page number as a Word field (it updates itself). */
+const PAGE_NUMBER_FIELD = '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>';
 
-/** Genera el .docx del libro. */
+/** Generates the book's .docx. */
 export async function createDocx(book: Book, options: ExportOptions): Promise<Uint8Array> {
   const measures = styleMeasures(options);
   const exportTexts = exportAddedTexts(options.language);
@@ -169,8 +169,8 @@ export async function createDocx(book: Book, options: ExportOptions): Promise<Ui
   const textWidth = pageWidth - measures.margins.left - measures.margins.right;
   const languageCode = options.language === "es" ? "es-ES" : "en-US";
 
-  // Portada. Manuscrito: autor arriba a la izquierda y palabras a la derecha; título y autor al
-  // centro de la página. Libro: título y autor a un tercio de la página.
+  // Cover. Manuscript: author at the top left and words on the right; title and author in the
+  // middle of the page. Book: title and author at a third of the page.
   let titlePage = "";
   if (options.style === "manuscrito") {
     titlePage += wordParagraph(
@@ -195,7 +195,7 @@ export async function createDocx(book: Book, options: ExportOptions): Promise<Ui
     titlePage += wordParagraph("Autor", runAsWordRun({ text: authorLine }));
   }
 
-  // Capítulos: el título (estilo «Heading 1») empieza página nueva; sin título, el salto va en el primer párrafo.
+  // Chapters: the title («Heading 1» style) starts a new page; without a title, the break goes in the first paragraph.
   let chapters = "";
   for (const chapter of book.chapters) {
     if (!chapter.title && !chapter.blocks.length) continue;
@@ -206,15 +206,15 @@ export async function createDocx(book: Book, options: ExportOptions): Promise<Ui
     chapters += wordParagraph("Escena", runAsWordRun({ text: exportTexts.atEnd }), false, `<w:spacing w:before="${measures.lineSpacing}"/>`);
   }
 
-  // Manuscrito: encabezado «Apellido / Título / página» arriba a la derecha.
-  // Libro: número de página al pie, centrado. En los dos, la portada va sin ninguno (`titlePg`).
+  // Manuscript: «Surname / Title / page» header at the top right.
+  // Book: page number at the bottom, centered. In both, the cover goes without either (`titlePg`).
   const headerOrFooterReference =
     options.style === "manuscrito" ? '<w:headerReference w:type="default" r:id="rId3"/>' : '<w:footerReference w:type="default" r:id="rId4"/>';
   const sectionProperties = `<w:sectPr>${headerOrFooterReference}<w:pgSz w:w="${pageWidth}" w:h="${pageHeight}"/><w:pgMar w:top="${measures.margins.superior}" w:right="${measures.margins.right}" w:bottom="${measures.margins.inferior}" w:left="${measures.margins.left}" w:header="720" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
 
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${WORD_NAMESPACES}><w:body>${titlePage}${chapters}${sectionProperties}</w:body></w:document>`;
-  const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", runAsWordRun({ text: manuscriptHeader(book.authorName, book.title) }) + CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="right"/>')}</w:hdr>`;
-  const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", CAMPO_NUMERO_DE_PAGINA, false, '<w:jc w:val="center"/>')}</w:ftr>`;
+  const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", runAsWordRun({ text: manuscriptHeader(book.authorName, book.title) }) + PAGE_NUMBER_FIELD, false, '<w:jc w:val="right"/>')}</w:hdr>`;
+  const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${WORD_NAMESPACES}>${wordParagraph("Encabezado", PAGE_NUMBER_FIELD, false, '<w:jc w:val="center"/>')}</w:ftr>`;
   const creationDate = new Date().toISOString().replace(/\.\d+Z$/, "Z");
 
   return createZip([

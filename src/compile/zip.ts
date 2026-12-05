@@ -1,17 +1,17 @@
-// Escritor de archivos ZIP mínimo, sin dependencias: un .docx (y más adelante un .epub) es un ZIP
-// con archivos XML adentro. Comprime con `CompressionStream("deflate-raw")` del navegador cuando
-// existe; si no, guarda los archivos sin comprimir, que también es un ZIP válido.
+// Minimal ZIP file writer, without dependencies: a .docx (and later an .epub) is a ZIP with XML
+// files inside. It compresses with the browser's `CompressionStream("deflate-raw")` when available;
+// otherwise it stores the files uncompressed, which is also a valid ZIP.
 
-/** Un archivo dentro del ZIP. */
+/** A file inside the ZIP. */
 export interface ZipEntry {
   name: string;
   content: Uint8Array | string;
-  /** `false` para guardarlo sin comprimir (el `mimetype` de un EPUB lo exige). */
+  /** `false` to store it uncompressed (an EPUB's `mimetype` requires it). */
   compressIt?: boolean;
 }
 
-/** Tabla del CRC-32 (el control de integridad que lleva cada archivo del ZIP). */
-const TABLA_DEL_CRC32 = (() => {
+/** CRC-32 table (the integrity check each file in the ZIP carries). */
+const CRC32_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let byte = 0; byte < 256; byte++) {
     let value = byte;
@@ -21,14 +21,14 @@ const TABLA_DEL_CRC32 = (() => {
   return table;
 })();
 
-/** CRC-32 de unos bytes. */
+/** CRC-32 of some bytes. */
 export function computeCrc32(bytes: Uint8Array): number {
   let crcValue = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) crcValue = TABLA_DEL_CRC32[(crcValue ^ bytes[i]) & 0xff] ^ (crcValue >>> 8);
+  for (let i = 0; i < bytes.length; i++) crcValue = CRC32_TABLE[(crcValue ^ bytes[i]) & 0xff] ^ (crcValue >>> 8);
   return (crcValue ^ 0xffffffff) >>> 0;
 }
 
-/** Comprime con el `CompressionStream` del sistema (`deflate-raw` para ZIP, `deflate` para PDF), o `null` si no está. */
+/** Compresses with the system's `CompressionStream` (`deflate-raw` for ZIP, `deflate` for PDF), or `null` if unavailable. */
 export async function compressBytes(bytes: Uint8Array, compressionFormat: "deflate-raw" | "deflate"): Promise<Uint8Array | null> {
   try {
     if (typeof CompressionStream === "undefined") return null;
@@ -39,7 +39,7 @@ export async function compressBytes(bytes: Uint8Array, compressionFormat: "defla
   }
 }
 
-/** Une varios trozos de bytes en uno. */
+/** Joins several byte chunks into one. */
 export function joinBytes(chunks: Uint8Array[]): Uint8Array {
   const totalLength = chunks.reduce((total, chunk) => total + chunk.length, 0);
   const joinedBytes = new Uint8Array(totalLength);
@@ -51,13 +51,13 @@ export function joinBytes(chunks: Uint8Array[]): Uint8Array {
   return joinedBytes;
 }
 
-/** Arma el ZIP con los archivos en el orden dado. */
+/** Builds the ZIP with the files in the given order. */
 export async function createZip(files: ZipEntry[]): Promise<Uint8Array> {
   const utf8Encoder = new TextEncoder();
   const localHeaders: Uint8Array[] = [];
   const centralDirectory: Uint8Array[] = [];
   let zipEntryOffset = 0;
-  // Fecha y hora en formato MS-DOS (las del momento de exportar).
+  // Date and time in MS-DOS format (those of the export moment).
   const now = new Date();
   const msDosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
   const msDosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
@@ -73,7 +73,7 @@ export async function createZip(files: ZipEntry[]): Promise<Uint8Array> {
     const localHeader = new DataView(new ArrayBuffer(30));
     localHeader.setUint32(0, 0x04034b50, true);
     localHeader.setUint16(4, 20, true);
-    localHeader.setUint16(6, 0x0800, true); // nombres en UTF-8
+    localHeader.setUint16(6, 0x0800, true); // names in UTF-8
     localHeader.setUint16(8, compressionMethod, true);
     localHeader.setUint16(10, msDosTime, true);
     localHeader.setUint16(12, msDosDate, true);

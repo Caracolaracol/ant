@@ -1,38 +1,38 @@
-// Imágenes escritas en el texto de una nota: encontrarlas en una línea, saber a qué archivo
-// apuntan y escribir el enlace de una imagen nueva. Es la parte de `images.ts` (el editor) que
-// no depende de la ventana, así se prueba aparte (`test/unit/images.test.ts`).
+// Images written in a note's text: finding them in a line, knowing which file they point to and
+// writing the link of a new image. It's the part of `images.ts` (the editor) that doesn't depend
+// on the window, so it's tested separately (`test/unit/images.test.ts`).
 //
-// Se reconocen dos formas:
-//   · Markdown: `![texto](Images/foto.png)`, `![](<Mi carpeta/foto 1.png>)`, `![](foto%201.png)`,
-//     una ruta completa o una dirección web.
-//   · Obsidian: `![[foto.png]]` o `![[foto.png|300]]`, solo con el nombre (se busca en el hormiguero).
+// Two forms are recognized:
+//   · Markdown: `![text](Images/photo.png)`, `![](<My folder/photo 1.png>)`, `![](photo%201.png)`,
+//     a full path or a web address.
+//   · Obsidian: `![[photo.png]]` or `![[photo.png|300]]`, with only the name (looked up in the anthill).
 
-/** Una imagen encontrada en una línea. */
+/** An image found in a line. */
 export interface ImageInText {
-  /** Dónde empieza y termina, dentro de la línea. */
+  /** Where it starts and ends, within the line. */
   from: number;
   to: number;
-  /** Destino tal como está escrito, ya sin `< >` ni `%20` (una ruta relativa o completa, o una dirección web). */
+  /** Target as written, already without `< >` or `%20` (a relative or full path, or a web address). */
   target: string;
-  /** Si es un enlace de Obsidian (`![[…]]`): el destino es un nombre que hay que buscar. */
-  esDeObsidian: boolean;
+  /** Whether it's an Obsidian link (`![[…]]`): the target is a name to look up. */
+  isFromObsidian: boolean;
 }
 
-/** `![texto](destino "título")`, con el destino entre `< >` o sin espacios. */
+/** `![text](target "title")`, with the target between `< >` or without spaces. */
 const MARKDOWN_IMAGE_PATTERN = /!\[[^\]\n]*\]\(\s*(<[^>\n]+>|[^)\s]+)(?:\s+"[^"\n]*")?\s*\)/g;
-/** `![[nombre]]` o `![[nombre|ancho]]`. */
+/** `![[name]]` or `![[name|width]]`. */
 const OBSIDIAN_IMAGE_PATTERN = /!\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g;
-/** Extensiones de archivo que se muestran como imagen (deben coincidir con las de `src-tauri/src/images.rs`). */
+/** File extensions shown as images (must match those in `src-tauri/src/images.rs`). */
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"];
 
-/** Si una ruta o nombre tiene extensión de imagen. */
+/** Whether a path or name has an image extension. */
 export const isImageFile = (path: string) =>
   IMAGE_EXTENSIONS.includes(path.split(/[?#]/)[0].split(".").pop()?.toLowerCase() ?? "");
 
-/** Si el destino es una dirección web (o datos en línea) y no un archivo. */
+/** Whether the target is a web address (or inline data) and not a file. */
 export const isWebUrl = (target: string) => /^(https?:|data:)/i.test(target);
 
-/** Quita `%20` y demás códigos de una ruta escrita en Markdown (si alguno está mal, la deja como está). */
+/** Removes `%20` and other codes from a path written in Markdown (if any is malformed, leaves it as is). */
 function decodePath(writtenPath: string): string {
   try {
     return decodeURI(writtenPath);
@@ -41,32 +41,32 @@ function decodePath(writtenPath: string): string {
   }
 }
 
-/** Imágenes de una línea, en orden. Los enlaces de Obsidian solo cuentan si apuntan a una imagen. */
+/** Images of a line, in order. Obsidian links only count if they point to an image. */
 export function lineImages(lineText: string): ImageInText[] {
   if (!lineText.includes("![")) return [];
   const images: ImageInText[] = [];
   for (const coincidencia of lineText.matchAll(MARKDOWN_IMAGE_PATTERN)) {
     const writtenTarget = coincidencia[1].startsWith("<") ? coincidencia[1].slice(1, -1) : coincidencia[1];
     const target = isWebUrl(writtenTarget) ? writtenTarget : decodePath(writtenTarget);
-    images.push({ from: coincidencia.index, to: coincidencia.index + coincidencia[0].length, target, esDeObsidian: false });
+    images.push({ from: coincidencia.index, to: coincidencia.index + coincidencia[0].length, target, isFromObsidian: false });
   }
   for (const coincidencia of lineText.matchAll(OBSIDIAN_IMAGE_PATTERN)) {
     const name = coincidencia[1].trim();
     if (!isImageFile(name)) continue;
-    images.push({ from: coincidencia.index, to: coincidencia.index + coincidencia[0].length, target: name, esDeObsidian: true });
+    images.push({ from: coincidencia.index, to: coincidencia.index + coincidencia[0].length, target: name, isFromObsidian: true });
   }
   return images.sort((first, second) => first.from - second.from);
 }
 
-/** Separador de rutas que usa una carpeta (`\` en Windows, `/` en los demás). */
+/** Path separator a folder uses (`\` on Windows, `/` on the others). */
 const separatorOf = (path: string) => (path.includes("\\") && !path.includes("/") ? "\\" : "/");
 
-/** Si una ruta es completa (`/…`, `C:\…`, `\\servidor\…`). */
+/** Whether a path is absolute (`/…`, `C:\…`, `\\server\…`). */
 const isAbsolutePath = (path: string) => /^(\/|[a-zA-Z]:[\\/]|\\\\)/.test(path);
 
 /**
- * Ruta completa del archivo de una imagen de Markdown, a partir de la carpeta de la nota: resuelve
- * `./` y `../`. Una ruta que ya es completa queda igual.
+ * Full path of a Markdown image's file, from the note's folder: resolves `./` and `../`. A path
+ * that's already absolute stays the same.
  */
 export function fullImagePath(target: string, noteFolder: string): string {
   if (isAbsolutePath(target)) return target;
@@ -80,8 +80,8 @@ export function fullImagePath(target: string, noteFolder: string): string {
 }
 
 /**
- * Ruta relativa de `rutaDelArchivo` vista desde `carpetaDeLaNota`, con `/` (`Images/a.png`,
- * `../Otra/a.png`). Se usa para enlazar una imagen que ya está dentro del hormiguero sin copiarla.
+ * Relative path of `filePath` seen from `noteFolder`, with `/` (`Images/a.png`, `../Other/a.png`).
+ * Used to link an image that's already inside the anthill without copying it.
  */
 export function relativePathFrom(noteFolder: string, filePath: string): string {
   const folderParts = noteFolder.replace(/[\\/]+$/, "").split(/[\\/]/);
@@ -93,8 +93,8 @@ export function relativePathFrom(noteFolder: string, filePath: string): string {
 }
 
 /**
- * Enlace de Markdown para una imagen, con su ruta relativa: `![foto](Images/foto.png)`. Si la ruta
- * tiene espacios va entre `< >`, que entiende cualquier Markdown. El texto es el nombre sin extensión.
+ * Markdown link for an image, with its relative path: `![photo](Images/photo.png)`. If the path
+ * has spaces it goes between `< >`, which any Markdown understands. The text is the name without extension.
  */
 export function imageLink(relativePath: string): string {
   const nameWithoutExtension = (relativePath.split("/").pop() ?? "").replace(/\.[^.]+$/, "").replace(/[[\]]/g, "");

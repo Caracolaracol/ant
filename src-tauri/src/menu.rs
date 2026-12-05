@@ -1,25 +1,25 @@
-// Menú de la app (barra de menús de macOS). Reemplaza el menú por defecto de Tauri: así los
-// textos siguen el idioma elegido en Ajustes (inglés por defecto, o español) y Cmd+W ya no
-// cierra la ventana principal (antes se perdía una nota sin guardar sin aviso).
-// Los ítems propios (Ajustes, bienvenida, cámara nueva, compilar) no hacen nada aquí: avisan
-// a la ventana principal con un evento (`EVENTS`) y la interfaz abre lo que corresponda.
-// Sus atajos se pueden cambiar en Ajustes → Atajos (`Ajustes.atajos_de_teclado`, con los mismos
-// ids y valores por defecto que `src/shortcuts.ts`).
+// The app menu (the macOS menu bar). It replaces Tauri's default menu: that way the texts follow
+// the language chosen in Settings (English by default, or Spanish) and Cmd+W no longer closes the
+// main window (an unsaved note used to be lost without warning).
+// The custom items (Settings, welcome, new chamber, compile) do nothing here: they notify the
+// main window with an event (`EVENTS`) and the interface opens what's needed.
+// Their shortcuts can be changed in Settings → Shortcuts (`Settings.atajos_de_teclado`, with the
+// same ids and defaults as `src/shortcuts.ts`).
 
 use crate::settings::Settings;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime};
 
-/// Identificador del ítem «Ajustes…» del menú.
+/// Identifier of the «Settings…» menu item.
 pub const ID_SETTINGS: &str = "settings";
-/// Identificador del ítem «Bienvenida…» del menú.
+/// Identifier of the «Welcome…» menu item.
 pub const ID_WELCOME: &str = "welcome";
-/// Identificador del ítem «Cámara nueva…» del menú.
+/// Identifier of the «New chamber…» menu item.
 pub const ID_NEW_CHAMBER: &str = "new-chamber";
-/// Identificador del ítem «Compilar y exportar…» del menú.
+/// Identifier of the «Compile and export…» menu item.
 pub const ID_COMPILE: &str = "compile";
 
-/// Evento que se emite a la ventana principal por cada ítem propio del menú.
+/// Event emitted to the main window for each custom menu item.
 pub const EVENTS: [(&str, &str); 4] = [
     (ID_SETTINGS, "open-settings"),
     (ID_WELCOME, "open-welcome"),
@@ -27,16 +27,16 @@ pub const EVENTS: [(&str, &str); 4] = [
     (ID_COMPILE, "open-compile"),
 ];
 
-/// Atajo por defecto de cada ítem del menú que tiene uno, por su id en `Ajustes.atajos_de_teclado`
-/// (deben coincidir con `ACCIONES_CON_ATAJO` de `src/shortcuts.ts`).
+/// Default shortcut of each menu item that has one, by its id in `Settings.atajos_de_teclado`
+/// (they must match `SHORTCUT_ACTIONS` in `src/shortcuts.ts`).
 const DEFAULT_SHORTCUTS: [(&str, &str); 3] = [
     ("ajustes", "CmdOrCtrl+Comma"),
     ("camara_nueva", "CmdOrCtrl+Shift+KeyN"),
     ("compilar", "CmdOrCtrl+Shift+KeyE"),
 ];
 
-/// Ítem propio del menú con su atajo: el que eligió el usuario o, si no eligió (o el suyo no se
-/// entiende), el de por defecto.
+/// A custom menu item with its shortcut: the one the user chose or, if none was chosen (or theirs
+/// can't be understood), the default.
 fn item_with_shortcut<R: Runtime>(app: &AppHandle<R>, settings: &Settings, item_id: &str, shortcut_id: &str, item_text: &str) -> tauri::Result<MenuItem<R>> {
     let by_default = DEFAULT_SHORTCUTS.iter().find(|(id, _)| *id == shortcut_id).map(|(_, shortcut)| *shortcut);
     let item_with_chosen_shortcut = settings
@@ -49,7 +49,7 @@ fn item_with_shortcut<R: Runtime>(app: &AppHandle<R>, settings: &Settings, item_
     }
 }
 
-/// Elige el texto en inglés o en español según `language` (`"es"` o cualquier otro valor = inglés).
+/// Chooses the English or Spanish text according to `language` (`"es"` or any other value = English).
 fn text<'a>(language: &str, in_english: &'a str, in_spanish: &'a str) -> &'a str {
     if language == "es" {
         in_spanish
@@ -58,12 +58,12 @@ fn text<'a>(language: &str, in_english: &'a str, in_spanish: &'a str) -> &'a str
     }
 }
 
-/// Arma el menú en el idioma de los ajustes y con sus atajos: «Ant» (acerca de, bienvenida, ajustes, ocultar, salir), «File»
-/// (cámara nueva, compilar y exportar), «Edit» y «Window».
-/// El menú de edición es necesario en macOS para que copiar, pegar y deshacer funcionen.
+/// Builds the menu in the settings' language and with their shortcuts: «Ant» (about, welcome, settings, hide, quit), «File»
+/// (new chamber, compile and export), «Edit» and «Window».
+/// The edit menu is needed on macOS for copy, paste and undo to work.
 pub fn create<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> tauri::Result<Menu<R>> {
     let language = settings.language.as_str();
-    // Texto de un ítem predefinido en el idioma elegido (esos ítems lo piden como `Option`).
+    // Text of a predefined item in the chosen language (those items take it as an `Option`).
     let item_text = |in_english, in_spanish| Some(text(language, in_english, in_spanish));
     let settings_item = item_with_shortcut(app, settings, ID_SETTINGS, "ajustes", text(language, "Settings…", "Ajustes…"))?;
     let welcome = MenuItem::with_id(app, ID_WELCOME, text(language, "Welcome to Ant…", "Bienvenida a Ant…"), true, None::<&str>)?;
@@ -123,7 +123,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> tauri::Res
     Menu::with_items(app, &[&app_menu, &file_menu, &edit_menu, &window_menu])
 }
 
-/// Rehace el menú de la app con los ajustes. Se llama al guardarlos con otro idioma u otros atajos.
+/// Rebuilds the app menu with the settings. Called when they're saved with another language or other shortcuts.
 pub fn rebuild<R: Runtime>(app: &AppHandle<R>, settings: &Settings) {
     match create(app, settings) {
         Ok(new_menu) => {
@@ -137,13 +137,13 @@ pub fn rebuild<R: Runtime>(app: &AppHandle<R>, settings: &Settings) {
 mod tests {
     use super::*;
 
-    /// Los atajos por defecto del menú tienen que ser los mismos que muestra Ajustes → Atajos.
+    /// The menu's default shortcuts have to be the same ones Settings → Shortcuts shows.
     #[test]
     fn default_shortcuts_match_the_interface() {
         let interface_shortcuts = include_str!("../../src/shortcuts.ts");
         for (id, shortcut) in DEFAULT_SHORTCUTS {
             let expected_line = format!("{{ id: \"{id}\", byDefault: \"{shortcut}\", isInMenu: true }}");
-            assert!(interface_shortcuts.contains(&expected_line), "falta en src/shortcuts.ts: {expected_line}");
+            assert!(interface_shortcuts.contains(&expected_line), "missing in src/shortcuts.ts: {expected_line}");
         }
     }
 }

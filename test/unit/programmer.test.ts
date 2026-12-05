@@ -1,6 +1,6 @@
-// Pruebas automáticas del modo programador (`src/editor/programmer.ts`): saber si una valla de
-// código (```) abre un bloque que todavía no se cerró, para cerrarlo solo al pulsar Enter. Se
-// corren con `pnpm test`.
+// Automated tests of programmer mode (`src/editor/programmer.ts`): knowing whether a code fence
+// (```) opens a block that hasn't been closed yet, to close it by itself on Enter. Run with
+// `pnpm test`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,19 +9,19 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { opensUnclosedBlock } from "../../src/editor/programmer.ts";
 
-/** Estado del editor con Markdown y su árbol de sintaxis ya armado. */
+/** Editor state with Markdown and its syntax tree already built. */
 function stateWith(text: string) {
   const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
   ensureSyntaxTree(state, state.doc.length, 5000);
   return state;
 }
 
-test("una valla recién escrita abre un bloque sin cerrar", () => {
+test("a just-typed fence opens an unclosed block", () => {
   assert.ok(opensUnclosedBlock(stateWith("Texto\n\n```js"), 3, "```"));
   assert.ok(opensUnclosedBlock(stateWith("```"), 1, "```"));
 });
 
-test("una valla de un bloque que ya se cerró no se vuelve a cerrar", () => {
+test("a fence of an already closed block isn't closed again", () => {
   assert.ok(!opensUnclosedBlock(stateWith("```js\nconst a = 1;\n```\n"), 1, "```"));
-  assert.ok(!opensUnclosedBlock(stateWith("```js\nconst a = 1;\n```\n"), 3, "```"), "la de cierre no abre nada");
+  assert.ok(!opensUnclosedBlock(stateWith("```js\nconst a = 1;\n```\n"), 3, "```"), "the closing one opens nothing");
 });

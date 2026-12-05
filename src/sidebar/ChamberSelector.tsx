@@ -1,7 +1,7 @@
-// Selector de cámaras, arriba de la barra lateral: el nombre de la cámara abierta dentro de una
-// cámara cavada, como las del sitio (`HuecoCavado`), y, al hacer clic, despliega la lista de las cámaras del hormiguero (la abierta con ✓, la «Entrada»
-// primero si hay notas sueltas, las cifradas con candado) para cambiar a otra, «Bloquear ahora»
-// si la abierta es cifrada y está desbloqueada, y al final «Cámara nueva…».
+// Chamber selector, at the top of the sidebar: the open chamber's name inside a dug chamber, like
+// the website's (`DugHollow`), and, when clicked, it opens the list of the anthill's chambers (the open one with ✓, the «Entrance»
+// first if there are loose notes, the encrypted ones with a padlock) to switch to another,
+// «Lock now» if the open one is encrypted and unlocked, and at the end «New chamber…».
 
 import { useCallback, useState } from "react";
 import { isEntrance, chamberDisplayName } from "../anthill/anthill";
@@ -11,27 +11,27 @@ import { useUiText } from "../language";
 import { ContextMenu, type MenuOption } from "../ContextMenu";
 
 interface Props {
-  /** Nombre (de carpeta) de la cámara abierta, o `ENTRANCE_CHAMBER`. */
+  /** (Folder) name of the open chamber, or `ENTRANCE_CHAMBER`. */
   openChamberName: string;
-  /** Ruta de la cámara abierta, para mostrarla al pasar el mouse. */
+  /** Path of the open chamber, to show it on hover. */
   chamberFolder: string;
   anthillChambers: string[];
-  /** Cámaras cifradas (llevan un candado). */
+  /** Encrypted chambers (they carry a padlock). */
   encryptedChambers: string[];
   onOpenChamber(chamberName: string): void;
   onRequestNewChamber(): void;
-  /** Bloquea la cámara abierta, si es cifrada y está desbloqueada (si no, `null`). */
+  /** Locks the open chamber, if it's encrypted and unlocked (otherwise, `null`). */
   onLockChamber: (() => void) | null;
 }
 
 export function ChamberSelector(props: Props) {
   const { openChamberName, anthillChambers } = props;
   const uiText = useUiText();
-  // Posición de la lista desplegada (bajo el botón), o null si está cerrada.
+  // Position of the open list (under the button), or null if it's closed.
   const [listPosition, setListPosition] = useState<{ x: number; y: number } | null>(null);
   const closeList = useCallback(() => setListPosition(null), []);
 
-  /** Abre la lista bajo el botón, o la cierra si ya estaba abierta. */
+  /** Opens the list under the button, or closes it if it was open. */
   const toggleList = (selectorButton: HTMLElement) => {
     if (listPosition) return closeList();
     const buttonRect = selectorButton.getBoundingClientRect();
@@ -59,7 +59,7 @@ export function ChamberSelector(props: Props) {
         title={isEntrance(openChamberName) ? uiText.entranceHelp : props.chamberFolder}
         aria-label={uiText.switchToChamber}
         aria-expanded={Boolean(listPosition)}
-        // Sin esto, el mousedown cerraría la lista abierta y el clic la volvería a abrir.
+        // Without this, mousedown would close the open list and the click would open it again.
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => toggleList(event.currentTarget)}
       >

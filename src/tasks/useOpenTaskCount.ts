@@ -1,8 +1,8 @@
-// Cuántas tareas abiertas hay, para el botón Tareas de la barra lateral: las del `todo.txt` y, si
-// la lista suma las casillas de las notas, también las `- [ ]` sin marcar. Se cuenta al cambiar de
-// lista, al volver el foco a la ventana y cuando se pide (al cerrar la lista); mientras la lista
-// está abierta, ella misma avisa la cuenta al cambiar (`cambiarCuenta`), así el botón queda al
-// día sin leer los archivos de más.
+// How many open tasks there are, for the sidebar's Tasks button: those in `todo.txt` and, if the
+// list adds the notes' checkboxes, also the unchecked `- [ ]`. It's counted when the list changes,
+// when focus comes back to the window and when asked (on closing the list); while the list is
+// open, the list itself reports the count when it changes (`setCount`), so the button stays up to
+// date without reading the files needlessly.
 
 import { useCallback, useEffect, useState } from "react";
 import { fullPathInChamber } from "../anthill/chamberData";
@@ -11,8 +11,8 @@ import { DISK_STORE, TASKS_FILE_NAME } from "./useTaskList";
 import { countOpen } from "./listView";
 
 /**
- * `carpetaDeLasTareas` es `null` si no hay lista (o la cámara está bloqueada): entonces no se lee
- * nada. `notasConCasillas` dice dónde buscar las casillas, o `null` si no se suman.
+ * `tasksFolder` is `null` if there's no list (or the chamber is locked): then nothing is read.
+ * `notesWithCheckboxes` says where to look for the checkboxes, or `null` if they aren't added.
  */
 export function useOpenTaskCount(tasksFolder: string | null, notesWithCheckboxes: { folder: string; onlyLooseNotes: boolean } | null) {
   const [count, setCount] = useState<number | null>(null);

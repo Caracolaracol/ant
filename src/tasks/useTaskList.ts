@@ -1,13 +1,13 @@
-// La lista de tareas, en el disco: el `todo.txt` de la carpeta `Tasks` (dentro de la cámara, o de
-// la «Queen's chamber» del hormiguero con una lista para todo) y, para las archivadas,
-// el `done.txt` de al lado (los mismos que usa Tuxedo Task, así se puede abrir con las dos apps).
-// Se leen y escriben con los comandos de Rust que entienden las cámaras cifradas
-// (`read_text_if_exists`, `save_note_to_disk`), y se guardan enseguida después de cada cambio.
+// The task list, on disk: the `todo.txt` of the `Tasks` folder (inside the chamber, or inside the
+// anthill's «Queen's chamber» with a list for everything) and, for archived ones, the `done.txt`
+// next to it (the same ones Tuxedo Task uses, so it can be opened with both apps). They're read
+// and written with the Rust commands that understand encrypted chambers
+// (`read_text_if_exists`, `save_note_to_disk`), and saved right after each change.
 //
-// Para no pisar lo que se cambió en otra app (Tuxedo, un editor, la sincronización): antes de
-// escribir se vuelve a leer, y si el archivo ya no es el que se conocía, no se escribe: se muestra
-// el nuevo y se avisa. También se relee al volver el foco a la ventana y cada pocos segundos.
-// «Deshacer» guarda los textos anteriores (hasta 50) mientras la vista esté abierta.
+// To not overwrite what was changed in another app (Tuxedo, an editor, the sync): before writing
+// it's read again, and if the file is no longer the known one, it isn't written: the new one is
+// shown and a notice given. It's also reread when focus comes back to the window and every few
+// seconds. «Undo» keeps the previous texts (up to 50) while the view is open.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -18,24 +18,24 @@ import { findCheckboxesInNotes, toggleCheckboxInNote, type NoteCheckbox } from "
 
 export const TASKS_FILE_NAME = "todo.txt";
 export const ARCHIVE_FILE_NAME = "done.txt";
-/** Cuántos cambios se pueden deshacer. */
+/** How many changes can be undone. */
 const REMEMBERED_CHANGES = 50;
-/** Cada cuánto se relee el archivo mientras la vista está abierta. */
+/** How often the file is reread while the view is open. */
 const REREAD_INTERVAL_MS = 4000;
 
-/** Dónde se leen y escriben los archivos (el disco, o la memoria en la página de prueba). */
+/** Where the files are read and written (the disk, or memory on the test page). */
 export interface TaskStore {
   read(path: string): Promise<string | null>;
   write(path: string, text: string): Promise<void>;
-  /** Crea el archivo (y sus carpetas) solo si no existe; devuelve si lo creó. */
+  /** Creates the file (and its folders) only if it doesn't exist; returns whether it created it. */
   createIfMissing(path: string, text: string): Promise<boolean>;
-  /** Las casillas (`- [ ]`) de las notas de una carpeta (ver `noteTasks.ts`). */
+  /** The checkboxes (`- [ ]`) of a folder's notes (see `noteTasks.ts`). */
   findCheckboxes(folder: string, onlyLooseNotes: boolean): Promise<NoteCheckbox[]>;
-  /** Marca o desmarca una casilla en su nota. */
+  /** Checks or unchecks a checkbox in its note. */
   toggleCheckboxAt(checkbox: NoteCheckbox, done: boolean): Promise<void>;
 }
 
-/** El disco, por los comandos de Rust (que cifran y descifran en las cámaras cifradas). */
+/** The disk, through the Rust commands (which encrypt and decrypt in encrypted chambers). */
 export const DISK_STORE: TaskStore = {
   read: (filePath) => invoke<string | null>("read_text_if_exists", { filePath: filePath }),
   write: saveNoteToDisk,
@@ -45,37 +45,38 @@ export const DISK_STORE: TaskStore = {
 };
 
 /**
- * Crea (si faltan) `carpetaBase` y su carpeta `Tasks`, muda ahí el `todo.txt` y `done.txt` que
- * hubiera en `carpetaAnterior` (donde iban antes) y devuelve la ruta de `Tasks`. Nunca borra nada.
+ * Creates (if missing) `baseFolder` and its `Tasks` folder, moves there the `todo.txt` and
+ * `done.txt` found in `previousFolder` (where they used to go) and returns the path of `Tasks`.
+ * It never deletes anything.
  */
 export const prepareTasksFolder = (baseFolder: string, previousFolder: string | null) =>
   invoke<string>("prepare_tasks_folder", { baseFolder: baseFolder, previousFolder: previousFolder });
 
-/** Por qué no se pudo hacer un cambio (los errores del disco se muestran aparte). */
+/** Why a change couldn't be made (disk errors are shown separately). */
 export type RejectionReason = "changedOutside" | "noChanges";
 
 export function useTaskList(tasksFolder: string, store: TaskStore, onError: (error: unknown) => void) {
   const tasksPath = fullPathInChamber(TASKS_FILE_NAME, tasksFolder);
   const archivePath = fullPathInChamber(ARCHIVE_FILE_NAME, tasksFolder);
-  // El texto del `todo.txt` como se lo conoce (null mientras se lee la primera vez).
+  // The `todo.txt` text as known (null while it's read the first time).
   const [knownText, setKnownText] = useState<string | null>(null);
   const [archiveText, setArchiveText] = useState<string | null>(null);
   const [undoCount, setUndoCount] = useState(0);
   const current = useRef({ knownText, archiveText, store, onError });
   current.current = { knownText, archiveText, store, onError };
   const historial = useRef<string[]>([]);
-  // Los cambios van uno detrás de otro: dos teclas seguidas nunca escriben a la vez.
-  const cola = useRef<Promise<unknown>>(Promise.resolve());
+  // Changes go one after another: two keys in a row never write at the same time.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  /** Corre `trabajo` cuando terminen los anteriores. */
-  const enCola = useCallback(<Result,>(work: () => Promise<Result>): Promise<Result> => {
-    const next = cola.current.then(work, work);
-    cola.current = next.catch(() => undefined);
+  /** Runs `work` once the previous ones finish. */
+  const enqueue = useCallback(<Result,>(work: () => Promise<Result>): Promise<Result> => {
+    const next = queue.current.then(work, work);
+    queue.current = next.catch(() => undefined);
     return next;
   }, []);
 
-  /** Lee los dos archivos y, si cambiaron, los muestra. */
-  const reread = useCallback(() => enCola(async () => {
+  /** Reads both files and, if they changed, shows them. */
+  const reread = useCallback(() => enqueue(async () => {
     try {
       const [tasks, archived] = await Promise.all([store.read(tasksPath), store.read(archivePath)]);
       setKnownText(tasks ?? "");
@@ -83,9 +84,9 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
     } catch (error) {
       current.current.onError(error);
     }
-  }), [store, tasksPath, archivePath, enCola]);
+  }), [store, tasksPath, archivePath, enqueue]);
 
-  // Al abrir (o cambiar de cámara) se empieza de cero; luego se relee al volver el foco y cada tanto.
+  // On opening (or changing chambers) it starts from scratch; then it's reread when focus comes back and every so often.
   useEffect(() => {
     setKnownText(null);
     setArchiveText(null);
@@ -102,8 +103,8 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
   }, [reread]);
 
   /**
-   * Escribe el texto nuevo si el archivo sigue siendo el que se conocía (si no, muestra el que hay y
-   * avisa con `cambio_fuera`). Con `recordar`, el de antes queda para deshacer.
+   * Writes the new text if the file is still the known one (if not, shows the current one and
+   * reports `changedOutside`). With `remember`, the previous one stays for undo.
    */
   const writeIfUnchangedOutside = useCallback(async (newText: string, remember: boolean): Promise<RejectionReason | null> => {
     const known = current.current.knownText;
@@ -124,10 +125,10 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
   }, [store, tasksPath]);
 
   /**
-   * Cambia la lista: `transformar` recibe las tareas de ahora y devuelve las nuevas. Devuelve `null`
-   * si se guardó, o por qué no. Los errores del disco se muestran y se devuelve `sin_cambios`.
+   * Changes the list: `transform` receives the current tasks and returns the new ones. Returns
+   * `null` if it was saved, or why not. Disk errors are shown and `noChanges` is returned.
    */
-  const changeTasks = useCallback((transform: (tasks: Task[]) => Task[]) => enCola(async (): Promise<RejectionReason | null> => {
+  const changeTasks = useCallback((transform: (tasks: Task[]) => Task[]) => enqueue(async (): Promise<RejectionReason | null> => {
     try {
       const known = current.current.knownText;
       if (known === null) return "noChanges";
@@ -136,10 +137,10 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
       current.current.onError(error);
       return "noChanges";
     }
-  }), [enCola, writeIfUnchangedOutside]);
+  }), [enqueue, writeIfUnchangedOutside]);
 
-  /** Vuelve al texto de antes del último cambio. */
-  const undo = useCallback(() => enCola(async (): Promise<RejectionReason | null> => {
+  /** Goes back to the text before the last change. */
+  const undo = useCallback(() => enqueue(async (): Promise<RejectionReason | null> => {
     const previous = historial.current[historial.current.length - 1];
     if (previous === undefined) return "noChanges";
     try {
@@ -153,13 +154,13 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
       current.current.onError(error);
       return "noChanges";
     }
-  }), [enCola, writeIfUnchangedOutside]);
+  }), [enqueue, writeIfUnchangedOutside]);
 
   /**
-   * Pasa las hechas al final de `done.txt` (primero se escribe ese, así nunca se pierde una) y las
-   * quita de `todo.txt`. Devuelve cuántas se archivaron, o por qué no.
+   * Moves the done ones to the end of `done.txt` (that one is written first, so one is never lost)
+   * and removes them from `todo.txt`. Returns how many were archived, or why not.
    */
-  const archiveTheDone = useCallback(() => enCola(async (): Promise<number | RejectionReason> => {
+  const archiveTheDone = useCallback(() => enqueue(async (): Promise<number | RejectionReason> => {
     try {
       const known = current.current.knownText;
       if (known === null) return "noChanges";
@@ -175,7 +176,7 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
       await store.write(archivePath, archivedAfter);
       setArchiveText(archivedAfter);
       const reason = await writeIfUnchangedOutside(writeFile(remaining), false);
-      // Archivar no se deshace con «u» (como en Tuxedo): lo de antes ya no sería el archivo de ahora.
+      // Archiving isn't undone with «u» (as in Tuxedo): the previous text wouldn't be the current file any more.
       historial.current = [];
       setUndoCount(0);
       return reason ?? archived.length;
@@ -183,13 +184,13 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
       current.current.onError(error);
       return "noChanges";
     }
-  }), [store, enCola, archivePath, tasksPath, writeIfUnchangedOutside]);
+  }), [store, enqueue, archivePath, tasksPath, writeIfUnchangedOutside]);
 
   /**
-   * Cambia `done.txt`: restaurar una archivada (vuelve al final de `todo.txt`, sin completar) o
-   * borrarla para siempre. `indice` es su posición en `done.txt`.
+   * Changes `done.txt`: restore an archived one (it goes back to the end of `todo.txt`, not
+   * completed) or delete it forever. `index` is its position in `done.txt`.
    */
-  const changeArchived = useCallback((index: number, whatIsDone: "restore" | "delete") => enCola(async (): Promise<RejectionReason | null> => {
+  const changeArchived = useCallback((index: number, whatIsDone: "restore" | "delete") => enqueue(async (): Promise<RejectionReason | null> => {
     try {
       const archivedOnDisk = (await store.read(archivePath)) ?? "";
       if (archivedOnDisk !== current.current.archiveText) {
@@ -213,15 +214,15 @@ export function useTaskList(tasksFolder: string, store: TaskStore, onError: (err
       current.current.onError(error);
       return "noChanges";
     }
-  }), [store, enCola, archivePath, writeIfUnchangedOutside]);
+  }), [store, enqueue, archivePath, writeIfUnchangedOutside]);
 
   const tasks = useMemo(() => (knownText === null ? null : parseFile(knownText)), [knownText]);
   const archived = useMemo(() => (archiveText === null ? null : parseFile(archiveText)), [archiveText]);
 
   return {
-    /** Las tareas de `todo.txt`, o `null` mientras se lee. */
+    /** The tasks of `todo.txt`, or `null` while it's read. */
     tasks,
-    /** Las de `done.txt`, o `null` mientras se lee. */
+    /** Those of `done.txt`, or `null` while it's read. */
     archived,
     tasksPath,
     canUndo: undoCount > 0,

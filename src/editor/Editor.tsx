@@ -1,23 +1,23 @@
-// Componente React que monta CodeMirror 6 y lo expone al resto de la app.
-// CodeMirror maneja su propio DOM, así que React solo crea el contenedor y la vista se
-// administra con una ref: React no vuelve a dibujar el texto en cada tecla, lo que mantiene
-// el editor rápido incluso con notas largas.
+// React component that mounts CodeMirror 6 and exposes it to the rest of the app.
+// CodeMirror handles its own DOM, so React only creates the container and the view is managed
+// through a ref: React doesn't redraw the text on every keystroke, which keeps the editor fast
+// even with long notes.
 //
-// Hay una sola vista para todas las notas: cada nota guarda su propio EditorState (texto, cursor
-// e historial de deshacer) y al cambiar de nota se intercambia el estado. Los estados se guardan
-// en memoria aunque la nota se cierre (hasta `LIMITE_DE_NOTAS_RECORDADAS`), así al volver a
-// abrirla siguen ahí el cursor y el deshacer. Si el archivo cambió fuera de Ant, el texto se pone
-// al día sin perder el historial (`reemplazarTextoDesdeDisco`).
-// En cada tecla solo se avisa *que* cambió el texto (`alCambiarTexto`), sin copiarlo: con una
-// novela entera en una nota, copiar todo el texto en cada tecla haría lento escribir. Quien
-// necesita el texto lo pide con `obtenerTextoDeNota`.
-// Las opciones del editor de la cámara (ayudas del escritor, `writer.ts`, y del programador,
-// `programmer.ts`, que se pueden sumar) van en un `Compartment`: se cambian en vivo, y cada nota
-// guardada se pone al día al volver a mostrarse.
-// Las imágenes de la nota se ven debajo de su línea (`images.ts`); para resolver sus rutas el
-// editor sabe dónde está la nota visible (`rutaDeLaNotaVisible`). Las imágenes pegadas se pasan a
-// la app (`alPegarImagenes`), que las guarda; las arrastradas llegan por Tauri a la app, que las
-// inserta con `insertarEnLineaPropia`.
+// There's a single view for all notes: each note keeps its own EditorState (text, cursor and undo
+// history) and switching notes swaps the state. States are kept in memory even after a note is
+// closed (up to `REMEMBERED_NOTES_LIMIT`), so when it opens again the cursor and undo are still
+// there. If the file changed outside Ant, the text is updated without losing the history
+// (`replaceTextFromDisk`).
+// On each keystroke it only says *that* the text changed (`onChangeText`), without copying it: with
+// a whole novel in a note, copying all the text on each keystroke would make typing slow. Whoever
+// needs the text asks for it with `getNoteText`.
+// The chamber's editor options (writer helpers, `writer.ts`, and programmer helpers,
+// `programmer.ts`, which can be combined) go in a `Compartment`: they change live, and each saved
+// note is brought up to date when shown again.
+// The note's images show below their line (`images.ts`); to resolve their paths the editor knows
+// where the visible note is (`visibleNotePath`). Pasted images are passed to the app
+// (`onPasteImages`), which saves them; dragged ones reach the app through Tauri, which inserts
+// them with `insertOnOwnLine`.
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties } from "react";
 import { Annotation, Compartment, EditorSelection, EditorState, Transaction } from "@codemirror/state";
@@ -33,15 +33,15 @@ import type { EditorOptions } from "../settings";
 import { changeNoteLocation, visibleImages, editorNoteLocation, NoteLocation } from "./images";
 import { markdownViewExtensions } from "./markdownView";
 
-/** Opciones del editor de la cámara, ya resueltas para montarlas (las del escritor, con sus comillas según el idioma). */
+/** The chamber's editor options, already resolved for mounting (the writer's, with its quotes by language). */
 export interface ResolvedEditorConfiguration {
   options: EditorOptions;
   writer: WriterModeConfiguration;
 }
 
 /**
- * Extensiones de CodeMirror de las opciones del editor: las del escritor, la vista del Markdown,
- * las imágenes y las del programador que estén activas.
+ * CodeMirror extensions for the editor options: the writer's, the Markdown view, images and the
+ * programmer's that are on.
  */
 const modeExtensions = (configuration: ResolvedEditorConfiguration) => [
   writerModeExtensions(configuration.writer),
@@ -50,69 +50,69 @@ const modeExtensions = (configuration: ResolvedEditorConfiguration) => [
   programmerModeExtensions(configuration.options),
 ];
 
-/** Cuántas notas recuerda el editor (cursor e historial) después de cerrarlas. */
+/** How many notes the editor remembers (cursor and history) after closing them. */
 const REMEMBERED_NOTES_LIMIT = 30;
 
 /**
- * Marca los cambios que vienen del disco (el archivo cambió fuera de Ant): no avisan a la app
- * como si el usuario hubiera escrito, así no se vuelven a guardar.
+ * Marks the changes that come from disk (the file changed outside Ant): they don't notify the app
+ * as if the user had typed, so they aren't saved again.
  */
 const changeFromDisk = Annotation.define<boolean>();
 
-/** Métodos que la app puede llamar sobre el editor desde fuera. */
+/** Methods the app can call on the editor from outside. */
 export interface EditorControl {
   /**
-   * Muestra la nota `idNota`. Si el editor ya la recordaba, vuelve con su cursor y su historial;
-   * si no, la crea con `textoInicial`. (Para poner al día una nota recordada con lo que hay en su
-   * archivo, `reemplazarTextoDesdeDisco`.)
+   * Shows note `noteId`. If the editor already remembered it, it comes back with its cursor and
+   * history; otherwise it's created with `initialText`. (To update a remembered note with what's
+   * in its file, `replaceTextFromDisk`.)
    */
   showNote(noteId: string, initialText: string): void;
-  /** Indica si el editor recuerda el estado de una nota (aunque esté cerrada). */
+  /** Whether the editor remembers a note's state (even if it's closed). */
   remembersNote(noteId: string): boolean;
-  /** Olvida para siempre el estado de una nota (una nota en blanco que se descarta). */
+  /** Forgets a note's state for good (a blank note being discarded). */
   forgetNote(noteId: string): void;
   /**
-   * Olvida el estado (texto, historial) de todas las notas de archivos dentro de `carpeta`, también
-   * la visible: al bloquear una cámara cifrada, su texto no queda en memoria.
+   * Forgets the state (text, history) of all the notes of files inside `folder`, the visible one
+   * too: when an encrypted chamber is locked, its text doesn't stay in memory.
    */
   forgetNotesInside(folder: string): void;
-  /** Devuelve el texto de una nota (la visible o una recordada en segundo plano). */
+  /** Returns a note's text (the visible one or one remembered in the background). */
   getNoteText(noteId: string): string | undefined;
-  /** Pone al día el texto de una nota con lo que hay en su archivo, sin perder cursor ni historial. */
+  /** Updates a note's text with what's in its file, without losing the cursor or history. */
   replaceTextFromDisk(noteId: string, diskText: string): void;
-  /** Mueve el cursor a `posicion` en la nota visible y la muestra arriba de la pantalla. */
+  /** Moves the cursor to `position` in the visible note and shows it at the top of the screen. */
   moveCursorTo(position: number): void;
-  /** Pone el foco en el editor. */
+  /** Focuses the editor. */
   focus(): void;
   /**
-   * Agrega `texto` (por ejemplo, el enlace de una imagen) en una línea propia, debajo de la línea
-   * del cursor o de la que está en `coordenadasEnLaVentana` (donde se soltó algo arrastrado).
+   * Adds `text` (for example, an image's link) on its own line, below the cursor's line or the
+   * one at `windowCoordinates` (where something dragged was dropped).
    */
   insertOnOwnLine(text: string, windowCoordinates?: { x: number; y: number }): void;
 }
 
 interface Props {
-  /** Se llama cada vez que el usuario cambia el texto de la nota visible (sin el texto, ver arriba). */
+  /** Called every time the user changes the visible note's text (without the text, see above). */
   onChangeText(): void;
-  /** Se llama cuando el cursor se mueve, con su posición (para marcar el título actual). */
+  /** Called when the cursor moves, with its position (to mark the current heading). */
   onCursorMove(position: number): void;
-  /** Opciones del editor de la cámara abierta (escritor y programador, sumables). */
+  /** Editor options of the open chamber (writer and programmer, combinable). */
   editorConfiguration: ResolvedEditorConfiguration;
-  /** Ancho local del texto: `null` lo deja a la tipografía y `0` usa todo el espacio. */
+  /** Local text width: `null` leaves it to the typography and `0` uses all the room. */
   textWidth: number | null;
-  /** Archivo de la nota visible (o `null`) y el hormiguero, para encontrar sus imágenes. */
+  /** File of the visible note (or `null`) and the anthill, to find its images. */
   visibleNotePath: string | null;
   anthillFolder: string | null;
-  /** Se llama al pegar imágenes (por ejemplo, una captura de pantalla), con sus archivos. */
+  /** Called when pasting images (for example, a screenshot), with their files. */
   onPasteImages(files: File[]): void;
-  /** Sin ninguna nota abierta, el editor se esconde (la vista sigue creada, lista para la próxima). */
+  /** With no note open, the editor hides (the view stays created, ready for the next one). */
   isHidden: boolean;
 }
 
 /**
- * Cambio mínimo para pasar de `textoAnterior` a `textoNuevo`: solo el tramo del medio que es
- * distinto (lo que coincide al principio y al final se deja), así el cursor y el historial que
- * están fuera de ese tramo no se mueven.
+ * Minimal change to go from `previousText` to `newText`: only the middle stretch that differs
+ * (what matches at the start and end is kept), so the cursor and history outside that stretch
+ * don't move.
  */
 function minimalChangeBetweenTexts(previousText: string, newText: string) {
   let commonStart = 0;
@@ -130,7 +130,7 @@ function minimalChangeBetweenTexts(previousText: string, newText: string) {
   };
 }
 
-/** Transacción que pone `textoNuevo` en un estado, marcada como cambio del disco y fuera del historial de deshacer. */
+/** Transaction that puts `newText` in a state, marked as a change from disk and outside the undo history. */
 const transactionFromDisk = (state: EditorState, newText: string) => ({
   changes: minimalChangeBetweenTexts(state.doc.toString(), newText),
   annotations: [changeFromDisk.of(true), Transaction.addToHistory.of(false)],
@@ -142,23 +142,23 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
 ) {
   const editorContainer = useRef<HTMLDivElement>(null);
   const editorView = useRef<EditorView | null>(null);
-  // Nota visible y estados recordados de las demás (el orden del Map es el de uso: la última
-  // usada va al final, así se olvidan primero las más viejas).
+  // Visible note and remembered states of the others (the Map's order is usage order: the last
+  // used goes at the end, so the oldest are forgotten first).
   const visibleNoteIdNow = useRef<string | null>(null);
   const rememberedStatesByNote = useRef(new Map<string, EditorState>());
-  // Últimos callbacks en refs: la vista se crea una sola vez y siempre llama a la versión vigente.
+  // Latest callbacks in refs: the view is created only once and always calls the current version.
   const latestCallbacks = useRef({ onChangeText, onCursorMove, onPasteImages });
   latestCallbacks.current = { onChangeText, onCursorMove, onPasteImages };
-  // Dónde está la nota visible, para pasárselo a cada nota que se muestra.
+  // Where the visible note is, to pass it to each note that's shown.
   const latestNoteLocation = useRef<NoteLocation>({ notePath: visibleNotePath, anthillFolder });
   latestNoteLocation.current = { notePath: visibleNotePath, anthillFolder };
-  // Modo del editor: su compartimento (uno por editor) y la configuración vigente, comparada como
-  // texto para no reconfigurar si los ajustes cambiaron en otra cosa (fijados, ancho…).
+  // Editor mode: its compartment (one per editor) and the current configuration, compared as
+  // text so it isn't reconfigured if the settings changed in something else (pins, width…).
   const modeCompartment = useRef(new Compartment()).current;
   const latestEditorConfiguration = useRef(editorConfiguration);
   const editorConfigurationAsText = JSON.stringify(editorConfiguration);
 
-  /** Extensiones de CodeMirror: historial, atajos, Markdown, tema y avisos a la app. */
+  /** CodeMirror extensions: history, keymaps, Markdown, theme and notices to the app. */
   const createExtensions = () => [
     history(),
     drawSelection(),
@@ -166,13 +166,13 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
     highlightSelectionMatches(),
     EditorView.lineWrapping,
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
-    // `codeLanguages` resalta los bloques de código según su lenguaje (se cargan bajo demanda).
+    // `codeLanguages` highlights code blocks by their language (loaded on demand).
     markdown({ base: markdownLanguage, codeLanguages: languages }),
     editorTheme,
     markdownHighlight,
     modeCompartment.of(modeExtensions(latestEditorConfiguration.current)),
     editorNoteLocation,
-    // Pegar imágenes (una captura, una imagen copiada): la app las guarda junto a la nota y agrega su enlace.
+    // Pasting images (a screenshot, a copied image): the app saves them next to the note and adds their link.
     EditorView.domEventHandlers({
       paste(event) {
         const pastedImages = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"));
@@ -189,7 +189,7 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
     }),
   ];
 
-  /** Recuerda el estado de una nota, como la más reciente, y olvida las más viejas si sobran. */
+  /** Remembers a note's state, as the most recent, and forgets the oldest if there are too many. */
   function rememberState(noteId: string, state: EditorState) {
     const states = rememberedStatesByNote.current;
     states.delete(noteId);
@@ -200,20 +200,20 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
     }
   }
 
-  // Crea la vista de CodeMirror al montar el componente y la destruye al desmontarlo.
+  // Creates the CodeMirror view when the component mounts and destroys it on unmount.
   useEffect(() => {
     const view = new EditorView({ parent: editorContainer.current!, state: EditorState.create({ extensions: createExtensions() }) });
     editorView.current = view;
     return () => view.destroy();
   }, []);
 
-  // Al cambiar dónde está la nota visible (otra nota, «Guardar como» u otro hormiguero), sus imágenes
-  // se vuelven a buscar desde ahí.
+  // When the visible note's location changes (another note, «Save as» or another anthill), its
+  // images are looked up again from there.
   useEffect(() => {
     editorView.current?.dispatch({ effects: changeNoteLocation.of(latestNoteLocation.current) });
   }, [visibleNotePath, anthillFolder]);
 
-  // Al cambiar el modo en Ajustes (o al pasar a una cámara con otro), la nota visible lo aplica al instante.
+  // When the mode changes in Settings (or when moving to a chamber with another), the visible note applies it instantly.
   useEffect(() => {
     latestEditorConfiguration.current = editorConfiguration;
     editorView.current?.dispatch({ effects: modeCompartment.reconfigure(modeExtensions(editorConfiguration)) });
@@ -223,14 +223,14 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
     showNote(noteId, initialText) {
       const view = editorView.current;
       if (!view) return;
-      // Recuerda el estado de la nota que se deja, para volver a ella con su cursor y su historial.
+      // Remembers the state of the note being left, to come back to it with its cursor and history.
       if (visibleNoteIdNow.current) rememberState(visibleNoteIdNow.current, view.state);
       const rememberedState = rememberedStatesByNote.current.get(noteId);
       view.setState(rememberedState ?? EditorState.create({ doc: initialText, extensions: createExtensions() }));
       visibleNoteIdNow.current = noteId;
       rememberState(noteId, view.state);
-      // Una nota recordada pudo quedar con otro modo del editor: se pone al día.
-      // Y se le dice dónde está, para sus imágenes.
+      // A remembered note may have been left with another editor mode: it's brought up to date.
+      // And it's told where it is, for its images.
       view.dispatch({
         effects: [
           modeCompartment.reconfigure(modeExtensions(latestEditorConfiguration.current)),
@@ -252,7 +252,7 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
       for (const noteId of [...rememberedStatesByNote.current.keys()]) {
         if (isFromFolder(noteId)) rememberedStatesByNote.current.delete(noteId);
       }
-      // Si la visible era de ahí, el editor se vacía (queda escondido hasta mostrar otra nota).
+      // If the visible one was from there, the editor empties (hidden until another note shows).
       const view = editorView.current;
       if (view && visibleNoteIdNow.current && isFromFolder(visibleNoteIdNow.current)) {
         visibleNoteIdNow.current = null;
@@ -289,7 +289,7 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
       if (!view) return;
       const position = (windowCoordinates && view.posAtCoords(windowCoordinates)) ?? view.state.selection.main.head;
       const line = view.state.doc.lineAt(position);
-      // En una línea vacía va ahí mismo; si no, en una línea nueva debajo.
+      // On an empty line it goes right there; otherwise, on a new line below.
       const addedText = line.length === 0 ? text : `\n${text}`;
       const from = line.length === 0 ? line.from : line.to;
       view.dispatch({
@@ -301,7 +301,7 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
     },
   }));
 
-  // Cambiar el ancho solo afecta a CSS: no reconfigura CodeMirror ni los estados de las notas.
+  // Changing the width only affects CSS: it doesn't reconfigure CodeMirror nor the notes' states.
   const widthStyle = textWidth == null ? undefined : {
     "--text-width": textWidth === 0 ? "100%" : `${textWidth}px`,
   } as CSSProperties;

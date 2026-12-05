@@ -1,18 +1,18 @@
-// Fijados de la barra lateral: qué es cada uno y con qué icono se dibuja. En los ajustes cada
-// fijado es un texto (su clave): la ruta de una nota o carpeta, o `ruta#título` para un capítulo
-// (un título `#` dentro de una nota). El icono elegido se guarda aparte, en `Ajustes.iconos`.
+// Sidebar pins: what each one is and which icon it's drawn with. In the data each pin is a text
+// (its key): the path of a note or folder, or `path#heading` for a chapter (a `#` heading inside a
+// note). The chosen icon is saved separately, in `iconos_de_fijados`.
 
-/** Un fijado ya interpretado: su clave, la ruta de su nota o carpeta y, si es un capítulo, su título. */
+/** A parsed pin: its key, the path of its note or folder and, if it's a chapter, its heading. */
 export interface Pin {
   key: string;
   path: string;
   chapterTitle: string | null;
 }
 
-/** `ruta-de-una-nota.md#Título`: lo que sigue al primer `#` después de la extensión es el título. */
+/** `path-of-a-note.md#Heading`: what follows the first `#` after the extension is the heading. */
 const CHAPTER_KEY_PATTERN = /^(.*?\.(?:md|markdown|txt))#(.+)$/i;
 
-/** Interpreta la clave de un fijado. */
+/** Parses a pin's key. */
 export function parsePinKey(key: string): Pin {
   const chapterParts = CHAPTER_KEY_PATTERN.exec(key);
   return chapterParts
@@ -20,13 +20,13 @@ export function parsePinKey(key: string): Pin {
     : { key, path: key, chapterTitle: null };
 }
 
-/** Clave con la que se fija un capítulo de una nota. */
+/** Key a note's chapter is pinned with. */
 export const chapterKey = (notePath: string, chapterTitle: string) => `${notePath}#${chapterTitle}`;
 
-/** Tipo de un fijado, que decide su icono por defecto. */
+/** Kind of a pin, which decides its default icon. */
 export type PinKind = "folder" | "note" | "chapter";
 
-/** Icono de cada tipo de fijado mientras el usuario no elija otro (nombres de `icons.ts`). */
+/** Icon of each kind of pin while the user doesn't choose another (names from `icons.ts`). */
 export const DEFAULT_ICON_BY_KIND: Record<PinKind, string> = {
   folder: "folder",
   note: "file-text",

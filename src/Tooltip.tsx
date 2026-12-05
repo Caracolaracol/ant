@@ -1,25 +1,25 @@
-// Globo de ayuda (tooltip) propio: un rótulo chico con un texto, bajo el elemento que lo pide. Se
-// usa en vez del `title` del navegador, que tarda en aparecer y no sigue los colores de la app.
-// Se dibuja en `document.body` (portal) para que no lo recorte el scroll de la barra lateral.
+// Ant's own tooltip: a small label with a text, under the element that asks for it. Used instead
+// of the browser's `title`, which is slow to appear and doesn't follow the app's colors. It's
+// drawn in `document.body` (portal) so the sidebar's scroll doesn't clip it.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-/** Cuánto hay que dejar el mouse encima antes de que aparezca el globo, en milisegundos. */
+/** How long the mouse must stay over before the tooltip appears, in milliseconds. */
 const TOOLTIP_DELAY = 350;
 
 interface VisibleTooltip {
   text: string;
-  /** Centro horizontal del elemento, en la ventana. */
+  /** Horizontal center of the element, in the window. */
   x: number;
-  /** Borde inferior del elemento (más un respiro), en la ventana. */
+  /** Bottom edge of the element (plus a bit of room), in the window. */
   y: number;
 }
 
 /**
- * Manejo de un globo: `mostrarGlobo(elemento, texto)` al entrar el mouse (aparece tras una pausa)
- * y `ocultarGlobo()` al salir, al hacer clic o al abrir un menú. `globoParaDibujar` es lo que hay
- * que poner en el JSX.
+ * Tooltip handling: `showTooltip(element, text)` when the mouse enters (it appears after a pause)
+ * and `hideTooltip()` when leaving, clicking or opening a menu. `tooltipToRender` is what goes in
+ * the JSX.
  */
 export function useTooltip() {
   const [visibleTooltip, setVisibleTooltip] = useState<VisibleTooltip | null>(null);
@@ -48,7 +48,7 @@ export function useTooltip() {
   return { showTooltip, hideTooltip, tooltipToRender };
 }
 
-/** El rótulo en sí: centrado bajo el elemento, pero sin salirse de la ventana. */
+/** The label itself: centered under the element, but without leaving the window. */
 function FloatingTooltip({ text, x, y }: VisibleTooltip) {
   const tooltipElement = useRef<HTMLDivElement>(null);
   const [leftOffset, setLeftOffset] = useState(x);

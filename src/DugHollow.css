@@ -1,5 +1,5 @@
-/* Hueco cavado (DugHollow.tsx): sin dibujo, un rectángulo redondeado del color del hueco; ya
-   cavado (`.cavado`), el color pasa al SVG de atrás, con el borde imperfecto y la sombra. */
+/* Dug hollow (DugHollow.tsx): without the drawing, a rounded rectangle in the hollow's color; once
+   dug (`.cavado`), the color moves to the SVG behind, with the imperfect edge and the shadow. */
 .hollow-container {
   display: contents;
 }

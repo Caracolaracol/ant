@@ -1,8 +1,8 @@
-// Formulario para cavar el hormiguero: crear una carpeta nueva (nombre y dónde, por defecto
-// «Hormiguero» en Documentos) o usar una carpeta que ya existe. Lo usa la cámara «Tu hormiguero»
-// de la bienvenida. Entrega la carpeta con `alElegirCarpeta`; guardarla en los ajustes le toca a
-// quien lo usa. Al crear uno nuevo, una casilla (sin marcar) lo llena con el hormiguero de ejemplo
-// (`exampleAnthill.ts`); una carpeta que ya existe nunca se toca.
+// Form to dig the anthill: create a new folder (name and where, by default «Anthill» in
+// Documents) or use an existing folder. The «Your anthill» chamber of the welcome uses it. It
+// hands over the folder with `onChooseFolder`; saving it in the settings is up to the caller.
+// When creating a new one, a checkbox (unchecked) fills it with the example anthill
+// (`exampleAnthill.ts`); an existing folder is never touched.
 
 import { FormEvent, useEffect, useState } from "react";
 import { type Language, useUiText } from "../language";
@@ -11,9 +11,9 @@ import { proposedAnthillParent, createNewFolder, chooseFolderWithDialog, fillExa
 import "./Anthill.css";
 
 interface Props {
-  /** Idioma de la interfaz: el del hormiguero de ejemplo. */
+  /** Interface language: the example anthill's. */
   language: Language;
-  /** Recibe la carpeta del hormiguero, creada o elegida. */
+  /** Receives the anthill folder, created or chosen. */
   onChooseFolder(anthillFolder: string): void | Promise<void>;
 }
 
@@ -25,12 +25,12 @@ export function ChooseAnthill({ language, onChooseFolder }: Props) {
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Propone crear el hormiguero en Documentos.
+  // Proposes creating the anthill in Documents.
   useEffect(() => {
     proposedAnthillParent().then(setAnthillParentFolder, () => {});
   }, []);
 
-  /** Corre una acción que entrega una carpeta, mostrando el error si falla y sin dejar pulsar dos veces. */
+  /** Runs an action that hands over a folder, showing the error if it fails and not allowing a double press. */
   async function obtainAndDeliverFolder(obtainFolder: () => Promise<string | null>) {
     setIsWorking(true);
     setErrorMessage(null);
@@ -44,7 +44,7 @@ export function ChooseAnthill({ language, onChooseFolder }: Props) {
     }
   }
 
-  /** Crea la carpeta nueva y, si se pidió, le escribe el hormiguero de ejemplo. */
+  /** Creates the new folder and, if asked, writes the example anthill into it. */
   const digNewAnthill = (event: FormEvent) => {
     event.preventDefault();
     if (anthillParentFolder && anthillName.trim()) {
@@ -56,7 +56,7 @@ export function ChooseAnthill({ language, onChooseFolder }: Props) {
     }
   };
 
-  /** Cambia dónde se creará la carpeta. */
+  /** Changes where the folder will be created. */
   const changeParentFolder = () =>
     chooseFolderWithDialog(anthillParentFolder).then(
       (chosenFolder) => chosenFolder && setAnthillParentFolder(chosenFolder),

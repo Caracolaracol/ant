@@ -1,5 +1,5 @@
-// Pruebas automáticas del modo escritor: qué reemplazo tipográfico se hace al teclear cada
-// carácter. Se corren con `pnpm test`.
+// Automated tests of writer mode: which typographic replacement happens when typing each
+// character. Run with `pnpm test`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { DEFAULT_WRITER_MODE_OPTIONS } from "../../src/settings.ts";
 const spanishConfiguration = createWriterModeConfiguration(DEFAULT_WRITER_MODE_OPTIONS, "es");
 const englishConfiguration = createWriterModeConfiguration(DEFAULT_WRITER_MODE_OPTIONS, "en");
 
-/** Simula teclear `textoTecleado` letra por letra con el modo escritor y devuelve lo que queda. */
+/** Simulates typing `typedText` letter by letter in writer mode and returns what's left. */
 function type(typedText: string, configuration = spanishConfiguration): string {
   let writtenLine = "";
   for (const character of typedText) {
@@ -21,27 +21,27 @@ function type(typedText: string, configuration = spanishConfiguration): string {
   return writtenLine;
 }
 
-test("comillas según el idioma: latinas en español, curvas en inglés", () => {
+test("quotes by language: angle in Spanish, curly in English", () => {
   assert.equal(type('dijo "hola"'), "dijo «hola»");
   assert.equal(type('said "hi"', englishConfiguration), "said “hi”");
   assert.equal(type("it's"), "it’s");
   assert.equal(type("('sí')"), "(‘sí’)");
 });
 
-test("rayas, puntos suspensivos, comillas angulares y flechas", () => {
+test("dashes, ellipses, angle quotes and arrows", () => {
   assert.equal(type("--¿Hay alguien?"), "—¿Hay alguien?");
   assert.equal(type("y entonces..."), "y entonces…");
   assert.equal(type("<<hola>>"), "«hola»");
   assert.equal(type("a -> b <- c"), "a → b ← c");
 });
 
-test("respeta la sintaxis de Markdown: separadores, tablas y citas", () => {
+test("respects Markdown syntax: separators, tables and quotes", () => {
   assert.equal(type("---"), "---");
   assert.equal(type("|---|---|"), "|---|---|");
   assert.equal(type(">> cita dentro de cita"), ">> cita dentro de cita");
 });
 
-test("cada opción apagada deja el texto tal cual", () => {
+test("each option turned off leaves the text as is", () => {
   const everythingOff = createWriterModeConfiguration(
     {
       ...DEFAULT_WRITER_MODE_OPTIONS,
@@ -57,7 +57,7 @@ test("cada opción apagada deja el texto tal cual", () => {
   assert.equal(type(textWithEverything, everythingOff), textWithEverything);
 });
 
-test("el estilo de comillas elegido le gana al idioma", () => {
+test("the chosen quote style beats the language", () => {
   const spanishCurly = createWriterModeConfiguration({ ...DEFAULT_WRITER_MODE_OPTIONS, estilo_de_comillas: "curvas" }, "es");
   assert.equal(type('"hola"', spanishCurly), "“hola”");
 });

@@ -1,43 +1,43 @@
-// El borrador para agregar o editar una tarea con sus subtareas, como el de Tuxedo Task: cada
-// línea es una tarea y su sangría dice de quién es subtarea. Tiene dos modos, como vim:
-//   · Insertar: se escribe. Enter guarda; Escape pasa a Normal; Tab / Shift+Tab mete o saca la
-//     línea; ↑ ↓ cambian de línea. Al escribir `+`, `@` o `::` aparecen las etiquetas que ya
-//     existen, y al escribir `/` al empezar una palabra, los datos que se pueden insertar (vence,
-//     recurrencia, umbral, prioridad, proyecto, contexto), cada uno con su ventanita.
-//   · Normal: h l w b e 0 $ mueven el cursor, x dw cw borran, i a A I vuelven a Insertar, o agrega
-//     una subtarea, j k cambian de línea, > < meten o sacan, dd quita la línea, Enter guarda y
-//     Escape cancela.
-// Una tarea nueva de una sola línea se puede escribir como se habla («Pagar la luz cada mes el 5»):
-// abajo se ve cómo quedará y el primer Enter la reescribe en todo.txt para revisarla; el segundo la
-// guarda (como en Tuxedo). La barra de herramientas hace lo mismo con el mouse.
+// The draft to add or edit a task with its subtasks, like Tuxedo Task's: each line is a task and
+// its indent says whose subtask it is. It has two modes, like vim:
+//   · Insert: you type. Enter saves; Escape switches to Normal; Tab / Shift+Tab indent or outdent
+//     the line; ↑ ↓ change line. Typing `+`, `@` or `::` shows the existing tags, and typing `/` at
+//     the start of a word, the data that can be inserted (due, recurrence, threshold, priority,
+//     project, context), each with its dialog.
+//   · Normal: h l w b e 0 $ move the cursor, x dw cw delete, i a A I go back to Insert, o adds a
+//     subtask, j k change line, > < indent or outdent, dd removes the line, Enter saves and
+//     Escape cancels.
+// A new single-line task can be written as you speak («Pagar la luz cada mes el 5»): below shows
+// how it'll end up and the first Enter rewrites it in todo.txt to review it; the second saves it
+// (as in Tuxedo). The toolbar does the same with the mouse.
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as EventoDeTeclado } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useUiText } from "../language";
 import { rewriteAsTodoTxt } from "./naturalLanguage";
 import { changeValueInLine, matchesInOrder, parseLine, setPriority, TAG_SIGN, type TagKind, type DraftLine } from "./todoTxt";
 import { ChooseDate, ChoosePriority, ChooseRecurrence, AskTag } from "./TaskDialogs";
 
-/** Herramientas del borrador: los comandos de `/` y la persona. */
+/** Draft tools: the `/` commands and the persona. */
 export type DraftTool = "/due" | "/t" | "/rec" | "/prio" | "/proj" | "/ctx" | "persona";
 const TOOLBAR_COMMANDS: DraftTool[] = ["/due", "/rec", "/t", "/prio", "/proj", "/ctx"];
-/** Qué clase de etiqueta pide cada herramienta de etiquetas. */
+/** Which kind of tag each tag tool asks for. */
 const TOOL_CLASS: Partial<Record<DraftTool, TagKind>> = { "/proj": "proyecto", "/ctx": "contexto", persona: "persona" };
 
 interface Props {
   isNew: boolean;
   initialLines: DraftLine[];
   initialMode: "insert" | "normal";
-  /** Una herramienta para abrir al empezar (la `r` abre «vence», el `+` abre «proyecto»). */
+  /** A tool to open at the start (`r` opens «due», `+` opens «project»). */
   initialTool?: DraftTool;
   today: string;
   existingTags: Record<TagKind, [string, number][]>;
   daysWithTasks: Set<string>;
-  /** Guarda las líneas; si devuelve `false` (por ejemplo, la lista cambió fuera), el borrador queda abierto. */
+  /** Saves the lines; if it returns `false` (for example, the list changed outside), the draft stays open. */
   onSave(lines: DraftLine[]): Promise<boolean>;
   onClose(): void;
 }
 
-/** Una ventanita de lista sobre el borrador: los comandos de `/` o las etiquetas que coinciden. */
+/** A list dialog over the draft: the `/` commands or the matching tags. */
 interface Suggestions {
   kind: "slash" | "tag";
   from: number;
@@ -46,7 +46,7 @@ interface Suggestions {
   checked: number;
 }
 
-/** Dónde empieza y termina la palabra que contiene la posición `cursor`. */
+/** Where the word containing position `cursor` starts and ends. */
 function wordAt(text: string, cursor: number): [number, number] {
   let start = cursor;
   while (start > 0 && !/\s/.test(text[start - 1])) start--;
@@ -55,7 +55,7 @@ function wordAt(text: string, cursor: number): [number, number] {
   return [start, end];
 }
 
-/** La posición del principio de la palabra siguiente (`w`). */
+/** The position of the start of the next word (`w`). */
 function nextWord(text: string, position: number): number {
   let i = position;
   while (i < text.length && !/\s/.test(text[i])) i++;
@@ -63,7 +63,7 @@ function nextWord(text: string, position: number): number {
   return i;
 }
 
-/** La posición del principio de la palabra anterior (`b`). */
+/** The position of the start of the previous word (`b`). */
 function previousWord(text: string, position: number): number {
   let i = position;
   while (i > 0 && /\s/.test(text[i - 1])) i--;
@@ -71,7 +71,7 @@ function previousWord(text: string, position: number): number {
   return i;
 }
 
-/** La posición de la última letra de la palabra (`e`). */
+/** The position of the last letter of the word (`e`). */
 function wordEnd(text: string, position: number): number {
   let i = position + 1;
   while (i < text.length && /\s/.test(text[i])) i++;
@@ -84,19 +84,19 @@ export function TaskDraft(props: Props) {
   const [lines, setLines] = useState<DraftLine[]>(props.initialLines.length ? props.initialLines : [{ level: 0, text: "" }]);
   const [active, setActive] = useState(0);
   const [mode, setMode] = useState(props.initialMode);
-  const [message, setMessage] = useState<{ text: string; esError: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
   const [tool, setTool] = useState<{ which: DraftTool; range: [number, number] | null } | null>(
     props.initialTool ? { which: props.initialTool, range: null } : null,
   );
-  // El texto que ya se reescribió del lenguaje natural: el próximo Enter con este mismo texto guarda.
+  // The text already rewritten from natural language: the next Enter with this same text saves.
   const [rewrittenAlreadySeen, setRewrittenAlreadySeen] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  // Primera tecla de `dd`, `dw` o `cw` en el modo Normal.
+  // First key of `dd`, `dw` or `cw` in Normal mode.
   const pendingKey = useRef<"d" | "c" | null>(null);
   const fields = useRef<(HTMLInputElement | null)[]>([]);
-  // Dónde dejar el cursor después de que React dibuje el cambio.
-  const pendingCursor = useRef<{ linea: number; position: number } | null>(null);
+  // Where to leave the cursor after React draws the change.
+  const pendingCursor = useRef<{ line: number; position: number } | null>(null);
 
   const activeLine = lines[active];
   const isParsedAsNaturalLanguage = props.isNew && lines.length === 1;
@@ -105,11 +105,11 @@ export function TaskDraft(props: Props) {
     [isParsedAsNaturalLanguage, lines, props.today],
   );
 
-  // Lleva el foco y el cursor al campo que corresponde después de cada cambio.
+  // Takes the focus and the cursor to the right field after each change.
   useEffect(() => {
     if (tool) return;
     const pending = pendingCursor.current;
-    const field = fields.current[pending?.linea ?? active];
+    const field = fields.current[pending?.line ?? active];
     if (!field) return;
     field.focus();
     if (pending) {
@@ -118,33 +118,33 @@ export function TaskDraft(props: Props) {
     }
   }, [active, lines, tool, mode]);
 
-  /** Cambia el texto de una línea y deja el cursor en `posicion`. */
+  /** Changes a line's text and leaves the cursor at `position`. */
   const changeText = (index: number, text: string, position?: number) => {
     setLines((current) => current.map((line, i) => (i === index ? { ...line, text } : line)));
-    if (position !== undefined) pendingCursor.current = { linea: index, position };
+    if (position !== undefined) pendingCursor.current = { line: index, position };
     setMessage(null);
   };
 
-  /** Pasa a otra línea (dentro de las que hay). */
+  /** Moves to another line (within the existing ones). */
   const goToLine = (index: number) => {
     const target = Math.max(0, Math.min(lines.length - 1, index));
     const position = Math.min(fields.current[active]?.selectionStart ?? 0, lines[target].text.length);
-    pendingCursor.current = { linea: target, position };
+    pendingCursor.current = { line: target, position };
     setActive(target);
     setSuggestions(null);
   };
 
-  /** Agrega una subtarea de la línea activa, después de las subtareas que ya tiene. */
+  /** Adds a subtask of the active line, after the subtasks it already has. */
   const addSubtask = () => {
     let after = active + 1;
     while (after < lines.length && lines[after].level > activeLine.level) after++;
     setLines([...lines.slice(0, after), { level: activeLine.level + 1, text: "" }, ...lines.slice(after)]);
-    pendingCursor.current = { linea: after, position: 0 };
+    pendingCursor.current = { line: after, position: 0 };
     setActive(after);
     setMode("insert");
   };
 
-  /** Mete o saca la línea activa (la primera siempre queda en su nivel; una subtarea no puede quedar dos niveles adentro de la anterior). */
+  /** Indents or outdents the active line (the first always stays at its level; a subtask can't end up two levels inside the previous one). */
   const changeLevel = (step: 1 | -1) => {
     if (active === 0) return;
     const level = activeLine.level + step;
@@ -152,24 +152,24 @@ export function TaskDraft(props: Props) {
     setLines(lines.map((line, i) => (i === active ? { ...line, level } : line)));
   };
 
-  /** Quita la línea activa (si queda una sola, solo la vacía). */
+  /** Removes the active line (if only one is left, it only empties it). */
   const removeLine = () => {
     if (lines.length === 1) return changeText(0, "", 0);
-    const remaining = lines.filter((_linea, i) => i !== active);
+    const remaining = lines.filter((_line, i) => i !== active);
     if (active === 0) remaining[0] = { ...remaining[0], level: 0 };
     setLines(remaining);
     setActive(Math.min(active, remaining.length - 1));
   };
 
-  /** Guarda (o, la primera vez, reescribe el lenguaje natural para revisarlo). */
+  /** Saves (or, the first time, rewrites the natural language to review it). */
   const save = async () => {
     if (isSaving) return;
     const withText = lines.filter((line) => line.text.trim());
-    if (!lines[0].text.trim() || !withText.length) return setMessage({ text: texts.draft.emptyLine, esError: true });
+    if (!lines[0].text.trim() || !withText.length) return setMessage({ text: texts.draft.emptyLine, isError: true });
     if (rewritten && rewritten !== rewrittenAlreadySeen) {
       changeText(0, rewritten, rewritten.length);
       setRewrittenAlreadySeen(rewritten);
-      setMessage({ text: texts.draft.reviewAndSave, esError: false });
+      setMessage({ text: texts.draft.reviewAndSave, isError: false });
       return;
     }
     setIsSaving(true);
@@ -178,7 +178,7 @@ export function TaskDraft(props: Props) {
     if (seGuardo) props.onClose();
   };
 
-  /** Busca qué ofrecer según la palabra donde está el cursor: comandos de `/` o etiquetas. */
+  /** Looks for what to offer according to the word the cursor is in: `/` commands or tags. */
   const updateSuggestions = (text: string, cursor: number) => {
     const [from, to] = wordAt(text, cursor);
     const word = text.slice(from, cursor);
@@ -200,7 +200,7 @@ export function TaskDraft(props: Props) {
     setSuggestions(null);
   };
 
-  /** Usa la sugerencia marcada: abre la herramienta (comandos de `/`) o pone la etiqueta. */
+  /** Uses the highlighted suggestion: opens the tool (`/` commands) or puts the tag. */
   const chooseSuggestion = (index: number) => {
     if (!suggestions) return;
     const option = suggestions.options[index];
@@ -214,7 +214,7 @@ export function TaskDraft(props: Props) {
     setSuggestions(null);
   };
 
-  /** Aplica lo elegido en una herramienta a la línea activa (sacando el `/comando` escrito, si lo hubo). */
+  /** Applies what was chosen in a tool to the active line (removing the typed `/command`, if any). */
   const applyTool = (which: DraftTool, value: string | null) => {
     const range = tool?.range;
     let text = activeLine.text;
@@ -244,8 +244,8 @@ export function TaskDraft(props: Props) {
     setMode("insert");
   };
 
-  /** Teclas del modo Insertar. */
-  const onInsertKey = (event: EventoDeTeclado<HTMLInputElement>) => {
+  /** Insert mode keys. */
+  const onInsertKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (suggestions) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         const step = event.key === "ArrowDown" ? 1 : -1;
@@ -269,8 +269,8 @@ export function TaskDraft(props: Props) {
     event.preventDefault();
   };
 
-  /** Teclas del modo Normal (todas las letras sueltas se atienden aquí: no escriben). */
-  const onNormalKey = (event: EventoDeTeclado<HTMLInputElement>) => {
+  /** Normal mode keys (all single letters are handled here: they don't type). */
+  const onNormalKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const field = event.currentTarget;
     const text = field.value;
@@ -278,7 +278,7 @@ export function TaskDraft(props: Props) {
     const moveTo = (position: number) => field.setSelectionRange(Math.max(0, Math.min(position, text.length)), Math.max(0, Math.min(position, text.length)));
     const insertAt = (position: number) => {
       setMode("insert");
-      pendingCursor.current = { linea: active, position };
+      pendingCursor.current = { line: active, position };
     };
     const pending = pendingKey.current;
     pendingKey.current = null;
@@ -310,7 +310,7 @@ export function TaskDraft(props: Props) {
     else if (key === "Escape") props.onClose();
     else if (key.length !== 1) return;
     event.preventDefault();
-    // El Escape del modo Normal cierra el borrador: que no lo vuelva a atender la ventanita.
+    // Normal mode's Escape closes the draft: the dialog mustn't handle it again.
     event.stopPropagation();
   };
 
@@ -377,7 +377,7 @@ export function TaskDraft(props: Props) {
               <code>{rewritten}</code>
             </p>
           )}
-          {message && <p className={message.esError ? "tasks-error" : "tasks-help"}>{message.text}</p>}
+          {message && <p className={message.isError ? "tasks-error" : "tasks-help"}>{message.text}</p>}
           <div className="tasks-tools" onMouseDown={(event) => event.preventDefault()}>
             {([
               ["/due", texts.draft.tools.due],

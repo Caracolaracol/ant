@@ -1,9 +1,8 @@
-// Cómo se ve una lista de tareas (la de una cámara o la de todo el hormiguero): el orden, los filtros elegidos, si se muestran las
-// hechas y las futuras, los paneles, la densidad de las filas, los números de línea, el día en que
-// empieza la semana, las búsquedas guardadas y si suma las casillas (`- [ ]`) de las notas. Se
-// guarda en los datos de la cámara (`.ant/camaras/…`, `opciones_de_tareas`) o, con una lista para
-// todo el hormiguero, en `.ant/hormiguero.json`: así viaja con las notas. Lo que falte toma el
-// valor de por defecto.
+// How a task list looks (a chamber's or the whole anthill's): the sort order, the chosen filters, whether done
+// and future ones show, the panels, row density, line numbers, the day the week starts, saved
+// searches and whether it adds the notes' checkboxes (`- [ ]`). It's saved in the chamber's data
+// (`.ant/camaras/…`, `opciones_de_tareas`) or, with a list for the whole anthill, in
+// `.ant/hormiguero.json`: that way it travels with the notes. What's missing takes the default value.
 
 import type { ListSort } from "./listView.ts";
 
@@ -19,13 +18,13 @@ export interface TaskOptions {
   densidad: RowDensity;
   numeros_de_linea: boolean;
   semana_empieza_el_lunes: boolean;
-  /** Filtros elegidos (se recuerdan al cerrar), o `null`. */
+  /** Chosen filters (remembered on close), or `null`. */
   proyecto: string | null;
   contexto: string | null;
   persona: string | null;
-  /** Búsquedas con nombre: [nombre, lo que se busca]. */
+  /** Named searches: [name, what's searched]. */
   busquedas_guardadas: [string, string][];
-  /** Si la lista suma las tareas escritas en las notas con casillas (`- [ ]`, ver `noteTasks.ts`). */
+  /** Whether the list adds the tasks written in notes with checkboxes (`- [ ]`, see `noteTasks.ts`). */
   tareas_de_las_notas: boolean;
 }
 
@@ -45,7 +44,7 @@ export const DEFAULT_TASK_OPTIONS: TaskOptions = {
   tareas_de_las_notas: false,
 };
 
-/** Las opciones guardadas completas, con las de por defecto donde falten. */
+/** The saved options, complete, with the defaults where missing. */
 export function completeOptions(saved: Partial<TaskOptions> | null | undefined): TaskOptions {
   return { ...DEFAULT_TASK_OPTIONS, ...(saved ?? {}) };
 }

@@ -1,15 +1,15 @@
-// Ayudas para escribir prosa del editor (Ajustes → Editor, por cámara; el preset «Escritor» las
-// activa todas, pero cada una se activa por separado y se pueden sumar a las del programador). Adapta CodeMirror a escribir prosa, al estilo del
-// plugin Smart Typography de Obsidian pero pensado también para el español:
-//   · Tipografía al escribir: comillas rectas → tipográficas (“ ” o « » según el idioma),
-//     `--` → raya de diálogo `—`, `...` → `…`, `<<` `>>` → `«` `»`, `->` `<-` → `→` `←`.
-//     Backspace justo después de un cambio lo deshace (vuelve lo que se tecleó). Nada se cambia
-//     dentro de código, HTML, URLs ni del encabezado YAML.
-//   · Letra de libro: con serifa, más grande y con una columna más angosta por defecto.
-//   · Corrector ortográfico del sistema.
-// El texto que ya existe nunca se convierte: solo cambia lo que se teclea con el modo activo.
-// `Editor.tsx` monta estas extensiones en un `Compartment` para encenderlas y apagarlas en vivo.
-// «Compilar y exportar» usa `reemplazoTipografico` para corregir la tipografía de un libro entero.
+// Prose-writing helpers of the editor (Settings → Editor, per chamber; the «Writer» preset turns
+// them all on, but each one turns on separately and they can be combined with the programmer's). It adapts CodeMirror to writing prose, in the style of
+// Obsidian's Smart Typography plugin but also thought for Spanish:
+//   · Typography while typing: straight quotes → typographic (“ ” or « » depending on the
+//     language), `--` → dialogue dash `—`, `...` → `…`, `<<` `>>` → `«` `»`, `->` `<-` → `→` `←`.
+//     Backspace right after a change undoes it (what was typed comes back). Nothing changes
+//     inside code, HTML, URLs or the YAML front matter.
+//   · Book font: serif, bigger and with a narrower column by default.
+//   · The system spellchecker.
+// Existing text is never converted: only what's typed with the mode on changes.
+// `Editor.tsx` mounts these extensions in a `Compartment` to turn them on and off live.
+// «Compile and export» uses `typographicReplacement` to correct the typography of a whole book.
 
 import { EditorSelection, Prec, StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
@@ -17,11 +17,11 @@ import { syntaxTree } from "@codemirror/language";
 import type { WriterModeOptions } from "../settings";
 import type { Language } from "../language";
 
-/** Lo que el editor necesita saber del modo escritor, ya resuelto (por ejemplo, qué comillas usar). */
+/** What the editor needs to know about writer mode, already resolved (for example, which quotes to use). */
 export interface WriterModeConfiguration {
-  /** Comillas dobles de apertura y cierre, o `null` si no se reemplazan. */
+  /** Opening and closing double quotes, or `null` if they aren't replaced. */
   doubleQuotes: [string, string] | null;
-  /** Comillas simples (y apóstrofo) de apertura y cierre, o `null` si no se reemplazan. */
+  /** Opening and closing single quotes (and apostrophe), or `null` if they aren't replaced. */
   singleQuotes: [string, string] | null;
   dialogueDashes: boolean;
   ellipsis: boolean;
@@ -29,14 +29,13 @@ export interface WriterModeConfiguration {
   arrows: boolean;
   bookFontOn: boolean;
   spellCheck: boolean;
-  /** Idioma de la interfaz, para que el corrector sepa qué idioma esperar. */
+  /** Interface language, so the spellchecker knows which language to expect. */
   language: Language;
 }
 
 /**
- * Traduce las opciones guardadas en los ajustes a la configuración del editor. Con «auto», las
- * comillas siguen el idioma de la app: latinas « » en español (como recomienda la RAE) y curvas
- * “ ” en inglés.
+ * Turns the options saved in the settings into the editor's configuration. With «auto», quotes
+ * follow the app's language: angle « » in Spanish (as the RAE recommends) and curly “ ” in English.
  */
 export function createWriterModeConfiguration(
   options: WriterModeOptions,
@@ -57,19 +56,19 @@ export function createWriterModeConfiguration(
   };
 }
 
-/** Un reemplazo hecho al escribir: el tramo donde quedó y el texto tecleado originalmente. */
+/** A replacement made while typing: the stretch where it ended up and the text originally typed. */
 interface DoneReplacement {
   from: number;
   to: number;
   typedText: string;
 }
 
-/** Marca la transacción que hizo un reemplazo, para poder deshacerlo con Backspace. */
+/** Marks the transaction that made a replacement, so Backspace can undo it. */
 const replacementDoneEffect = StateEffect.define<DoneReplacement>();
 
 /**
- * Último reemplazo, mientras siga siendo lo último que pasó. Cualquier otro cambio del texto o
- * movimiento del cursor lo olvida: Backspace solo deshace un reemplazo recién hecho.
+ * Last replacement, while it's still the last thing that happened. Any other text change or
+ * cursor move forgets it: Backspace only undoes a just-made replacement.
  */
 const lastDoneReplacement = StateField.define<DoneReplacement | null>({
   create: () => null,
@@ -79,13 +78,13 @@ const lastDoneReplacement = StateField.define<DoneReplacement | null>({
   },
 });
 
-/** Nodo del árbol del Markdown (el tipo viene de @lezer/common, que no es dependencia directa). */
+/** Markdown tree node (the type comes from @lezer/common, which isn't a direct dependency). */
 type MarkdownNode = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
 
-/** Nodos del Markdown donde no se reemplaza nada (código, HTML, comentarios y direcciones). */
+/** Markdown nodes where nothing is replaced (code, HTML, comments and addresses). */
 const UNTOUCHED_NODES = /^(FencedCode|CodeBlock|InlineCode|CodeText|CodeInfo|CodeMark|HTMLBlock|HTMLTag|Comment|CommentBlock|URL|Autolink)$/;
 
-/** Indica si `posicion` está dentro de código, HTML o una URL, según el árbol del Markdown. */
+/** Whether `position` is inside code, HTML or a URL, according to the Markdown tree. */
 function isInsideCode(state: EditorState, position: number): boolean {
   for (let node: MarkdownNode | null = syntaxTree(state).resolveInner(position, -1); node; node = node.parent) {
     if (UNTOUCHED_NODES.test(node.name)) return true;
@@ -93,7 +92,7 @@ function isInsideCode(state: EditorState, position: number): boolean {
   return false;
 }
 
-/** Indica si `posicion` está dentro del encabezado YAML (entre las dos líneas `---` del principio). */
+/** Whether `position` is inside the YAML front matter (between the two leading `---` lines). */
 function isInsideYamlHeader(state: EditorState, position: number): boolean {
   const doc = state.doc;
   if (doc.line(1).text.trim() !== "---") return false;
@@ -104,14 +103,14 @@ function isInsideYamlHeader(state: EditorState, position: number): boolean {
   return false;
 }
 
-/** Caracteres después de los cuales unas comillas abren (y no cierran). */
+/** Characters after which quotes open (and don't close). */
 const OPENING_CONTEXT_CHARACTERS = /[\s([{«“‘—–\-¡¿]$/;
 
 /**
- * Decide si al teclear `caracterTecleado`, con `textoAntesDelCursor` (la línea hasta el cursor),
- * hay que reemplazar algo. Devuelve cuántos caracteres de antes se borran y qué se inserta en su
- * lugar (junto con lo tecleado), o `null` si se escribe tal cual. Se exporta para poder probarla
- * sola y para corregir la tipografía al compilar.
+ * Decides whether typing `typedCharacter`, with `textBeforeCursor` (the line up to the cursor),
+ * should replace something. Returns how many previous characters are deleted and what's inserted
+ * in their place (together with what was typed), or `null` if it's written as is. Exported so it
+ * can be tested alone and to correct typography when compiling.
  */
 export function typographicReplacement(
   textBeforeCursor: string,
@@ -123,15 +122,15 @@ export function typographicReplacement(
   const replace = (deletedCharacters: number, insertedText: string) => ({ deletedCharacters, insertedText });
 
   if (typedCharacter === '"' && configuration.doubleQuotes) return replace(0, configuration.doubleQuotes[quotesOpen ? 0 : 1]);
-  // La comilla simple de cierre también es el apóstrofo (it’s, l’amour).
+  // The closing single quote is also the apostrophe (it’s, l’amour).
   if (typedCharacter === "'" && configuration.singleQuotes) return replace(0, configuration.singleQuotes[quotesOpen ? 0 : 1]);
 
   if (typedCharacter === "-") {
     if (configuration.arrows && previousCharacter === "<") return replace(1, "←");
     if (configuration.dialogueDashes) {
-      // `---` solo en la línea (separador de Markdown o encabezado YAML) queda tal cual.
+      // `---` alone on the line (Markdown separator or YAML front matter) stays as is.
       if (textBeforeCursor.trim() === "—") return replace(1, "---");
-      // En las tablas de Markdown (`|---|`) los guiones son parte de la sintaxis.
+      // In Markdown tables (`|---|`) the dashes are part of the syntax.
       if (previousCharacter === "-" && !textBeforeCursor.trimStart().startsWith("|")) return replace(1, "—");
     }
   }
@@ -140,7 +139,7 @@ export function typographicReplacement(
 
   if (typedCharacter === ">") {
     if (configuration.arrows && previousCharacter === "-") return replace(1, "→");
-    // `>>` al principio de la línea es una cita dentro de otra cita.
+    // `>>` at the start of the line is a quote inside another quote.
     if (configuration.guillemetQuotes && previousCharacter === ">" && !/^\s*(>\s*)+$/.test(textBeforeCursor)) {
       return replace(1, "»");
     }
@@ -151,8 +150,8 @@ export function typographicReplacement(
 }
 
 /**
- * Atiende cada carácter tecleado: si corresponde un reemplazo, lo hace en una sola transacción
- * (así Cmd+Z lo deshace de una vez) y lo recuerda para que Backspace pueda revertirlo.
+ * Handles each typed character: if a replacement applies, it does it in a single transaction (so
+ * Cmd+Z undoes it at once) and remembers it so Backspace can revert it.
  */
 function typographyAsYouType(configuration: WriterModeConfiguration): Extension {
   return EditorView.inputHandler.of((view, fromPosition, toPosition, typedText) => {
@@ -177,7 +176,7 @@ function typographyAsYouType(configuration: WriterModeConfiguration): Extension 
   });
 }
 
-/** Backspace justo después de un reemplazo devuelve lo que se tecleó (`«` vuelve a `"`). */
+/** Backspace right after a replacement gives back what was typed (`«` goes back to `"`). */
 const undoReplacementWithBackspace = Prec.highest(
   keymap.of([
     {
@@ -197,11 +196,11 @@ const undoReplacementWithBackspace = Prec.highest(
   ]),
 );
 
-/** Letra de libro: serifa más grande y columna más angosta si no se eligió un ancho en Ajustes. */
+/** Book font: bigger serif and narrower column if no width was chosen in Settings. */
 const bookFontOn = Prec.highest(
   EditorView.theme({
     ".cm-content": {
-      // La letra y el tamaño elegidos en Apariencia → Tipografía mandan sobre los de libro.
+      // The font and size chosen in Appearance → Typography win over the book ones.
       fontFamily: 'var(--editor-font, ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif)',
       fontSize: "var(--editor-size-with-book-font, 1.2em)",
       lineHeight: "1.75",
@@ -210,7 +209,7 @@ const bookFontOn = Prec.highest(
   }),
 );
 
-/** Extensiones del modo escritor según su configuración, o ninguna si está apagado (`null`). */
+/** Writer mode extensions according to its configuration, or none if it's off (`null`). */
 export function writerModeExtensions(configuration: WriterModeConfiguration | null): Extension {
   if (!configuration) return [];
   const extensions: Extension[] = [lastDoneReplacement, typographyAsYouType(configuration), undoReplacementWithBackspace];

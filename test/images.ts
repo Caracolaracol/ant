@@ -1,9 +1,9 @@
-// Página de prueba de las imágenes en el editor, fuera de Tauri (`pnpm dev`, luego
-// http://localhost:1420/test/images.html). Muestra una nota con una imagen en línea (data:),
-// que se ve, y una relativa y una de Obsidian, que fuera de Tauri no se pueden leer y quedan con
-// su nombre tenue. Sirve para revisar cómo se dibujan; leer archivos solo funciona en la app.
-// Con `?escritor`, con el preset Escritor (tipografía y la vista del Markdown: sin `#`, `**`…,
-// salvo en la línea del cursor, que queda en la primera).
+// Test page of images in the editor, outside Tauri (`pnpm dev`, then
+// http://localhost:1420/test/images.html). Shows a note with an inline image (data:), which
+// shows, and a relative one and an Obsidian one, which can't be read outside Tauri and stay as
+// their dim name. Useful to review how they're drawn; reading files only works in the app.
+// With `?escritor`, with the Writer preset (typography and the Markdown view: without `#`, `**`…,
+// except on the cursor's line, which stays on the first).
 
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -15,7 +15,7 @@ import { createWriterModeConfiguration, writerModeExtensions } from "../src/edit
 import { EDITOR_PRESETS } from "../src/settings";
 import "../src/App.css";
 
-/** Un dibujo de ejemplo como imagen en línea: un hormiguero con tres cámaras. */
+/** An example drawing as an inline image: an anthill with three chambers. */
 const drawing =
   "data:image/svg+xml," +
   encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260"><rect width="640" height="260" fill="#3b2a1e"/>` +
@@ -52,7 +52,7 @@ const view = new EditorView({
   parent: document.getElementById("editor")!,
   state: EditorState.create({
     doc: text,
-    // El cursor queda al principio: lo de abajo se ve sin marcas con el preset Escritor.
+    // The cursor stays at the start: what's below shows without marks with the Writer preset.
     selection: { anchor: 0 },
     extensions: [
       EditorView.lineWrapping,

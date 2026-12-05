@@ -1,7 +1,7 @@
-// Filas de la barra lateral: una nota (resaltada si está abierta en una pestaña, con su `*` si espera guardarse y, si es la visible, un
-// botoncito al final que despliega o pliega sus títulos debajo), una carpeta (con su flecha y su contenido si está desplegada) y
-// el árbol de entradas, que se dibuja recursivamente saltándose lo fijado (ya está arriba).
-// Leen lo compartido de `useBarraLateral()`.
+// Rows of the sidebar: a note (highlighted if it's open in a tab, with its `*` if it waits to be saved and, if it's the visible one, a
+// little button at the end that expands or collapses its headings below), a folder (with its arrow and its contents if expanded) and
+// the tree of entries, drawn recursively skipping what's pinned (it's already at the top).
+// They read what's shared from `useSidebar()`.
 
 import type { TreeEntry } from "../folderTree";
 import { waitsToBeSaved } from "../openNotes/openNote";
@@ -10,20 +10,20 @@ import { useUiText } from "../language";
 import { useSidebar } from "./sidebarContext";
 import { chapterKey } from "./pinKeys";
 
-/** Sangría en píxeles para un nivel de profundidad del árbol. */
+/** Indent in pixels for one depth level of the tree. */
 export const indentInPixels = (depthLevel: number) => 4 + depthLevel * 12;
 
 /**
- * Lo que ocupan la flecha de una carpeta y su espacio (`.barra-flecha` de 10 px y 4 px de
- * separación): las notas se corren eso, así su nombre empieza donde empieza el de las carpetas de
- * su mismo nivel (una nota dentro de `_Knowledge` queda alineada con `Moodle`, no con la carpeta).
+ * What a folder's arrow and its gap take (`.sidebar-arrow` of 10 px and 4 px of spacing): notes
+ * shift by that, so their name starts where the names of the folders at the same level start (a
+ * note inside `_Knowledge` lines up with `Moodle`, not with the folder).
  */
 const ARROW_WIDTH = 14;
 
-/** Nombre de una nota sin su extensión, para mostrarlo en la barra. */
+/** A note's name without its extension, to show it in the sidebar. */
 export const nameWithoutExtension = (fileName: string) => fileName.replace(/\.(md|markdown|txt)$/i, "");
 
-/** Títulos de la nota visible, con el título donde está el cursor resaltado. */
+/** Headings of the visible note, with the heading where the cursor is highlighted. */
 function VisibleNoteHeadings({ depthLevel }: { depthLevel: number }) {
   const bar = useSidebar();
   const pinnablePath = bar.visibleNotePath;
@@ -35,7 +35,7 @@ function VisibleNoteHeadings({ depthLevel }: { depthLevel: number }) {
           className={`sidebar-marker${index === bar.cursorHeadingIndex ? " current" : ""}`}
           style={{ paddingLeft: indentInPixels(depthLevel) + ARROW_WIDTH + (title.level - 1) * 10 }}
           onClick={() => bar.onJumpToHeading(title.position)}
-          // Clic derecho: fijar el título como capítulo (si la nota está en la cámara).
+          // Right click: pin the heading as a chapter (if the note is in the chamber).
           onContextMenu={
             pinnablePath
               ? (event) => bar.openContextMenu(event, bar.pinOrUnpinOptions(chapterKey(pinnablePath, title.text)))
@@ -54,19 +54,19 @@ interface NoteRowProps {
   depthLevel: number;
   filePath: string;
   onClick(): void;
-  /** El calendario no ofrece el menú contextual que tienen las filas del árbol. */
+  /** The calendar doesn't offer the context menu the tree rows have. */
   hasContextMenu?: boolean;
 }
 
 /**
- * Fila de una nota. La visible (activa) lleva al final un botoncito si tiene títulos: los muestra
- * debajo o los esconde. Empiezan escondidos, así abrir una nota no despliega todo de una vez.
+ * A note's row. The visible (active) one carries a little button at the end if it has headings: it
+ * shows them below or hides them. They start hidden, so opening a note doesn't expand everything at once.
  */
 export function NoteRow({ displayName, depthLevel, filePath, onClick, hasContextMenu = false }: NoteRowProps) {
   const bar = useSidebar();
   const uiText = useUiText();
   const isVisibleNote = filePath === bar.visibleNotePath;
-  // Con pestañas, las notas abiertas se resaltan con un fondo (la visible, además, en negrita).
+  // With tabs, the open notes are highlighted with a background (the visible one, also in bold).
   const isInATab = bar.openNotePaths.has(filePath);
   const hasHeadings = isVisibleNote && bar.visibleNoteHeadings.length > 0;
   const areHeadingsShown = hasHeadings && bar.notesWithExpandedHeadings.has(filePath);
@@ -103,7 +103,7 @@ export function NoteRow({ displayName, depthLevel, filePath, onClick, hasContext
   );
 }
 
-/** Fila de una carpeta con su flecha y, si está desplegada, su contenido. */
+/** A folder's row with its arrow and, if expanded, its contents. */
 function FolderRow({ folder, depthLevel }: { folder: TreeEntry; depthLevel: number }) {
   const bar = useSidebar();
   const isExpanded = bar.expandedFolders.has(folder.path);
@@ -123,7 +123,7 @@ function FolderRow({ folder, depthLevel }: { folder: TreeEntry; depthLevel: numb
   );
 }
 
-/** Dibuja las entradas del árbol (carpetas y notas), saltándose las fijadas (ya están arriba). */
+/** Draws the tree entries (folders and notes), skipping the pinned ones (already at the top). */
 export function TreeEntries({ entries, depthLevel }: { entries: TreeEntry[]; depthLevel: number }) {
   const bar = useSidebar();
   return (

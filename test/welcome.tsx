@@ -1,8 +1,8 @@
-// Página de prueba de la bienvenida fuera de Tauri (`pnpm dev`, luego
-// http://localhost:1420/test/welcome.html). `?es` la muestra en español, `?n=3` abre en la
-// página 3, `?hormiguero` como si ya hubiera hormiguero (con cámaras para elegir) y `?vuelta`
-// como cuando ya hay hormiguero y cámara (con «Volver a mis notas»). Crear o elegir carpetas no
-// funciona aquí porque necesita Tauri.
+// Test page of the welcome outside Tauri (`pnpm dev`, then
+// http://localhost:1420/test/welcome.html). `?es` shows it in Spanish, `?n=3` opens on page 3,
+// `?hormiguero` as if there already were an anthill (with chambers to choose) and `?vuelta` as
+// when there already are an anthill and a chamber (with «Back to my notes»). Creating or choosing
+// folders doesn't work here because it needs Tauri.
 
 import { useState } from "react";
 import ReactDOM from "react-dom/client";
@@ -32,7 +32,7 @@ function TestPage() {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(<TestPage />);
 
-// Abre en la página pedida (`?n=`), sin animación.
+// Opens on the requested page (`?n=`), without animation.
 const initialChamber = Number(params.get("n") ?? 1) - 1;
 if (initialChamber > 0) {
   setTimeout(() => {

@@ -1,10 +1,10 @@
-// Menú de clic derecho propio de Ant (en vez del del sistema, que en la ventana solo ofrecería
-// «Recargar» o «Inspeccionar»). Lo usan la barra lateral (notas, carpetas, títulos, fijados y el
-// espacio libre) y el selector de cámaras, como lista desplegable. Cada opción puede llevar un
-// icono de `icons.ts` o la marca ✓, y una línea fina antes para separarla de las anteriores.
-// Se maneja con el mouse o con el teclado (↑ ↓ para moverse, Enter para elegir) y se cierra al
-// elegir, al hacer clic fuera, con scroll o con Escape. Nunca se sale de la ventana: si no cabe
-// donde se hizo el clic, se corre hacia adentro.
+// Ant's own right-click menu (instead of the system's, which in the window would only offer
+// «Reload» or «Inspect»). Used by the sidebar (notes, folders, headings, pins and the empty
+// space) and by the chamber selector, as a dropdown. Each option may carry an icon from
+// `icons.ts` or a ✓ mark, and a thin line before it to separate it from the previous ones.
+// It works with the mouse or the keyboard (↑ ↓ to move, Enter to choose) and closes on choosing,
+// on clicking outside, on scroll or with Escape. It never leaves the window: if it doesn't fit
+// where the click was, it shifts inwards.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
@@ -12,11 +12,11 @@ import { Icon } from "./Icon";
 export interface MenuOption {
   text: string;
   onChoose(): void;
-  /** Icono a la izquierda del texto (un nombre de `icons.ts`). */
+  /** Icon to the left of the text (a name from `icons.ts`). */
   icon?: string;
-  /** Muestra una marca ✓ junto a la opción (la elegida ahora, como la cámara abierta). */
+  /** Shows a ✓ mark next to the option (the current choice, like the open chamber). */
   isChecked?: boolean;
-  /** Dibuja una línea fina antes de la opción, para separarla de las anteriores. */
+  /** Draws a thin line before the option, to separate it from the previous ones. */
   isSeparatedFromPrevious?: boolean;
 }
 
@@ -27,17 +27,17 @@ interface Props {
   onClose(): void;
 }
 
-/** Distancia mínima entre el menú y los bordes de la ventana, en píxeles. */
+/** Minimum distance between the menu and the window edges, in pixels. */
 const WINDOW_EDGE_MARGIN = 8;
 
 export function ContextMenu({ x, y, options, onClose }: Props) {
   const menuElement = useRef<HTMLDivElement>(null);
-  // Posición final, corrida hacia adentro si el menú no cabía donde se hizo el clic.
+  // Final position, shifted inwards if the menu didn't fit where the click was.
   const [position, setPosition] = useState({ x, y });
-  // Opción marcada con el mouse o las flechas (la que elige Enter), o -1.
+  // Option highlighted with the mouse or the arrows (the one Enter chooses), or -1.
   const [activeOptionIndex, setActiveOptionIndex] = useState(-1);
 
-  // Antes de dibujarse en pantalla, mide el menú y lo corre para que no se salga de la ventana.
+  // Before it's drawn on screen, measures the menu and shifts it so it doesn't leave the window.
   useLayoutEffect(() => {
     const menu = menuElement.current;
     if (!menu) return;
@@ -48,14 +48,14 @@ export function ContextMenu({ x, y, options, onClose }: Props) {
     });
   }, [x, y, options.length]);
 
-  /** Elige una opción y cierra el menú. */
+  /** Chooses an option and closes the menu. */
   const chooseOption = (option: MenuOption) => {
     onClose();
     option.onChoose();
   };
 
-  // Se cierra ante cualquier clic, scroll, cambio de tamaño o al salir de la ventana. Con el
-  // teclado: ↑ ↓ mueven la opción activa, Enter la elige y Escape cierra.
+  // It closes on any click, scroll, resize or when leaving the window. With the
+  // keyboard: ↑ ↓ move the active option, Enter chooses it and Escape closes.
   const latestOptions = useRef({ options, activeOptionIndex, chooseOption });
   latestOptions.current = { options, activeOptionIndex, chooseOption };
   useEffect(() => {
@@ -81,11 +81,11 @@ export function ContextMenu({ x, y, options, onClose }: Props) {
     };
   }, [onClose]);
 
-  // Si alguna opción lleva icono o marca, todas dejan su lugar, así los textos quedan alineados.
+  // If any option has an icon or mark, all leave room for it, so the texts stay aligned.
   const hasIconColumn = options.some((option) => option.icon || option.isChecked !== undefined);
 
   return (
-    // Detiene el mousedown para que hacer clic en una opción no cierre el menú antes de elegirla.
+    // Stops mousedown so clicking an option doesn't close the menu before choosing it.
     <div
       ref={menuElement}
       className="context-menu"

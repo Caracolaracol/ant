@@ -1,7 +1,7 @@
-// Conteo de palabras, líneas y caracteres de un texto, para la barra de estado. Está aparte (y no
-// en `StatusBar.tsx`) para poder probarlo con `node --test` (ver `test/unit/`).
+// Count of words, lines and characters of a text, for the status bar. It's separate (and not in
+// `StatusBar.tsx`) so it can be tested with `node --test` (see `test/unit/`).
 
-/** Cuenta palabras, líneas y caracteres de un texto. */
+/** Counts the words, lines and characters of a text. */
 export function countWordsLinesAndCharacters(text: string) {
   const trimmedText = text.trim();
   return {

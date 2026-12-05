@@ -1,24 +1,24 @@
-// Vista del Markdown en el editor (Ajustes → Editor, por cámara, cada parte con su casilla): el
-// texto se ve como queda y no con sus marcas. Las marcas de una línea aparecen en cuanto el cursor
-// (o la selección) está en ella, para poder editarlas; en las demás no se ven:
-//   · Títulos sin `#`.
-//   · Negrita, itálica y tachado sin `**`, `*`, `_` ni `~~`.
-//   · Código en línea sin las comillas invertidas, con un fondo.
-//   · Enlaces que muestran solo su texto (sin `[`, `](dirección)`).
-//   · Citas con una línea a la izquierda en vez del `>`.
-//   · Viñetas `•` en vez de `-`, `*` o `+` en las listas.
-//   · Casillas en las tareas (`- [ ]`, `- [x]`) que se marcan con un clic (eso sí cambia el texto);
-//     estas se ven también en la línea del cursor, salvo que el cursor toque `- [ ]`.
-//   · `---` como una línea a lo ancho.
-// Todo sale del árbol de sintaxis del Markdown (así nada de esto pasa dentro de un bloque de
-// código) y solo se revisan las líneas a la vista: no crece con el largo de la nota.
+// Markdown view in the editor (Settings → Editor, per chamber, each part with its checkbox): the
+// text looks as it ends up and not with its marks. A line's marks appear as soon as the cursor
+// (or the selection) is on it, so they can be edited; on the others they don't show:
+//   · Headings without `#`.
+//   · Bold, italic and strikethrough without `**`, `*`, `_` or `~~`.
+//   · Inline code without the backticks, with a background.
+//   · Links that show only their text (without `[`, `](address)`).
+//   · Quotes with a line on the left instead of the `>`.
+//   · `•` bullets instead of `-`, `*` or `+` in lists.
+//   · Checkboxes in tasks (`- [ ]`, `- [x]`) that toggle with a click (that one does change the
+//     text); these also show on the cursor's line, unless the cursor touches `- [ ]`.
+//   · `---` as a full-width line.
+// Everything comes from the Markdown syntax tree (so none of this happens inside a code block)
+// and only the visible lines are checked: it doesn't grow with the note's length.
 
 import type { Extension, Range } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import type { EditorOptions } from "../settings";
 
-/** Las partes de la vista del Markdown que están activas. */
+/** The parts of the Markdown view that are on. */
 type ViewOptions = Pick<
   EditorOptions,
   | "titulos_sin_almohadillas"
@@ -31,45 +31,45 @@ type ViewOptions = Pick<
   | "separadores_como_linea"
 >;
 
-/** Esconde un tramo de texto (una marca). */
+/** Hides a stretch of text (a mark). */
 const hiddenMark = Decoration.replace({});
-/** Fondo del código en línea. */
-const inlineCode = Decoration.mark({ class: "cm-codigo-en-linea" });
-/** Línea a la izquierda de cada línea de una cita. */
-const quoteLine = Decoration.line({ class: "cm-linea-de-cita" });
-/** Línea de una tarea, un poco más alta para que su casilla sea fácil de tocar. */
-const taskLine = Decoration.line({ class: "cm-linea-de-tarea" });
+/** Inline code background. */
+const inlineCode = Decoration.mark({ class: "cm-inline-code" });
+/** Line on the left of each line of a quote. */
+const quoteLine = Decoration.line({ class: "cm-quote-line" });
+/** A task's line, a bit taller so its checkbox is easy to hit. */
+const taskLine = Decoration.line({ class: "cm-task-line" });
 
-/** Viñeta `•` en lugar de la marca de una lista. */
+/** `•` bullet in place of a list's mark. */
 class Bullet extends WidgetType {
   eq() {
     return true;
   }
   toDOM() {
     const bullet = document.createElement("span");
-    bullet.className = "cm-vineta";
+    bullet.className = "cm-bullet";
     bullet.textContent = "•";
     return bullet;
   }
 }
 
-/** Línea a lo ancho en lugar de `---`. */
+/** Full-width line in place of `---`. */
 class Separator extends WidgetType {
   eq() {
     return true;
   }
   toDOM() {
     const separator = document.createElement("span");
-    separator.className = "cm-separador";
+    separator.className = "cm-separator";
     return separator;
   }
 }
 
 /**
- * Casilla de una tarea; un clic la marca o desmarca, cambiando `[ ]` ↔ `[x]` en el texto. Es un
- * `span` dibujado con CSS (`.cm-casilla-de-tarea` en `theme.ts`) y no un `<input>`: la casilla del
- * sistema tiene un tamaño fijo en píxeles y se desalinea con otra letra o tamaño; esta se mide en
- * `em` y queda centrada en la línea con cualquiera.
+ * A task's checkbox; a click checks or unchecks it, changing `[ ]` ↔ `[x]` in the text. It's a
+ * `span` drawn with CSS (`.cm-task-checkbox` in `theme.ts`) and not an `<input>`: the system
+ * checkbox has a fixed size in pixels and gets misaligned with another font or size; this one is
+ * measured in `em` and stays centered on the line with any of them.
  */
 class TaskCheckbox extends WidgetType {
   constructor(readonly isDone: boolean, readonly markPosition: number) {
@@ -80,10 +80,10 @@ class TaskCheckbox extends WidgetType {
   }
   toDOM(view: EditorView) {
     const checkbox = document.createElement("span");
-    checkbox.className = this.isDone ? "cm-casilla-de-tarea hecha" : "cm-casilla-de-tarea";
+    checkbox.className = this.isDone ? "cm-task-checkbox done" : "cm-task-checkbox";
     checkbox.setAttribute("role", "checkbox");
     checkbox.setAttribute("aria-checked", String(this.isDone));
-    // En el mousedown (antes de que el editor mueva el cursor a esa línea y muestre las marcas).
+    // On mousedown (before the editor moves the cursor to that line and shows the marks).
     checkbox.addEventListener("mousedown", (event) => {
       event.preventDefault();
       view.dispatch({ changes: { from: this.markPosition + 1, to: this.markPosition + 2, insert: this.isDone ? " " : "x" } });
@@ -95,7 +95,7 @@ class TaskCheckbox extends WidgetType {
   }
 }
 
-/** Decoraciones de la vista del Markdown para las líneas a la vista (salvo las del cursor). */
+/** Markdown view decorations for the visible lines (except the cursor's). */
 function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet {
   const { state } = view;
   const doc = state.doc;
@@ -105,16 +105,16 @@ function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet 
       cursorLines.add(lineNumber);
     }
   }
-  /** Si el tramo está en una línea donde está el cursor (ahí se ven las marcas). */
+  /** Whether the stretch is on a line with the cursor (the marks show there). */
   const touchesCursor = (from: number, to: number) => {
     for (let lineNumber = doc.lineAt(from).number; lineNumber <= doc.lineAt(to).number; lineNumber++) {
       if (cursorLines.has(lineNumber)) return true;
     }
     return false;
   };
-  /** Si el cursor o algún tramo seleccionado toca el tramo (con sus bordes incluidos). */
+  /** Whether the cursor or any selected range touches the stretch (edges included). */
   const touchesSelection = (from: number, to: number) => state.selection.ranges.some((range) => range.from <= to && range.to >= from);
-  /** Cuántos espacios siguen a `posicion` en su línea (para esconder la marca con su espacio). */
+  /** How many spaces follow `position` on its line (to hide the mark with its space). */
   const spacesEnd = (position: number) => {
     const lineEnd = doc.lineAt(position).to;
     let end = position;
@@ -131,7 +131,7 @@ function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet 
         const parent = node.node.parent?.name;
         switch (node.name) {
           case "HeaderMark": {
-            // Solo los `#` del principio (no los de cierre ni el subrayado `===`).
+            // Only the leading `#`s (not the closing ones nor the `===` underline).
             if (!options.titulos_sin_almohadillas || touchesCursor(node.from, node.to)) return;
             const line = doc.lineAt(node.from);
             const isAtStart = doc.sliceString(line.from, node.from).trim() === "";
@@ -155,12 +155,12 @@ function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet 
             return false;
           }
           case "Link": {
-            // `[texto](dirección)`: queda solo el texto. Los `[[…]]` y las imágenes no son `Link`.
+            // `[text](address)`: only the text remains. `[[…]]` and images aren't `Link`.
             if (!options.enlaces_solo_texto || touchesCursor(node.from, node.to)) return;
             const marks = node.node.getChildren("LinkMark");
             if (marks.length < 2 || doc.sliceString(marks[0].from, marks[0].to) !== "[") return;
             const textClosing = marks.find((mark) => doc.sliceString(mark.from, mark.to) === "]");
-            // Solo enlaces con dirección: `[texto]` solo (o `[[nota]]` de Obsidian) queda como está.
+            // Only links with an address: `[text]` alone (or Obsidian's `[[note]]`) stays as is.
             const hasUrl = marks.some((mark) => doc.sliceString(mark.from, mark.to) === "(");
             if (!textClosing || !hasUrl) return;
             decorationSet.push(hiddenMark.range(marks[0].from, marks[0].to));
@@ -178,8 +178,8 @@ function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet 
             if (options.citas_con_linea && !touchesCursor(node.from, node.to)) decorationSet.push(hiddenMark.range(node.from, spacesEnd(node.to)));
             return;
           case "ListMark": {
-            // Solo en listas con viñetas (las numeradas conservan su número), y no en las tareas
-            // (ahí va la casilla).
+            // Only in bulleted lists (numbered ones keep their number), and not in tasks
+            // (the checkbox goes there).
             const item = node.node.parent;
             const isTaskItem = Boolean(item?.getChild("Task"));
             if (!options.vinetas_en_listas || isTaskItem || item?.parent?.name !== "BulletList" || touchesCursor(node.from, node.to)) return;
@@ -189,14 +189,14 @@ function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet 
           case "TaskMarker": {
             if (!options.casillas_en_tareas || parent !== "Task") return;
             const isDone = /x/i.test(doc.sliceString(node.from, node.to));
-            // La casilla reemplaza también el `-` de la lista que la precede.
+            // The checkbox also replaces the list's `-` before it.
             const listMark = node.node.parent?.parent?.getChild("ListMark");
             const replaceFrom = listMark && listMark.to <= node.from ? listMark.from : node.from;
-            // La línea es más alta aunque se vea `- [ ]` (así no salta al entrar y salir el cursor).
+            // The line is taller even when `- [ ]` shows (so it doesn't jump as the cursor comes and goes).
             decorationSet.push(taskLine.range(doc.lineAt(node.from).from));
-            // A diferencia de las otras marcas, la casilla se ve también en la línea del cursor
-            // (aparece apenas se escribe `- [ ] ` y se puede marcar ahí mismo); `- [ ]` solo
-            // vuelve a verse si el cursor o la selección tocan la marca, para poder editarla.
+            // Unlike the other marks, the checkbox also shows on the cursor's line
+            // (it appears as soon as `- [ ] ` is typed and can be checked right there); `- [ ]`
+            // only shows again if the cursor or the selection touch the mark, so it can be edited.
             if (touchesSelection(replaceFrom, node.to)) return;
             decorationSet.push(Decoration.replace({ widget: new TaskCheckbox(isDone, node.from) }).range(replaceFrom, node.to));
             return;
@@ -213,7 +213,7 @@ function viewDecorations(view: EditorView, options: ViewOptions): DecorationSet 
   return Decoration.set(decorationSet, true);
 }
 
-/** Las opciones de la vista del Markdown (para saber si hay alguna activa). */
+/** The Markdown view options (to know whether any is on). */
 const VIEW_PARTS: (keyof ViewOptions)[] = [
   "titulos_sin_almohadillas",
   "enfasis_sin_marcas",
@@ -225,7 +225,7 @@ const VIEW_PARTS: (keyof ViewOptions)[] = [
   "separadores_como_linea",
 ];
 
-/** Extensión de la vista del Markdown con las partes activas (ninguna: no agrega nada). */
+/** Markdown view extension with the active parts (none: it adds nothing). */
 export function markdownViewExtensions(options: ViewOptions): Extension {
   const hasSomethingOn = VIEW_PARTS.some((part) => options[part]);
   if (!hasSomethingOn) return [];

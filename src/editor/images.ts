@@ -1,16 +1,16 @@
-// Imágenes dentro del editor: cada imagen escrita en la nota (`![…](…)` o `![[…]]`, ver
-// `imagesInText.ts`) se muestra debajo de su línea, sin esconder el Markdown (como el resto
-// de la nota, que se ve tal cual se escribe).
+// Images inside the editor: each image written in the note (`![…](…)` or `![[…]]`, see
+// `imagesInText.ts`) shows below its line, without hiding the Markdown (like the rest of the
+// note, which shows as typed).
 //
-// Las rutas relativas se resuelven desde la carpeta de la nota visible, que el editor conoce por
-// `cambiarLugarDeLaNota` (también el hormiguero, para buscar las de Obsidian por nombre). Los
-// archivos se leen con el protocolo `asset:` de Tauri, que solo deja leer las carpetas permitidas:
-// antes de mostrar una imagen se permite su carpeta (`allow_showing_images_from`). Una imagen de
-// una cámara cifrada no se puede leer así: se piden sus bytes descifrados a Rust y se muestra
-// desde la memoria (una dirección `blob:`, que se libera al quitar la imagen).
+// Relative paths are resolved from the visible note's folder, which the editor knows through
+// `changeNoteLocation` (also the anthill, to look up Obsidian's by name). Files are read with
+// Tauri's `asset:` protocol, which only lets allowed folders be read: before showing an image its
+// folder is allowed (`allow_showing_images_from`). An image in an encrypted chamber can't be read
+// that way: its decrypted bytes are requested from Rust and it's shown from memory (a `blob:`
+// address, released when the image is removed).
 //
-// Rendimiento: las imágenes se buscan en toda la nota solo al abrirla; al escribir, solo se
-// vuelven a buscar en las líneas que cambiaron (las demás decoraciones se corren con el cambio).
+// Performance: images are searched in the whole note only when it opens; while typing, they're
+// only searched again in the lines that changed (the other decorations shift with the change).
 
 import { EditorState, Range, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
@@ -18,16 +18,16 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { folderContaining } from "../folderTree";
 import { isWebUrl, lineImages, fullImagePath } from "./imagesInText";
 
-/** Dónde está la nota visible: su archivo (o `null` si no tiene) y el hormiguero. */
+/** Where the visible note is: its file (or `null` if it has none) and the anthill. */
 export interface NoteLocation {
   notePath: string | null;
   anthillFolder: string | null;
 }
 
-/** Efecto para avisar al editor dónde está la nota visible (al abrirla o al guardarla con otro nombre). */
+/** Effect to tell the editor where the visible note is (when opening it or saving it under another name). */
 export const changeNoteLocation = StateEffect.define<NoteLocation>();
 
-/** Dónde está la nota de este estado del editor. */
+/** Where the note of this editor state is. */
 const noteLocation = StateField.define<NoteLocation>({
   create: () => ({ notePath: null, anthillFolder: null }),
   update(location, transaction) {
@@ -36,12 +36,12 @@ const noteLocation = StateField.define<NoteLocation>({
   },
 });
 
-// Carpetas ya permitidas para el protocolo `asset:` y búsquedas de Obsidian ya hechas, para no
-// repetir llamadas a Rust cada vez que una imagen se vuelve a dibujar.
+// Folders already allowed for the `asset:` protocol and Obsidian lookups already done, so Rust
+// isn't called again every time an image is redrawn.
 const allowedFolders = new Map<string, Promise<void>>();
 const foundObsidianImages = new Map<string, string>();
 
-/** Permite (una vez) que la ventana lea las imágenes de una carpeta. */
+/** Allows (once) the window to read the images of a folder. */
 function allowFolder(folder: string): Promise<void> {
   let permission = allowedFolders.get(folder);
   if (!permission) {
@@ -53,14 +53,14 @@ function allowFolder(folder: string): Promise<void> {
 }
 
 /**
- * Dirección con que la ventana puede mostrar una imagen, o `null` si no se encuentra (una ruta
- * relativa en una nota sin archivo, o un nombre de Obsidian que no está en el hormiguero).
+ * Address the window can show an image with, or `null` if it isn't found (a relative path in a
+ * note without a file, or an Obsidian name that isn't in the anthill).
  */
 async function imageUrl(image: NoteImage): Promise<string | null> {
   if (isWebUrl(image.target)) return image.target;
   if (!image.noteFolder) return null;
   let filePath: string | null;
-  if (image.esDeObsidian) {
+  if (image.isFromObsidian) {
     const searchKey = `${image.anthillFolder}\n${image.noteFolder}\n${image.target}`;
     filePath = foundObsidianImages.get(searchKey) ?? null;
     if (!filePath) {
@@ -69,7 +69,7 @@ async function imageUrl(image: NoteImage): Promise<string | null> {
         noteFolder: image.noteFolder,
         anthill: image.anthillFolder,
       });
-      // Solo se recuerda lo encontrado: si falta, se vuelve a buscar (quizás se agregó después).
+      // Only what's found is remembered: if missing, it's searched again (maybe it was added later).
       if (filePath) foundObsidianImages.set(searchKey, filePath);
     }
   } else {
@@ -84,7 +84,7 @@ async function imageUrl(image: NoteImage): Promise<string | null> {
   return convertFileSrc(filePath);
 }
 
-/** Tipo de una imagen por su extensión (para mostrar bien las SVG desde la memoria). */
+/** An image's type by its extension (to show SVGs right from memory). */
 function imageType(path: string): string {
   const extension = path.split(".").pop()?.toLowerCase() ?? "";
   if (extension === "svg") return "image/svg+xml";
@@ -92,35 +92,35 @@ function imageType(path: string): string {
   return `image/${extension}`;
 }
 
-/** La imagen que se dibuja debajo de su línea. */
+/** The image drawn below its line. */
 class NoteImage extends WidgetType {
   constructor(
     readonly target: string,
-    readonly esDeObsidian: boolean,
+    readonly isFromObsidian: boolean,
     readonly noteFolder: string | null,
     readonly anthillFolder: string | null,
   ) {
     super();
   }
 
-  /** Dos imágenes iguales no se vuelven a dibujar (así no parpadean al escribir en otra línea). */
+  /** Two equal images aren't redrawn (so they don't flicker when typing on another line). */
   eq(other: NoteImage) {
-    return other.target === this.target && other.esDeObsidian === this.esDeObsidian && other.noteFolder === this.noteFolder && other.anthillFolder === this.anthillFolder;
+    return other.target === this.target && other.isFromObsidian === this.isFromObsidian && other.noteFolder === this.noteFolder && other.anthillFolder === this.anthillFolder;
   }
 
   toDOM(view: EditorView) {
     const container = document.createElement("div");
-    container.className = "cm-imagen";
-    /** Si no se encuentra o no se puede leer, muestra su nombre tenue en lugar de la imagen. */
+    container.className = "cm-image";
+    /** If it isn't found or can't be read, shows its dim name instead of the image. */
     const showNotFound = () => {
-      container.className = "cm-imagen no-encontrada";
+      container.className = "cm-image not-found";
       container.textContent = `⚠ ${this.target}`;
       view.requestMeasure();
     };
     const image = document.createElement("img");
     image.alt = "";
     image.draggable = false;
-    // Al cargar cambia el alto de la línea: CodeMirror tiene que volver a medir.
+    // Loading changes the line's height: CodeMirror has to measure again.
     image.onload = () => view.requestMeasure();
     image.onerror = showNotFound;
     container.append(image);
@@ -128,19 +128,19 @@ class NoteImage extends WidgetType {
     return container;
   }
 
-  /** Al quitar la imagen se libera su copia en memoria, si venía de una cámara cifrada. */
+  /** Removing the image releases its in-memory copy, if it came from an encrypted chamber. */
   destroy(container: HTMLElement) {
     const direction = container.querySelector("img")?.src;
     if (direction?.startsWith("blob:")) URL.revokeObjectURL(direction);
   }
 
-  /** Los clics en la imagen llegan al editor (llevan el cursor a esa línea). */
+  /** Clicks on the image reach the editor (they move the cursor to that line). */
   ignoreEvent() {
     return false;
   }
 }
 
-/** Decoraciones de las imágenes de las líneas `primeraLinea`…`ultimaLinea` (numeradas desde 1). */
+/** Decorations of the images of lines `firstLine`…`lastLine` (numbered from 1). */
 function lineDecorations(state: EditorState, firstLine: number, lastLine: number): Range<Decoration>[] {
   const { notePath, anthillFolder } = state.field(noteLocation);
   const noteFolder = notePath ? folderContaining(notePath) : null;
@@ -148,17 +148,17 @@ function lineDecorations(state: EditorState, firstLine: number, lastLine: number
   for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber++) {
     const line = state.doc.line(lineNumber);
     for (const image of lineImages(line.text)) {
-      const widget = new NoteImage(image.target, image.esDeObsidian, noteFolder, anthillFolder);
+      const widget = new NoteImage(image.target, image.isFromObsidian, noteFolder, anthillFolder);
       decorationSet.push(Decoration.widget({ widget, block: true, side: 1 }).range(line.to));
     }
   }
   return decorationSet;
 }
 
-/** Todas las imágenes de la nota (al abrirla o al cambiar dónde está). */
+/** All the note's images (when it opens or when its location changes). */
 const wholeNoteDecorations = (state: EditorState) => Decoration.set(lineDecorations(state, 1, state.doc.lines));
 
-/** Imágenes de la nota, al día con cada cambio (revisando solo las líneas que cambiaron). */
+/** The note's images, updated on each change (checking only the lines that changed). */
 const noteImages = StateField.define<DecorationSet>({
   create: wholeNoteDecorations,
   update(decorationSet, transaction) {
@@ -182,8 +182,8 @@ const noteImages = StateField.define<DecorationSet>({
 });
 
 /**
- * Dónde está la nota (va siempre en el editor, así se sabe aunque las imágenes estén apagadas) y
- * las imágenes a la vista (solo con «Ver las imágenes» activo en las opciones de la cámara).
+ * Where the note is (it always goes in the editor, so it's known even if images are off) and the
+ * visible images (only with «Show images» on in the chamber's options).
  */
 export const editorNoteLocation = noteLocation;
 export const visibleImages = noteImages;

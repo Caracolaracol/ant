@@ -1,28 +1,28 @@
-// El hormiguero de ejemplo: lo que se escribe en un hormiguero recién cavado si en la bienvenida se
-// marca «Llenarlo con un ejemplo» (`ChooseAnthill.tsx`). Son tres cámaras para mostrar lo que
-// hace Ant sin explicarlo todo: «Notas» (diario con la nota de hoy, una guía, casillas de tareas y
-// una carpeta fijada), «Novela» (capítulos en carpetas y un capítulo fijado, para «Compilar y
-// exportar») y «Trabajo» (proyectos y la lista de tareas con su `todo.txt`). Los fijados, sus
-// iconos y los modos de cada cámara van en sus datos de `.ant/`, con rutas relativas a la cámara.
+// The example anthill: what's written into a just-dug anthill if «Fill it with an example» is
+// checked in the welcome (`ChooseAnthill.tsx`). Three chambers to show what Ant does without
+// explaining everything: «Notes» (diary with today's note, a guide, task checkboxes and a pinned
+// folder), «Novel» (chapters in folders and a pinned chapter, for «Compile and export») and
+// «Work» (projects and the task list with its `todo.txt`). The pins, their icons and each
+// chamber's modes go in its `.ant/` data, with paths relative to the chamber.
 //
-// Aquí solo se arma el contenido (lógica pura, probada en `test/unit/anthill.test.ts`);
-// escribirlo le toca a `llenarHormigueroDeEjemplo`, que nunca pisa un archivo que ya exista.
+// Here only the content is put together (pure logic, tested in `test/unit/anthill.test.ts`);
+// writing it is up to `fillExampleAnthill`, which never overwrites an existing file.
 
 import type { ChamberData } from "./chamberData.ts";
 
-/** Un archivo del ejemplo, con su ruta relativa al hormiguero (con `/`). */
+/** A file of the example, with its path relative to the anthill (with `/`). */
 export interface ExampleFile {
   path: string;
   text: string;
 }
 
-/** Todo lo del ejemplo: los archivos y los datos de `.ant/` de cada cámara (por su nombre). */
+/** Everything in the example: the files and each chamber's `.ant/` data (by its name). */
 export interface ExampleAnthill {
   files: ExampleFile[];
   chambersData: { chamberName: string; data: ChamberData }[];
 }
 
-/** Suma días a una fecha `AAAA-MM-DD` (en UTC, así no la mueve la hora local). */
+/** Adds days to a `YYYY-MM-DD` date (in UTC, so the local time doesn't move it). */
 function addDaysToDate(date: string, days: number): string {
   const day = new Date(`${date}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + days);
@@ -30,8 +30,8 @@ function addDaysToDate(date: string, days: number): string {
 }
 
 /**
- * Arma el hormiguero de ejemplo en el idioma de la interfaz. `hoy` (`AAAA-MM-DD`) da el nombre de
- * la nota del diario y las fechas de las tareas, para que el ejemplo se vea vivo el día que se crea.
+ * Builds the example anthill in the interface language. `today` (`YYYY-MM-DD`) names the diary
+ * note and dates the tasks, so the example looks alive on the day it's created.
  */
 export function exampleAnthill(language: "en" | "es", today: string): ExampleAnthill {
   const tomorrow = addDaysToDate(today, 1);
@@ -40,7 +40,7 @@ export function exampleAnthill(language: "en" | "es", today: string): ExampleAnt
   return language === "es" ? spanishExample(today, tomorrow, inAWeek, yesterday) : englishExample(today, tomorrow, inAWeek, yesterday);
 }
 
-/** Datos de una cámara con fijados (y su icono) y lo demás vacío. */
+/** A chamber's data with pins (and their icon) and the rest empty. */
 function dataWithPins(pinned: [clave: string, icono: string][], extra: Partial<ChamberData> = {}): ChamberData {
   return {
     fijados: pinned.map(([key]) => key),

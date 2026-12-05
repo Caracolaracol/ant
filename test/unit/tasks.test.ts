@@ -1,6 +1,6 @@
-// Pruebas automáticas de las tareas (el todo.txt de cada cámara, ver `src/tasks/`): leer y escribir
-// líneas, completar con su familia y su recurrencia, sangrías, etiquetas, umbral, filtros, órdenes
-// el lenguaje natural en inglés y español y las casillas de las notas. Se corren con `pnpm test`.
+// Automated tests of tasks (each chamber's todo.txt, see `src/tasks/`): reading and writing lines,
+// completing with family and recurrence, indents, tags, threshold, filters, sort orders, natural
+// language in English and Spanish and the notes' checkboxes. Run with `pnpm test`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -34,10 +34,10 @@ import { parseNaturalLanguage, looksLikeNaturalLanguage, rewriteAsTodoTxt } from
 import { checkboxesInText, checkboxNoteName, tasksFromCheckboxes } from "../../src/tasks/noteTasks.ts";
 import { queensChamberName } from "../../src/tasks/todoTxt.ts";
 
-const TODAY = "2026-05-11"; // Un lunes.
+const TODAY = "2026-05-11"; // A Monday.
 const NO_FILTERS: ListFilters = { project: null, context: null, persona: null, search: "", showDone: false, showFuture: false };
 
-test("interpreta una línea con todo", () => {
+test("parses a line with everything", () => {
   const task = parseLine("  (A) 2026-04-28 Llamar al dentista @teléfono +salud ::ana due:2026-05-08 rec:+1m t:-3d note:Tasks/dentista.md")!;
   assert.equal(task.level, 1);
   assert.equal(task.priority, "A");
@@ -52,7 +52,7 @@ test("interpreta una línea con todo", () => {
   assert.equal(onlyText(task.line), "Llamar al dentista");
 });
 
-test("una persona dentro de comillas, una IPv6 o una fecha inválida no cuentan", () => {
+test("a persona inside quotes, an IPv6 address or an invalid date don't count", () => {
   const task = parseLine('Revisar ::1 y std::path note:"habla con ::ana" ::_ed')!;
   assert.deepEqual(task.personas, ["_ed"]);
   assert.deepEqual(task.notesInLine, ["habla con ::ana"]);
@@ -61,33 +61,33 @@ test("una persona dentro de comillas, una IPv6 o una fecha inválida no cuentan"
   assert.equal(parseLine("2026-02-30 Algo")!.creationDate, null);
 });
 
-test("leer y escribir el archivo conserva las sangrías y salta las líneas vacías", () => {
+test("reading and writing the file keeps the indents and skips empty lines", () => {
   const text = "Plan\n  Anuncio\n    Borrador\n\n  Demo\n";
   assert.equal(writeFile(parseFile(text)), "Plan\n  Anuncio\n    Borrador\n  Demo\n");
 });
 
-test("completar quita la prioridad y reabrir quita la x", () => {
+test("completing removes the priority and reopening removes the x", () => {
   const done = markDone(parseLine("(B) 2026-05-01 Enviar informe +trabajo")!, TODAY);
   assert.equal(done.line, "x 2026-05-11 2026-05-01 Enviar informe +trabajo");
   assert.equal(markUndone(done).line, "2026-05-01 Enviar informe +trabajo");
   assert.equal(markDone(parseLine("Algo")!, TODAY).line, "x 2026-05-11 2026-05-11 Algo");
 });
 
-test("completar un padre completa la familia y la recurrencia crea la vez siguiente", () => {
+test("completing a parent completes the family and recurrence creates the next occurrence", () => {
   const tasks = parseFile("2026-05-09 Pagar arriendo due:2026-05-15 rec:+1m\n  Transferir\nOtra\n");
   const { tasks: after, nextIndex } = toggleDone(tasks, 0, TODAY);
   assert.equal(nextIndex, 2);
   assert.ok(after[0].done && after[1].done);
   assert.equal(after[2].line, "2026-05-11 Pagar arriendo due:2026-06-15 rec:+1m");
-  // Completar otra vez la de antes (reabrirla y cerrarla) no crea una segunda.
+  // Completing the previous one again (reopening and closing it) doesn't create a second one.
   const reopened = toggleDone(after, 0, TODAY).tasks;
   assert.equal(toggleDone(reopened, 0, TODAY).nextIndex, null);
-  // Sin `+`, la siguiente cuenta desde hoy.
+  // Without `+`, the next one counts from today.
   const free = toggleDone(parseFile("Regar las plantas rec:1w\n"), 0, TODAY).tasks;
   assert.match(free[1].line, /due:2026-05-18/);
 });
 
-test("prioridad, etiquetas y valores", () => {
+test("priority, tags and values", () => {
   const task = parseLine("2026-05-01 Comprar pan")!;
   assert.equal(setPriority(task, "A").line, "(A) 2026-05-01 Comprar pan");
   assert.equal(setPriority(setPriority(task, "A"), null).line, "2026-05-01 Comprar pan");
@@ -100,7 +100,7 @@ test("prioridad, etiquetas y valores", () => {
   assert.equal(changeValueInLine('Algo due:2026-01-01 note:"due:mal"', "due", null), 'Algo note:"due:mal"');
 });
 
-test("sangrías, borrar y reemplazar familias", () => {
+test("indents, deleting and replacing families", () => {
   const tasks = parseFile("A\nB\n  B1\nC\n");
   assert.equal(writeFile(shiftIndent(tasks, 1, 1)), "A\n  B\n    B1\nC\n");
   assert.equal(shiftIndent(tasks, 0, 1), tasks);
@@ -114,7 +114,7 @@ test("sangrías, borrar y reemplazar familias", () => {
   assert.equal(newLine("2026-01-01 Ya fechada", TODAY), "2026-01-01 Ya fechada");
 });
 
-test("completar y archivar varias", () => {
+test("completing and archiving several", () => {
   const tasks = parseFile("A\n  A1\nB\nx 2026-05-01 2026-04-01 C\n");
   const completed = completeMany(tasks, [0], TODAY);
   assert.equal(completed.filter((task) => task.done).length, 3);
@@ -123,14 +123,14 @@ test("completar y archivar varias", () => {
   assert.equal(archived.length, 1);
 });
 
-test("umbral: fecha o relativo al vencimiento", () => {
+test("threshold: a date or relative to the due date", () => {
   assert.equal(isFuture(parseLine("Algo t:2026-06-01")!, TODAY), true);
   assert.equal(isFuture(parseLine("Algo due:2026-05-20 t:-3d")!, TODAY), true);
   assert.equal(isFuture(parseLine("Algo due:2026-05-13 t:-3d")!, TODAY), false);
   assert.equal(isFuture(parseLine("Algo t:raro")!, TODAY), false);
 });
 
-test("filtros por familia, órdenes y grupos", () => {
+test("filters by family, sort orders and groups", () => {
   const tasks = parseFile([
     "(B) Padre +casa due:2026-05-20",
     "  Hija ::ana",
@@ -155,16 +155,16 @@ test("filtros por familia, órdenes y grupos", () => {
   assert.deepEqual(tagsWithCount(tasks, "proyecto"), [["casa", 1], ["trabajo", 1]]);
 });
 
-test("búsqueda con letras en orden", () => {
+test("search with letters in order", () => {
   assert.deepEqual(matchesInOrder("Comprar pan", "cpn"), [0, 3, 10]);
   assert.equal(matchesInOrder("Comprar pan", "x"), null);
 });
 
-test("nombre de la nota de una tarea", () => {
+test("a task's note name", () => {
   assert.equal(fileNameForTask(parseLine("(A) Revisar el capítulo 3 +novela")!), "revisar-el-capitulo-3.md");
 });
 
-test("lenguaje natural en inglés, como Tuxedo", () => {
+test("natural language in English, like Tuxedo", () => {
   assert.equal(rewriteAsTodoTxt("Buy milk tomorrow", TODAY), "Buy milk due:2026-05-12");
   assert.equal(
     rewriteAsTodoTxt("Pay rent monthly on the first of the month, show the todo 3 days before the due date. It's part of project home and context bank", TODAY),
@@ -177,7 +177,7 @@ test("lenguaje natural en inglés, como Tuxedo", () => {
   assert.equal(looksLikeNaturalLanguage("Algo due:2026-01-01 mañana"), false);
 });
 
-test("lenguaje natural en español", () => {
+test("natural language in Spanish", () => {
   assert.equal(rewriteAsTodoTxt("Comprar pan mañana", TODAY), "Comprar pan due:2026-05-12");
   assert.equal(rewriteAsTodoTxt("Llamar a mamá el viernes", TODAY), "Llamar a mamá due:2026-05-15");
   assert.equal(rewriteAsTodoTxt("Pagar la luz cada mes el 20 de mayo, mostrar 3 días antes, proyecto casa", TODAY), "Pagar la luz +casa due:2026-05-20 rec:+1m t:-3d");
@@ -189,7 +189,7 @@ test("lenguaje natural en español", () => {
   assert.equal(parseNaturalLanguage("Escribir", TODAY), null);
 });
 
-test("las casillas de las notas se vuelven tareas, con sus subtareas", () => {
+test("notes' checkboxes become tasks, with their subtasks", () => {
   const cells = [
     ...checkboxesInText("/h/Novela/Cap.md", "# Cap\n- [ ] Revisar +novela due:2026-05-20\n    - [x] Sub\n```\n- [ ] código\n```\n- [ ] Otra\n"),
     ...checkboxesInText("/h/Novela/Ideas.md", "  - [ ] Sangrada al empezar\n"),
@@ -206,7 +206,7 @@ test("las casillas de las notas se vuelven tareas, con sus subtareas", () => {
   assert.equal(checkboxNoteName(tasks[3].checkbox), "Ideas");
 });
 
-test("las tareas del hormiguero van en la cámara de la reina que ya exista", () => {
+test("the anthill's tasks go in the existing queen's chamber", () => {
   assert.equal(queensChamberName(["Novela", "queen's chamber"]), "queen's chamber");
   assert.equal(queensChamberName(["Novela"]), "Queen's chamber");
 });

@@ -1,10 +1,10 @@
-// El hormiguero y sus cámaras. El hormiguero es una sola carpeta con todas las notas del usuario
-// (lo que en Obsidian es la bóveda), en `Ajustes.hormiguero`. Sus carpetas de primer nivel son las
-// cámaras: cada una un contexto (las notas personales, todo lo de una novela, el trabajo y sus
-// proyectos). La barra lateral muestra una cámara a la vez (`Ajustes.camara_abierta`, guardada por
-// nombre y no por ruta). Se cambia de cámara en Ajustes → General y se cava una nueva con
-// File → New Chamber… Las notas sueltas en la raíz del hormiguero son la «Entrada»: una cámara más
-// (la primera de la lista) que solo existe mientras haya notas sueltas.
+// The anthill and its chambers. The anthill is a single folder with all the user's notes (what in
+// Obsidian is the vault), in `Settings.hormiguero`. Its top-level folders are the chambers: each
+// one a context (personal notes, everything about a novel, work and its projects). The sidebar
+// shows one chamber at a time (`Settings.camara_abierta`, saved by name and not by path). The
+// chamber is changed in Settings → General and a new one is dug with File → New Chamber… The loose
+// notes at the anthill's root are the «Entrance»: one more chamber (the first in the list) that
+// only exists while there are loose notes.
 
 import { invoke } from "@tauri-apps/api/core";
 import { documentDir, homeDir } from "@tauri-apps/api/path";
@@ -16,49 +16,49 @@ import { saveChamberData, readChamberData, fullPathInChamber } from "./chamberDa
 import { exampleAnthill } from "./exampleAnthill.ts";
 
 /**
- * Nombre con que se guarda y se lista la «Entrada», la cámara de las notas sueltas en la raíz del
- * hormiguero. Es «.» (la carpeta misma), que no puede ser el nombre de una carpeta de verdad; se
- * muestra como «Entrada». Debe coincidir con `ENTRANCE_CHAMBER` de `src-tauri/src/folders.rs`.
+ * Name the «Entrance» is saved and listed with: the chamber of the loose notes at the anthill's
+ * root. It's «.» (the folder itself), which can't be the name of a real folder; it's shown as
+ * «Entrance». Must match `ENTRANCE_CHAMBER` in `src-tauri/src/folders.rs`.
  */
 export const ENTRANCE_CHAMBER = ".";
 
-/** Si la cámara `nombreDeLaCamara` es la «Entrada». */
+/** Whether the chamber `chamberName` is the «Entrance». */
 export const isEntrance = (chamberName: string | null) => chamberName === ENTRANCE_CHAMBER;
 
-/** Nombre que se muestra de una cámara: el de su carpeta, o `nombreDeLaEntrada` para la «Entrada». */
+/** A chamber's display name: its folder's, or `entranceName` for the «Entrance». */
 export const chamberDisplayName = (chamberName: string, entranceName: string) =>
   isEntrance(chamberName) ? entranceName : chamberName;
 
 /**
- * Crea la carpeta `nombreDeLaCarpeta` dentro de `carpetaDondeCrearla` y devuelve su ruta: el
- * hormiguero (en Documentos u otro lugar) o una cámara (dentro del hormiguero). Falla si ya existe.
+ * Creates the folder `folderName` inside `parentFolder` and returns its path: the anthill (in
+ * Documents or elsewhere) or a chamber (inside the anthill). Fails if it already exists.
  */
 export const createNewFolder = (parentFolder: string, folderName: string) =>
   invoke<string>("create_new_folder", { folderToCreateItIn: parentFolder, folderName: folderName });
 
 /**
- * Nombres de las cámaras del hormiguero: sus carpetas de primer nivel, aunque estén vacías, y
- * antes, si hay notas sueltas en la raíz, la «Entrada» (`ENTRANCE_CHAMBER`).
+ * Names of the anthill's chambers: its top-level folders, even if empty, and before them, if
+ * there are loose notes at the root, the «Entrance» (`ENTRANCE_CHAMBER`).
  */
 export const listAnthillChambers = (anthillFolder: string) =>
   invoke<string[]>("list_chambers", { anthillFolder: anthillFolder });
 
-/** Cambia el nombre de la carpeta y de sus datos en `.ant/`; devuelve el nuevo nombre. */
+/** Renames the folder and its data in `.ant/`; returns the new name. */
 export const renameChamber = (anthillFolder: string, previousName: string, newName: string) =>
   invoke<string>("rename_chamber", { anthillFolder: anthillFolder, previousName: previousName, newName: newName });
 
-/** Dónde se propone crear el hormiguero: la carpeta Documentos (o la del usuario). */
+/** Where creating the anthill is proposed: the Documents folder (or the user's). */
 export const proposedAnthillParent = () => documentDir().catch(() => homeDir());
 
-/** Muestra el diálogo del sistema para elegir una carpeta; devuelve su ruta o `null` si se canceló. */
+/** Shows the system dialog to choose a folder; returns its path or `null` if cancelled. */
 export async function chooseFolderWithDialog(initialFolder?: string | null): Promise<string | null> {
   const chosenFolder = await open({ directory: true, multiple: false, defaultPath: initialFolder ?? undefined });
   return typeof chosenFolder === "string" ? chosenFolder : null;
 }
 
 /**
- * Ruta de la cámara `nombreDeLaCamara` dentro del hormiguero, con el separador que use la ruta del
- * hormiguero. La de la «Entrada» es la del hormiguero mismo.
+ * Path of chamber `chamberName` inside the anthill, with the separator the anthill's path uses.
+ * The «Entrance»'s is the anthill's own.
  */
 export function chamberPath(anthillFolder: string, chamberName: string): string {
   const anthillWithoutTrailingSlash = anthillFolder.replace(/[\\/]+$/, "");
@@ -68,25 +68,25 @@ export function chamberPath(anthillFolder: string, chamberName: string): string 
 }
 
 /**
- * Si la cámara abierta existe en el hormiguero. Mientras todavía no se leyeron las cámaras
- * (`camarasDelHormiguero` es `null`, al abrir la app) se da por buena, así la barra lateral no
- * espera a esa lectura para mostrarse.
+ * Whether the open chamber exists in the anthill. While the chambers haven't been read yet
+ * (`anthillChambers` is `null`, when the app opens) it's assumed fine, so the sidebar doesn't
+ * wait for that read to show.
  */
 export const openChamberExists = (settings: Settings, anthillChambers: string[] | null) =>
   settings.camara_abierta !== null && (anthillChambers === null || anthillChambers.includes(settings.camara_abierta));
 
-/** Carpeta de la cámara abierta, o `null` si falta el hormiguero o la cámara (o ya no existe). */
+/** Folder of the open chamber, or `null` if the anthill or the chamber is missing (or no longer exists). */
 export const openChamberFolder = (settings: Settings, anthillChambers: string[] | null) =>
   settings.hormiguero && openChamberExists(settings, anthillChambers) ? chamberPath(settings.hormiguero, settings.camara_abierta!) : null;
 
-/** Actualiza las referencias locales absolutas; los datos de `.ant/` conservan sus rutas relativas. */
+/** Updates the absolute local references; the `.ant/` data keeps its relative paths. */
 export function changesWhenRenamingChamber(settings: Settings, previousName: string, newName: string): Partial<Settings> {
   if (!settings.hormiguero) return {};
   const previousPath = chamberPath(settings.hormiguero, previousName);
   const newPath = chamberPath(settings.hormiguero, newName);
-  /** Cambia la raíz solo si la ruta pertenece a la cámara renombrada. */
+  /** Changes the root only if the path belongs to the renamed chamber. */
   const changeRoot = (path: string) => isInside(path, previousPath) ? newPath + path.slice(previousPath.length) : path;
-  /** Los fijados y compilaciones antiguos pueden seguir en los ajustes hasta abrir la cámara. */
+  /** Old pins and compile options may still be in the settings until the chamber is opened. */
   const changeKeys = <Value,>(data: Record<string, Value>) =>
     Object.fromEntries(Object.entries(data).map(([path, value]) => [changeRoot(path), value]));
   return {
@@ -98,17 +98,17 @@ export function changesWhenRenamingChamber(settings: Settings, previousName: str
   };
 }
 
-/** Cambios de ajustes para usar otro hormiguero: su cámara se elige de nuevo (las del anterior no están ahí). */
+/** Settings changes to use another anthill: its chamber is chosen again (the previous one's aren't there). */
 export const changesToChooseAnthill = (anthillFolder: string): Partial<Settings> => ({
   hormiguero: anthillFolder,
   camara_abierta: null,
 });
 
 /**
- * Escribe el hormiguero de ejemplo (`exampleAnthill.ts`) en `carpetaDelHormiguero`, en el
- * idioma de la interfaz: sus notas y los datos de `.ant/` de cada cámara (fijados con su icono,
- * diario, lista de tareas). Nunca pisa nada: un archivo que ya existe o una cámara que ya tiene
- * datos se dejan como están. Lo usa la bienvenida justo después de cavar un hormiguero nuevo.
+ * Writes the example anthill (`exampleAnthill.ts`) into `anthillFolder`, in the interface
+ * language: its notes and each chamber's `.ant/` data (pins with their icon, diary, task list).
+ * It never overwrites anything: an existing file or a chamber that already has data is left as
+ * is. The welcome uses it right after digging a new anthill.
  */
 export async function fillExampleAnthill(anthillFolder: string, language: "en" | "es") {
   const example = exampleAnthill(language, dayKey(new Date()));

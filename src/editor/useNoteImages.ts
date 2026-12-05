@@ -1,11 +1,12 @@
-// Agregar imágenes a la nota visible, arrastrándolas o pegándolas:
-//   · Arrastrar: Tauri recibe los archivos que se sueltan sobre la ventana (con sus rutas, que el
-//     navegador no daría) y avisa con `onDragDropEvent`. Cada imagen de fuera del hormiguero se
-//     copia a `Images/` junto a la nota; una que ya está en el hormiguero se enlaza donde está, sin
-//     copiarla. Los enlaces van debajo de la línea donde se soltó. Soltar una nota (.md, .txt) la abre.
-//   · Pegar (una captura, una imagen copiada): el editor pasa los archivos y se guardan en
-//     `Images/` junto a la nota.
-// La nota tiene que tener archivo (las rutas de sus imágenes son relativas a su carpeta).
+// Adding images to the visible note, by dragging or pasting them:
+//   · Drag: Tauri receives the files dropped on the window (with their paths, which the browser
+//     wouldn't give) and notifies with `onDragDropEvent`. Each image from outside the anthill is
+//     copied to `Images/` next to the note; one that's already in the anthill is linked where it
+//     is, without copying it. The links go below the line where it was dropped. Dropping a note
+//     (.md, .txt) opens it.
+//   · Paste (a screenshot, a copied image): the editor passes the files and they're saved in
+//     `Images/` next to the note.
+// The note must have a file (its images' paths are relative to its folder).
 
 import { useCallback, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -15,7 +16,7 @@ import { useUiText } from "../language";
 import type { EditorControl } from "./Editor";
 import { imageLink, isImageFile, relativePathFrom } from "./imagesInText";
 
-/** Extensiones de las notas que se abren al soltarlas sobre la ventana. */
+/** Extensions of the notes that open when dropped on the window. */
 const NOTE_FILE_PATTERN = /\.(md|markdown|txt)$/i;
 
 interface Params {
@@ -23,11 +24,11 @@ interface Params {
   visibleNotePath: string | null;
   anthillFolder: string | null;
   openNoteFromFile(filePath: string): Promise<void>;
-  /** Corre una acción y muestra su error en la barra de estado si falla. */
+  /** Runs an action and shows its error in the status bar if it fails. */
   runShowingErrors(action: Promise<unknown>): void;
 }
 
-/** Fecha y hora para el nombre de una imagen pegada: `2026-11-22 10.30.05`. */
+/** Date and time for a pasted image's name: `2026-11-22 10.30.05`. */
 function dateForName(): string {
   const now = new Date();
   const twoDigitsOf = (value: number) => String(value).padStart(2, "0");
@@ -39,14 +40,14 @@ export function useNoteImages({ editorControl, visibleNotePath, anthillFolder, o
   const current = useRef({ visibleNotePath, anthillFolder, openNoteFromFile, runShowingErrors, uiText });
   current.current = { visibleNotePath, anthillFolder, openNoteFromFile, runShowingErrors, uiText };
 
-  /** Carpeta de la nota visible; falla con un aviso si la nota todavía no tiene archivo. */
+  /** Folder of the visible note; fails with a notice if the note doesn't have a file yet. */
   const visibleNoteFolder = () => {
     const { visibleNotePath: notePath, uiText: texts } = current.current;
     if (!notePath) throw new Error(texts.imageWithoutFile);
     return folderContaining(notePath);
   };
 
-  /** Agrega imágenes que están en el disco (arrastradas), debajo de la línea donde se soltaron. */
+  /** Adds images that are on disk (dragged), below the line where they were dropped. */
   const addImagesFromDisk = useCallback(async (imagePaths: string[], coordinates: { x: number; y: number }) => {
     const noteFolder = visibleNoteFolder();
     const { anthillFolder: anthill } = current.current;
@@ -61,14 +62,14 @@ export function useNoteImages({ editorControl, visibleNotePath, anthillFolder, o
     editorControl.current?.insertOnOwnLine(links.join("\n"), coordinates);
   }, [editorControl]);
 
-  // Archivos soltados sobre la ventana: imágenes a la nota visible, o abrir una nota.
+  // Files dropped on the window: images to the visible note, or open a note.
   useEffect(() => {
     const stopListening = getCurrentWebview().onDragDropEvent(({ payload: dragEvent }) => {
       if (dragEvent.type !== "drop") return;
       const { runShowingErrors: execute, openNoteFromFile: openNote } = current.current;
       const images = dragEvent.paths.filter(isImageFile);
       const notes = dragEvent.paths.filter((path) => NOTE_FILE_PATTERN.test(path));
-      // Tauri da la posición en píxeles físicos; el editor la quiere en los de la página.
+      // Tauri gives the position in physical pixels; the editor wants it in page pixels.
       const scale = window.devicePixelRatio || 1;
       const coordinates = { x: dragEvent.position.x / scale, y: dragEvent.position.y / scale };
       if (images.length) execute(addImagesFromDisk(images, coordinates));
@@ -77,14 +78,14 @@ export function useNoteImages({ editorControl, visibleNotePath, anthillFolder, o
     return () => void stopListening.then((stop) => stop());
   }, [addImagesFromDisk]);
 
-  /** Guarda imágenes pegadas en `Images/` junto a la nota y agrega sus enlaces debajo del cursor. */
+  /** Saves pasted images in `Images/` next to the note and adds their links below the cursor. */
   const pasteImages = useCallback((files: File[]) => {
     const saveAndLink = async () => {
       const noteFolder = visibleNoteFolder();
       const links: string[] = [];
       for (const file of files) {
         const extension = file.type.split("/")[1]?.replace("jpeg", "jpg").replace("svg+xml", "svg") || "png";
-        // Las capturas llegan como «image.png»: se nombran con la fecha para no repetir.
+        // Screenshots arrive as «image.png»: they're named with the date so they don't repeat.
         const fileName = file.name && file.name !== "image.png"
           ? file.name
           : `${current.current.uiText.pastedImage} ${dateForName()}.${extension}`;

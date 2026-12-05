@@ -1,13 +1,13 @@
-// Datos de cada cámara guardados en el hormiguero, en su carpeta oculta `.ant/` (ver
-// `src-tauri/src/anthill_data.rs`): los fijados, sus iconos, las opciones de «Compilar y
-// exportar», las opciones de su editor (tipografía, página y código; ver `OpcionesDelEditor`), si
-// tiene el modo diario y si tiene lista de tareas (con cómo se ve, ver `src/tasks/`). Así viajan
-// con las notas al mover o sincronizar el hormiguero.
+// Each chamber's data saved in the anthill, in its hidden `.ant/` folder (see
+// `src-tauri/src/anthill_data.rs`): the pins, their icons, the «Compile and export» options, its
+// editor options (typography, page and code; see `EditorOptions`), whether it has diary mode and
+// whether it has a task list (and how it looks, see `src/tasks/`). That way they travel with the
+// notes when the anthill is moved or synced.
 //
-// En el archivo las rutas son relativas a la cámara y con `/` («Libro I/01.md#Inicio»; `.` es la
-// cámara misma), para que sirvan en otro computador o sistema. En la app se usan completas, como
-// en el resto del código: aquí están las conversiones de un lado a otro y el paso de los datos que
-// antes vivían en `ajustes.json` (con rutas completas) al archivo de su cámara.
+// In the file paths are relative to the chamber and use `/` («Libro I/01.md#Inicio»; `.` is the
+// chamber itself), so they work on another computer or system. In the app they're used in full,
+// like in the rest of the code: here are the conversions both ways and the move of the data that
+// used to live in `ajustes.json` (with full paths) to its chamber's file.
 
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings, CompileOptions, EditorOptions, WriterModeOptions } from "../settings";
@@ -16,57 +16,57 @@ import type { TaskOptions } from "../tasks/taskOptions.ts";
 import { isInChamber } from "../folderTree.ts";
 import { chapterKey, parsePinKey } from "../sidebar/pinKeys.ts";
 
-/** Lo que se guarda de una cámara. Debe coincidir con `ChamberData` de Rust. */
+/** What's saved for a chamber. Must match `ChamberData` in Rust. */
 export interface ChamberData {
-  /** Claves de lo fijado, en orden: la ruta, o `ruta#título` para un capítulo. */
+  /** Keys of what's pinned, in order: the path, or `path#heading` for a chapter. */
   fijados: string[];
-  /** Icono elegido para cada fijado, por su clave. */
+  /** Icon chosen for each pin, by its key. */
   iconos_de_fijados: Record<string, string>;
-  /** Opciones de «Compilar y exportar» de cada carpeta, por su ruta. */
+  /** «Compile and export» options of each folder, by its path. */
   opciones_de_compilacion_por_carpeta: Record<string, CompileOptions>;
-  /** Opciones del editor de esta cámara, o nada si todavía usa las de los ajustes generales. */
+  /** This chamber's editor options, or nothing if it still uses the general settings'. */
   opciones_del_editor?: Partial<EditorOptions> | null;
-  /** Forma de antes de las opciones del editor (un modo); se lee con `opcionesDelEditorDeLaCamara`. */
+  /** Old shape of the editor options (a mode); read with `chamberEditorOptions`. */
   editor?: { modo?: string; opciones_del_modo_escritor?: WriterModeOptions } | null;
-  /** Modo diario de esta cámara, o nada si todavía usa el de los ajustes generales (ver `modoDiarioDeLaCamara`). */
+  /** This chamber's diary mode, or nothing if it still uses the general settings' (see `chamberDiaryMode`). */
   modo_diario?: boolean | null;
-  /** Apariencia propia de la cámara, o nada si usa la de los ajustes (ver `appearance.ts`). */
+  /** The chamber's own appearance, or nothing if it uses the settings' (see `appearance.ts`). */
   apariencia?: Appearance | null;
-  /** Si la cámara tiene lista de tareas (el `todo.txt` de su raíz y el botón Tareas de la barra lateral). */
+  /** Whether the chamber has a task list (the `todo.txt` at its root and the Tasks button in the sidebar). */
   modo_tareas?: boolean | null;
-  /** Cómo se ve su lista de tareas (ver `taskOptions.ts`); las que falten, las de por defecto. */
+  /** How its task list looks (see `taskOptions.ts`); missing ones use the defaults. */
   opciones_de_tareas?: Partial<TaskOptions> | null;
 }
 
-/** Si la cámara tiene lista de tareas (la «Entrada» no: su `todo.txt` sería una nota suelta más). */
+/** Whether the chamber has a task list (the «Entrance» doesn't: its `todo.txt` would be one more loose note). */
 export const chamberTasksMode = (data: ChamberData) => data.modo_tareas === true;
 
-/** Si la cámara tiene el modo diario: el suyo, o el de los ajustes generales si nunca lo eligió. */
+/** Whether the chamber has diary mode: its own, or the general settings' if it never chose. */
 export const chamberDiaryMode = (data: ChamberData, settings: Pick<Settings, "modo_diario">) =>
   data.modo_diario ?? settings.modo_diario;
 
-/** Una cámara sin datos todavía. */
+/** A chamber with no data yet. */
 export const EMPTY_CHAMBER_DATA: ChamberData = { fijados: [], iconos_de_fijados: {}, opciones_de_compilacion_por_carpeta: {} };
 
-/** Lee los datos de una cámara (con rutas relativas), o `null` si todavía no tiene archivo. */
+/** Reads a chamber's data (with relative paths), or `null` if it doesn't have a file yet. */
 export const readChamberData = (anthillFolder: string, chamberName: string) =>
   invoke<ChamberData | null>("read_chamber_data", { anthillFolder: anthillFolder, chamberName: chamberName });
 
-/** Guarda los datos de una cámara (con rutas relativas) en `.ant/camaras/`. */
+/** Saves a chamber's data (with relative paths) in `.ant/camaras/`. */
 export const saveChamberData = (anthillFolder: string, chamberName: string, data: ChamberData) =>
   invoke<void>("save_chamber_data", { anthillFolder: anthillFolder, chamberName: chamberName, data: data });
 
-/** Quita las barras del final de una ruta de carpeta. */
+/** Removes trailing slashes from a folder path. */
 const withoutTrailingSlash = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
 
-/** Ruta relativa a la cámara, con `/` (`.` es la cámara misma). Supone que la ruta está dentro de la cámara. */
+/** Path relative to the chamber, with `/` (`.` is the chamber itself). Assumes the path is inside the chamber. */
 export function relativePathInChamber(path: string, chamberFolder: string): string {
   const folder = withoutTrailingSlash(chamberFolder);
   if (path === folder) return ".";
   return path.slice(folder.length + 1).replace(/\\/g, "/");
 }
 
-/** Ruta completa a partir de una relativa a la cámara, con el separador que use la carpeta de la cámara. */
+/** Full path from one relative to the chamber, with the separator the chamber's folder uses. */
 export function fullPathInChamber(relativePath: string, chamberFolder: string): string {
   const folder = withoutTrailingSlash(chamberFolder);
   if (relativePath === "." || relativePath === "") return folder;
@@ -74,14 +74,14 @@ export function fullPathInChamber(relativePath: string, chamberFolder: string): 
   return folder + separator + relativePath.split("/").join(separator);
 }
 
-/** Pasa la clave de un fijado a relativa (o a completa), sin tocar el título de un capítulo. */
+/** Turns a pin's key relative (or full), without touching a chapter's heading. */
 function convertPinKey(key: string, convertPath: (path: string) => string): string {
   const pinnedItem = parsePinKey(key);
   const convertedPath = convertPath(pinnedItem.path);
   return pinnedItem.chapterTitle === null ? convertedPath : chapterKey(convertedPath, pinnedItem.chapterTitle);
 }
 
-/** Convierte todas las rutas de unos datos (claves de fijados, carpetas y notas de las compilaciones). */
+/** Converts all the paths in some data (pin keys, compile folders and notes). */
 function convertDataPaths(data: ChamberData, convertPath: (path: string) => string): ChamberData {
   const convertKey = (key: string) => convertPinKey(key, convertPath);
   return {
@@ -102,23 +102,22 @@ function convertDataPaths(data: ChamberData, convertPath: (path: string) => stri
   };
 }
 
-/** Datos como se guardan en el archivo: rutas relativas a la cámara. */
+/** Data as saved in the file: paths relative to the chamber. */
 export const dataToSave = (data: ChamberData, chamberFolder: string) =>
   convertDataPaths(data, (path) => relativePathInChamber(path, chamberFolder));
 
-/** Datos como se usan en la app: rutas completas. */
+/** Data as used in the app: full paths. */
 export const dataToUse = (fileData: ChamberData, chamberFolder: string) =>
   convertDataPaths(fileData, (relativePath) => fullPathInChamber(relativePath, chamberFolder));
 
-/** Si unos datos no tienen nada (no hace falta crear su archivo). */
+/** Whether some data is empty (its file doesn't need to be created). */
 export const isDataEmpty = (data: ChamberData) =>
   data.fijados.length === 0 && Object.keys(data.iconos_de_fijados).length === 0 && Object.keys(data.opciones_de_compilacion_por_carpeta).length === 0;
 
 /**
- * Lo que una cámara tenía en `ajustes.json` antes de existir `.ant/` (fijados, iconos y
- * compilaciones dentro de su carpeta), con rutas completas, y los cambios de ajustes que lo
- * quitan de ahí una vez guardado en su archivo. Lo de las otras cámaras queda en los ajustes
- * hasta que se abran.
+ * What a chamber had in `ajustes.json` before `.ant/` existed (pins, icons and compile options
+ * inside its folder), with full paths, and the settings changes that remove it from there once
+ * it's saved in its file. What belongs to other chambers stays in the settings until they open.
  */
 export function dataLeftInSettings(settings: Settings, chamberFolder: string, onlyLooseNotes: boolean) {
   const isFromChamber = (key: string) => isInChamber(parsePinKey(key).path, chamberFolder, onlyLooseNotes);

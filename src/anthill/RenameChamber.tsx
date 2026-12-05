@@ -1,4 +1,4 @@
-// Diálogo de Ajustes → General para cambiar el nombre de una cámara sin moverla de hormiguero.
+// Settings → General dialog to rename a chamber without moving it out of the anthill.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useUiText } from "../language";
@@ -11,14 +11,14 @@ interface Props {
   onClose(): void;
 }
 
-/** Pide el nombre de la carpeta y muestra cualquier error sin perder el nombre escrito. */
+/** Asks for the folder name and shows any error without losing the typed name. */
 export function RenameChamber({ previousName, onRename, onClose }: Props) {
   const uiText = useUiText();
   const [name, setName] = useState(previousName);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const nameField = useRef<HTMLInputElement>(null);
-  // Al abrir, se puede escribir encima del nombre o mover el cursor para editar una parte.
+  // On opening, the name can be typed over or the cursor moved to edit a part of it.
   useEffect(() => {
     nameField.current?.focus();
     nameField.current?.select();
@@ -27,7 +27,7 @@ export function RenameChamber({ previousName, onRename, onClose }: Props) {
   const canSave = !isSaving && newName !== "" && newName !== previousName;
   const title = uiText.renameChamberTitle(previousName);
 
-  /** Solo cierra el diálogo cuando terminó el cambio en disco. */
+  /** Only closes the dialog once the change on disk is done. */
   const saveName = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSave) return;

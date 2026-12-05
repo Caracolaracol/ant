@@ -1,20 +1,20 @@
-// Apariencia del editor: colores y tipografía de CodeMirror y el resaltado del Markdown.
-// Los colores salen de variables CSS definidas en `App.css` (como los temas de Left), así un
-// cambio de tema solo toca esas variables y no este archivo.
+// The editor's look: CodeMirror's colors and typography and the Markdown highlighting.
+// Colors come from CSS variables defined in `App.css` (like Left's themes), so a theme change
+// only touches those variables and not this file.
 
 import { EditorView } from "@codemirror/view";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 
-/** Estilos de la vista: fondo, texto, cursor, selección y márgenes de lectura. */
+/** Styles of the view: background, text, cursor, selection and reading margins. */
 export const editorTheme = EditorView.theme(
   {
-    // Sin fondo propio: se ve el de la ventana (`body` en App.css), que puede ser un degradado.
+    // No background of its own: the window's shows (`body` in App.css), which may be a gradient.
     "&": { height: "100%", color: "var(--text)", backgroundColor: "transparent" },
     "&.cm-focused": { outline: "none" },
-    // Letra y tamaño de Ajustes → Apariencia → Tipografía (`appearance.ts`), o los de por defecto.
+    // Font and size from Settings → Appearance → Typography (`appearance.ts`), or the defaults.
     ".cm-scroller": { fontFamily: "var(--editor-font, var(--font))", fontSize: "var(--editor-size, 1em)", lineHeight: "1.7", overflow: "auto" },
-    // Columna centrada: el ancho elegido en Ajustes prevalece sobre el de la tipografía.
+    // Centered column: the width chosen in Settings wins over the typography's.
     ".cm-content": {
       maxWidth: "min(100%, var(--text-width, 72ch))",
       margin: "0 auto", padding: "24px 24px 48px", caretColor: "var(--accent)",
@@ -25,25 +25,25 @@ export const editorTheme = EditorView.theme(
       backgroundColor: "var(--selection) !important",
     },
     ".cm-selectionMatch": { backgroundColor: "var(--match)" },
-    // Panel de búsqueda (Cmd+F) con los colores de la app.
+    // Search panel (Cmd+F) with the app's colors.
     ".cm-panels": { backgroundColor: "var(--bar-background)", color: "var(--text)" },
     ".cm-panels input, .cm-panels button": { fontFamily: "inherit", color: "inherit" },
-    // Imágenes de la nota (`images.ts`), debajo de su línea: a lo ancho de la columna como
-    // máximo, sin pasar de media pantalla de alto. Si no se encuentra, su nombre tenue.
-    ".cm-imagen": { padding: "6px 0 10px" },
-    ".cm-imagen img": { display: "block", maxWidth: "100%", maxHeight: "60vh", borderRadius: "6px" },
-    ".cm-imagen.no-encontrada": { color: "var(--dim)", fontSize: "0.85em" },
-    // Líneas de los bloques de código en el modo programador (`programmer.ts`).
-    ".cm-linea-de-codigo": { backgroundColor: "var(--bar-background)" },
-    // Vista del Markdown (`markdownView.ts`): código en línea, citas, viñetas, tareas y separadores.
-    ".cm-codigo-en-linea": { backgroundColor: "var(--bar-background)", borderRadius: "4px", padding: "1px 4px" },
-    ".cm-linea-de-cita": { borderLeft: "3px solid var(--selection)", paddingLeft: "12px !important" },
-    ".cm-vineta": { color: "var(--accent)" },
-    // Casilla de una tarea, en `em` para que crezca con la letra; `vertical-align` la centra en la
-    // altura de las mayúsculas, así queda alineada con el texto en cualquier letra y tamaño. Es algo
-    // más grande que la letra para que sea fácil de tocar, y su línea un poco más alta para que quepa.
-    ".cm-linea-de-tarea": { paddingTop: "0.2em", paddingBottom: "0.2em" },
-    ".cm-casilla-de-tarea": {
+    // Note images (`images.ts`), below their line: at most as wide as the column, no taller than
+    // half the screen. If it isn't found, its dim name.
+    ".cm-image": { padding: "6px 0 10px" },
+    ".cm-image img": { display: "block", maxWidth: "100%", maxHeight: "60vh", borderRadius: "6px" },
+    ".cm-image.not-found": { color: "var(--dim)", fontSize: "0.85em" },
+    // Lines of code blocks in programmer mode (`programmer.ts`).
+    ".cm-code-line": { backgroundColor: "var(--bar-background)" },
+    // Markdown view (`markdownView.ts`): inline code, quotes, bullets, tasks and separators.
+    ".cm-inline-code": { backgroundColor: "var(--bar-background)", borderRadius: "4px", padding: "1px 4px" },
+    ".cm-quote-line": { borderLeft: "3px solid var(--selection)", paddingLeft: "12px !important" },
+    ".cm-bullet": { color: "var(--accent)" },
+    // A task's checkbox, in `em` so it grows with the font; `vertical-align` centers it on the
+    // capitals' height, so it stays aligned with the text in any font and size. It's somewhat
+    // bigger than the font so it's easy to hit, and its line a bit taller so it fits.
+    ".cm-task-line": { paddingTop: "0.2em", paddingBottom: "0.2em" },
+    ".cm-task-checkbox": {
       display: "inline-block",
       position: "relative",
       boxSizing: "border-box",
@@ -55,10 +55,10 @@ export const editorTheme = EditorView.theme(
       borderRadius: "0.24em",
       cursor: "pointer",
     },
-    ".cm-casilla-de-tarea:hover": { borderColor: "var(--accent)" },
-    ".cm-casilla-de-tarea.hecha": { backgroundColor: "var(--accent)", borderColor: "var(--accent)" },
-    // El ✓: una L girada, del color del fondo sobre el acento.
-    ".cm-casilla-de-tarea.hecha::after": {
+    ".cm-task-checkbox:hover": { borderColor: "var(--accent)" },
+    ".cm-task-checkbox.done": { backgroundColor: "var(--accent)", borderColor: "var(--accent)" },
+    // The ✓: a rotated L, in the background color over the accent.
+    ".cm-task-checkbox.done::after": {
       content: '""',
       position: "absolute",
       left: "0.33em",
@@ -69,27 +69,27 @@ export const editorTheme = EditorView.theme(
       borderWidth: "0 0.12em 0.12em 0",
       transform: "rotate(45deg)",
     },
-    ".cm-separador": { display: "inline-block", width: "100%", verticalAlign: "middle", borderTop: "1px solid var(--selection)" },
+    ".cm-separator": { display: "inline-block", width: "100%", verticalAlign: "middle", borderTop: "1px solid var(--selection)" },
   },
   { dark: true },
 );
 
-/** Colores del Markdown: títulos, énfasis, enlaces, código y citas. */
+/** Markdown colors: headings, emphasis, links, code and quotes. */
 export const markdownHighlight = syntaxHighlighting(
   HighlightStyle.define([
-    // Los títulos: su letra y tamaño de Apariencia (el del # es el de `--headings-size`).
+    // Headings: their font and size from Appearance (the # one is `--headings-size`).
     { tag: tags.heading1, fontSize: "var(--headings-size, 1.5em)", fontFamily: "var(--headings-font, inherit)", fontWeight: "700", color: "var(--heading)" },
     { tag: tags.heading2, fontSize: "calc(var(--headings-size, 1.5em) * 0.833)", fontFamily: "var(--headings-font, inherit)", fontWeight: "700", color: "var(--heading)" },
     { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], fontWeight: "700", color: "var(--heading)" },
-    // La negrita también un poco más clara, para que se note aunque la letra tenga poco contraste de grosor.
+    // Bold also a bit lighter, so it shows even if the font has little weight contrast.
     { tag: tags.strong, fontWeight: "700", color: "var(--heading)" },
     { tag: tags.emphasis, fontStyle: "italic" },
     { tag: tags.strikethrough, textDecoration: "line-through" },
     { tag: [tags.link, tags.url], color: "var(--accent)" },
-    // El código va siempre en letra de ancho fijo, también con la letra de libro del modo escritor.
+    // Code always goes in a monospaced font, also with writer mode's book font.
     { tag: tags.monospace, color: "var(--code)", fontFamily: "var(--font)" },
     { tag: tags.quote, color: "var(--dim)", fontStyle: "italic" },
-    // Los símbolos de marcado (#, *, >, -) van atenuados para que el texto destaque.
+    // Markup symbols (#, *, >, -) are dimmed so the text stands out.
     { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: "var(--dim)" },
   ]),
 );

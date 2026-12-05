@@ -1,20 +1,20 @@
-// Compilación de un libro: convierte las notas de una carpeta (Markdown) en un modelo simple de
-// libro —capítulos, párrafos, títulos, cambios de escena— que después `docx.ts` y `pdf.ts`
-// convierten en Word y PDF. Usa el mismo analizador de Markdown que el editor (Lezer, vía
-// @codemirror/lang-markdown), así que no suma peso a la app.
+// Compiling a book: turns the notes of a folder (Markdown) into a simple book model —chapters,
+// paragraphs, headings, scene breaks— which `docx.ts` and `pdf.ts` then turn into Word and PDF.
+// It uses the same Markdown parser as the editor (Lezer, via @codemirror/lang-markdown), so it
+// adds no weight to the app.
 //
-// Pensado para prosa:
-//   · Cada línea es un párrafo (como en Obsidian): no hace falta dejar una línea en blanco.
-//   · `***`, `* * *`, `---` solo, `#` solo o `⁂` marcan un cambio de escena.
-//   · Lo que está entre `%% … %%` (notas para uno mismo) no se exporta, ni el encabezado YAML.
-//   · Los enlaces de Obsidian `[[Nota|texto]]` dejan solo el texto; las imágenes se omiten.
-//   · Opcionalmente corrige la tipografía (comillas, rayas, puntos suspensivos) de todo el
-//     texto con las mismas reglas del modo escritor, sin tocar los archivos.
+// Meant for prose:
+//   · Each line is a paragraph (as in Obsidian): no blank line is needed.
+//   · `***`, `* * *`, `---` alone, `#` alone or `⁂` mark a scene break.
+//   · What's between `%% … %%` (notes to oneself) isn't exported, nor the YAML front matter.
+//   · Obsidian links `[[Note|text]]` keep only the text; images are left out.
+//   · Optionally it corrects the typography (quotes, dashes, ellipses) of all the text with the
+//     same rules as writer mode, without touching the files.
 
 import { markdownLanguage } from "@codemirror/lang-markdown";
 import { typographicReplacement, type WriterModeConfiguration } from "../editor/writer.ts";
 
-/** Un trozo de texto con un mismo estilo. */
+/** A piece of text with a single style. */
 export interface TextRun {
   text: string;
   italic?: boolean;
@@ -23,10 +23,10 @@ export interface TextRun {
   isCode?: boolean;
 }
 
-/** Estilo de un tramo (todo menos el texto). */
+/** Style of a run (everything but the text). */
 type RunStyle = Omit<TextRun, "text">;
 
-/** Un bloque del texto de un capítulo. */
+/** A block of a chapter's text. */
 export type ChapterBlock =
   | { kind: "paragraph"; textRuns: TextRun[]; isQuote?: boolean; noIndent?: boolean }
   | { kind: "heading"; level: number; textRuns: TextRun[] }
@@ -34,7 +34,7 @@ export type ChapterBlock =
   | { kind: "code"; lines: string[] };
 
 export interface Chapter {
-  /** Título del capítulo, o `null` si no lleva. */
+  /** The chapter's title, or `null` if it has none. */
   title: string | null;
   blocks: ChapterBlock[];
 }
@@ -43,40 +43,40 @@ export interface Book {
   title: string;
   authorName: string;
   chapters: Chapter[];
-  /** Palabras de todo el libro (sin contar títulos de capítulo). */
+  /** Words of the whole book (not counting chapter titles). */
   wordCount: number;
 }
 
 /**
- * De dónde sale el título de cada capítulo: el primer título de la nota, el nombre del archivo o
- * ninguno. (Los valores se guardan en las opciones de compilación de cada carpeta.)
+ * Where each chapter's title comes from: the note's first heading, the file name or none.
+ * (The values are saved in each folder's compile options.)
  */
 export type ChapterTitleSource = "titulo" | "archivo" | "ninguno";
 
-/** Una nota a compilar: su nombre de archivo y su texto. */
+/** A note to compile: its file name and its text. */
 export interface NoteToCompile {
   fileName: string;
   text: string;
 }
 
-/** Nodo del árbol de sintaxis (el tipo viene de @lezer/common, que no es dependencia directa). */
+/** Syntax tree node (the type comes from @lezer/common, which isn't a direct dependency). */
 type MarkdownNode = ReturnType<typeof markdownLanguage.parser.parse>["topNode"];
 
-/** Marcas de sintaxis que no forman parte del texto. */
+/** Syntax marks that aren't part of the text. */
 const NON_TEXT_SYNTAX_MARKS = new Set([
   "EmphasisMark", "StrikethroughMark", "CodeMark", "LinkMark", "QuoteMark", "HeaderMark", "ListMark",
   "LinkTitle", "LinkLabel", "HTMLTag", "Comment", "Image", "TaskMarker", "CodeInfo",
 ]);
 
-/** Entidades HTML más comunes, por si el texto trae alguna. */
+/** The most common HTML entities, in case the text has any. */
 const HTML_ENTITIES: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–", hellip: "…", laquo: "«", raquo: "»",
 };
 
-/** Una línea que, sola, marca un cambio de escena. */
+/** A line that, alone, marks a scene break. */
 const SCENE_BREAK_LINE = /^\s*((\*\s*){3,}|(-\s*){3,}|(_\s*){3,}|(#\s*)+|⁂|~{3,})\s*$/;
 
-/** Quita lo que nunca se exporta: encabezado YAML, comentarios `%% %%`, imágenes y enlaces de Obsidian. */
+/** Removes what's never exported: YAML front matter, `%% %%` comments, images and Obsidian links. */
 function removeNonExported(noteText: string): string {
   return noteText
     .replace(/\r\n?/g, "\n")
@@ -86,13 +86,13 @@ function removeNonExported(noteText: string): string {
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1");
 }
 
-/** Recorre el contenido en línea de `nodo` y devuelve sus tramos con estilo. */
+/** Goes through the inline content of `node` and returns its styled runs. */
 function styledRuns(node: MarkdownNode, sourceText: string, inheritedStyle: RunStyle = {}): TextRun[] {
   const textRuns: TextRun[] = [];
   const addText = (text: string, style = inheritedStyle) => {
     if (!text) return;
     const lastRun = textRuns[textRuns.length - 1];
-    // Une tramos seguidos del mismo estilo, para no partir palabras sin necesidad.
+    // Joins consecutive runs of the same style, so words aren't split needlessly.
     const hasSameStyle =
       lastRun &&
       lastRun.italic === style.italic &&
@@ -107,7 +107,7 @@ function styledRuns(node: MarkdownNode, sourceText: string, inheritedStyle: RunS
     if (child.from > readPosition) addText(sourceText.slice(readPosition, child.from));
     readPosition = child.to;
     const nodeType = child.name;
-    // Una URL suelta en el texto se deja; la de un enlace `[texto](url)` no.
+    // A bare URL in the text is kept; the one of a `[text](url)` link isn't.
     if (nodeType === "URL") {
       if (node.name !== "Link") addText(sourceText.slice(child.from, child.to));
     } else if (nodeType === "Autolink") {
@@ -141,7 +141,7 @@ function styledRuns(node: MarkdownNode, sourceText: string, inheritedStyle: RunS
   return textRuns;
 }
 
-/** Parte los tramos en líneas (cada salto de línea empieza un párrafo nuevo) y recorta los espacios de los bordes. */
+/** Splits the runs into lines (each line break starts a new paragraph) and trims the edges' spaces. */
 function splitIntoLines(textRuns: TextRun[]): TextRun[][] {
   const lines: TextRun[][] = [[]];
   for (const textRun of textRuns) {
@@ -161,16 +161,16 @@ function splitIntoLines(textRuns: TextRun[]): TextRun[][] {
     .filter((line) => line.length);
 }
 
-/** Texto plano de unos tramos. */
+/** Plain text of some runs. */
 export const plainTextOf = (textRuns: TextRun[]) => textRuns.map((textRun) => textRun.text).join("");
 
-/** Convierte un bloque de Markdown (y sus hijos) en bloques del libro. */
+/** Turns a Markdown block (and its children) into book blocks. */
 function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): ChapterBlock[] {
   const nodeType = node.name;
   const markdownHeading = /^(ATXHeading|SetextHeading)(\d)$/.exec(nodeType);
   if (markdownHeading) {
     const textRuns = splitIntoLines(styledRuns(node, sourceText)).flat();
-    // `#` o `# # #` solos son un cambio de escena, no un título vacío.
+    // `#` or `# # #` alone are a scene break, not an empty heading.
     if (!plainTextOf(textRuns).replace(/[#\s]/g, "")) return [{ kind: "sceneBreak" }];
     return [{ kind: "heading", level: Number(markdownHeading[2]), textRuns }];
   }
@@ -220,7 +220,7 @@ function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): 
       return codeLines.length ? [{ kind: "code", lines: codeLines }] : [];
     }
     case "Table":
-      // Cada fila como un párrafo, con las celdas separadas; la fila de guiones se omite.
+      // Each row as a paragraph, with the cells separated; the dashes row is left out.
       return sourceText
         .slice(node.from, node.to)
         .split("\n")
@@ -240,7 +240,7 @@ function nodeBlocks(node: MarkdownNode, sourceText: string, isInQuote = false): 
   }
 }
 
-/** Pone la viñeta de una lista delante del primer párrafo de un ítem (sin sangría). */
+/** Puts a list's bullet before the first paragraph of an item (without indent). */
 function withListBullet(blocks: ChapterBlock[], bullet: string): ChapterBlock[] {
   return blocks.map((block, position) =>
     block.kind === "paragraph"
@@ -249,7 +249,7 @@ function withListBullet(blocks: ChapterBlock[], bullet: string): ChapterBlock[] 
   );
 }
 
-/** Convierte el texto de una nota en bloques. */
+/** Turns a note's text into blocks. */
 export function parseNoteIntoBlocks(noteText: string): ChapterBlock[] {
   const sourceText = removeNonExported(noteText);
   const markdownTree = markdownLanguage.parser.parse(sourceText);
@@ -258,7 +258,7 @@ export function parseNoteIntoBlocks(noteText: string): ChapterBlock[] {
   return blocks;
 }
 
-/** Corrige la tipografía de unos tramos simulando que se teclean con el modo escritor (el código no se toca). */
+/** Corrects the typography of some runs by simulating they're typed in writer mode (code isn't touched). */
 function fixRunTypography(textRuns: TextRun[], configuration: WriterModeConfiguration): TextRun[] {
   let lineSoFar = "";
   return textRuns.map((textRun) => {
@@ -269,7 +269,7 @@ function fixRunTypography(textRuns: TextRun[], configuration: WriterModeConfigur
     let fixedText = "";
     for (const character of textRun.text) {
       const replacement = typographicReplacement(lineSoFar, character, configuration);
-      // Si el reemplazo tendría que borrar texto de un tramo anterior (otro estilo), se omite.
+      // If the replacement would have to delete text from a previous run (another style), it's skipped.
       if (replacement && replacement.deletedCharacters <= fixedText.length) {
         fixedText = fixedText.slice(0, fixedText.length - replacement.deletedCharacters) + replacement.insertedText;
         lineSoFar = lineSoFar.slice(0, lineSoFar.length - replacement.deletedCharacters) + replacement.insertedText;
@@ -282,20 +282,20 @@ function fixRunTypography(textRuns: TextRun[], configuration: WriterModeConfigur
   });
 }
 
-/** Corrige la tipografía de todos los párrafos y títulos de unos bloques. */
+/** Corrects the typography of all the paragraphs and headings of some blocks. */
 function fixBlockTypography(blocks: ChapterBlock[], configuration: WriterModeConfiguration): ChapterBlock[] {
   return blocks.map((block) =>
     block.kind === "paragraph" || block.kind === "heading" ? { ...block, textRuns: fixRunTypography(block.textRuns, configuration) } : block,
   );
 }
 
-/** Nombre de archivo como título: sin extensión ni la numeración del principio («01 - El viaje» → «El viaje»). */
+/** File name as a title: without extension nor the leading numbering («01 - The trip» → «The trip»). */
 export function titleFromFileName(fileName: string): string {
   const nameWithoutExtension = fileName.replace(/\.(md|markdown|txt)$/i, "");
   return nameWithoutExtension.replace(/^\d+[\s._)-]*/, "").trim() || nameWithoutExtension;
 }
 
-/** Cuenta las palabras de unos bloques (las rayas y signos sueltos no cuentan). */
+/** Counts the words of some blocks (lone dashes and signs don't count). */
 export function countBlockWords(blocks: ChapterBlock[]): number {
   let wordCount = 0;
   for (const block of blocks) {
@@ -305,7 +305,7 @@ export function countBlockWords(blocks: ChapterBlock[]): number {
   return wordCount;
 }
 
-/** Quita los cambios de escena del principio y del final, y los repetidos seguidos. */
+/** Removes scene breaks at the start and end, and repeated consecutive ones. */
 function cleanSceneBreaks(blocks: ChapterBlock[]): ChapterBlock[] {
   const cleanBlocks: ChapterBlock[] = [];
   for (const block of blocks) {
@@ -318,9 +318,9 @@ function cleanSceneBreaks(blocks: ChapterBlock[]): ChapterBlock[] {
 }
 
 /**
- * Compila un libro con las notas en el orden dado. El título de cada capítulo sale del primer
- * título de la nota (si la nota empieza con uno), del nombre del archivo, o no lleva.
- * Con `configuracionTipografica`, corrige comillas, rayas y puntos suspensivos de todo el texto.
+ * Compiles a book with the notes in the given order. Each chapter's title comes from the note's
+ * first heading (if the note starts with one), from the file name, or there's none.
+ * With `typographyConfiguration`, it corrects quotes, dashes and ellipses in the whole text.
  */
 export function compileBook(
   notes: NoteToCompile[],

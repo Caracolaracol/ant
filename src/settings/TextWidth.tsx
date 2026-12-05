@@ -1,27 +1,27 @@
-// Ajustes → Editor → «Ancho del texto» (de este computador, no de la cámara): una línea que se
-// arrastra y dice el ancho en píxeles. Mientras se arrastra, el editor cambia en vivo y los
-// Ajustes se vuelven transparentes (salvo esta línea) con dos guías en los bordes de la columna,
-// para ver cómo queda el texto; al soltar se guarda en `Ajustes.ancho_del_texto`. Al final de la
-// línea está «Todo el ancho» (se guarda `0`), y «Automático» vuelve al ancho según la letra (`null`).
+// Settings → Editor → «Text width» (of this computer, not of the chamber): a line that's dragged
+// and shows the width in pixels. While dragging, the editor changes live and Settings turns
+// transparent (except this line) with two guides at the column's edges, to see how the text
+// looks; on release it's saved in `Settings.ancho_del_texto`. At the end of the line there's
+// «Full width» (`0` is saved), and «Automatic» goes back to the width by font (`null`).
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useUiText } from "../language";
 
-/** Del ancho más angosto que se ofrece al más ancho antes de «todo el ancho», en píxeles. */
+/** From the narrowest width offered to the widest before «full width», in pixels. */
 export const MIN_TEXT_WIDTH = 400;
 export const MAX_TEXT_WIDTH = 1600;
-/** Cada cuántos píxeles se mueve la línea. */
+/** How many pixels the line moves per step. */
 const WIDTH_STEP = 10;
-/** Valor de la línea que significa «todo el ancho» (un paso más allá del máximo). */
+/** Value of the line that means «full width» (one step past the maximum). */
 const FULL_WIDTH_VALUE = MAX_TEXT_WIDTH + WIDTH_STEP;
 
 interface Props {
-  /** El guardado: `null` es automático y `0`, todo el ancho. */
+  /** The saved one: `null` is automatic and `0`, full width. */
   textWidth: number | null;
   changeTextWidth(newWidth: number | null): void;
 }
 
-/** Pone el ancho en las columnas del editor ya, sin esperar a que se guarde (`Editor.tsx` lo pone igual después). */
+/** Puts the width on the editor columns now, without waiting for it to be saved (`Editor.tsx` puts it anyway afterwards). */
 function applyWidthInEditor(textWidth: number | null) {
   for (const editor of document.querySelectorAll<HTMLElement>(".editor")) {
     if (textWidth === null) editor.style.removeProperty("--text-width");
@@ -29,7 +29,7 @@ function applyWidthInEditor(textWidth: number | null) {
   }
 }
 
-/** Ancho real de la columna del editor ahora (para ubicar la línea en «Automático»), o `null` si no hay editor. */
+/** Real width of the editor column now (to place the line on «Automatic»), or `null` if there's no editor. */
 function currentColumnWidth(): number | null {
   const column = document.querySelector<HTMLElement>(".editor .cm-content");
   return column ? Math.round(column.getBoundingClientRect().width) : null;
@@ -37,7 +37,7 @@ function currentColumnWidth(): number | null {
 
 export function TextWidth({ textWidth, changeTextWidth }: Props) {
   const uiText = useUiText();
-  // Mientras se arrastra: el ancho que se está probando (sin guardar todavía).
+  // While dragging: the width being tried (not saved yet).
   const [trialWidth, setTrialWidth] = useState<number | null>(null);
   const [columnEdges, setColumnEdges] = useState<{ left: number; right: number } | null>(null);
   const [automaticWidth] = useState(() => currentColumnWidth() ?? 680);
@@ -49,14 +49,14 @@ export function TextWidth({ textWidth, changeTextWidth }: Props) {
     currentWidth === null ? uiText.textWidthAutomatic : currentWidth === 0 ? uiText.textWidthFull : `${currentWidth} px`;
   const traveledPercent = ((lineValue - MIN_TEXT_WIDTH) / (FULL_WIDTH_VALUE - MIN_TEXT_WIDTH)) * 100;
 
-  // Mientras se arrastra, los Ajustes se vuelven transparentes (ver `.mirando-el-texto` en el CSS).
+  // While dragging, Settings turns transparent (see `.looking-at-text` in the CSS).
   useEffect(() => {
     const settingsBackdrop = document.querySelector(".settings-backdrop");
     settingsBackdrop?.classList.toggle("looking-at-text", isDragging);
     return () => settingsBackdrop?.classList.remove("looking-at-text");
   }, [isDragging]);
 
-  // Las guías siguen a la columna del editor, medida en el cuadro siguiente al cambio.
+  // The guides follow the editor column, measured in the frame after the change.
   useEffect(() => {
     if (!isDragging) return setColumnEdges(null);
     const box = requestAnimationFrame(() => {
@@ -68,19 +68,19 @@ export function TextWidth({ textWidth, changeTextWidth }: Props) {
     return () => cancelAnimationFrame(box);
   }, [isDragging, trialWidth]);
 
-  /** Mientras se mueve la línea: el editor cambia al instante, pero todavía no se guarda. */
+  /** While the line moves: the editor changes instantly, but it isn't saved yet. */
   const tryWidth = (value: number) => {
     const newWidth = value >= FULL_WIDTH_VALUE ? 0 : value;
     setTrialWidth(newWidth);
     applyWidthInEditor(newWidth);
   };
-  /** Al soltar la línea (o con el teclado), se guarda lo que se probó. */
+  /** On releasing the line (or with the keyboard), what was tried is saved. */
   const saveTrial = () => {
     if (trialWidth === null) return;
     changeTextWidth(trialWidth);
     setTrialWidth(null);
   };
-  // Si se cierran los Ajustes en medio del arrastre, no se pierde lo probado.
+  // If Settings closes in the middle of dragging, what was tried isn't lost.
   const saveOnUnmount = useRef(saveTrial);
   saveOnUnmount.current = saveTrial;
   useEffect(() => () => saveOnUnmount.current(), []);

@@ -1,25 +1,25 @@
-// Imágenes en las notas. Una imagen que se arrastra a una nota (desde fuera del hormiguero) o se
-// pega se guarda en la carpeta `Images/` junto a la nota, con un nombre que no pisa otro, y la
-// nota la enlaza en Markdown con su ruta relativa (`![](Images/foto.png)`). Para mostrarlas, la
-// ventana las lee con el protocolo de archivos de Tauri (`asset:`), que solo deja leer las
-// carpetas permitidas aquí (`allow_showing_images_from`). También se buscan en el hormiguero
-// las imágenes enlazadas como en Obsidian, solo con su nombre (`![[foto.png]]`). En una cámara
-// cifrada la imagen se guarda cifrada (`Images/foto.png.age`) y el enlace no cambia; para
-// mostrarla, la interfaz pide sus bytes descifrados (`encrypted_chambers::leer_imagen_cifrada`).
+// Images in notes. An image dragged into a note (from outside the anthill) or pasted is saved in
+// the `Images/` folder next to the note, with a name that doesn't overwrite another, and the note
+// links it in Markdown with its relative path (`![](Images/photo.png)`). To show them, the window
+// reads them with Tauri's file protocol (`asset:`), which only lets the folders allowed here be
+// read (`allow_showing_images_from`). Images linked Obsidian-style, only by their name
+// (`![[photo.png]]`), are also looked up in the anthill. In an encrypted chamber the image is
+// saved encrypted (`Images/photo.png.age`) and the link doesn't change; to show it, the interface
+// asks for its decrypted bytes (`encrypted_chambers::read_encrypted_image`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
 
-/// Carpeta, junto a la nota, donde se guardan las imágenes que se agregan.
+/// Folder, next to the note, where added images are saved.
 pub const IMAGES_FOLDER: &str = "Images";
-/// Extensiones de archivo que se consideran imágenes.
+/// File extensions considered images.
 pub const IMAGE_EXTENSIONS: [&str; 8] = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"];
-/// Profundidad máxima al buscar una imagen por nombre en el hormiguero.
+/// Maximum depth when looking for an image by name in the anthill.
 const MAX_SEARCH_DEPTH: usize = 12;
 
-/// Nombre de archivo seguro para un enlace de Markdown: sin espacios (pasan a `-`) ni caracteres
-/// que rompen el enlace o el sistema de archivos. Conserva letras con tilde.
+/// A file name safe for a Markdown link: without spaces (they become `-`) or characters that break
+/// the link or the file system. It keeps accented letters.
 fn safe_name(name: &str) -> String {
     let clean: String = name
         .trim()
@@ -31,8 +31,8 @@ fn safe_name(name: &str) -> String {
     if without_leading_dots.is_empty() { "imagen".into() } else { without_leading_dots.to_string() }
 }
 
-/// Ruta libre para `file_name` dentro de `folder`: si ya existe uno igual (también
-/// cifrado), le agrega `-2`, `-3`… antes de la extensión. Nunca pisa una imagen.
+/// A free path for `file_name` inside `folder`: if an equal one already exists (also encrypted), it
+/// adds `-2`, `-3`… before the extension. It never overwrites an image.
 fn free_path(folder: &Path, file_name: &str) -> PathBuf {
     let requested_path = folder.join(file_name);
     if !crate::encrypted_chambers::file_exists(&requested_path) {
@@ -43,11 +43,11 @@ fn free_path(folder: &Path, file_name: &str) -> PathBuf {
     (2..)
         .map(|number| folder.join(format!("{base_name}-{number}{extension}")))
         .find(|path| !crate::encrypted_chambers::file_exists(path))
-        .expect("siempre hay un número libre")
+        .expect("there is always a free number")
 }
 
-/// Crea `Images/` junto a la nota si falta y devuelve la ruta libre para la imagen y el enlace
-/// relativo que va en la nota (`Images/foto.png`, siempre con `/`).
+/// Creates `Images/` next to the note if missing and returns the free path for the image and the
+/// relative link that goes in the note (`Images/photo.png`, always with `/`).
 fn prepare_destination(note_folder: &Path, image_name: &str) -> Result<(PathBuf, String), String> {
     if !note_folder.is_dir() {
         return Err(format!("The folder {} does not exist", note_folder.display()));
@@ -59,15 +59,15 @@ fn prepare_destination(note_folder: &Path, image_name: &str) -> Result<(PathBuf,
     Ok((destination_path, format!("{IMAGES_FOLDER}/{final_name}")))
 }
 
-/// Si la ruta tiene extensión de imagen.
+/// Whether the path has an image extension.
 fn is_image(path: &Path) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())
         .is_some_and(|extension| IMAGE_EXTENSIONS.contains(&extension.to_lowercase().as_str()))
 }
 
-/// Copia una imagen (arrastrada desde fuera del hormiguero) a `Images/` junto a la nota y devuelve
-/// el enlace relativo para la nota.
+/// Copies an image (dragged from outside the anthill) to `Images/` next to the note and returns
+/// the relative link for the note.
 #[tauri::command]
 pub async fn copy_image_next_to_note(app: tauri::AppHandle, image_path: String, note_folder: String) -> Result<String, String> {
     let keys = crate::encrypted_chambers::keys_of(&app);
@@ -85,9 +85,9 @@ pub async fn copy_image_next_to_note(app: tauri::AppHandle, image_path: String, 
     .await
 }
 
-/// Guarda una imagen pegada (los bytes llegan crudos en el cuerpo; la carpeta de la nota y el
-/// nombre, en los encabezados `folder` y `name`) en `Images/` junto a la nota, y devuelve el
-/// enlace relativo para la nota.
+/// Saves a pasted image (the bytes arrive raw in the body; the note's folder and the name, in the
+/// `folder` and `name` headers) in `Images/` next to the note, and returns the relative link for
+/// the note.
 #[tauri::command]
 pub fn save_pasted_image(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(image_bytes) = request.body() else {
@@ -103,14 +103,14 @@ pub fn save_pasted_image(app: tauri::AppHandle, request: tauri::ipc::Request<'_>
     Ok(link)
 }
 
-/// Deja que la ventana muestre las imágenes de una carpeta (sin sus subcarpetas) con el protocolo
-/// `asset:`. Se pide para la carpeta de cada imagen antes de mostrarla.
+/// Lets the window show the images of a folder (without its subfolders) with the `asset:`
+/// protocol. It's requested for each image's folder before showing it.
 #[tauri::command]
 pub fn allow_showing_images_from(app: tauri::AppHandle, folder: String) -> Result<(), String> {
     app.asset_protocol_scope().allow_directory(&folder, false).map_err(|error| error.to_string())
 }
 
-/// Busca recursivamente un archivo llamado `name` (sin distinguir mayúsculas), saltándose lo oculto.
+/// Recursively looks for a file named `name` (ignoring case), skipping hidden things.
 fn find_by_name(folder: &Path, name: &str, profundidad: usize) -> Option<PathBuf> {
     let mut subfolders = Vec::new();
     for dir_entry in fs::read_dir(folder).ok()?.filter_map(Result::ok) {
@@ -131,9 +131,9 @@ fn find_by_name(folder: &Path, name: &str, profundidad: usize) -> Option<PathBuf
     subfolders.iter().find_map(|subfolder| find_by_name(subfolder, name, profundidad + 1))
 }
 
-/// Encuentra una imagen enlazada como en Obsidian, solo con su nombre o una ruta parcial
-/// (`![[foto.png]]`): primero junto a la nota, después desde la raíz del hormiguero y, si no, en
-/// cualquier carpeta del hormiguero. Devuelve su ruta completa, o `None`.
+/// Finds an image linked Obsidian-style, only with its name or a partial path (`![[photo.png]]`):
+/// first next to the note, then from the anthill's root and, if not, in any folder of the
+/// anthill. Returns its full path, or `None`.
 #[tauri::command]
 pub async fn find_image_in_anthill(name: String, note_folder: String, anthill: Option<String>) -> Result<Option<String>, String> {
     crate::in_background(move || {

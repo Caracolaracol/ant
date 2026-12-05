@@ -1,34 +1,34 @@
-// Qué se sabe de cada nota abierta en la ventana. El texto vivo de la nota lo tiene el editor
-// (CodeMirror); aquí va lo que necesita el resto de la interfaz: su archivo, si tiene cambios sin
-// guardar, el último texto conocido (para contar palabras y buscar títulos, al día tras una pausa)
-// y lo que hay en su archivo (para notar si cambió fuera de Ant).
+// What's known about each note open in the window. The note's live text is held by the editor
+// (CodeMirror); here goes what the rest of the interface needs: its file, whether it has unsaved
+// changes, the last known text (to count words and find headings, updated after a pause) and
+// what's in its file (to notice if it changed outside Ant).
 
-/** Una nota abierta. */
+/** An open note. */
 export interface OpenNote {
   /**
-   * Identificador de la nota en el editor. Las notas con archivo usan siempre el mismo para la
-   * misma ruta (`idDeNotaConArchivo`), así el editor las reconoce al volver a abrirlas.
+   * The note's identifier in the editor. Notes with a file always use the same one for the same
+   * path (`fileNoteId`), so the editor recognizes them when they open again.
    */
   id: string;
-  /** Ruta de su archivo, o `null` si es una nota nueva que todavía no se guardó. */
+  /** Path of its file, or `null` if it's a new note not saved yet. */
   filePath: string | null;
   /**
-   * Último texto conocido de la nota. No se pone al día en cada tecla (eso haría lento escribir
-   * en notas largas) sino tras una pausa; el texto exacto se le pide al editor.
+   * The note's last known text. It isn't updated on every keystroke (that would make typing slow
+   * in long notes) but after a pause; the exact text is asked from the editor.
    */
   lastKnownText: string;
-  /** Si tiene cambios que todavía no están en su archivo. */
+  /** Whether it has changes that aren't in its file yet. */
   hasUnsavedChanges: boolean;
   /**
-   * Lo que hay en su archivo según la última vez que Ant lo leyó o lo guardó (`null` si no tiene
-   * archivo). Sirve para notar si el archivo cambió fuera de Ant y no pisar esos cambios.
+   * What's in its file as of the last time Ant read or saved it (`null` if it has no file). Used
+   * to notice whether the file changed outside Ant and not overwrite those changes.
    */
   textOnDisk: string | null;
 }
 
 let newNoteCounter = 0;
 
-/** Nota nueva y en blanco, sin archivo: la de Cmd+N cuando no hay ninguna cámara abierta. */
+/** A new blank note, without a file: Cmd+N's when no chamber is open. */
 export const createBlankNote = (): OpenNote => ({
   id: `new-note-${++newNoteCounter}`,
   filePath: null,
@@ -38,28 +38,28 @@ export const createBlankNote = (): OpenNote => ({
 });
 
 /**
- * Identificador de la nota de un archivo: siempre el mismo para la misma ruta, así el editor la
- * reconoce al volver a abrirla y recupera su cursor y su historial de deshacer.
+ * Identifier of a file's note: always the same for the same path, so the editor recognizes it
+ * when it opens again and recovers its cursor and undo history.
  */
 export const fileNoteId = (filePath: string) => `archivo:${filePath}`;
 
 /**
- * Indica si una nota es una nota en blanco (sin archivo ni texto). Esa no se lista en la barra
- * lateral y se descarta sola al abrir otra.
+ * Whether a note is a blank note (without file or text). That one isn't listed in the sidebar and
+ * is discarded by itself when another opens.
  */
 export const isBlankNote = (note: OpenNote) =>
   !note.filePath && !note.lastKnownText && !note.hasUnsavedChanges;
 
 /**
- * Indica si una nota espera que el usuario la guarde: solo las nuevas (sin archivo) con algo
- * escrito. Las demás se guardan solas, así que no se marcan (la marca parpadearía al escribir).
+ * Whether a note waits for the user to save it: only new ones (without a file) with something
+ * written. The rest save themselves, so they aren't marked (the mark would flicker while typing).
  */
 export const waitsToBeSaved = (note: OpenNote) => note.hasUnsavedChanges && !note.filePath;
 
 /**
- * Con pestañas: las notas abiertas después de abrir `notaQueSeAbre`. Las notas en blanco (sin
- * archivo ni texto) se descartan; si la nota ya estaba abierta queda en su lugar, con sus datos al
- * día, y si no, se suma justo después de la visible (o al final, si no hay visible).
+ * With tabs: the open notes after opening `openingNote`. Blank notes (without file or text) are
+ * discarded; if the note was already open it stays in its place, with its data updated, and if
+ * not, it's added right after the visible one (or at the end, if none is visible).
  */
 export function notesWithOpened(openNotes: OpenNote[], openingNote: OpenNote, visibleNoteId: string | null): OpenNote[] {
   const remainingNotes = openNotes.filter((note) => note.id === openingNote.id || !isBlankNote(note));
@@ -73,8 +73,8 @@ export function notesWithOpened(openNotes: OpenNote[], openingNote: OpenNote, vi
 }
 
 /**
- * Qué nota se ve después de cerrar la que está en `posicionDeLaQueSeCierra`: la que queda en su
- * lugar (la de la derecha) o, si era la última, la de la izquierda; `null` si no queda ninguna.
+ * Which note shows after closing the one at `closingPosition`: the one that takes its place (the
+ * one on the right) or, if it was the last, the one on the left; `null` if none is left.
  */
 export function noteShownAfterClose(remainingNotes: OpenNote[], closingPosition: number): OpenNote | null {
   return remainingNotes[Math.min(closingPosition, remainingNotes.length - 1)] ?? null;

@@ -1,11 +1,11 @@
-// Anchos de los caracteres de las cuatro fuentes Times estándar de PDF (Times-Roman, -Italic,
-// -Bold y -BoldItalic), en milésimas del tamaño de letra, para los códigos 32 a 255 de la
-// codificación WinAnsi (la de Windows-1252). `pdf.ts` los usa para medir cada palabra y cortar
-// las líneas, sin tener que incrustar fuentes en el PDF: todo lector de PDF trae estas cuatro.
-// Generado a partir de los archivos AFM de Adobe (Core 14), que se pueden redistribuir.
-// Un 0 indica que la fuente no tiene ese carácter.
+// Character widths of the four standard PDF Times fonts (Times-Roman, -Italic, -Bold and
+// -BoldItalic), in thousandths of the font size, for codes 32 to 255 of the WinAnsi encoding
+// (Windows-1252's). `pdf.ts` uses them to measure each word and break lines, without embedding
+// fonts in the PDF: every PDF reader has these four.
+// Generated from Adobe's AFM files (Core 14), which can be redistributed.
+// A 0 means the font doesn't have that character.
 
-/** Ancho de cada carácter (códigos 32 a 255), por fuente, en milésimas del tamaño de letra. */
+/** Width of each character (codes 32 to 255), by font, in thousandths of the font size. */
 export const CHARACTER_WIDTHS_BY_FONT = {
   regular: [
     250, 333, 408, 500, 500, 833, 778, 180, 333, 333, 500, 564, 250, 333, 250, 278,

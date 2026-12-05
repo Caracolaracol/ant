@@ -1,26 +1,26 @@
-// Barra de estado, al pie de la ventana: a la izquierda el nombre de la nota visible (con `*` si
-// es una nota nueva sin guardar) y a la derecha el conteo de palabras, líneas y caracteres, o el
-// último error si lo hay (permisos, disco lleno, un archivo cambiado fuera de Ant…). Sin ninguna
-// nota abierta, queda vacía (salvo un error).
+// Status bar, at the bottom of the window: on the left the name of the visible note (with `*` if
+// it's a new unsaved note) and on the right the count of words, lines and characters, or the
+// last error if there is one (permissions, full disk, a file changed outside Ant…). With no note
+// open, it stays empty (except for an error).
 
 import { useMemo } from "react";
 import { countWordsLinesAndCharacters } from "./textCount";
 import { useUiText } from "./language";
 
 interface Props {
-  /** Nombre de la nota visible, o `null` si no hay ninguna abierta. */
+  /** Name of the visible note, or `null` if none is open. */
   noteName: string | null;
-  /** Si la nota espera que el usuario la guarde (nota nueva con algo escrito). */
+  /** Whether the note waits for the user to save it (a new note with something written). */
   waitsToBeSaved: boolean;
-  /** Texto con que se cuenta: el último conocido de la nota (al día tras una pausa al escribir), o `null` sin nota. */
+  /** Text to count: the note's last known text (updated after a typing pause), or `null` without a note. */
   textToCount: string | null;
-  /** Error que mostrar en vez del conteo, o `null`. */
+  /** Error to show instead of the count, or `null`. */
   errorMessage: string | null;
 }
 
 export function StatusBar({ noteName, waitsToBeSaved, textToCount, errorMessage }: Props) {
   const uiText = useUiText();
-  // El conteo recorre la nota entera: solo se recalcula cuando cambia el texto para contar.
+  // Counting goes through the whole note: it's only recomputed when the text to count changes.
   const { wordCount, lineCount, characterCount } = useMemo(
     () => countWordsLinesAndCharacters(textToCount ?? ""),
     [textToCount],

@@ -1,26 +1,26 @@
-// Sección de la barra lateral que aparece y desaparece con una animación: al mostrarse crece desde
-// alto 0 y al esconderse se pliega hasta 0, así lo que está debajo (los fijados y el árbol) sube o
-// baja suave en vez de saltar. La usa el calendario del modo diario: al cambiar a una cámara sin
-// diario se pliega, y al volver a una con diario se despliega.
+// Sidebar section that appears and disappears with an animation: when shown it grows from height
+// 0 and when hidden it collapses to 0, so what's below (the pins and the tree) moves up or down
+// smoothly instead of jumping. The diary mode calendar uses it: when switching to a chamber
+// without a diary it collapses, and when coming back to one with a diary it expands.
 //
-// Mientras se pliega sigue mostrando lo último que tenía, aunque ya no se lo pasen. La animación
-// es de CSS (`.seccion-plegable` en `App.css`): una grilla de una fila que pasa de `0fr` a `1fr`,
-// que sirve para cualquier alto sin medirlo.
+// While collapsing it keeps showing what it last had, even if no longer given. The animation is
+// CSS (`.collapsible-section` in `App.css`): a one-row grid going from `0fr` to `1fr`, which
+// works for any height without measuring it.
 
 import { ReactNode, useEffect, useRef, useState } from "react";
 
-/** Lo que dura el plegado, en ms: igual que la transición de `.seccion-plegable` en `App.css`. */
+/** How long collapsing takes, in ms: the same as the `.collapsible-section` transition in `App.css`. */
 const COLLAPSE_DURATION = 280;
 
 interface Props {
-  /** Si la sección se ve. Al pasar a `false` se pliega y después se quita. */
+  /** Whether the section shows. Switching to `false` collapses it and then removes it. */
   isVisible: boolean;
   children: ReactNode;
 }
 
 export function CollapsibleSection({ isVisible, children }: Props) {
-  // Si está en la página (también mientras se pliega) y si está desplegada (la clase que la anima).
-  // Si ya se ve al montarse (al abrir la app), aparece sin animación.
+  // Whether it's on the page (also while collapsing) and whether it's expanded (the class that animates it).
+  // If it already shows on mount (when the app opens), it appears without animation.
   const [isMounted, setIsMounted] = useState(isVisible);
   const [isExpanded, setIsExpanded] = useState(isVisible);
   const lastContent = useRef(children);
@@ -28,8 +28,8 @@ export function CollapsibleSection({ isVisible, children }: Props) {
 
   useEffect(() => {
     if (isVisible) {
-      // Se pone plegada y se despliega dos cuadros después, cuando el navegador ya la dibujó con
-      // alto 0: si no, no habría desde dónde animar.
+      // It's set collapsed and expands two frames later, once the browser drew it at height 0:
+      // otherwise there'd be nothing to animate from.
       setIsMounted(true);
       let box = requestAnimationFrame(() => {
         box = requestAnimationFrame(() => setIsExpanded(true));

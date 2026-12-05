@@ -1,8 +1,8 @@
-// Formulario para cavar una cámara dentro del hormiguero: su nombre (con ejemplos que se pueden
-// tocar para usarlos) y, en la bienvenida, la lista de las que ya hay para abrir una de ellas (con
-// la «Entrada» si hay notas sueltas en la raíz). Lo usan la última cámara de la bienvenida y la
-// ventanita «Cámara nueva» (selector de cámaras, menú File o Ajustes → General). Entrega el nombre con `alElegirCamara` cuando la carpeta ya existe;
-// guardarlo en los ajustes le toca a quien lo usa.
+// Form to dig a chamber inside the anthill: its name (with examples that can be clicked to use
+// them) and, in the welcome, the list of existing ones to open one of them (with the
+// «Entrance» if there are loose notes at the root). Used by the last chamber of the welcome and
+// the «New chamber» dialog (chamber selector, File menu or Settings → General). It hands over the name with `onChooseChamber` when the folder exists;
+// saving it in the settings is up to the caller.
 
 import { FormEvent, useState } from "react";
 import { useUiText } from "../language";
@@ -11,13 +11,13 @@ import "./Anthill.css";
 
 interface Props {
   anthillFolder: string;
-  /** Cámaras que ya tiene el hormiguero: no se proponen como ejemplo y, si se pide, se ofrece abrir una. */
+  /** Chambers the anthill already has: they aren't proposed as examples and, if asked, opening one is offered. */
   existingChambers?: string[];
-  /** Muestra las cámaras que ya existen para abrir una (en la bienvenida sí; en «Cámara nueva», no). */
+  /** Shows the existing chambers to open one (in the welcome yes; in «New chamber», no). */
   offerToOpenExisting?: boolean;
-  /** Recibe el nombre de la cámara cavada o elegida (su carpeta ya existe). */
+  /** Receives the name of the dug or chosen chamber (its folder already exists). */
   onChooseChamber(chamberName: string): void | Promise<void>;
-  /** Pone el foco en el nombre al aparecer (en la ventanita sí; en la bienvenida, no). */
+  /** Focuses the name when it appears (in the dialog yes; in the welcome, no). */
   focusNameOnMount?: boolean;
 }
 
@@ -28,10 +28,10 @@ export function ChooseChamber(props: Props) {
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const trimmedName = chamberName.trim();
-  /** Ejemplos de nombres que todavía no son cámaras (no se propone cavar una que ya existe). */
+  /** Example names that aren't chambers yet (digging an existing one isn't proposed). */
   const nonExistingExamples = uiText.chamberExamples.filter((example) => !existingChambers.includes(example));
 
-  /** Crea la carpeta de la cámara y la entrega; muestra el error si falla (por ejemplo, si ya existe). */
+  /** Creates the chamber's folder and hands it over; shows the error if it fails (for example, if it exists). */
   const digNewChamber = async (event: FormEvent) => {
     event.preventDefault();
     if (!trimmedName) return;

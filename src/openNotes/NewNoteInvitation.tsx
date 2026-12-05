@@ -1,14 +1,14 @@
-// Lo que se ve en el lugar del editor cuando no hay ninguna nota abierta (al entrar por primera
-// vez, o al cerrar la última): una invitación a empezar una nota nueva, con un botón que la crea en
-// la raíz de la cámara abierta (pidiendo su nombre, como Cmd+N), o a abrir una desde el panel.
+// What shows in place of the editor when no note is open (on the first start, or after closing
+// the last one): an invitation to start a new note, with a button that creates it at the open
+// chamber's root (asking for its name, like Cmd+N), or to open one from the panel.
 
 import { Icon } from "../Icon";
 import { useUiText } from "../language";
 
 interface Props {
-  /** Nombre visible de la cámara abierta, donde se creará la nota. */
+  /** Display name of the open chamber, where the note will be created. */
   chamberName: string;
-  /** Atajo de «Nota nueva» como se lee (`⌘N`, o el que eligió el usuario). */
+  /** «New note» shortcut as it reads (`⌘N`, or the one the user chose). */
   newNoteShortcut: string;
   onCreateNewNote(): void;
 }

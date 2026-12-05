@@ -1,12 +1,12 @@
-// Diálogo «Compilar y exportar» (menú File → Compile and Export…, Cmd+Shift+E). Une las notas
-// de una carpeta, como capítulos de un libro, y lo exporta a Word o PDF:
-//   · a la izquierda, la carpeta y sus notas: cada una con su casilla (va o no va en el libro),
-//     sus palabras y flechas para cambiar el orden;
-//   · a la derecha, título, autor, formato, estilo (manuscrito estándar o libro), tamaño de
-//     página, de dónde sale el título de cada capítulo y si se corrige la tipografía.
-// Lo elegido para cada carpeta se recuerda en los datos de la cámara, en `.ant/` del hormiguero
-// (`alRecordarOpciones`), y el autor para todas en los ajustes. Las notas abiertas se compilan con lo que tienen en el editor, aunque no
-// se hayan guardado. Todo se arma aquí mismo, sin depender de programas externos.
+// «Compile and export» dialog (File → Compile and Export… menu, Cmd+Shift+E). Joins the notes of
+// a folder, as chapters of a book, and exports it to Word or PDF:
+//   · on the left, the folder and its notes: each with its checkbox (in the book or not), its
+//     words and arrows to change the order;
+//   · on the right, title, author, format, style (standard manuscript or book), page size, where
+//     each chapter's title comes from and whether typography is corrected.
+// What's chosen for each folder is remembered in the chamber's data, in the anthill's `.ant/`
+// (`onRememberOptions`), and the author for all of them in the settings. Open notes are compiled with what they have in the editor, even if
+// unsaved. Everything is built right here, without depending on external programs.
 
 import { useEffect, useMemo, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
@@ -22,25 +22,25 @@ import { createPdf } from "./pdf";
 import "./Compile.css";
 
 interface Props {
-  /** Carpeta de la cámara abierta, o `null` si no hay ninguna. */
+  /** Folder of the open chamber, or `null` if there's none. */
   chamberFolder: string | null;
   chamberTree: TreeEntry[];
-  /** Ruta de la nota visible: su carpeta es la que se propone compilar. */
+  /** Path of the visible note: its folder is the one proposed for compiling. */
   visibleNotePath: string | null;
   settings: Settings;
-  /** Opciones del modo escritor de la cámara (para corregir la tipografía como al escribir), o `null` si no lo usa. */
+  /** The chamber's writer mode options (to correct typography as when typing), or `null` if not used. */
   writerModeOptions: WriterModeOptions | null;
-  /** Lo elegido antes para cada carpeta de la cámara (de sus datos en `.ant/`), por ruta. */
+  /** What was chosen before for each folder of the chamber (from its `.ant/` data), by path. */
   savedOptionsByFolder: Record<string, CompileOptions>;
-  /** Recuerda lo elegido para una carpeta, tras exportar. */
+  /** Remembers what was chosen for a folder, after exporting. */
   onRememberOptions(folderPath: string, options: CompileOptions): void;
-  /** Texto de una nota abierta en el editor (con sus cambios sin guardar), o `undefined`. */
+  /** Text of a note open in the editor (with its unsaved changes), or `undefined`. */
   openNoteTextByPath(filePath: string): string | undefined;
   changeSettings(changes: Partial<Settings>): void;
   onClose(): void;
 }
 
-/** Una carpeta que se puede compilar, con su profundidad para dibujarla con sangría. */
+/** A folder that can be compiled, with its depth to draw it indented. */
 interface CompilableFolder {
   path: string;
   name: string;
@@ -48,29 +48,29 @@ interface CompilableFolder {
   notes: TreeEntry[];
 }
 
-/** Una nota de la lista de capítulos. */
+/** A note in the chapter list. */
 interface ListChapter {
   path: string;
-  /** Ruta relativa a la carpeta compilada («Parte I / 01 Inicio.md»). */
+  /** Path relative to the compiled folder («Part I / 01 Start.md»). */
   displayName: string;
   isInBook: boolean;
 }
 
-/** Estado del diálogo mientras exporta. */
+/** State of the dialog while exporting. */
 interface ExportState {
   stage: "ready" | "working" | "done" | "error";
   message?: string;
   exportedFilePath?: string;
 }
 
-/** Notas de unas entradas del árbol, en el orden del árbol y entrando en las subcarpetas. */
+/** Notes from some tree entries, in tree order and going into subfolders. */
 function entryNotes(entries: TreeEntry[], skippedPath?: string): TreeEntry[] {
   return entries.flatMap((entry) =>
     entry.path === skippedPath ? [] : entry.isFolder ? entryNotes(entry.children, skippedPath) : [entry],
   );
 }
 
-/** Carpetas que se pueden compilar: la de la cámara y todas sus subcarpetas (menos `Daily`). */
+/** Folders that can be compiled: the chamber's and all its subfolders (except `Daily`). */
 function compilableFolders(chamberFolder: string, chamberTree: TreeEntry[]): CompilableFolder[] {
   const diaryPath = findDiaryFolder(chamberTree)?.path;
   const folders: CompilableFolder[] = [
@@ -92,14 +92,14 @@ function compilableFolders(chamberFolder: string, chamberTree: TreeEntry[]): Com
   return folders;
 }
 
-/** Ruta de la carpeta que contiene `ruta`. */
+/** Path of the folder containing `path`. */
 const containingFolder = (path: string) => path.replace(/[\\/][^\\/]*$/, "");
 
-/** Une una carpeta y un nombre de archivo con el separador que use la carpeta. */
+/** Joins a folder and a file name with the separator the folder uses. */
 const joinFolderAndName = (folder: string, name: string) =>
   `${folder}${folder.includes("\\") ? "\\" : "/"}${name}`;
 
-/** Quita de un título lo que no puede ir en un nombre de archivo. */
+/** Removes from a title what can't go in a file name. */
 const safeFileName = (title: string) => title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Ant";
 
 export function Compile({
@@ -121,8 +121,8 @@ export function Compile({
     [chamberFolder, chamberTree],
   );
 
-  // Carpeta propuesta: la de la nota visible (si es una de las que se pueden compilar), si no,
-  // la última que se compiló, y si no, la de la cámara.
+  // Proposed folder: the visible note's (if it's one that can be compiled), otherwise the last one
+  // compiled, and otherwise the chamber's.
   const [chosenFolderPath, setChosenFolderPath] = useState(() => {
     const visibleNoteFolder = visibleNotePath
       ? folders.find((folder) => folder.path === containingFolder(visibleNotePath))
@@ -145,8 +145,8 @@ export function Compile({
   const [exportState, setExportState] = useState<ExportState>({ stage: "ready" });
   const isExporting = exportState.stage === "working";
 
-  // Al cambiar de carpeta: arma la lista de capítulos (con el orden guardado, y las notas nuevas
-  // al final) y recupera las demás opciones que se usaron con esa carpeta.
+  // On changing folders: builds the chapter list (with the saved order, and new notes at the end)
+  // and recovers the other options used with that folder.
   useEffect(() => {
     if (!chosenFolder) return;
     const notePaths = chosenFolder.notes.map((note) => note.path);
@@ -173,7 +173,7 @@ export function Compile({
     setExportState({ stage: "ready" });
   }, [chosenFolderPath, chosenFolder?.notes]);
 
-  // Lee el texto de cada nota (o el del editor, si está abierta) para contar palabras y compilar.
+  // Reads each note's text (or the editor's, if open) to count words and compile.
   useEffect(() => {
     let isStillCurrent = true;
     Promise.all(
@@ -186,7 +186,7 @@ export function Compile({
     };
   }, [chosenFolder?.notes]);
 
-  // Palabras de cada nota (sin marcas de Markdown ni notas %% %%), calculadas una vez por texto.
+  // Words of each note (without Markdown marks or %% %% notes), computed once per text.
   const wordsByPath = useMemo(() => {
     const words = new Map<string, number>();
     for (const [path, text] of textByPath) words.set(path, countBlockWords(parseNoteIntoBlocks(text)));
@@ -195,7 +195,7 @@ export function Compile({
   const chaptersInBook = chapters.filter((chapter) => chapter.isInBook);
   const bookWords = chaptersInBook.reduce((total, chapter) => total + (wordsByPath.get(chapter.path) ?? 0), 0);
 
-  // Escape cierra el diálogo (si no está exportando).
+  // Escape closes the dialog (unless it's exporting).
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !isExporting) onClose();
@@ -204,7 +204,7 @@ export function Compile({
     return () => window.removeEventListener("keydown", onEscape);
   }, [isExporting, onClose]);
 
-  /** Mueve el capítulo de `posicion` un lugar (−1 sube, 1 baja). */
+  /** Moves the chapter at `position` one place (−1 up, 1 down). */
   const moveChapter = (position: number, step: -1 | 1) =>
     setChapters((list) => {
       const newPosition = position + step;
@@ -214,7 +214,7 @@ export function Compile({
       return newList;
     });
 
-  /** Pide dónde guardar, compila, genera el archivo y recuerda las opciones de esta carpeta. */
+  /** Asks where to save, compiles, generates the file and remembers this folder's options. */
   async function exportBook() {
     const extension = format;
     const destinationPath = await save({
@@ -228,7 +228,7 @@ export function Compile({
         fileName: fileName(chapter.path),
         text: textByPath.get(chapter.path) ?? "",
       }));
-      // La corrección usa las comillas y reglas del modo escritor (o las de por defecto si está apagado).
+      // The correction uses the writer mode's quotes and rules (or the defaults if it's off).
       const typographyConfiguration = fixTypography
         ? createWriterModeConfiguration(
             writerModeOptions ?? DEFAULT_WRITER_MODE_OPTIONS,
@@ -266,7 +266,7 @@ export function Compile({
     }
   }
 
-  /** Botones de una opción con pocas alternativas (formato, estilo). */
+  /** Buttons for an option with few alternatives (format, style). */
   function optionButtons<Value extends string>(
     chosenValue: Value,
     possibleValues: readonly Value[],

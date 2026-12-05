@@ -1,17 +1,17 @@
-// Área «Atajos» de Ajustes: cada acción de la app con su atajo de teclado. Al hacer clic en un
-// atajo, espera las teclas nuevas: la siguiente combinación con ⌘ (Ctrl en Windows y Linux) queda
-// como su atajo, salvo que ya la use otra acción, el editor o el sistema (lo avisa y sigue
-// esperando). Escape o un clic fuera cancelan. Cada atajo cambiado se puede volver al de por
-// defecto. Debajo, los atajos fijos del editor, solo para verlos.
-// Los cambios se guardan en `Ajustes.atajos_de_teclado` (ver `src/shortcuts.ts`); los del menú
-// (Ajustes, cámara nueva, compilar) los aplica Rust al rehacer el menú.
+// «Shortcuts» area of Settings: each app action with its keyboard shortcut. Clicking a shortcut
+// waits for the new keys: the next combination with ⌘ (Ctrl on Windows and Linux) becomes its
+// shortcut, unless another action, the editor or the system already uses it (it says so and keeps
+// waiting). Escape or a click outside cancel. Each changed shortcut can be reset to the default.
+// Below, the editor's fixed shortcuts, just to see them.
+// Changes are saved in `Settings.atajos_de_teclado` (see `src/shortcuts.ts`); the menu ones
+// (Settings, new chamber, compile) are applied by Rust when rebuilding the menu.
 
 import { useEffect, useState } from "react";
 import type { Settings } from "../settings";
 import {
   SHORTCUT_ACTIONS,
   EDITOR_SHORTCUTS,
-  ES_MAC,
+  IS_MAC,
   ActionId,
   actionShortcut,
   keyShortcut,
@@ -30,33 +30,33 @@ interface Props {
 export function ShortcutsPanel({ settings, changeSettings }: Props) {
   const uiText = useUiText();
   const chosenShortcuts = settings.atajos_de_teclado;
-  // Acción que espera sus teclas nuevas, o null; y el aviso si la combinación no se pudo usar.
+  // Action waiting for its new keys, or null; and the notice if the combination couldn't be used.
   const [waitingAction, setWaitingAction] = useState<ActionId | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  /** Deja de esperar teclas (al elegir, cancelar o hacer clic fuera). */
+  /** Stops waiting for keys (on choosing, cancelling or clicking outside). */
   const stopWaiting = () => {
     setWaitingAction(null);
     setAviso(null);
   };
 
-  // Mientras una acción espera sus teclas, la próxima combinación es para ella y para nada más:
-  // se escucha antes que nadie (fase de captura) y no sigue a los demás atajos ni a Ajustes, así
-  // Escape no los cierra y Cmd+N no abre una nota.
+  // While an action waits for its keys, the next combination is for it and nothing else: it's
+  // listened to before anyone (capture phase) and doesn't go on to the other shortcuts nor to
+  // Settings, so Escape doesn't close them and Cmd+N doesn't open a note.
   useEffect(() => {
     if (!waitingAction) return;
     const onKeyDown = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
       if (event.key === "Escape" && !event.metaKey && !event.ctrlKey) return stopWaiting();
-      const shortcut = keyShortcut(event, ES_MAC);
-      if (!shortcut) return; // Solo modificadores, o falta ⌘ / Ctrl: sigue esperando.
+      const shortcut = keyShortcut(event, IS_MAC);
+      if (!shortcut) return; // Only modifiers, or ⌘ / Ctrl missing: keeps waiting.
       const reason = shortcutRejection(chosenShortcuts, waitingAction, shortcut);
       if (reason) {
         setAviso(
-          reason.type === "reservado"
-            ? uiText.shortcutReserved(shortcutText(shortcut, ES_MAC))
-            : uiText.shortcutInUse(shortcutText(shortcut, ES_MAC), uiText.shortcutActions[reason.id]),
+          reason.type === "reserved"
+            ? uiText.shortcutReserved(shortcutText(shortcut, IS_MAC))
+            : uiText.shortcutInUse(shortcutText(shortcut, IS_MAC), uiText.shortcutActions[reason.id]),
         );
         return;
       }
@@ -78,7 +78,7 @@ export function ShortcutsPanel({ settings, changeSettings }: Props) {
     <>
       <h1>{uiText.areas.atajos}</h1>
       <div className="setting">
-        <p className="setting-help">{uiText.shortcutsHelp(ES_MAC ? "⌘" : "Ctrl")}</p>
+        <p className="setting-help">{uiText.shortcutsHelp(IS_MAC ? "⌘" : "Ctrl")}</p>
         <div className="shortcuts-list">
           {SHORTCUT_ACTIONS.map((action) => {
             const isWaiting = action.id === waitingAction;
@@ -89,8 +89,8 @@ export function ShortcutsPanel({ settings, changeSettings }: Props) {
                 {isChanged && !isWaiting && (
                   <button
                     className="shortcut-reset"
-                    title={uiText.resetShortcut(shortcutText(action.byDefault, ES_MAC))}
-                    aria-label={uiText.resetShortcut(shortcutText(action.byDefault, ES_MAC))}
+                    title={uiText.resetShortcut(shortcutText(action.byDefault, IS_MAC))}
+                    aria-label={uiText.resetShortcut(shortcutText(action.byDefault, IS_MAC))}
                     onClick={() => changeSettings({ atajos_de_teclado: shortcutsWithChange(chosenShortcuts, action.id, null) })}
                   >
                     <Icon iconName="rotate-ccw" sizeInPixels={13} />
@@ -98,11 +98,11 @@ export function ShortcutsPanel({ settings, changeSettings }: Props) {
                 )}
                 <button
                   className={`shortcut-keys${isWaiting ? " waiting" : ""}${isChanged ? " changed" : ""}`}
-                  // Detiene el mousedown: si no, el clic que empieza a esperar lo cancelaría al instante.
+                  // Stops mousedown: otherwise, the click that starts the wait would cancel it instantly.
                   onMouseDown={(event) => event.stopPropagation()}
                   onClick={() => (isWaiting ? stopWaiting() : (setWaitingAction(action.id), setAviso(null)))}
                 >
-                  {isWaiting ? uiText.pressTheKeys : shortcutText(actionShortcut(chosenShortcuts, action.id), ES_MAC)}
+                  {isWaiting ? uiText.pressTheKeys : shortcutText(actionShortcut(chosenShortcuts, action.id), IS_MAC)}
                 </button>
                 {isWaiting && aviso && <span className="shortcut-notice">{aviso}</span>}
               </div>
@@ -121,7 +121,7 @@ export function ShortcutsPanel({ settings, changeSettings }: Props) {
           {EDITOR_SHORTCUTS.map((editorShortcut) => (
             <div key={editorShortcut.id} className="shortcut">
               <span className="shortcut-name">{uiText.shortcutActions[editorShortcut.id]}</span>
-              <kbd className="shortcut-keys fixed">{shortcutText(editorShortcut.shortcut, ES_MAC)}</kbd>
+              <kbd className="shortcut-keys fixed">{shortcutText(editorShortcut.shortcut, IS_MAC)}</kbd>
             </div>
           ))}
         </div>

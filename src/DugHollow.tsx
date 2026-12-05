@@ -1,12 +1,12 @@
-// Una cámara cavada, como las del sitio: un hueco con el borde imperfecto (dibujado por
-// `cavarHuecos` de `website/src/lib/cavar.ts`, el mismo de la bienvenida) y sombra hacia adentro.
-// Sirve para que algo se lea como «una cámara del hormiguero»: el selector de cámaras de la barra
-// lateral y, en Ajustes → Editor, el recuadro con lo que es de la cámara que se configura.
+// A dug chamber, like the website's: a hollow with an imperfect edge (drawn by `cavarHuecos` in
+// `website/src/lib/cavar.ts`, the same one the welcome uses) and an inner shadow. It makes
+// something read as «a chamber of the anthill»: the chamber selector in the sidebar and, in
+// Settings → Editor, the box with what belongs to the chamber being configured.
 //
-// `forma="camara"` es un hueco redondeado (para algo chico, como el selector); `forma="sala"`
-// sigue un rectángulo de esquinas redondeadas (para algo grande, que no debe cortar su contenido).
-// Sin el dibujo (antes del primer cuadro) queda un borde redondeado de CSS. El color del hueco es
-// `--hollow-color` (por defecto, `--bar-background`).
+// `shape="chamber"` is a rounded hollow (for something small, like the selector); `shape="room"`
+// follows a rectangle with rounded corners (for something big, which must not clip its content).
+// Without the drawing (before the first frame) there's a rounded CSS border. The hollow's color
+// is `--hollow-color` (by default, `--bar-background`).
 
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { cavarHuecos } from "../website/src/lib/cavar";
@@ -14,14 +14,14 @@ import "./DugHollow.css";
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
   shape: "chamber" | "room";
-  /** Cuánto más ondulado que en el sitio es el borde (1 es igual); sirve en huecos chicos. */
+  /** How much wavier than on the website the edge is (1 is the same); useful in small hollows. */
   irregularity?: number;
   children: ReactNode;
 }
 
 export function DugHollow({ shape, irregularity, className, children, ...hollowProps }: Props) {
   const container = useRef<HTMLDivElement>(null);
-  // Se cava al montarse y se vuelve a cavar sola si el hueco cambia de tamaño.
+  // Dug on mount and dug again by itself if the hollow changes size.
   useEffect(() => (container.current ? cavarHuecos(container.current) : undefined), []);
   return (
     <div ref={container} className="hollow-container">

@@ -1,22 +1,23 @@
-// Las notas abiertas de la ventana y todo lo que les pasa: abrirlas, mostrarlas en el editor,
-// guardarlas solas, cerrarlas y no pisar cambios hechos fuera de Ant.
+// The window's open notes and everything that happens to them: opening them, showing them in the
+// editor, saving them automatically, closing them and not overwriting changes made outside Ant.
 //
-// Reglas:
-//   · Puede no haber ninguna nota abierta: así arranca la app (salvo que vuelva a abrir la última,
-//     ver `App`) y así queda al salir de una cámara. Nunca se crea una nota de la nada.
-//   · Sin pestañas (por defecto), una sola nota con archivo abierta a la vez: abrir otra guarda y
-//     cierra la anterior. Solo siguen abiertas las notas nuevas (sin archivo) que ya tienen algo
-//     escrito, para no perderlas. Con pestañas (`Ajustes.notas_en_pestanas`), abrir otra la suma a
-//     las abiertas, junto a la visible, y cada una se cierra con su × (`cerrarNota`). Cambiar de
-//     cámara guarda y cierra todas las que tienen archivo, con o sin pestañas.
-//   · Guardado automático: una nota con archivo se guarda `PAUSA_ANTES_DE_GUARDAR` después de la
-//     última tecla, al abrir otra, al salir de la ventana, al cerrarla y al salir de la app (Rust
-//     avisa con `before-quit` y espera a que la interfaz llame a `quit`). Una nota nueva se
-//     guarda con Cmd+S la primera vez (pregunta dónde).
-//   · Antes de guardar se relee el archivo: si cambió fuera de Ant, no se pisa (avisa; Cmd+S
-//     fuerza). Al volver a la ventana, las notas cuyo archivo cambió fuera se recargan.
-//   · En cada tecla no se copia el texto: el editor lo tiene. El último texto conocido (para
-//     contar palabras y títulos) se pone al día tras `PAUSA_ANTES_DE_CONTAR`.
+// Rules:
+//   · There may be no open note: that's how the app starts (unless it reopens the last one, see
+//     `App`) and how it stays after leaving a chamber. A note is never created out of nothing.
+//   · Without tabs (the default), a single note with a file is open at a time: opening another
+//     saves and closes the previous one. Only new notes (without a file) that already have
+//     something written stay open, so they aren't lost. With tabs (`Settings.notas_en_pestanas`),
+//     opening another adds it to the open ones, next to the visible one, and each closes with its
+//     × (`closeNote`). Changing chambers saves and closes all those with a file, with or without tabs.
+//   · Autosave: a note with a file is saved `SAVE_DELAY` after the last keystroke, when opening
+//     another, when leaving the window, when closing it and when quitting the app (Rust notifies
+//     with `before-quit` and waits for the interface to call `quit`). A new note is saved with
+//     Cmd+S the first time (it asks where).
+//   · Before saving the file is reread: if it changed outside Ant, it isn't overwritten (a notice
+//     shows; Cmd+S forces it). When coming back to the window, notes whose file changed outside
+//     are reloaded.
+//   · On each keystroke the text isn't copied: the editor has it. The last known text (to count
+//     words and headings) is updated after `COUNT_DELAY`.
 
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -30,29 +31,29 @@ import { useRustEvent } from "../useRustEvent";
 import { OpenNote, createBlankNote, isBlankNote, fileNoteId, noteShownAfterClose, notesWithOpened } from "./openNote";
 import { isInside } from "../folderTree";
 
-/** Cuánto se espera tras la última tecla para guardar la nota sola, en milisegundos. */
+/** How long after the last keystroke the note saves itself, in milliseconds. */
 const SAVE_DELAY = 600;
 
 /**
- * Cuánto se espera tras la última tecla para poner al día el texto con que se cuentan palabras y
- * se buscan títulos. Hacerlo en cada tecla recorrería la nota entera cada vez, y con una novela
- * en una sola nota escribir se volvería lento.
+ * How long after the last keystroke the text used to count words and find headings is updated.
+ * Doing it on each keystroke would go through the whole note every time, and with a novel in a
+ * single note typing would become slow.
  */
 const COUNT_DELAY = 250;
 
-/** Une una carpeta y un nombre de archivo con el separador que use la carpeta. */
+/** Joins a folder and a file name with the separator the folder uses. */
 const joinFolderAndName = (folder: string, name: string) =>
   `${folder.replace(/[\\/]+$/, "")}${folder.includes("\\") ? "\\" : "/"}${name}`;
 
 interface OpenNotesParams {
   editorControl: RefObject<EditorControl | null>;
-  /** Cámara abierta: allí se propone guardar las notas nuevas y van las notas diarias. */
+  /** Open chamber: new notes are proposed to be saved there and daily notes go there. */
   openChamberFolder: string | null;
-  /** Vuelve a leer el árbol de la cámara (tras crear una nota). */
+  /** Rereads the chamber's tree (after creating a note). */
   rereadChamberTree(): void;
-  /** Muestra en la barra de estado un error que pasó sin que el usuario hiciera nada (al guardar solo). */
+  /** Shows in the status bar an error that happened without the user doing anything (when autosaving). */
   showError(error: unknown): void;
-  /** Si abrir una nota la suma a las abiertas (pestañas) en vez de cerrar la anterior. */
+  /** Whether opening a note adds it to the open ones (tabs) instead of closing the previous one. */
   withTabs: boolean;
 }
 
@@ -65,10 +66,10 @@ export function useOpenNotes({
 }: OpenNotesParams) {
   const uiText = useUiText();
   const [openNotes, setOpenNotes] = useState<OpenNote[]>([]);
-  // Nota que se ve en el editor, o `null` si no hay ninguna abierta.
+  // Note shown in the editor, or `null` if none is open.
   const [visibleNoteIdNow, setVisibleNoteId] = useState<string | null>(null);
 
-  // Copias en refs para que los callbacks, que no se vuelven a crear, lean siempre lo último.
+  // Copies in refs so the callbacks, which aren't recreated, always read the latest.
   const latestOpenNotes = useRef(openNotes);
   latestOpenNotes.current = openNotes;
   const latestVisibleNoteId = useRef(visibleNoteIdNow);
@@ -80,38 +81,38 @@ export function useOpenNotes({
   const latestWithTabs = useRef(withTabs);
   latestWithTabs.current = withTabs;
 
-  // Un temporizador de guardado por nota con cambios.
+  // A save timer per note with changes.
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  // Espera una escritura que ya empezó antes de guardar y cerrar la misma nota.
+  // Waits for a write that already started before saving and closing the same note.
   const writesInProgress = useRef(new Map<string, Promise<void>>());
-  // Cuántos cambios lleva cada nota: al terminar de guardar, si cambió el número es que se siguió
-  // escribiendo, y la nota sigue con cambios sin guardar.
+  // How many changes each note has: when a save finishes, if the number changed then typing went
+  // on, and the note still has unsaved changes.
   const changeCountByNote = useRef(new Map<string, number>());
-  // Temporizador para poner al día el último texto conocido tras una pausa.
+  // Timer to update the last known text after a pause.
   const countTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Adónde llevar el cursor apenas se muestre la nota que se está abriendo: a un título (al abrir
-  // un capítulo fijado) o a una línea, contando desde 0 (al abrir una tarea de la lista de tareas).
-  const locationToShow = useRef<{ title: string } | { linea: number } | null>(null);
+  // Where to take the cursor as soon as the note being opened shows: to a heading (when opening a
+  // pinned chapter) or to a line, counting from 0 (when opening a task from the task list).
+  const locationToShow = useRef<{ title: string } | { line: number } | null>(null);
 
-  /** Cambia algunos datos de una nota abierta. */
+  /** Changes some data of an open note. */
   const changeNoteData = useCallback((noteId: string, changes: Partial<OpenNote>) => {
     setOpenNotes((notes) => notes.map((note) => (note.id === noteId ? { ...note, ...changes } : note)));
   }, []);
 
-  /** Texto actual de una nota: el del editor (al día) o, si el editor no la tiene, el último conocido. */
+  /** A note's current text: the editor's (up to date) or, if the editor doesn't have it, the last known. */
   const currentNoteText = useCallback(
     (note: OpenNote) => editorControl.current?.getNoteText(note.id) ?? note.lastKnownText,
     [editorControl],
   );
 
-  /** Mensaje de error para un archivo que cambió fuera de Ant y no se quiso pisar. */
+  /** Error message for a file that changed outside Ant and wasn't overwritten. */
   const changedOutsideAntError = (filePath: string) =>
     new Error(latestUiText.current.changedOutsideAnt(fileName(filePath)));
 
   /**
-   * Guarda ya en su archivo una nota con cambios. Antes mira el archivo: si cambió fuera de Ant
-   * desde la última vez que se leyó o guardó, no lo pisa y falla con un aviso. Con
-   * `aunqueHayaCambiadoFueraDeAnt` (Cmd+S) se guarda igual, quedándose con la versión de Ant.
+   * Saves a note with changes to its file now. It first checks the file: if it changed outside
+   * Ant since it was last read or saved, it doesn't overwrite it and fails with a notice. With
+   * `evenIfChangedOutsideAnt` (Cmd+S) it saves anyway, keeping Ant's version.
    */
   const saveNoteToDiskNow = useCallback(async (noteId: string, evenIfChangedOutsideAnt = false) => {
     clearTimeout(saveTimers.current.get(noteId));
@@ -128,10 +129,10 @@ export function useOpenNotes({
     const filePath = noteToSave.filePath;
     const textToSave = currentNoteText(noteToSave);
     const changesWhenSaveStarted = changeCountByNote.current.get(noteId) ?? 0;
-    /** Comprueba el archivo antes de escribir y pone al día la versión guardada. */
+    /** Checks the file before writing and updates the saved version. */
     const save = async () => {
       if (!evenIfChangedOutsideAnt) {
-        // Si el archivo ya no existe (se borró o movió), se vuelve a crear con lo que hay en Ant.
+        // If the file no longer exists (deleted or moved), it's created again with what Ant has.
         const currentTextOnDisk = await readNoteFromDisk(filePath).catch(() => null);
         const changedOutsideAntNow =
           currentTextOnDisk !== null &&
@@ -142,7 +143,7 @@ export function useOpenNotes({
       await saveNoteToDisk(filePath, textToSave);
       const keptTyping = (changeCountByNote.current.get(noteId) ?? 0) !== changesWhenSaveStarted;
       const changes = { textOnDisk: textToSave, hasUnsavedChanges: keptTyping };
-      // Quien espera esta escritura puede leer la ref antes de que React actualice la vista.
+      // Whoever waits for this write may read the ref before React updates the view.
       latestOpenNotes.current = latestOpenNotes.current.map((note) => note.id === noteId ? { ...note, ...changes } : note);
       changeNoteData(noteId, changes);
     };
@@ -155,7 +156,7 @@ export function useOpenNotes({
     }
   }, [currentNoteText, changeNoteData]);
 
-  /** Guarda ya todas las notas con archivo que tienen cambios (al salir de la ventana o de la app). */
+  /** Saves now all the notes with a file that have changes (when leaving the window or the app). */
   const saveAllChangedNotes = useCallback(
     () =>
       Promise.all(
@@ -167,9 +168,9 @@ export function useOpenNotes({
   );
 
   /**
-   * Pone al día las notas abiertas cuyo archivo cambió fuera de Ant (en Obsidian, por una
-   * sincronización…). Si además tenían cambios sin guardar en Ant, no se tocan y se avisa del
-   * conflicto (Cmd+S se queda con la versión de Ant).
+   * Updates the open notes whose file changed outside Ant (in Obsidian, through a sync…). If they
+   * also had unsaved changes in Ant, they're not touched and the conflict is reported (Cmd+S keeps
+   * Ant's version).
    */
   const reloadNotesChangedOutsideAnt = useCallback(async () => {
     for (const openNote of latestOpenNotes.current) {
@@ -188,8 +189,8 @@ export function useOpenNotes({
     }
   }, [editorControl, currentNoteText, changeNoteData]);
 
-  // Al salir de la ventana se guarda lo pendiente; al volver, se recargan las notas que
-  // cambiaron fuera de Ant.
+  // When leaving the window what's pending is saved; when coming back, notes that changed outside
+  // Ant are reloaded.
   useEffect(() => {
     const stopListening = getCurrentWindow().onFocusChanged(({ payload: windowHasFocus }) => {
       if (windowHasFocus) reloadNotesChangedOutsideAnt().catch(showError);
@@ -198,8 +199,8 @@ export function useOpenNotes({
     return () => void stopListening.then((stop) => stop());
   }, [reloadNotesChangedOutsideAnt, saveAllChangedNotes, showError]);
 
-  // Antes de cerrar la ventana (botón rojo) se guarda lo pendiente; si falla, la ventana se
-  // cierra igual, para no dejarla trabada.
+  // Before closing the window (red button) what's pending is saved; if it fails, the window
+  // closes anyway, so it isn't stuck.
   useEffect(() => {
     const stopListening = getCurrentWindow().onCloseRequested(() =>
       saveAllChangedNotes().then(() => {}, () => {}),
@@ -207,33 +208,33 @@ export function useOpenNotes({
     return () => void stopListening.then((stop) => stop());
   }, [saveAllChangedNotes]);
 
-  // Al salir de la app (Cmd+Q, el Dock) Rust espera a que se guarde lo pendiente.
+  // When quitting the app (Cmd+Q, the Dock) Rust waits for what's pending to be saved.
   useRustEvent(
     "before-quit",
     useCallback(() => void saveAllChangedNotes().finally(() => invoke("quit")), [saveAllChangedNotes]),
   );
 
-  /** Lleva el cursor al título `tituloBuscado` de la nota visible, cuyo texto es `textoDeLaNota`. */
+  /** Takes the cursor to the heading `soughtHeading` of the visible note, whose text is `noteText`. */
   const moveCursorToHeading = useCallback((noteText: string, soughtHeading: string) => {
     const title = extractNoteHeadings(noteText).find((bookmark) => bookmark.text === soughtHeading);
     if (title) editorControl.current?.moveCursorTo(title.position);
   }, [editorControl]);
 
-  /** Lleva el cursor al principio de una línea de la nota visible (contando desde 0). */
+  /** Takes the cursor to the start of a line of the visible note (counting from 0). */
   const moveCursorToLine = useCallback((noteText: string, lineNumber: number) => {
     const lines = noteText.split("\n");
     const position = lines.slice(0, Math.min(lineNumber, lines.length)).reduce((sum, line) => sum + line.length + 1, 0);
     editorControl.current?.moveCursorTo(Math.min(position, noteText.length));
   }, [editorControl]);
 
-  /** Lleva el cursor al lugar pedido (un título o una línea) de la nota visible. */
-  const moveCursorToLocation = useCallback((noteText: string, location: { title: string } | { linea: number }) => {
+  /** Takes the cursor to the requested place (a heading or a line) of the visible note. */
+  const moveCursorToLocation = useCallback((noteText: string, location: { title: string } | { line: number }) => {
     if ("title" in location) moveCursorToHeading(noteText, location.title);
-    else moveCursorToLine(noteText, location.linea);
+    else moveCursorToLine(noteText, location.line);
   }, [moveCursorToHeading, moveCursorToLine]);
 
-  // Al cambiar la nota visible, el editor la muestra (o la crea con su texto la primera vez) y, si
-  // se abrió desde un capítulo fijado o una tarea, lleva el cursor a ese título o línea.
+  // When the visible note changes, the editor shows it (or creates it with its text the first time)
+  // and, if it was opened from a pinned chapter or a task, takes the cursor to that heading or line.
   useEffect(() => {
     const noteToShow = latestOpenNotes.current.find((note) => note.id === visibleNoteIdNow);
     if (!noteToShow) return;
@@ -243,9 +244,9 @@ export function useOpenNotes({
   }, [visibleNoteIdNow, editorControl, moveCursorToLocation]);
 
   /**
-   * Cada tecla en el editor: la nota visible queda con cambios (eso vuelve a dibujar la ventana
-   * solo con la primera tecla), se programa su guardado si tiene archivo, y tras una pausa se pone
-   * al día su último texto conocido. Nada de esto crece con el largo de la nota.
+   * Each keystroke in the editor: the visible note gets changes (that redraws the window only on
+   * the first keystroke), its save is scheduled if it has a file, and after a pause its last known
+   * text is updated. None of this grows with the note's length.
    */
   const onChangeTextInEditor = useCallback(() => {
     const noteId = latestVisibleNoteId.current;
@@ -267,10 +268,10 @@ export function useOpenNotes({
   }, [editorControl, changeNoteData, saveNoteToDiskNow, showError]);
 
   /**
-   * Deja visible `notaQueQueda` como la única nota con archivo abierta: las demás con archivo se
-   * guardan y se cierran (el editor las recuerda, con su cursor y su historial, por si se vuelven
-   * a abrir), y la nota en blanco se descarta. Solo siguen abiertas las notas nuevas que ya tienen
-   * algo escrito.
+   * Leaves `remainingNote` visible as the only open note with a file: the others with a file are
+   * saved and closed (the editor remembers them, with their cursor and history, in case they open
+   * again), and the blank note is discarded. Only new notes that already have something written
+   * stay open.
    */
   const keepAsOnlyOpenNote = useCallback(async (remainingNote: OpenNote) => {
     const otherNotes = latestOpenNotes.current.filter((note) => note.id !== remainingNote.id);
@@ -286,9 +287,9 @@ export function useOpenNotes({
   }, [editorControl, saveNoteToDiskNow]);
 
   /**
-   * Con pestañas: muestra `notaQueSeAbre` sin cerrar las demás. Si ya estaba abierta, queda en su
-   * lugar (con sus datos al día); si no, se suma junto a la visible. La nota en blanco (sin
-   * archivo ni texto) se descarta, como sin pestañas.
+   * With tabs: shows `openingNote` without closing the others. If it was already open, it stays in
+   * its place (with its data updated); if not, it's added next to the visible one. The blank note
+   * (without file or text) is discarded, as without tabs.
    */
   const addToOpenNotes = useCallback((openingNote: OpenNote) => {
     const newNotes = notesWithOpened(latestOpenNotes.current, openingNote, latestVisibleNoteId.current);
@@ -300,7 +301,7 @@ export function useOpenNotes({
     setVisibleNoteId(openingNote.id);
   }, [editorControl]);
 
-  /** Muestra una nota que se abre: con pestañas se suma a las abiertas; sin ellas, queda sola. */
+  /** Shows a note being opened: with tabs it's added to the open ones; without them, it stays alone. */
   const showOpeningNote = useCallback(
     async (openingNote: OpenNote) =>
       latestWithTabs.current ? addToOpenNotes(openingNote) : keepAsOnlyOpenNote(openingNote),
@@ -308,16 +309,16 @@ export function useOpenNotes({
   );
 
   /**
-   * Abre la nota de `rutaDelArchivo` en lugar de la que había. Siempre lee el archivo, así se
-   * abre con lo que hay en el disco aunque haya cambiado fuera de Ant.
+   * Opens the note at `filePath` in place of the previous one. It always reads the file, so it
+   * opens with what's on disk even if it changed outside Ant.
    */
   const openNoteFromFile = useCallback(async (filePath: string) => {
     const alreadyOpen = latestOpenNotes.current.find((note) => note.filePath === filePath);
     if (alreadyOpen?.hasUnsavedChanges) return showOpeningNote(alreadyOpen);
     const diskText = await readNoteFromDisk(filePath);
     const noteId = alreadyOpen?.id ?? fileNoteId(filePath);
-    // Si el editor la recuerda de antes, se pone al día con el archivo (pudo cambiar fuera de Ant)
-    // sin perder su cursor ni su historial.
+    // If the editor remembers it from before, it's updated with the file (it may have changed outside
+    // Ant) without losing its cursor or history.
     const editor = editorControl.current;
     if (editor?.remembersNote(noteId)) editor.replaceTextFromDisk(noteId, diskText);
     await showOpeningNote({
@@ -329,9 +330,9 @@ export function useOpenNotes({
     });
   }, [editorControl, showOpeningNote]);
 
-  /** Abre la nota de un capítulo fijado y lleva el cursor a su título. */
-  /** Abre una nota y lleva el cursor a un lugar (un título o una línea); si ya se ve, solo mueve el cursor. */
-  const openNoteAtLocation = useCallback(async (filePath: string, location: { title: string } | { linea: number }) => {
+  /** Opens a pinned chapter's note and takes the cursor to its heading. */
+  /** Opens a note and takes the cursor to a place (a heading or a line); if it already shows, only moves the cursor. */
+  const openNoteAtLocation = useCallback(async (filePath: string, location: { title: string } | { line: number }) => {
     const alreadyOpen = latestOpenNotes.current.find((note) => note.filePath === filePath);
     if (alreadyOpen && alreadyOpen.id === latestVisibleNoteId.current) {
       return moveCursorToLocation(currentNoteText(alreadyOpen), location);
@@ -345,23 +346,23 @@ export function useOpenNotes({
     }
   }, [openNoteFromFile, moveCursorToLocation, currentNoteText]);
 
-  /** Abre una nota en un título (un capítulo fijado). */
+  /** Opens a note at a heading (a pinned chapter). */
   const openChapter = useCallback(
     (filePath: string, chapterTitle: string) => openNoteAtLocation(filePath, { title: chapterTitle }),
     [openNoteAtLocation],
   );
 
-  /** Abre una nota en una línea (contando desde 0): la de una tarea escrita como casilla. */
+  /** Opens a note at a line (counting from 0): a task's, written as a checkbox. */
   const openNoteAtLine = useCallback(
-    (filePath: string, lineNumber: number) => openNoteAtLocation(filePath, { linea: lineNumber }),
+    (filePath: string, lineNumber: number) => openNoteAtLocation(filePath, { line: lineNumber }),
     [openNoteAtLocation],
   );
 
   /**
-   * Modo diario: abre la nota del día elegido en el calendario (`Daily/AAAA-MM-DD.md`). El diario
-   * va en la cámara abierta, o en `carpetaDelDiarioParaTodo` (el hormiguero) si es uno para todo el
-   * hormiguero. Rust crea la carpeta y la nota si no existen; luego se relee el árbol para que
-   * aparezcan (el del diario para todo lo relee quien llama).
+   * Diary mode: opens the note of the day chosen in the calendar (`Daily/YYYY-MM-DD.md`). The
+   * diary goes in the open chamber, or in `sharedDiaryFolder` (the anthill) if it's one for the
+   * whole anthill. Rust creates the folder and the note if missing; then the tree is reread so
+   * they show (the shared diary's tree is reread by the caller).
    */
   const openDailyNote = useCallback(async (chosenDay: Date, sharedDiaryFolder: string | null = null) => {
     const diaryParentFolder = sharedDiaryFolder ?? latestChamberFolder.current;
@@ -370,19 +371,19 @@ export function useOpenNotes({
     rereadChamberTree();
   }, [openNoteFromFile, rereadChamberTree]);
 
-  /** Muestra el diálogo «Abrir» (empezando en la cámara) y abre la nota elegida. */
+  /** Shows the «Open» dialog (starting at the chamber) and opens the chosen note. */
   const openNoteWithDialog = useCallback(async () => {
     const chosenPath = await chooseNoteWithDialog(latestChamberFolder.current, latestUiText.current.notesFilter);
     if (chosenPath) await openNoteFromFile(chosenPath);
   }, [openNoteFromFile]);
 
-  /** Abre una nota nueva en blanco, sin archivo (Cmd+N cuando no hay cámara): en lugar de la que había, o en otra pestaña. */
+  /** Opens a new blank note, without a file (Cmd+N when there's no chamber): in place of the previous one, or in another tab. */
   const openBlankNote = useCallback(() => showOpeningNote(createBlankNote()), [showOpeningNote]);
 
   /**
-   * Guarda una nota abierta (la visible con Cmd+S). Si tiene archivo, la guarda ya, aunque su archivo haya
-   * cambiado fuera de Ant. Si todavía no tiene archivo, o `enOtroArchivo` (Cmd+Shift+S), pregunta
-   * dónde, proponiendo la cámara abierta, y relee el árbol para que aparezca.
+   * Saves an open note (the visible one with Cmd+S). If it has a file, it saves it now, even if
+   * its file changed outside Ant. If it doesn't have a file yet, or `inOtherFile` (Cmd+Shift+S),
+   * it asks where, proposing the open chamber, and rereads the tree so it shows.
    */
   const saveNote = useCallback(async (noteId: string, inOtherFile = false) => {
     const savingNote = latestOpenNotes.current.find((note) => note.id === noteId);
@@ -400,13 +401,13 @@ export function useOpenNotes({
     const savedText = currentNoteText(savingNote);
     await saveNoteToDisk(chosenPath, savedText);
     const changes = { filePath: chosenPath, hasUnsavedChanges: false, textOnDisk: savedText };
-    // Quien espera este guardado (`cerrarNota`) puede leer la ref antes de que React actualice la vista.
+    // Whoever waits for this save (`closeNote`) may read the ref before React updates the view.
     latestOpenNotes.current = latestOpenNotes.current.map((note) => (note.id === savingNote.id ? { ...note, ...changes } : note));
     changeNoteData(savingNote.id, changes);
     rereadChamberTree();
   }, [saveNoteToDiskNow, currentNoteText, changeNoteData, rereadChamberTree]);
 
-  /** Guarda la nota visible (Cmd+S, o Cmd+Shift+S con `enOtroArchivo`). */
+  /** Saves the visible note (Cmd+S, or Cmd+Shift+S with `inOtherFile`). */
   const saveVisibleNote = useCallback(
     async (inOtherFile = false) => {
       if (latestVisibleNoteId.current) await saveNote(latestVisibleNoteId.current, inOtherFile);
@@ -415,11 +416,11 @@ export function useOpenNotes({
   );
 
   /**
-   * Cierra una nota abierta (la × de su pestaña o Cmd+W): la guarda y la quita de las abiertas; si
-   * era la visible, se ve la de al lado (o ninguna). El editor la sigue recordando, con su cursor
-   * e historial, por si se vuelve a abrir. Una nota nueva con algo escrito primero pregunta dónde
-   * guardarla: si se cancela, no se cierra (no se pierde lo escrito). Si no se puede guardar (el
-   * archivo cambió fuera de Ant, por ejemplo), tampoco se cierra y el error sube a quien llama.
+   * Closes an open note (its tab's × or Cmd+W): saves it and removes it from the open ones; if it
+   * was the visible one, the neighbor shows (or none). The editor still remembers it, with its
+   * cursor and history, in case it opens again. A new note with something written first asks where
+   * to save it: if cancelled, it isn't closed (what was written isn't lost). If it can't be saved
+   * (the file changed outside Ant, for example), it isn't closed either and the error goes up to the caller.
    */
   const closeNote = useCallback(async (noteId: string) => {
     const closingNote = latestOpenNotes.current.find((note) => note.id === noteId);
@@ -429,7 +430,7 @@ export function useOpenNotes({
       await saveNote(noteId);
       if (!latestOpenNotes.current.find((note) => note.id === noteId)?.filePath) return;
     }
-    // Si se escribió mientras guardaba, espera también esos cambios antes de cerrarla.
+    // If typing happened while saving, it also waits for those changes before closing it.
     do {
       await saveNoteToDiskNow(noteId);
     } while (latestOpenNotes.current.some((note) => note.id === noteId && note.filePath && note.hasUnsavedChanges));
@@ -443,20 +444,20 @@ export function useOpenNotes({
     }
   }, [saveNote, saveNoteToDiskNow, editorControl]);
 
-  /** Cierra la nota visible (Cmd+W con pestañas). */
+  /** Closes the visible note (Cmd+W with tabs). */
   const closeVisibleNote = useCallback(async () => {
     if (latestVisibleNoteId.current) await closeNote(latestVisibleNoteId.current);
   }, [closeNote]);
 
-  /** Al apagar las pestañas, queda abierta solo la nota visible (y las nuevas con algo escrito). */
+  /** When tabs are turned off, only the visible note stays open (and new ones with something written). */
   const keepOnlyVisibleNote = useCallback(async () => {
     const visibleNote = latestOpenNotes.current.find((note) => note.id === latestVisibleNoteId.current);
     if (visibleNote) await keepAsOnlyOpenNote(visibleNote);
   }, [keepAsOnlyOpenNote]);
 
   /**
-   * Guarda y cierra notas de archivo al salir de una cámara, o solo las de la carpeta al bloquearla
-   * o renombrarla. Si no se pueden guardar, quedan abiertas para no perder los cambios.
+   * Saves and closes file notes when leaving a chamber, or only those of the folder when locking or
+   * renaming it. If they can't be saved, they stay open so the changes aren't lost.
    */
   const closeNotesWithFile = useCallback(async (folder?: string) => {
     const closingNotes = latestOpenNotes.current.filter((note) =>
@@ -464,7 +465,7 @@ export function useOpenNotes({
     );
     if (!closingNotes.length) return;
     const closingIds = new Set(closingNotes.map((note) => note.id));
-    // Si se escribió mientras guardaba, espera también esos cambios antes de cerrar la nota.
+    // If typing happened while saving, it also waits for those changes before closing the note.
     do {
       await Promise.all(closingNotes.map((note) => saveNoteToDiskNow(note.id)));
     } while (latestOpenNotes.current.some((note) => closingIds.has(note.id) && note.hasUnsavedChanges));
@@ -474,12 +475,12 @@ export function useOpenNotes({
     if (latestVisibleNoteId.current && closingIds.has(latestVisibleNoteId.current)) setVisibleNoteId(null);
   }, [saveNoteToDiskNow]);
 
-  /** Muestra una de las notas abiertas (al tocar su pestaña). */
+  /** Shows one of the open notes (when its tab is touched). */
   const showOpenNote = useCallback((noteId: string) => {
     if (latestOpenNotes.current.some((note) => note.id === noteId)) setVisibleNoteId(noteId);
   }, []);
 
-  /** Pasa a la nota abierta siguiente (`paso` = 1) o anterior (`paso` = -1), dando la vuelta al llegar al final. */
+  /** Moves to the next (`step` = 1) or previous (`step` = -1) open note, wrapping around at the end. */
   const goToNeighborNote = useCallback((step: 1 | -1) => {
     const notes = latestOpenNotes.current;
     if (!notes.length) return;
@@ -487,13 +488,13 @@ export function useOpenNotes({
     setVisibleNoteId(notes[(currentPosition + step + notes.length) % notes.length].id);
   }, []);
 
-  /** Texto de una nota abierta, con sus cambios sin guardar (para compilarla tal como se ve). */
+  /** Text of an open note, with its unsaved changes (to compile it as it looks). */
   const openNoteTextByPath = useCallback((filePath: string) => {
     const note = latestOpenNotes.current.find((openNote) => openNote.filePath === filePath);
     return note ? editorControl.current?.getNoteText(note.id) : undefined;
   }, [editorControl]);
 
-  /** La nota que se ve en el editor, o `null` si no hay ninguna abierta. */
+  /** The note shown in the editor, or `null` if none is open. */
   const visibleNote = openNotes.find((note) => note.id === visibleNoteIdNow) ?? null;
 
   return {

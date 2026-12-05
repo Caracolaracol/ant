@@ -1,29 +1,29 @@
-// Calendario del modo diario, arriba de la barra lateral (cada cámara lo activa en Ajustes → Editor).
-// Muestra un mes con la semana empezando el lunes; al hacer clic en un día se abre la nota de ese
-// día (`Daily/AAAA-MM-DD.md`) o se crea. Los días que ya tienen nota llevan un punto, hoy va con
-// el color de acento y el día de la nota visible queda marcado.
+// Diary mode calendar, at the top of the sidebar (each chamber turns it on in Settings → Editor).
+// It shows a month with the week starting on Monday; clicking a day opens that day's note
+// (`Daily/YYYY-MM-DD.md`) or creates it. Days that already have a note carry a dot, today goes in
+// the accent color and the visible note's day stays marked.
 
 import { useState } from "react";
 import { dayKey } from "../diary";
 import { useUiText } from "../language";
 
 interface Props {
-  /** Días que ya tienen nota, como `AAAA-MM-DD`. */
+  /** Days that already have a note, as `YYYY-MM-DD`. */
   daysWithNote: Set<string>;
-  /** Día de la nota visible (`AAAA-MM-DD`), o `null` si no es una nota diaria. */
+  /** Day of the visible note (`YYYY-MM-DD`), or `null` if it isn't a daily note. */
   visibleNoteDay: string | null;
   onChooseDay(chosenDay: Date): void;
 }
 
-/** Primer día del mes de `fecha`. */
+/** First day of the month of `date`. */
 const firstDayOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
 
 /**
- * Días que se dibujan para el mes de `primerDia`: semanas completas de lunes a domingo, con `null`
- * en los huecos antes del día 1 y después del último.
+ * Days drawn for the month of `firstDay`: full weeks from Monday to Sunday, with `null` in the
+ * gaps before day 1 and after the last.
  */
 function monthCells(firstDay: Date): (Date | null)[] {
-  // getDay(): 0 = domingo; aquí 0 = lunes.
+  // getDay(): 0 = Sunday; here 0 = Monday.
   const blanksBeforeFirstDay = (firstDay.getDay() + 6) % 7;
   const dayCount = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = Array(blanksBeforeFirstDay).fill(null);
@@ -39,11 +39,11 @@ export function Calendar({ daysWithNote, visibleNoteDay, onChooseDay }: Props) {
   const uiText = useUiText();
   const todayKey = dayKey(new Date());
 
-  /** Avanza (`paso` = 1) o retrocede (`paso` = -1) un mes. */
+  /** Moves forward (`step` = 1) or back (`step` = -1) one month. */
   const changeMonth = (step: 1 | -1) =>
     setVisibleMonth((month) => new Date(month.getFullYear(), month.getMonth() + step, 1));
 
-  // «November 2026» o «noviembre 2026» (sin el «de» que pone el español).
+  // «November 2026» or «noviembre 2026» (without the «de» Spanish adds).
   const monthName = visibleMonth
     .toLocaleDateString(uiText.locale, { month: "long", year: "numeric" })
     .replace(" de ", " ");
@@ -52,14 +52,14 @@ export function Calendar({ daysWithNote, visibleNoteDay, onChooseDay }: Props) {
     <section className="calendar">
       <div className="calendar-header">
         <button className="calendar-arrow" title={uiText.previousMonth} onClick={() => changeMonth(-1)}>‹</button>
-        {/* Clic en el mes: vuelve al mes de hoy. */}
+        {/* Click on the month: back to today's month. */}
         <span className="calendar-month" title={uiText.goToToday} onClick={() => setVisibleMonth(firstDayOfMonth(new Date()))}>
           {monthName}
         </span>
         <button className="calendar-arrow" title={uiText.nextMonth} onClick={() => changeMonth(1)}>›</button>
       </div>
       <div className="calendar-grid">
-        {/* Iniciales de los días, de lunes a domingo. */}
+        {/* Initials of the days, from Monday to Sunday. */}
         {uiText.weekDays.map((dayInitial, i) => (
           <span key={`initial-${i}`} className="calendar-week">{dayInitial}</span>
         ))}

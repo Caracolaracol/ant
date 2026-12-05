@@ -1,17 +1,17 @@
-// Lo que se guarda de todo el hormiguero (no de una cámara) en `.ant/hormiguero.json`, así viaja
-// con las notas: las carpetas de primer nivel que el usuario dijo que no son cámaras (Ajustes →
-// General → Cámaras → ojo tachado) y cómo se ve la lista de tareas de todo el hormiguero, si se
-// eligió una para todo. Rust: `src-tauri/src/anthill_data.rs`.
+// What's saved for the whole anthill (not for a chamber) in `.ant/hormiguero.json`, so it travels
+// with the notes: the top-level folders the user said aren't chambers (Settings → General →
+// Chambers → crossed-out eye) and how the whole anthill's task list looks, if one was chosen for
+// everything. Rust: `src-tauri/src/anthill_data.rs`.
 
 import { invoke } from "@tauri-apps/api/core";
 import type { TaskOptions } from "../tasks/taskOptions.ts";
 
-/** Igual a `AnthillData` de Rust. */
+/** The same as `AnthillData` in Rust. */
 export interface AnthillData {
   version?: number;
-  /** Carpetas de primer nivel que no son cámaras: no se ofrecen en la app. */
+  /** Top-level folders that aren't chambers: the app doesn't offer them. */
   carpetas_ignoradas: string[];
-  /** Cómo se ve la lista de tareas de todo el hormiguero (ver `taskOptions.ts`). */
+  /** How the whole anthill's task list looks (see `taskOptions.ts`). */
   opciones_de_tareas?: Partial<TaskOptions> | null;
 }
 
@@ -24,14 +24,14 @@ export const saveAnthillData = (anthillFolder: string, data: AnthillData) =>
   invoke<void>("save_anthill_data", { anthillFolder: anthillFolder, data: data });
 
 /**
- * Las cámaras que se ofrecen en la app: todas menos las ignoradas, salvo la abierta (que se sigue
- * viendo aunque otro computador la haya ignorado, para no dejar al usuario sin cámara).
+ * The chambers the app offers: all except the hidden ones, unless it's the open one (which stays
+ * visible even if another computer hid it, so the user isn't left without a chamber).
  */
 export function chambersWithoutHidden(chambers: string[], hiddenFolders: string[], openChamberName: string | null): string[] {
   return chambers.filter((name) => name === openChamberName || !hiddenFolders.includes(name));
 }
 
-/** Devuelve la lista de ignoradas con `nombreDeLaCarpeta` agregada o quitada, sin repetir. */
+/** Returns the hidden list with `folderName` added or removed, without repeats. */
 export function changeHiddenFolder(hiddenFolders: string[], folderName: string, isHidden: boolean): string[] {
   const withoutIt = hiddenFolders.filter((name) => name !== folderName);
   return isHidden ? [...withoutIt, folderName] : withoutIt;

@@ -1,25 +1,25 @@
-// Carpetas del hormiguero y sus cámaras: las cámaras que tiene el hormiguero (sus carpetas de
-// primer nivel y, si hay notas sueltas en la raíz, la «Entrada»), el árbol de la cámara abierta
-// para la barra lateral (subcarpetas y notas .md, .markdown, .txt, con las carpetas primero y luego
-// por nombre), la creación de carpetas y notas nuevas y el cambio de nombre de una cámara.
+// The anthill's folders and its chambers: the chambers the anthill has (its top-level folders and,
+// if there are loose notes at the root, the «Entrance»), the open chamber's tree for the sidebar
+// (subfolders and .md, .markdown, .txt notes, folders first and then by name), creating new
+// folders and notes and renaming a chamber.
 
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
 
-/// Extensiones de archivo que se consideran notas.
+/// File extensions considered notes.
 const NOTE_EXTENSIONS: [&str; 3] = ["md", "markdown", "txt"];
-/// Carpetas que nunca se muestran (dependencias de proyectos), además de las ocultas (que empiezan con «.»).
+/// Folders never shown (project dependencies), besides the hidden ones (starting with «.»).
 const SKIPPED_FOLDERS: [&str; 2] = ["node_modules", "target"];
-/// Nombre con que se lista la «Entrada»: la cámara de las notas sueltas en la raíz del hormiguero.
-/// Es «.» (la carpeta misma) porque ninguna carpeta de verdad puede llamarse así; la interfaz lo
-/// muestra como «Entrada» (`ENTRANCE_CHAMBER` en `src/anthill/anthill.ts`).
+/// Name the «Entrance» is listed with: the chamber of the loose notes at the anthill's root. It's
+/// «.» (the folder itself) because no real folder can be named that; the interface shows it as
+/// «Entrance» (`ENTRANCE_CHAMBER` in `src/anthill/anthill.ts`).
 pub const ENTRANCE_CHAMBER: &str = ".";
-/// Profundidad máxima del árbol, para no quedar recorriendo carpetas enormes sin fin.
+/// Maximum depth of the tree, so huge folders aren't walked endlessly.
 const MAX_TREE_DEPTH: usize = 12;
 
-/// Un elemento del árbol: una carpeta (con sus hijos) o una nota. Se manda a la interfaz con los
-/// nombres en camelCase (`esCarpeta`), como `TreeEntry` de `src/folderTree.ts`.
+/// An element of the tree: a folder (with its children) or a note. Sent to the interface with
+/// camelCase names (`isFolder`), like `TreeEntry` in `src/folderTree.ts`.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TreeEntry {
@@ -29,10 +29,10 @@ pub struct TreeEntry {
     children: Vec<TreeEntry>,
 }
 
-/// Lee recursivamente una carpeta. Las carpetas sin ninguna nota dentro se omiten para que el árbol
-/// muestre solo lo útil (por ejemplo, una de imágenes), salvo las que están del todo vacías: una
-/// recién creada (clic derecho → Carpeta nueva…) tiene que verse para poder llenarla. Los errores
-/// de lectura de una subcarpeta (permisos) se saltan en silencio.
+/// Reads a folder recursively. Folders without any note inside are left out so the tree shows only
+/// what's useful (for example, an images folder), except completely empty ones: a just-created one
+/// (right click → New folder…) has to show so it can be filled. Read errors in a subfolder
+/// (permissions) are skipped silently.
 fn read_tree(folder: &Path, profundidad: usize) -> Vec<TreeEntry> {
     let Ok(folder_contents) = fs::read_dir(folder) else { return Vec::new() };
     let mut entries: Vec<TreeEntry> = folder_contents
@@ -53,8 +53,8 @@ fn read_tree(folder: &Path, profundidad: usize) -> Vec<TreeEntry> {
                 }
                 Some(TreeEntry { name, path: path.to_string_lossy().into_owned(), is_folder: true, children })
             } else {
-                // Una nota cifrada (`Banco.md.age`, en una cámara cifrada) se muestra con su
-                // nombre sin `.age`: para el resto de la app se llama `Banco.md`.
+                // An encrypted note (`Banco.md.age`, in an encrypted chamber) shows with its name
+                // without `.age`: for the rest of the app it's called `Banco.md`.
                 let (name, path) = match name.strip_suffix(".age") {
                     Some(unencrypted_name) => (unencrypted_name.to_string(), path.with_extension("")),
                     None => (name, path),
@@ -69,38 +69,38 @@ fn read_tree(folder: &Path, profundidad: usize) -> Vec<TreeEntry> {
             }
         })
         .collect();
-    // Si una nota quedó a la vez cifrada y sin cifrar (un corte a mitad de cifrar), va una sola vez.
+    // If a note ended up both encrypted and unencrypted (a cut in the middle of encrypting), it goes once.
     entries.sort_by(|una, other| una.path.cmp(&other.path));
     entries.dedup_by(|una, other| una.path == other.path);
-    // Carpetas primero; dentro de cada grupo, orden alfabético sin distinguir mayúsculas.
+    // Folders first; within each group, alphabetical order ignoring case.
     entries.sort_by(|una, other| {
         other.is_folder.cmp(&una.is_folder).then_with(|| una.name.to_lowercase().cmp(&other.name.to_lowercase()))
     });
     entries
 }
 
-/// Si una carpeta se ignora siempre: las ocultas (`.ant`, `.obsidian`, `.git`…) y las de
-/// dependencias de proyectos.
+/// Whether a folder is always ignored: hidden ones (`.ant`, `.obsidian`, `.git`…) and project
+/// dependency ones.
 pub(crate) fn is_skipped_folder(name: &str) -> bool {
     name.starts_with('.') || SKIPPED_FOLDERS.contains(&name)
 }
 
-/// Si una carpeta no tiene nada visible adentro (ignora lo oculto, como `.DS_Store`).
+/// Whether a folder has nothing visible inside (ignores hidden things, like `.DS_Store`).
 fn is_empty_folder(folder: &Path) -> bool {
     fs::read_dir(folder).is_ok_and(|mut contents| {
         !contents.any(|dir_entry| dir_entry.is_ok_and(|dir_entry| !dir_entry.file_name().to_string_lossy().starts_with('.')))
     })
 }
 
-/// Si el archivo es una nota (por su extensión, sin distinguir mayúsculas) y no está oculto.
+/// Whether the file is a note (by its extension, ignoring case) and isn't hidden.
 fn is_note_file(path: &Path) -> bool {
     let is_hidden = path.file_name().is_some_and(|name| name.to_string_lossy().starts_with('.'));
     let extension = path.extension().and_then(|extension| extension.to_str()).map(str::to_lowercase);
     !is_hidden && extension.is_some_and(|extension| NOTE_EXTENSIONS.contains(&extension.as_str()))
 }
 
-/// Notas sueltas de una carpeta: solo sus archivos de notas, sin entrar en las subcarpetas. Es el
-/// árbol de la «Entrada» (las de la raíz del hormiguero; las subcarpetas son las otras cámaras).
+/// Loose notes of a folder: only its note files, without going into subfolders. It's the
+/// «Entrance»'s tree (those at the anthill's root; the subfolders are the other chambers).
 fn notas_sueltas_de(folder: &Path) -> Vec<TreeEntry> {
     let Ok(folder_contents) = fs::read_dir(folder) else { return Vec::new() };
     let mut notes: Vec<TreeEntry> = folder_contents
@@ -118,9 +118,9 @@ fn notas_sueltas_de(folder: &Path) -> Vec<TreeEntry> {
     notes
 }
 
-/// Devuelve el árbol de notas de una carpeta o, con `only_loose_notes` (la «Entrada»), solo las
-/// notas de su primer nivel. Corre en un hilo aparte (`in_background`): un hormiguero con miles
-/// de notas no traba la ventana mientras se lee.
+/// Returns a folder's tree of notes or, with `only_loose_notes` (the «Entrance»), only the notes
+/// at its top level. Runs on a separate thread (`in_background`): an anthill with thousands of
+/// notes doesn't freeze the window while it's read.
 #[tauri::command]
 pub async fn read_folder_tree(folder_path: String, only_loose_notes: Option<bool>) -> Result<Vec<TreeEntry>, String> {
     crate::in_background(move || {
@@ -133,10 +133,10 @@ pub async fn read_folder_tree(folder_path: String, only_loose_notes: Option<bool
     .await
 }
 
-/// Cámaras del hormiguero: los nombres de sus carpetas de primer nivel (sin las ocultas ni las de
-/// dependencias), en orden alfabético sin distinguir mayúsculas. A diferencia del árbol, incluye
-/// las carpetas vacías: una cámara recién cavada todavía no tiene notas. Si en la raíz hay notas
-/// sueltas, la primera es la «Entrada» (`ENTRANCE_CHAMBER`); sin notas sueltas, no aparece.
+/// The anthill's chambers: the names of its top-level folders (without hidden or dependency ones),
+/// in alphabetical order ignoring case. Unlike the tree, it includes empty folders: a just-dug
+/// chamber has no notes yet. If there are loose notes at the root, the first is the «Entrance»
+/// (`ENTRANCE_CHAMBER`); without loose notes, it doesn't appear.
 fn chambers_of(anthill_folder: &Path) -> Result<Vec<String>, String> {
     let contents = fs::read_dir(anthill_folder)
         .map_err(|error| format!("Could not read the anthill {}: {error}", anthill_folder.display()))?;
@@ -160,14 +160,14 @@ fn chambers_of(anthill_folder: &Path) -> Result<Vec<String>, String> {
     Ok(chamber_names)
 }
 
-/// Devuelve las cámaras del hormiguero (ver `chambers_of`), fuera del hilo principal.
+/// Returns the anthill's chambers (see `chambers_of`), off the main thread.
 #[tauri::command]
 pub async fn list_chambers(anthill_folder: String) -> Result<Vec<String>, String> {
     crate::in_background(move || chambers_of(Path::new(&anthill_folder))).await
 }
 
-/// Comprueba que un cambio de nombre no pise otro elemento; acepta la misma entrada si el
-/// sistema de archivos no distingue mayúsculas y solo cambió la forma de escribir su nombre.
+/// Checks that a rename doesn't overwrite another entry; it accepts the same entry if the file
+/// system is case-insensitive and only the name's casing changed.
 fn check_rename_destination(source: &Path, destination: &Path) -> Result<(), String> {
     match fs::symlink_metadata(destination) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -177,9 +177,9 @@ fn check_rename_destination(source: &Path, destination: &Path) -> Result<(), Str
     }
 }
 
-/// Cambia el nombre de una cámara real y mueve su archivo de `.ant/` sin modificar su contenido.
-/// Las rutas de ese archivo son relativas, así que no se reescriben. Si falla el segundo cambio de
-/// nombre, intenta devolver la carpeta a su sitio y no borra nada.
+/// Renames a real chamber and moves its `.ant/` file without changing its content. That file's
+/// paths are relative, so they aren't rewritten. If the second rename fails, it tries to put the
+/// folder back and deletes nothing.
 fn change_chamber_name(anthill: &Path, previous_name: &str, new_name: &str) -> Result<(), String> {
     if previous_name.is_empty() || is_skipped_folder(previous_name) || previous_name.contains(['/', '\\', ':', '\0']) {
         return Err(format!("“{previous_name}” is not a chamber"));
@@ -217,7 +217,7 @@ fn change_chamber_name(anthill: &Path, previous_name: &str, new_name: &str) -> R
     Ok(())
 }
 
-/// Renombra en segundo plano; una cámara cifrada se vuelve a desbloquear con su nueva ruta.
+/// Renames in the background; an encrypted chamber is unlocked again at its new path.
 #[tauri::command]
 pub async fn rename_chamber(app: tauri::AppHandle, anthill_folder: String, previous_name: String, new_name: String) -> Result<String, String> {
     let keys = crate::encrypted_chambers::keys_of(&app);
@@ -232,10 +232,10 @@ pub async fn rename_chamber(app: tauri::AppHandle, anthill_folder: String, previ
     }).await
 }
 
-/// Crea la carpeta `folder_name` dentro de `folder_to_create_it_in` y devuelve su ruta: un
-/// hormiguero nuevo (en Documentos u otro lugar) o una cámara nueva (dentro del hormiguero). No usa
-/// una carpeta que ya exista (para eso está «elegir una carpeta» o abrir esa cámara), así nunca
-/// mezcla algo nuevo con lo que ya había ahí.
+/// Creates the folder `folder_name` inside `folder_to_create_it_in` and returns its path: a new
+/// anthill (in Documents or elsewhere) or a new chamber (inside the anthill). It doesn't use an
+/// existing folder (that's what «choose a folder» or opening that chamber are for), so it never
+/// mixes something new with what was already there.
 #[tauri::command]
 pub fn create_new_folder(folder_to_create_it_in: String, folder_name: String) -> Result<String, String> {
     let name = folder_name.trim();
@@ -254,16 +254,16 @@ pub fn create_new_folder(folder_to_create_it_in: String, folder_name: String) ->
     Ok(new_folder.to_string_lossy().into_owned())
 }
 
-/// Crea una nota vacía `note_name` dentro de `folder_to_create_it_in` (le agrega `.md` si
-/// no termina en una extensión de notas) y devuelve su ruta. Es «Nota nueva» (Cmd+N, clic
-/// derecho). Nunca pisa una nota que ya existe: si el nombre está tomado, falla con un aviso. En
-/// una cámara cifrada la crea cifrada (ver `encrypted_chambers.rs`).
+/// Creates an empty note `note_name` inside `folder_to_create_it_in` (adding `.md` if it doesn't
+/// end in a note extension) and returns its path. It's «New note» (Cmd+N, right click). It never
+/// overwrites an existing note: if the name is taken, it fails with a notice. In an encrypted
+/// chamber it creates it encrypted (see `encrypted_chambers.rs`).
 #[tauri::command]
 pub fn create_new_note(app: tauri::AppHandle, folder_to_create_it_in: String, note_name: String) -> Result<String, String> {
     create_note(&crate::encrypted_chambers::keys_of(&app), &folder_to_create_it_in, &note_name)
 }
 
-/// Lo que hace `create_new_note`, con las llaves de las cámaras cifradas a mano (para probarlo).
+/// What `create_new_note` does, with the encrypted chambers' keys passed by hand (to test it).
 fn create_note(keys: &crate::encrypted_chambers::OpenKeys, folder_to_create_it_in: &str, note_name: &str) -> Result<String, String> {
     let name = note_name.trim();
     if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
@@ -282,7 +282,7 @@ fn create_note(keys: &crate::encrypted_chambers::OpenKeys, folder_to_create_it_i
         crate::encrypted_chambers::write_file(keys, &note_path, b"")?;
         return Ok(note_path.to_string_lossy().into_owned());
     }
-    // `create_new` falla si el archivo ya existe, sin la carrera de mirar primero y crear después.
+    // `create_new` fails if the file already exists, without the race of checking first and creating after.
     fs::OpenOptions::new().write(true).create_new(true).open(&note_path).map_err(|error| {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
             format!("There is already a note “{file_name}” in {}", folder.display())
@@ -320,7 +320,7 @@ mod tests {
         }
         fs::write(anthill.join("imagen.png"), "no es una nota").unwrap();
         assert_eq!(chambers_of(&anthill).unwrap(), vec!["Novela", "Personal", "trabajo"]);
-        // Con una nota suelta en la raíz aparece la «Entrada», primera, y su árbol tiene solo esa nota.
+        // With a loose note at the root the «Entrance» appears, first, and its tree has only that note.
         fs::write(anthill.join("Suelta.MD"), "nota fuera de las cámaras").unwrap();
         assert_eq!(chambers_of(&anthill).unwrap(), vec![ENTRANCE_CHAMBER, "Novela", "Personal", "trabajo"]);
         let entrance_notes = notas_sueltas_de(&anthill);
@@ -330,7 +330,7 @@ mod tests {
         assert!(chambers_of(&anthill).is_err());
     }
 
-    /// Mueve notas y ajustes sin tocar sus bytes, y nunca mezcla cámaras ni pisa datos huérfanos.
+    /// Moves notes and settings without touching their bytes, and never mixes chambers or overwrites orphaned data.
     #[test]
     fn renames_chamber_and_its_data() {
         let anthill = std::env::temp_dir().join(format!("ant-renombrar-camara-{}", std::process::id()));

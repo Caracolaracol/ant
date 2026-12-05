@@ -1,23 +1,23 @@
-// Cambiar el ancho de la barra lateral arrastrando su borde derecho (invisible; el puntero cambia
-// a ↔). Mientras se arrastra, el ancho se cambia directo en el DOM, sin pasar por React, para no
-// volver a dibujar la ventana en cada movimiento del mouse; al soltar se avisa el ancho nuevo.
+// Changing the sidebar's width by dragging its right edge (invisible; the pointer turns into ↔).
+// While dragging, the width changes directly in the DOM, without going through React, so the
+// window isn't redrawn on every mouse move; on release the new width is reported.
 
-import { PointerEvent as EventoDePuntero, RefObject } from "react";
+import { PointerEvent as ReactPointerEvent, RefObject } from "react";
 
-/** Ancho de la barra por defecto y sus límites al arrastrar el borde, en píxeles. */
+/** Default sidebar width and its limits when dragging the edge, in pixels. */
 export const DEFAULT_SIDEBAR_WIDTH = 200;
 const MIN_SIDEBAR_WIDTH = 140;
 const MAX_SIDEBAR_WIDTH = 520;
 
 /**
- * Devuelve el manejador para `onPointerDown` del borde. `barraLateral` es el elemento cuyo ancho
- * cambia; `alSoltarConAnchoNuevo` recibe el ancho final (solo si cambió).
+ * Returns the handler for the edge's `onPointerDown`. `sidebar` is the element whose width
+ * changes; `onReleaseWithNewWidth` receives the final width (only if it changed).
  */
 export function useEdgeDrag(
   sidebar: RefObject<HTMLElement | null>,
   onReleaseWithNewWidth: (widthInPixels: number) => void,
 ) {
-  return (pressEvent: EventoDePuntero<HTMLDivElement>) => {
+  return (pressEvent: ReactPointerEvent<HTMLDivElement>) => {
     const sidebarElement = sidebar.current;
     if (pressEvent.button !== 0 || !sidebarElement) return;
     pressEvent.preventDefault();
@@ -26,7 +26,7 @@ export function useEdgeDrag(
     const initialMousePosition = pressEvent.clientX;
     const initialWidth = sidebarElement.offsetWidth;
     let currentWidthNow = initialWidth;
-    // El puntero ↔ se mantiene en toda la ventana aunque el mouse se salga del borde.
+    // The ↔ pointer stays across the whole window even if the mouse leaves the edge.
     document.documentElement.classList.add("resizing");
 
     const onMouseMove = (event: PointerEvent) => {

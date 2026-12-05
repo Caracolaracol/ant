@@ -1,9 +1,9 @@
-// Ventanita «Nota nueva» o «Carpeta nueva». La nota se pide con Cmd+N o clic
-// derecho → Nota nueva…; la carpeta, con clic derecho → Carpeta nueva… en el árbol de la cámara.
-// Pide el nombre (propone «Sin título» o «Carpeta nueva», ya seleccionado para escribir encima)
-// y dice dónde se va a crear. Al confirmar, Rust crea la nota vacía (`create_new_note`) o la
-// carpeta (`create_new_folder`), sin pisar nunca una que ya exista, y quien la pidió recibe su
-// ruta. Se cierra con Escape, la × o un clic fuera.
+// «New note» or «New folder» dialog. The note is requested with Cmd+N or right click → New
+// note…; the folder, with right click → New folder… in the chamber's tree. It asks for the name
+// (proposes «Untitled» or «New folder», already selected to type over it) and says where it'll be
+// created. On confirming, Rust creates the empty note (`create_new_note`) or the folder
+// (`create_new_folder`), never overwriting an existing one, and whoever asked receives its path.
+// Closes with Escape, the × or a click outside.
 
 import { FormEvent, useEffect, useState } from "react";
 import { createNewNote } from "../noteFiles";
@@ -11,15 +11,15 @@ import { useUiText } from "../language";
 import { createNewFolder } from "./anthill";
 import "./Anthill.css";
 
-/** Qué se crea: una nota (`.md`) o una carpeta. */
+/** What's created: a note (`.md`) or a folder. */
 export type WhatIsCreated = "note" | "folder";
 
 interface Props {
   whatIsCreated: WhatIsCreated;
   parentFolder: string;
-  /** Lugar donde se crea, como se muestra («Novela / Libro I»). */
+  /** Where it's created, as shown («Novel / Book I»). */
   visiblePlace: string;
-  /** Recibe la ruta de la nota o carpeta recién creada. */
+  /** Receives the path of the just-created note or folder. */
   onCreate(createdPath: string): void | Promise<void>;
   onClose(): void;
 }
@@ -39,7 +39,7 @@ export function NewNoteOrFolder({ whatIsCreated, parentFolder, visiblePlace, onC
     return () => window.removeEventListener("keydown", onEscape);
   }, [onClose]);
 
-  /** Crea la nota o la carpeta y la entrega; si falla (ya hay una con ese nombre), muestra el error. */
+  /** Creates the note or folder and hands it over; if it fails (one with that name exists), shows the error. */
   const create = async (event: FormEvent) => {
     event.preventDefault();
     if (!trimmedName) return;
@@ -70,7 +70,7 @@ export function NewNoteOrFolder({ whatIsCreated, parentFolder, visiblePlace, onC
             <input
               value={name}
               autoFocus
-              // Seleccionado al aparecer: se escribe el nombre encima, o Enter deja el propuesto.
+              // Selected when it appears: the name is typed over, or Enter keeps the proposed one.
               onFocus={(event) => event.currentTarget.select()}
               spellCheck={false}
               onChange={(event) => setName(event.target.value)}

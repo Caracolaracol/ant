@@ -1,8 +1,8 @@
-// Punto de entrada de la interfaz: monta la ventana principal (`App`), la única ventana de la app
-// (Ajustes, la bienvenida y los diálogos se abren dentro de ella). También aplica lo que afecta a
-// la app entera: el idioma de Ajustes → General (con `ContextoDeTextos`), al abrir y cada vez que
-// cambian los ajustes, y la apariencia de todo el hormiguero al abrir (después la aplica `App`,
-// que sabe si la cámara abierta tiene una propia).
+// Interface entry point: mounts the main window (`App`), the app's only window (Settings, the
+// welcome and the dialogs open inside it). It also applies what affects the whole app: the
+// language from Settings → General (with `UiTextsContext`), on start and every time the settings
+// change, and the whole anthill's appearance on start (after that `App` applies it, since it
+// knows whether the open chamber has its own).
 
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
@@ -11,12 +11,12 @@ import { DEFAULT_SETTINGS, Settings, listenToSettingsChanges, readSavedSettings 
 import { settingsAppearance, applyAppearance } from "./appearance";
 import { UiTextsContext, validLanguage, textsForLanguage } from "./language";
 
-/** Aplica el idioma del documento (atributo `lang`) a partir de los ajustes. */
+/** Applies the document language (`lang` attribute) from the settings. */
 function applyLanguage(settings: Partial<Settings>) {
   document.documentElement.lang = validLanguage(settings.idioma);
 }
 
-/** Raíz: entrega los textos del idioma actual y los cambia cuando cambian los ajustes. */
+/** Root: provides the current language's texts and switches them when the settings change. */
 function Root({ initialSettings }: { initialSettings: Settings }) {
   const [language, setLanguage] = useState(validLanguage(initialSettings.idioma));
   useEffect(() => {
@@ -33,9 +33,9 @@ function Root({ initialSettings }: { initialSettings: Settings }) {
   );
 }
 
-// Los ajustes se leen antes de montar, para no ver un instante el tema, el idioma por defecto o
-// la bienvenida; si la lectura falla, la ventana se abre igual, en inglés y con los colores de
-// `App.css`.
+// The settings are read before mounting, so the default theme, language or the welcome don't
+// flash for an instant; if reading fails, the window opens anyway, in English and with the
+// colors of `App.css`.
 readSavedSettings()
   .catch(() => DEFAULT_SETTINGS)
   .then((settings) => {

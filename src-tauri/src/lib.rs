@@ -1,8 +1,8 @@
-// Núcleo nativo de la app: arma la aplicación Tauri, registra los plugins, el menú y los
-// comandos que la interfaz (React) llama para leer y guardar notas, ajustes, el hormiguero
-// y sus cámaras (carpetas), los datos de cada cámara en `.ant/` (`anthill_data.rs`), las
-// imágenes de las notas (`images.rs`), las cámaras cifradas (`encrypted_chambers.rs`), notas
-// diarias y los archivos que genera «Compilar y exportar» (Word y PDF).
+// The app's native core: builds the Tauri application, registers the plugins, the menu and the
+// commands the interface (React) calls to read and save notes, settings, the anthill and its
+// chambers (folders), each chamber's data in `.ant/` (`anthill_data.rs`), the notes' images
+// (`images.rs`), encrypted chambers (`encrypted_chambers.rs`), daily notes and the files
+// «Compile and export» generates (Word and PDF).
 
 mod settings;
 mod encrypted_chambers;
@@ -19,23 +19,23 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::{Emitter, Manager};
 
-/// Se pone en `true` cuando la interfaz ya guardó lo pendiente y la app puede salir.
+/// Set to `true` when the interface has saved what was pending and the app can quit.
 static APP_CAN_QUIT: AtomicBool = AtomicBool::new(false);
 
-/// Cuánto espera la app a que la interfaz guarde lo pendiente antes de salir igual.
+/// How long the app waits for the interface to save what's pending before quitting anyway.
 const MAX_WAIT_BEFORE_QUIT: Duration = Duration::from_secs(3);
 
-/// Sale de la app. La interfaz lo llama después de guardar las notas con cambios, cuando Rust le
-/// avisó con `before-quit` (ver `run`).
+/// Quits the app. The interface calls it after saving the notes with changes, when Rust notified
+/// it with `before-quit` (see `run`).
 #[tauri::command]
 fn quit(app: tauri::AppHandle) {
     APP_CAN_QUIT.store(true, Ordering::SeqCst);
     app.exit(0);
 }
 
-/// Corre un trabajo de disco en un hilo aparte y espera su resultado. Los comandos sin `async`
-/// corren en el hilo principal, el mismo que dibuja la ventana: leer una nota enorme o un
-/// hormiguero con miles de archivos la dejaría trabada mientras tanto.
+/// Runs a disk job on a separate thread and waits for its result. Commands without `async` run on
+/// the main thread, the same one that draws the window: reading a huge note or an anthill with
+/// thousands of files would freeze it meanwhile.
 pub(crate) async fn in_background<CommandResult: Send + 'static>(
     work: impl FnOnce() -> Result<CommandResult, String> + Send + 'static,
 ) -> Result<CommandResult, String> {
@@ -44,10 +44,10 @@ pub(crate) async fn in_background<CommandResult: Send + 'static>(
         .map_err(|error| format!("Background task failed: {error}"))?
 }
 
-/// Lee una nota y devuelve su contenido como texto UTF-8. Se llama desde la interfaz al abrir un
-/// archivo (diálogo «Abrir» o clic en la barra lateral) y antes de cada guardado automático (para
-/// no pisar cambios hechos fuera de Ant).
-/// En una cámara cifrada, la descifra (ver `encrypted_chambers.rs`).
+/// Reads a note and returns its content as UTF-8 text. Called from the interface when opening a
+/// file («Open» dialog or a click in the sidebar) and before each autosave (so changes made outside
+/// Ant aren't overwritten).
+/// In an encrypted chamber, it decrypts it (see `encrypted_chambers.rs`).
 #[tauri::command]
 async fn read_note_from_disk(app: tauri::AppHandle, file_path: String) -> Result<String, String> {
     let keys = encrypted_chambers::keys_of(&app);
@@ -58,9 +58,9 @@ async fn read_note_from_disk(app: tauri::AppHandle, file_path: String) -> Result
     .await
 }
 
-/// Lee un archivo de texto que puede no existir todavía (el `todo.txt` y el `done.txt` de las
-/// tareas de una cámara): devuelve `None` si no está, ni tal cual ni cifrado. En una cámara cifrada
-/// lo descifra, como `read_note_from_disk`.
+/// Reads a text file that may not exist yet (the `todo.txt` and `done.txt` of a chamber's tasks):
+/// returns `None` if it isn't there, neither as is nor encrypted. In an encrypted chamber it
+/// decrypts it, like `read_note_from_disk`.
 #[tauri::command]
 async fn read_text_if_exists(app: tauri::AppHandle, file_path: String) -> Result<Option<String>, String> {
     let keys = encrypted_chambers::keys_of(&app);
@@ -75,15 +75,15 @@ async fn read_text_if_exists(app: tauri::AppHandle, file_path: String) -> Result
     .await
 }
 
-/// Archivos de la lista de tareas, que se mudan a la carpeta `Tasks` si estaban en otro lugar.
+/// Task list files, moved to the `Tasks` folder if they were somewhere else.
 const TASK_FILES: [&str; 2] = ["todo.txt", "done.txt"];
 
-/// Deja lista la carpeta de las tareas: crea `base_folder` si falta (la cámara, o la
-/// `Queen's chamber` del hormiguero) y, dentro, la carpeta `Tasks` (usa la que ya exista, sin
-/// importar mayúsculas). Si `previous_folder` tiene un `todo.txt` o `done.txt` (tal cual o
-/// cifrado) que todavía no está en la nueva, lo muda ahí: es donde iban antes. Devuelve la ruta de
-/// la carpeta `Tasks`. Nunca borra nada: desactivar la lista después deja las carpetas y los
-/// archivos donde están.
+/// Gets the tasks folder ready: creates `base_folder` if missing (the chamber, or the anthill's
+/// `Queen's chamber`) and, inside it, the `Tasks` folder (it uses the existing one, ignoring
+/// case). If `previous_folder` has a `todo.txt` or `done.txt` (as is or encrypted) that isn't in
+/// the new one yet, it moves it there: that's where they used to go. Returns the path of the
+/// `Tasks` folder. It never deletes anything: turning the list off later leaves the folders and
+/// the files where they are.
 fn prepare_folder(base_folder: &Path, previous_folder: Option<&Path>) -> Result<PathBuf, String> {
     fs::create_dir_all(base_folder).map_err(|error| format!("Could not create {}: {error}", base_folder.display()))?;
     let existing = fs::read_dir(base_folder)
@@ -109,7 +109,7 @@ fn prepare_folder(base_folder: &Path, previous_folder: Option<&Path>) -> Result<
     Ok(tasks_folder)
 }
 
-/// Prepara la carpeta de las tareas (ver `prepare_folder`), fuera del hilo principal.
+/// Prepares the tasks folder (see `prepare_folder`), off the main thread.
 #[tauri::command]
 async fn prepare_tasks_folder(base_folder: String, previous_folder: Option<String>) -> Result<String, String> {
     in_background(move || {
@@ -118,8 +118,8 @@ async fn prepare_tasks_folder(base_folder: String, previous_folder: Option<Strin
     .await
 }
 
-/// Crea un archivo de texto con `text` (y las carpetas que le falten) solo si todavía no existe,
-/// ni tal cual ni cifrado: la nota enlazada de una tarea (`Tasks/….md`). Devuelve si lo creó.
+/// Creates a text file with `text` (and the folders it's missing) only if it doesn't exist yet,
+/// neither as is nor encrypted: a task's linked note (`Tasks/….md`). Returns whether it created it.
 #[tauri::command]
 async fn create_file_if_missing(app: tauri::AppHandle, file_path: String, text: String) -> Result<bool, String> {
     let keys = encrypted_chambers::keys_of(&app);
@@ -137,17 +137,17 @@ async fn create_file_if_missing(app: tauri::AppHandle, file_path: String, text: 
     .await
 }
 
-/// Guarda el texto de una nota, creando el archivo o reemplazándolo (con `write_atomic`: un
-/// corte a mitad de escritura nunca deja la nota a medias). En una cámara cifrada, la cifra.
+/// Saves a note's text, creating the file or replacing it (with `write_atomic`: a power cut in the
+/// middle of writing never leaves the note half-written). In an encrypted chamber, it encrypts it.
 #[tauri::command]
 async fn save_note_to_disk(app: tauri::AppHandle, file_path: String, note_text: String) -> Result<(), String> {
     let keys = encrypted_chambers::keys_of(&app);
     in_background(move || encrypted_chambers::write_file(&keys, Path::new(&file_path), note_text.as_bytes())).await
 }
 
-/// Escribe en un archivo temporal junto al destino y luego lo renombra, para que un corte a
-/// mitad de escritura nunca deje el archivo a medias. La usan las notas, los archivos de
-/// «Compilar y exportar» y `ajustes.json`.
+/// Writes to a temporary file next to the destination and then renames it, so a cut in the middle
+/// of writing never leaves the file half-written. Used by notes, the «Compile and export» files
+/// and `ajustes.json`.
 pub(crate) fn write_atomic(destination_path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut temporary_name = destination_path.as_os_str().to_owned();
     temporary_name.push(".tmp");
@@ -157,8 +157,8 @@ pub(crate) fn write_atomic(destination_path: &Path, bytes: &[u8]) -> Result<(), 
     fs::rename(&temporary_path, destination_path).map_err(|error| format!("Could not save {destination}: {error}"))
 }
 
-/// Deshace el `encodeURIComponent` con que la interfaz manda la ruta en un encabezado (los
-/// encabezados solo admiten ASCII y las rutas pueden tener tildes o eñes).
+/// Undoes the `encodeURIComponent` the interface uses to send the path in a header (headers only
+/// allow ASCII and paths can have accents or ñ).
 pub(crate) fn decode_header_path(encoded_path: &str) -> String {
     let encoded_bytes = encoded_path.as_bytes();
     let mut decoded_bytes = Vec::with_capacity(encoded_bytes.len());
@@ -180,8 +180,8 @@ pub(crate) fn decode_header_path(encoded_path: &str) -> String {
     String::from_utf8_lossy(&decoded_bytes).into_owned()
 }
 
-/// Guarda un archivo binario (el Word o el PDF de «Compilar y exportar»). Los bytes llegan
-/// crudos en el cuerpo de la llamada, sin pasar por JSON, y la ruta en el encabezado `path`.
+/// Saves a binary file (the Word or PDF from «Compile and export»). The bytes arrive raw in the
+/// body of the call, without going through JSON, and the path in the `path` header.
 #[tauri::command]
 fn save_binary_file(request: tauri::ipc::Request<'_>) -> Result<(), String> {
     let tauri::ipc::InvokeBody::Raw(file_bytes) = request.body() else {
@@ -217,7 +217,7 @@ mod tests {
         assert_eq!(tasks, chamber.join("Tasks"));
         assert_eq!(std::fs::read_to_string(tasks.join("todo.txt")).unwrap(), "Una tarea\n");
         assert!(!chamber.join("todo.txt").exists());
-        // Una carpeta «tasks» que ya existe se usa tal cual, y se crea la de la reina si falta.
+        // An existing «tasks» folder is used as is, and the queen's one is created if missing.
         std::fs::create_dir_all(root.join("Queen's chamber/tasks")).unwrap();
         assert_eq!(super::prepare_folder(&root.join("Queen's chamber"), None).unwrap(), root.join("Queen's chamber/tasks"));
         assert!(super::prepare_folder(&root.join("Otra/Queen's chamber"), None).unwrap().is_dir());
@@ -225,7 +225,7 @@ mod tests {
     }
 }
 
-/// Muestra un archivo en el Finder (o en el explorador de archivos en Windows y Linux).
+/// Shows a file in the Finder (or in the file manager on Windows and Linux).
 #[tauri::command]
 fn show_file_in_folder(file_path: String) -> Result<(), String> {
     use std::process::Command;
@@ -240,17 +240,17 @@ fn show_file_in_folder(file_path: String) -> Result<(), String> {
     result.map(|_| ()).map_err(|error| format!("Could not open the folder: {error}"))
 }
 
-/// Punto de entrada: inicia Tauri con el plugin de diálogos, el menú propio y los comandos.
+/// Entry point: starts Tauri with the dialog plugin, the custom menu and the commands.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        // Llaves de las cámaras cifradas desbloqueadas: solo en memoria, se pierden al salir.
+        // Keys of the unlocked encrypted chambers: only in memory, lost on quit.
         .manage(encrypted_chambers::OpenKeys::default())
-        // El menú nace en el idioma guardado; `save_settings` lo rehace si después cambia.
+        // The menu is born in the saved language; `save_settings` rebuilds it if it changes later.
         .menu(|app| menu::create(app, &settings::read_settings(app.clone())))
-        // Ajustes, bienvenida, cámara nueva y compilar viven en la ventana principal: se la
-        // trae al frente y se le avisa con el evento del ítem.
+        // Settings, welcome, new chamber and compile live in the main window: it's brought
+        // to the front and notified with the item's event.
         .on_menu_event(|app, menu_event| {
             if let Some((_, event_name)) = menu::EVENTS.iter().find(|(item_id, _)| menu_event.id() == *item_id) {
                 if let Some(main_window) = app.get_webview_window("main") {
@@ -296,10 +296,10 @@ pub fn run() {
             diary::open_or_create_daily_note
         ])
         .build(tauri::generate_context!())
-        .expect("error al iniciar la aplicación")
-        // Al pedir salir (Cmd+Q, el Dock) con la ventana principal abierta, no se sale enseguida:
-        // se avisa a la interfaz para que guarde las notas con cambios y ella llama a `quit`.
-        // Si no responde a tiempo, se sale igual.
+        .expect("error while starting the app")
+        // When quitting is requested (Cmd+Q, the Dock) with the main window open, it doesn't quit right
+        // away: it tells the interface to save the notes with changes and the interface calls `quit`.
+        // If it doesn't answer in time, it quits anyway.
         .run(|app, event| {
             if let tauri::RunEvent::ExitRequested { api, .. } = event {
                 if APP_CAN_QUIT.load(Ordering::SeqCst) || app.get_webview_window("main").is_none() {

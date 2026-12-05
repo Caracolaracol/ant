@@ -1,5 +1,5 @@
-// Pruebas automáticas de «Compilar y exportar»: del Markdown al libro, los textos de la portada,
-// el ZIP y que el PDF y el Word salgan bien armados. Se corren con `pnpm test`.
+// Automated tests of «Compile and export»: from Markdown to the book, the cover texts, the ZIP
+// and that the PDF and the Word file come out well formed. Run with `pnpm test`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,7 +33,7 @@ Otra escena con [[Personajes/Mira|Mira]] y \`código\`.
 
 > Una cita.`;
 
-test("convierte Markdown en bloques: títulos, párrafos con estilo, escenas y citas", () => {
+test("turns Markdown into blocks: headings, styled paragraphs, scenes and quotes", () => {
   const blocks = parseNoteIntoBlocks(chapterText);
   assert.deepEqual(blocks.map((block) => block.kind), ["heading", "paragraph", "paragraph", "sceneBreak", "paragraph", "paragraph"]);
   const firstParagraph = blocks[1];
@@ -41,19 +41,19 @@ test("convierte Markdown en bloques: títulos, párrafos con estilo, escenas y c
   assert.ok(firstParagraph.textRuns.some((textRun) => textRun.italic && textRun.text === "recordaba"));
   assert.ok(firstParagraph.textRuns.some((textRun) => textRun.bold && textRun.text === "túnel"));
   const bookText = blocks.map((block) => ("textRuns" in block ? plainTextOf(block.textRuns) : "")).join("\n");
-  assert.ok(!bookText.includes("revisar esto"), "las notas %% %% no se exportan");
-  assert.ok(!bookText.includes("borrador"), "el encabezado YAML no se exporta");
-  assert.ok(!bookText.includes("mapa.png"), "las imágenes no se exportan");
-  assert.ok(bookText.includes("Otra escena con Mira y código."), "los enlaces dejan solo su texto");
+  assert.ok(!bookText.includes("revisar esto"), "%% %% notes aren't exported");
+  assert.ok(!bookText.includes("borrador"), "the YAML front matter isn't exported");
+  assert.ok(!bookText.includes("mapa.png"), "images aren't exported");
+  assert.ok(bookText.includes("Otra escena con Mira y código."), "links keep only their text");
   const quote = blocks[5];
   assert.ok(quote.kind === "paragraph" && quote.isQuote);
 });
 
-test("cuenta palabras sin contar signos sueltos", () => {
+test("counts words without counting lone signs", () => {
   assert.equal(countBlockWords(parseNoteIntoBlocks("Hola — mundo, ¿qué tal?")), 4);
 });
 
-test("arma el título de cada capítulo según el origen elegido", () => {
+test("builds each chapter's title according to the chosen source", () => {
   assert.equal(titleFromFileName("01 - El viaje.md"), "El viaje");
   assert.equal(titleFromFileName("2026.md"), "2026");
   const notes = [{ fileName: "01 - Inicio.md", text: chapterText }];
@@ -63,7 +63,7 @@ test("arma el título de cada capítulo según el origen elegido", () => {
   assert.equal(compileBook(notes, { ...baseOptions, titleSource: "ninguno" }).chapters[0].title, null);
 });
 
-test("corrige la tipografía del libro sin tocar el código", () => {
+test("corrects the book's typography without touching code", () => {
   const configuration = createWriterModeConfiguration(DEFAULT_WRITER_MODE_OPTIONS, "es");
   const book = compileBook([{ fileName: "a.md", text: 'Dijo "hola"... -- y `"no"`.' }], {
     title: "",
@@ -76,7 +76,7 @@ test("corrige la tipografía del libro sin tocar el código", () => {
   assert.equal(plainTextOf(paragraph.textRuns), 'Dijo «hola»… — y "no".');
 });
 
-test("textos de la portada del manuscrito", () => {
+test("manuscript cover texts", () => {
   assert.equal(authorSurname("Agustín Rojas"), "Rojas");
   assert.equal(manuscriptHeader("Agustín Rojas", "La colonia"), "Rojas / La colonia / ");
   assert.equal(manuscriptHeader("", "La colonia"), "La colonia / ");
@@ -85,11 +85,11 @@ test("textos de la portada del manuscrito", () => {
   assert.equal(roundedWordsForTitlePage(82_499), 82_000);
 });
 
-test("CRC-32 y ZIP: el contenido se recupera tal cual", async () => {
+test("CRC-32 and ZIP: the content comes back as is", async () => {
   assert.equal(computeCrc32(new TextEncoder().encode("123456789")), 0xcbf43926);
   const zip = await createZip([{ name: "hola.txt", content: "hola hormiga ".repeat(50) }]);
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
-  assert.equal(view.getUint32(0, true), 0x04034b50, "empieza con un encabezado local");
+  assert.equal(view.getUint32(0, true), 0x04034b50, "starts with a local header");
   const nameLength = view.getUint16(26, true);
   const compressedLength = view.getUint32(18, true);
   const contentStart = 30 + nameLength;
@@ -97,7 +97,7 @@ test("CRC-32 y ZIP: el contenido se recupera tal cual", async () => {
   assert.equal(content.toString(), "hola hormiga ".repeat(50));
 });
 
-test("el PDF y el Word salen bien armados, en los dos estilos", async () => {
+test("the PDF and the Word file come out well formed, in both styles", async () => {
   const book = compileBook(
     [
       { fileName: "01 - Inicio.md", text: chapterText },
@@ -111,9 +111,9 @@ test("el PDF y el Word salen bien armados, en los dos estilos", async () => {
     assert.ok(pdf.startsWith("%PDF-1.4"), style);
     assert.ok(pdf.trimEnd().endsWith("%%EOF"), style);
     const pageCount = Number(/\/Count (\d+)/.exec(pdf)?.[1]);
-    assert.ok(pageCount >= 3, `${style}: portada y al menos dos capítulos (${pageCount} páginas)`);
+    assert.ok(pageCount >= 3, `${style}: cover and at least two chapters (${pageCount} pages)`);
     const docx = Buffer.from(await createDocx(book, options));
-    assert.equal(docx.readUInt32LE(0), 0x04034b50, `${style}: el .docx es un ZIP`);
-    assert.ok(docx.includes("word/document.xml"), `${style}: el .docx tiene su documento`);
+    assert.equal(docx.readUInt32LE(0), 0x04034b50, `${style}: the .docx is a ZIP`);
+    assert.ok(docx.includes("word/document.xml"), `${style}: the .docx has its document`);
   }
 });

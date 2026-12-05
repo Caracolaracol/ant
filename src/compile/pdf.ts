@@ -1,12 +1,12 @@
-// Exportación a PDF, escrita a mano y sin librerías. Usa las fuentes Times (y Courier para el
-// código) que todo lector de PDF trae incluidas, así no hace falta incrustar fuentes: el PDF
-// queda liviano y se ve igual en cualquier sistema. Este archivo hace la maquetación completa:
-// mide cada palabra con las métricas de `metrics.ts`, corta las líneas, justifica (estilo
-// libro), reparte en páginas evitando dejar la primera línea de un párrafo sola al pie, y dibuja
-// la portada, los títulos de capítulo, el encabezado del manuscrito o el número de página.
+// Export to PDF, written by hand and without libraries. It uses the Times fonts (and Courier for
+// code) that every PDF reader includes, so no fonts need embedding: the PDF stays light and looks
+// the same on any system. This file does the whole layout: it measures each word with the
+// metrics in `metrics.ts`, breaks lines, justifies (book style), splits into pages avoiding a
+// paragraph's first line alone at the bottom, and draws the cover, the chapter titles, the
+// manuscript header or the page number.
 //
-// Límite conocido: estas fuentes solo cubren la codificación WinAnsi (alfabeto latino, con
-// acentos, ñ, ¿ ¡ « » “ ” — …). Otros caracteres se reemplazan por uno parecido o por «?».
+// Known limit: these fonts only cover the WinAnsi encoding (Latin alphabet, with accents, ñ,
+// ¿ ¡ « » “ ” — …). Other characters are replaced by a similar one or by «?».
 
 import { CHARACTER_WIDTHS_BY_FONT } from "./metrics.ts";
 import type { ChapterBlock, Book, TextRun } from "./model.ts";
@@ -21,32 +21,32 @@ import { compressBytes, joinBytes } from "./zip.ts";
 
 type PdfFont = "regular" | "italic" | "bold" | "boldItalic" | "mono";
 
-/** Nombre de cada fuente en el PDF y su identificador en las páginas. */
-const PDF_FONTS: Record<PdfFont, { nombreEnElPdf: string; identificador: string }> = {
-  regular: { nombreEnElPdf: "Times-Roman", identificador: "F1" },
-  italic: { nombreEnElPdf: "Times-Italic", identificador: "F2" },
-  bold: { nombreEnElPdf: "Times-Bold", identificador: "F3" },
-  boldItalic: { nombreEnElPdf: "Times-BoldItalic", identificador: "F4" },
-  mono: { nombreEnElPdf: "Courier", identificador: "F5" },
+/** Each font's name in the PDF and its identifier in the pages. */
+const PDF_FONTS: Record<PdfFont, { pdfName: string; identificador: string }> = {
+  regular: { pdfName: "Times-Roman", identificador: "F1" },
+  italic: { pdfName: "Times-Italic", identificador: "F2" },
+  bold: { pdfName: "Times-Bold", identificador: "F3" },
+  boldItalic: { pdfName: "Times-BoldItalic", identificador: "F4" },
+  mono: { pdfName: "Courier", identificador: "F5" },
 };
 
-/** Caracteres de WinAnsi entre 128 y 159 (los que no coinciden con Unicode). */
+/** WinAnsi characters between 128 and 159 (the ones that don't match Unicode). */
 const SPECIAL_WINANSI_CODES: Record<string, number> = {
   "€": 128, "‚": 130, "ƒ": 131, "„": 132, "…": 133, "†": 134, "‡": 135, "ˆ": 136, "‰": 137, "Š": 138, "‹": 139,
   "Œ": 140, "Ž": 142, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "˜": 152, "™": 153,
   "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159,
 };
 
-/** Reemplazos para caracteres que WinAnsi no tiene. */
+/** Replacements for characters WinAnsi doesn't have. */
 const NON_WINANSI_SUBSTITUTES: Record<string, string> = {
   "→": "->", "←": "<-", "⁂": "* * *", "≤": "<=", "≥": ">=", "≠": "!=", "−": "-", "‐": "-", "‑": "-",
   "′": "'", "″": '"', "\t": "    ", "\u2009": " ", "\u202f": " ", "\u200b": "",
 };
 
-/** Código WinAnsi del signo «?», para lo que no se puede representar. */
+/** WinAnsi code of the «?» sign, for what can't be represented. */
 const QUESTION_MARK_CODE = 63;
 
-/** Convierte texto a códigos WinAnsi (un byte por carácter). */
+/** Converts text to WinAnsi codes (one byte per character). */
 function winAnsiCodes(text: string): number[] {
   const codes: number[] = [];
   for (const character of text.normalize("NFC")) {
@@ -62,7 +62,7 @@ function winAnsiCodes(text: string): number[] {
   return codes;
 }
 
-/** Ancho en puntos de unos códigos en una fuente y tamaño. */
+/** Width in points of some codes in a font and size. */
 function widthInPoints(codes: number[], font: PdfFont, fontSize: number): number {
   if (font === "mono") return (codes.length * 600 * fontSize) / 1000;
   const fontWidths = CHARACTER_WIDTHS_BY_FONT[font];
@@ -71,7 +71,7 @@ function widthInPoints(codes: number[], font: PdfFont, fontSize: number): number
   return (widthSum * fontSize) / 1000;
 }
 
-/** Cadena de texto de PDF: `(…)` con paréntesis y barras escapados y los bytes altos en octal. */
+/** PDF text string: `(…)` with escaped parentheses and backslashes and high bytes in octal. */
 function toPdfString(codes: number[]): string {
   let pdfString = "(";
   for (const code of codes) {
@@ -82,10 +82,10 @@ function toPdfString(codes: number[]): string {
   return pdfString + ")";
 }
 
-/** Número con dos decimales como máximo, como los escribe un PDF. */
+/** A number with at most two decimals, as a PDF writes them. */
 const pdfNumber = (value: number) => String(Math.round(value * 100) / 100);
 
-/** Fuente de un tramo según su estilo. */
+/** Font of a run according to its style. */
 const runFont = (textRun: TextRun): PdfFont =>
   textRun.isCode
     ? "mono"
@@ -97,7 +97,7 @@ const runFont = (textRun: TextRun): PdfFont =>
           ? "italic"
           : "regular";
 
-/** Un trozo de palabra con una misma fuente. */
+/** A piece of a word with a single font. */
 interface WordChunk {
   codes: number[];
   font: PdfFont;
@@ -105,7 +105,7 @@ interface WordChunk {
   isStrikethrough?: boolean;
 }
 
-/** Una palabra (puede mezclar estilos, como «*hola*,») y el ancho del espacio que la sigue. */
+/** A word (it may mix styles, like «*hola*,») and the width of the space after it. */
 interface MeasuredWord {
   chunks: WordChunk[];
   width: number;
@@ -114,11 +114,11 @@ interface MeasuredWord {
 
 interface TextLine {
   words: MeasuredWord[];
-  /** Ancho natural de la línea (palabras y espacios normales). */
+  /** Natural width of the line (words and normal spaces). */
   width: number;
 }
 
-/** Parte unos tramos en palabras medidas. */
+/** Splits some runs into measured words. */
 function measuredWords(textRuns: TextRun[], fontSize: number, forcedFont?: PdfFont): MeasuredWord[] {
   const words: MeasuredWord[] = [];
   let currentWord: MeasuredWord | null = null;
@@ -145,7 +145,7 @@ function measuredWords(textRuns: TextRun[], fontSize: number, forcedFont?: PdfFo
   return words;
 }
 
-/** Corta las palabras en líneas que quepan en `anchoDisponible` (la primera, menos la sangría). */
+/** Breaks the words into lines that fit in `availableWidth` (the first, minus the indent). */
 function breakIntoLines(words: MeasuredWord[], availableWidth: number, firstLineIndent: number): TextLine[] {
   const lines: TextLine[] = [];
   let lineWords: MeasuredWord[] = [];
@@ -168,7 +168,7 @@ function breakIntoLines(words: MeasuredWord[], availableWidth: number, firstLine
   return lines;
 }
 
-/** Medidas de la página y del texto para cada estilo (en puntos). */
+/** Page and text measures for each style (in points). */
 function pageLayout(options: ExportOptions) {
   const pageSize = bookPageSize(options);
   if (options.style === "manuscrito") {
@@ -206,7 +206,7 @@ function pageLayout(options: ExportOptions) {
 type PageLayout = ReturnType<typeof pageLayout>;
 type Alignment = "left" | "center" | "right" | "justified";
 
-/** Opciones para dibujar un párrafo. */
+/** Options to draw a paragraph. */
 interface ParagraphOptions {
   fontSize: number;
   lineHeight: number;
@@ -217,11 +217,11 @@ interface ParagraphOptions {
   forcedFont?: PdfFont;
 }
 
-/** Lleva la cuenta de las páginas y de dónde va el texto mientras se maqueta. */
+/** Keeps count of the pages and where the text goes while laying out. */
 class Typesetter {
-  /** Operaciones de dibujo de cada página. */
+  /** Drawing operations of each page. */
   operationsByPage: string[][] = [];
-  /** Altura de la próxima línea, desde abajo de la página (así mide el PDF). */
+  /** Height of the next line, from the bottom of the page (that's how PDF measures). */
   cursorY = 0;
   private layout: PageLayout;
 
@@ -233,23 +233,23 @@ class Typesetter {
     return this.layout.ancho - this.layout.margins.left - this.layout.margins.right;
   }
 
-  /** Empieza una página nueva, con el cursor arriba del todo. */
+  /** Starts a new page, with the cursor at the very top. */
   startNewPage() {
     this.operationsByPage.push([]);
     this.cursorY = this.layout.alto - this.layout.margins.superior;
   }
 
-  /** Indica si caben `alto` puntos más en la página actual. */
+  /** Whether `height` more points fit on the current page. */
   fits(height: number) {
     return this.cursorY - height >= this.layout.margins.inferior - 0.01;
   }
 
-  /** Baja el cursor (un espacio en blanco); si no cabe, no pasa a la página siguiente. */
+  /** Moves the cursor down (a blank space); if it doesn't fit, it doesn't go to the next page. */
   leaveSpace(height: number) {
     this.cursorY = Math.max(this.cursorY - height, this.layout.margins.inferior);
   }
 
-  /** Dibuja una línea con su alineación; `bordeIzquierdo` y `anchoDisponible` delimitan dónde va. */
+  /** Draws a line with its alignment; `leftEdge` and `availableWidth` bound where it goes. */
   drawLine(
     line: TextLine,
     leftEdge: number,
@@ -266,7 +266,7 @@ class Typesetter {
     else if (alignment === "right") horizontalPosition += availableWidth - line.width;
     else if (alignment === "justified" && line.words.length > 1) {
       extraWordSpacing = (availableWidth - line.width) / (line.words.length - 1);
-      // Si la línea quedaría demasiado estirada (palabras muy largas), mejor no justificarla.
+      // If the line would be stretched too much (very long words), better not justify it.
       if (extraWordSpacing > fontSize * 1.2) extraWordSpacing = 0;
     }
     const strikeLines: string[] = [];
@@ -298,8 +298,8 @@ class Typesetter {
   }
 
   /**
-   * Dibuja un párrafo. Evita que su primera línea quede sola al pie de una página y que su
-   * última quede sola arriba de la siguiente, cuando se puede.
+   * Draws a paragraph. Avoids its first line being alone at the bottom of a page and its last
+   * alone at the top of the next, when possible.
    */
   drawParagraph(textRuns: TextRun[], options: ParagraphOptions) {
     const words = measuredWords(textRuns, options.fontSize, options.forcedFont);
@@ -321,7 +321,7 @@ class Typesetter {
   }
 }
 
-/** Dibuja los bloques de un capítulo. */
+/** Draws a chapter's blocks. */
 function drawChapterBlocks(typesetter: Typesetter, blocks: ChapterBlock[], layout: PageLayout) {
   let isSectionStart = true;
   const normalTextOptions = { fontSize: layout.fontSize, lineHeight: layout.lineSpacing };
@@ -337,7 +337,7 @@ function drawChapterBlocks(typesetter: Typesetter, blocks: ChapterBlock[], layou
       });
       isSectionStart = false;
     } else if (block.kind === "heading") {
-      // Un título dentro del capítulo no queda solo al pie: necesita lugar para unas líneas más.
+      // A heading inside the chapter isn't left alone at the bottom: it needs room for a few more lines.
       if (!typesetter.fits(layout.lineSpacing * 3)) typesetter.startNewPage();
       else typesetter.leaveSpace(layout.lineSpacing * 0.5);
       const titleFont: PdfFont = block.level <= 2 ? "bold" : "boldItalic";
@@ -369,7 +369,7 @@ function drawChapterBlocks(typesetter: Typesetter, blocks: ChapterBlock[], layou
   }
 }
 
-/** Texto para el diccionario de información del PDF: ASCII tal cual, o UTF-16 si tiene acentos. */
+/** Text for the PDF's information dictionary: ASCII as is, or UTF-16 if it has accents. */
 function pdfInfoText(text: string): string {
   if (/^[\x20-\x7e]*$/.test(text)) return "(" + text.replace(/[()\\]/g, "\\$&") + ")";
   let hexadecimal = "<FEFF";
@@ -377,17 +377,17 @@ function pdfInfoText(text: string): string {
   return hexadecimal + ">";
 }
 
-/** Genera el PDF del libro. */
+/** Generates the book's PDF. */
 export async function createPdf(book: Book, options: ExportOptions): Promise<Uint8Array> {
   const layout = pageLayout(options);
   const exportTexts = exportAddedTexts(options.language);
   const typesetter = new Typesetter(layout);
   const normalTextOptions = { fontSize: layout.fontSize, lineHeight: layout.lineSpacing };
 
-  // Portada.
+  // Cover.
   typesetter.startNewPage();
   if (options.style === "manuscrito") {
-    // Autor arriba a la izquierda y el conteo de palabras a la derecha, en la misma línea.
+    // Author at the top left and the word count on the right, on the same line.
     const wordCountLabel = wordCountText(book.wordCount, exportTexts);
     const firstLineHeight = typesetter.cursorY;
     if (book.authorName) {
@@ -412,8 +412,8 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
     }
   }
 
-  // Capítulos, cada uno en página nueva y con el título a un tercio de la página (manuscrito)
-  // o un poco más abajo del margen (libro).
+  // Chapters, each on a new page and with the title at a third of the page (manuscript)
+  // or a bit below the margin (book).
   for (const chapter of book.chapters) {
     if (!chapter.title && !chapter.blocks.length) continue;
     typesetter.startNewPage();
@@ -434,7 +434,7 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
     typesetter.drawParagraph([{ text: exportTexts.atEnd }], { ...normalTextOptions, alignment: "center" });
   }
 
-  // Encabezado (manuscrito) o número de página al pie (libro), en todas menos la portada.
+  // Header (manuscript) or page number at the bottom (book), on all but the cover.
   const header = manuscriptHeader(book.authorName, book.title);
   typesetter.operationsByPage.forEach((operations, pagePosition) => {
     if (pagePosition === 0) return;
@@ -452,8 +452,8 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
     }
   });
 
-  // Armado del archivo: catálogo (1), árbol de páginas (2), fuentes (3–7), información (8) y,
-  // por cada página, su objeto y su contenido.
+  // Building the file: catalog (1), page tree (2), fonts (3–7), information (8) and, for each
+  // page, its object and its content.
   const utf8Encoder = new TextEncoder();
   const fonts = Object.values(PDF_FONTS);
   const firstPageObjectNumber = 3 + fonts.length + 1;
@@ -465,8 +465,8 @@ export async function createPdf(book: Book, options: ExportOptions): Promise<Uin
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, position) => `${firstPageObjectNumber + position * 2} 0 R`).join(" ")}] >>`,
   );
   for (const font of fonts) {
-    const encoding = font.nombreEnElPdf === "Courier" ? "" : " /Encoding /WinAnsiEncoding";
-    objects.push(`<< /Type /Font /Subtype /Type1 /BaseFont /${font.nombreEnElPdf}${encoding} >>`);
+    const encoding = font.pdfName === "Courier" ? "" : " /Encoding /WinAnsiEncoding";
+    objects.push(`<< /Type /Font /Subtype /Type1 /BaseFont /${font.pdfName}${encoding} >>`);
   }
   objects.push(
     `<< /Title ${pdfInfoText(book.title)} /Author ${pdfInfoText(book.authorName)} /Creator (Ant) /Producer (Ant) >>`,

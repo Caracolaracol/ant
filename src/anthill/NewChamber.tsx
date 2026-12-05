@@ -1,6 +1,6 @@
-// Ventanita «Cámara nueva» sobre la ventana principal (menú File → New Chamber… o Ajustes →
-// General). Explica en una línea qué es una cámara y muestra el formulario para cavarla dentro del
-// hormiguero. Se cierra con Escape, la × o un clic fuera.
+// «New chamber» dialog over the main window (File → New Chamber… menu or Settings → General).
+// Explains in one line what a chamber is and shows the form to dig it inside the anthill. Closes
+// with Escape, the × or a click outside.
 
 import { useEffect } from "react";
 import { useUiText } from "../language";
@@ -8,9 +8,9 @@ import { ChooseChamber } from "./ChooseChamber";
 
 interface Props {
   anthillFolder: string;
-  /** Cámaras que ya existen, para no proponer sus nombres como ejemplo. */
+  /** Chambers that already exist, so their names aren't proposed as examples. */
   anthillChambers: string[];
-  /** Recibe el nombre de la cámara recién cavada. */
+  /** Receives the name of the just-dug chamber. */
   onDigChamber(chamberName: string): void | Promise<void>;
   onClose(): void;
 }

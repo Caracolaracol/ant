@@ -1,18 +1,17 @@
-// Las ventanitas de la lista de tareas, con el marco de las de Ant (`.modal-fondo`, `.modal`):
-// elegir una fecha (con el calendario del modo diario y frases como «mañana» o «friday»), una
-// recurrencia, una prioridad o una etiqueta; pedir un nombre; confirmar; elegir un filtro con j/k
-// (se aplica mientras se mueve, como en Tuxedo); la paleta de comandos; la ayuda con todos los
-// atajos y las opciones de la lista. Todas se manejan con el teclado y se cierran con Escape o con
-// un clic fuera.
+// The task list's dialogs, with Ant's dialog frame (`.modal-backdrop`, `.modal`): choosing a date
+// (with the diary mode calendar and phrases like «mañana» or «friday»), a recurrence, a priority
+// or a tag; asking for a name; confirming; choosing a filter with j/k (applied while moving, as in
+// Tuxedo); the command palette; the help with all the shortcuts and the list options. All are
+// keyboard-driven and close with Escape or a click outside.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent as EventoDeTeclado } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Calendar } from "../sidebar/Calendar";
 import { useUiText } from "../language";
 import { parseNaturalLanguage } from "./naturalLanguage";
 import { matchesInOrder, isValidNameFor, todayDate, parseDate, parseRecurrence, TAG_SIGN, TAG_CLASS, type TagKind } from "./todoTxt";
 import { DENSITIES, type TaskOptions } from "./taskOptions";
 
-/** El marco de una ventanita: fondo oscurecido (un clic ahí la cierra) y la caja con su título. */
+/** A dialog's frame: a dimmed backdrop (a click there closes it) and the box with its title. */
 export function TaskDialog({ title, children, onClose, kind = "" }: { title: string; children: ReactNode; onClose(): void; kind?: string }) {
   return (
     <div className="modal-backdrop tasks-dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -34,22 +33,22 @@ export function TaskDialog({ title, children, onClose, kind = "" }: { title: str
   );
 }
 
-/** Mueve un índice dentro de una lista de `largo` con ↑ ↓ (o j / k si `conLetras`); devuelve el nuevo o `null` si no era una flecha. */
-function arrowStep(event: EventoDeTeclado, withLetters: boolean): 1 | -1 | null {
+/** One step through a list with ↑ ↓ (or j / k if `withLetters`): 1, -1, or `null` if it wasn't an arrow. */
+function arrowStep(event: ReactKeyboardEvent, withLetters: boolean): 1 | -1 | null {
   if (event.key === "ArrowDown" || (withLetters && event.key === "j")) return 1;
   if (event.key === "ArrowUp" || (withLetters && event.key === "k")) return -1;
   return null;
 }
 
 /**
- * Elegir una fecha para `due:` o `t:`: se escribe (2026-05-15, mañana, viernes, en 3 días… y para
- * el umbral también -3d) o se toca en el calendario, que marca los días con tareas que vencen.
+ * Choosing a date for `due:` or `t:`: it's typed (2026-05-15, mañana, viernes, en 3 días… and for
+ * the threshold also -3d) or touched on the calendar, which marks the days with tasks due.
  */
 export function ChooseDate(props: {
   title: string;
   initialValue: string | null;
   today: string;
-  /** Si acepta un umbral relativo al vencimiento (`-3d`, `+1w`). */
+  /** Whether it accepts a threshold relative to the due date (`-3d`, `+1w`). */
   acceptsRelative: boolean;
   daysWithTasks: Set<string>;
   onChoose(value: string | null): void;
@@ -69,7 +68,7 @@ export function ChooseDate(props: {
     [texts.date.quick.month, todayDate(new Date(today.getUTCFullYear(), today.getUTCMonth() + 1, today.getUTCDate()))],
   ];
 
-  /** Lo escrito como valor de todo.txt, o `null` si no se entiende. */
+  /** What was typed as a todo.txt value, or `null` if it can't be understood. */
   const parse = (written: string): string | null => {
     const clean = written.trim();
     if (parseDate(clean)) return clean;
@@ -120,7 +119,7 @@ export function ChooseDate(props: {
   );
 }
 
-/** Elegir la recurrencia: cada N días, días hábiles, semanas, meses o años, y si cuenta desde el vencimiento. */
+/** Choosing the recurrence: every N days, business days, weeks, months or years, and whether it counts from the due date. */
 export function ChooseRecurrence(props: { initialValue: string | null; onChoose(value: string | null): void; onClose(): void }) {
   const texts = useUiText().tasks;
   const initial = props.initialValue ? parseRecurrence(props.initialValue) : null;
@@ -165,7 +164,7 @@ export function ChooseRecurrence(props: { initialValue: string | null; onChoose(
 
 const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 
-/** Elegir la prioridad: una letra de la A a la Z (tocándola o con el teclado) o ninguna. */
+/** Choosing the priority: a letter from A to Z (touching it or with the keyboard) or none. */
 export function ChoosePriority(props: { initialValue: string | null; onChoose(priority: string | null): void; onClose(): void }) {
   const texts = useUiText().tasks;
   const container = useRef<HTMLDivElement>(null);
@@ -199,8 +198,8 @@ export function ChoosePriority(props: { initialValue: string | null; onChoose(pr
 }
 
 /**
- * Pedir una etiqueta (proyecto, contexto o persona): se escribe o se elige de las que ya existen
- * (las que tiene la tarea van marcadas). Enter elige la marcada con las flechas o lo escrito.
+ * Asking for a tag (project, context or persona): typed or chosen from the existing ones (the ones
+ * the task has are checked). Enter chooses the one highlighted with the arrows or what was typed.
  */
 export function AskTag(props: {
   kind: TagKind;
@@ -270,7 +269,7 @@ export function AskTag(props: {
   );
 }
 
-/** Pedir un texto corto (el nombre de una búsqueda guardada). */
+/** Asking for a short text (the name of a saved search). */
 export function AskText(props: { title: string; label: string; onAccept(text: string): void; onClose(): void }) {
   const texts = useUiText().tasks;
   const [text, setText] = useState("");
@@ -295,7 +294,7 @@ export function AskText(props: { title: string; label: string; onAccept(text: st
   );
 }
 
-/** Confirmar algo que no se deshace fácil (archivar, borrar para siempre, borrar varias). */
+/** Confirming something that isn't easily undone (archive, delete forever, delete several). */
 export function Confirm(props: { title: string; text?: string; dangerous?: boolean; onConfirm(): void; onClose(): void }) {
   const texts = useUiText().tasks;
   return (
@@ -310,8 +309,8 @@ export function Confirm(props: { title: string; text?: string; dangerous?: boole
 }
 
 /**
- * Elegir un filtro de una lista (fp, fc, fm, ff): j/k o las flechas se mueven y lo aplican al
- * instante, Enter lo deja y Escape lo quita (o vuelve a como estaba, en las búsquedas guardadas).
+ * Choosing a filter from a list (fp, fc, fm, ff): j/k or the arrows move and apply it instantly,
+ * Enter keeps it and Escape removes it (or goes back to how it was, in saved searches).
  */
 export function FilterSelector(props: {
   title: string;
@@ -375,14 +374,14 @@ export function FilterSelector(props: {
   );
 }
 
-/** Un comando de la paleta: su nombre, su tecla y qué hace. */
+/** A palette command: its name, its key and what it does. */
 export interface PaletteCommand {
   name: string;
   key: string;
   perform(): void;
 }
 
-/** La paleta de comandos (`:` o Ctrl-P): se escribe parte del nombre y Enter lo corre. */
+/** The command palette (`:` or Ctrl-P): part of the name is typed and Enter runs it. */
 export function CommandPalette({ commands, onClose }: { commands: PaletteCommand[]; onClose(): void }) {
   const texts = useUiText().tasks;
   const [text, setText] = useState("");
@@ -428,7 +427,7 @@ export function CommandPalette({ commands, onClose }: { commands: PaletteCommand
   );
 }
 
-/** La ayuda (`?`): todos los atajos de la lista, por grupos. */
+/** The help (`?`): all the list's shortcuts, by groups. */
 export function TasksHelp({ onClose }: { onClose(): void }) {
   const texts = useUiText().tasks;
   return (
@@ -456,7 +455,7 @@ export function TasksHelp({ onClose }: { onClose(): void }) {
   );
 }
 
-/** Las opciones de la lista (`,`): hechas, futuras, las casillas de las notas, números de línea, paneles, alto de las filas y el día en que empieza la semana. */
+/** The list options (`,`): done, future, the notes' checkboxes, line numbers, panels, row height and the day the week starts. */
 export function ListOptions(props: { options: TaskOptions; change(changes: Partial<TaskOptions>): void; onClose(): void }) {
   const texts = useUiText().tasks;
   const { options, change } = props;

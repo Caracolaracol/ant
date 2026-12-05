@@ -1,8 +1,8 @@
-/* Bienvenida: el diseño del sitio dentro de la app (ver website/src/styles/global.css). Un
-   hormiguero en corte que ocupa toda la ventana: la superficie arriba, el nido con las cámaras al
-   centro (una cámara por página, una pantalla de ancho cada una) y el recorrido abajo. Usa los
-   colores del sitio y no los del tema de la app: la tierra, los huecos oscuros y el amarillo de
-   la hormiga del icono. */
+/* Welcome: the website's design inside the app (see website/src/styles/global.css). An anthill in
+   cross-section that fills the window: the surface at the top, the nest with the chambers in the
+   middle (one chamber per page, each a screen wide) and the track at the bottom. It uses the
+   website's colors and not the app theme's: the soil, the dark hollows and the yellow of the
+   icon's ant. */
 
 .welcome {
   --soil: #2b2521;
@@ -13,7 +13,7 @@
   --line: #3b3631;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Las variables de la app que usa el formulario del hormiguero, con los colores del sitio. */
+  /* The app variables the anthill form uses, with the website's colors. */
   --background: var(--hollow);
   --bar-background: var(--hollow-deep);
   --text: #e8e6e1;
@@ -35,8 +35,8 @@
   user-select: none;
 }
 
-/* ── Superficie: franja de arriba, con el borde de la tierra como línea de suelo. A la
-   izquierda deja lugar a los botones de la ventana de macOS. ── */
+/* ── Surface: top strip, with the soil's edge as the ground line. On the left it leaves room for
+   the macOS window buttons. ── */
 .welcome-surface {
   flex: none;
   height: 52px;
@@ -86,8 +86,8 @@
   border-left: 1px solid var(--line) !important;
 }
 
-/* ── Nido: la fila de cámaras, que se recorre en horizontal y se ajusta a cada cámara. La
-   tierra se desplaza con el contenido (`local`), como en el sitio. ── */
+/* ── Nest: the row of chambers, traveled horizontally and snapping to each chamber. The soil
+   scrolls with the content (`local`), as on the website. ── */
 .welcome-nest {
   flex: 1;
   min-height: 0;
@@ -121,8 +121,8 @@
   scroll-snap-align: center;
 }
 
-/* El hueco de la cámara. Sin JavaScript sería una forma redondeada; `cavarHuecos` le pone el borde
-   irregular (un SVG detrás) y le agrega la clase `cavado`. */
+/* The chamber's hollow. Without JavaScript it'd be a rounded shape; `cavarHuecos` gives it the
+   irregular edge (an SVG behind) and adds the `cavado` class. */
 .welcome .hueco {
   position: relative;
   max-width: 560px;
@@ -162,7 +162,7 @@
   pointer-events: none;
 }
 
-/* Textos de las cámaras. */
+/* Chamber texts. */
 .welcome h1,
 .welcome h2 {
   margin: 0 0 14px;
@@ -199,7 +199,7 @@
   color: var(--dim);
 }
 
-/* La nota final de la página de las cámaras, separada del formulario o del botón de arriba. */
+/* The final note of the chambers page, separated from the form or the button above. */
 .welcome-dig > .welcome-dim:last-child {
   margin: 20px 0 0;
   font-size: 13px;
@@ -241,7 +241,7 @@
   color: var(--hollow);
 }
 
-/* «Tu hormiguero es …», cuando ya hay uno elegido. */
+/* «Your anthill is …», when one is already chosen. */
 .welcome-chosen {
   display: flex;
   flex-wrap: wrap;
@@ -250,7 +250,7 @@
   margin: 0 0 4px;
 }
 
-/* «Usar otra carpeta», junto a «Sigue el túnel»: un enlace, sin borde. */
+/* «Use another folder», next to «Follow the tunnel»: a link, without a border. */
 .welcome-link {
   margin: 14px 0 0 14px;
   padding: 0;
@@ -280,7 +280,7 @@
   width: min(460px, 84vw);
 }
 
-/* ── Recorrido: la pista con la hormiga y un hoyo por cámara. ── */
+/* ── Track: the trail with the ant and a hole per chamber. ── */
 .welcome-track {
   flex: none;
   height: 56px;
@@ -373,7 +373,7 @@
   }
 }
 
-/* Ventanas angostas: el icono de la portada va sobre el texto. */
+/* Narrow windows: the cover icon goes above the text. */
 @media (max-width: 700px) {
   .welcome-cover {
     flex-direction: column;

@@ -1,13 +1,13 @@
-// Área «Editor» de los Ajustes: lo que es de cada cámara. Arriba, el título y un buscador. Debajo,
-// la cámara que se configura dibujada como una cámara del hormiguero (un hueco cavado en la
-// tierra, como en el sitio: `HuecoCavado`), con todo lo suyo adentro, para que se entienda que lo
-// que se cambia ahí es de esa cámara: su nombre (empieza en la abierta; se puede elegir otra sin
-// abrirla, ver `useOpcionesDeLaCamaraElegida`), los presets como chips («Empezar como») y las
-// opciones en pestañas (Diario, Tareas, Escritura, Página, Markdown, Código), cada una con cuántas tiene
-// activas. Cada opción es una fila con su nombre, una línea de ayuda o un ejemplo (lo que se
-// escribe → cómo queda) y un interruptor. El buscador filtra entre todas las pestañas a la vez.
-// Fuera de la cámara, aparte, lo que es de este computador: el ancho del texto (`TextWidth.tsx`)
-// y las notas en pestañas (`Ajustes.notas_en_pestanas`, ver `notasAbiertas/Pestanas.tsx`).
+// «Editor» area of Settings: what belongs to each chamber. At the top, the title and a search box.
+// Below, the chamber being configured drawn as a chamber of the anthill (a hollow dug in the soil,
+// as on the website: `DugHollow`), with everything of its own inside, so it's clear that what's
+// changed there belongs to that chamber: its name (it starts on the open one; another can be
+// chosen without opening it, see `useChosenChamberOptions`), the presets as chips («Start as»)
+// and the options in tabs (Diary, Tasks, Writing, Page, Markdown, Code), each with how many are
+// on. Each option is a row with its name, a help line or an example (what's typed → how it ends
+// up) and a switch. The search filters across all tabs at once.
+// Outside the chamber, separately, what belongs to this computer: the text width (`TextWidth.tsx`)
+// and notes in tabs (`Settings.notas_en_pestanas`, see `openNotes/Tabs.tsx`).
 
 import { useState, type ReactNode } from "react";
 import imagenDeLaTierra from "../../website/src/assets/tierra.svg";
@@ -19,7 +19,7 @@ import { Icon } from "../Icon";
 import { validLanguage, useUiText } from "../language";
 import { ContextMenu } from "../ContextMenu";
 import { TextWidth } from "./TextWidth";
-import { ES_MAC, shortcutText } from "../shortcuts";
+import { IS_MAC, shortcutText } from "../shortcuts";
 import { useChosenChamberOptions, type ChamberOptions } from "./useChosenChamberOptions";
 import type { TaskOptions } from "../tasks/taskOptions";
 
@@ -27,31 +27,31 @@ const PRESETS: EditorPreset[] = ["writer", "programmer", "simple"];
 const TABS = ["diary", "tasks", "writing", "page", "markdown", "code"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Opciones del editor que se prenden o apagan (todas menos el estilo de comillas). */
+/** Editor options that are turned on or off (all but the quote style). */
 type ToggleOption = Exclude<keyof EditorOptions, "estilo_de_comillas">;
 
-/** Una fila del panel: su opción, en qué pestaña va, su nombre y su ayuda o su ejemplo. */
+/** A row of the panel: its option, which tab it goes in, its name and its help or example. */
 interface OptionRow {
   option: ToggleOption;
   tab: Exclude<Tab, "diary" | "tasks">;
   name: string;
   help?: string;
-  /** Lo que se escribe y cómo queda. */
+  /** What's typed and how it ends up. */
   example?: [string, string];
 }
 
-/** Para buscar sin que importen mayúsculas ni tildes («codigo» encuentra «Código»). */
+/** To search ignoring case and accents («codigo» finds «Código»). */
 const searchable = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 interface Props {
   settings: Settings;
   changeSettings(changes: Partial<Settings>): void;
-  /** Cámaras del hormiguero que se pueden elegir. */
+  /** The anthill's chambers that can be chosen. */
   anthillChambers: string[];
   encryptedChambers: string[];
-  /** Lo de la cámara abierta, que maneja App (sus datos de `.ant/` en memoria). */
+  /** What belongs to the open chamber, handled by App (its `.ant/` data in memory). */
   ofOpenChamber: ChamberOptions;
-  /** Las opciones de la lista de tareas de todo el hormiguero (`.ant/hormiguero.json`). */
+  /** The options of the whole anthill's task list (`.ant/hormiguero.json`). */
   anthillTasks: { options: TaskOptions; change(changes: Partial<TaskOptions>): void };
   showError(error: unknown): void;
 }
@@ -107,23 +107,23 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
     ? rows.filter((row) => searchable([row.name, row.help ?? "", ...(row.example ?? [])].join(" ")).includes(normalizedQuery))
     : rows.filter((row) => row.tab === chosenTab);
   const isDiaryOn = settings.diario_para_todo_el_hormiguero || diaryMode === true;
-  // Lo de este computador se ve sin búsqueda, o si se lo busca por su nombre.
+  // What belongs to this computer shows without a search, or if it's searched by its name.
   const matchesSearch = (text: string) =>
     !hasSearch || searchable(`${text} ${uiText.onThisComputer}`).includes(normalizedQuery);
   const showsWidth = matchesSearch(uiText.textWidth);
-  // Cmd+W (Ctrl+W fuera de macOS) cierra la pestaña visible; es fijo, no está en Ajustes → Atajos.
-  const tabsHelp = uiText.notesInTabsHelp(shortcutText("CmdOrCtrl+KeyW", ES_MAC));
+  // Cmd+W (Ctrl+W outside macOS) closes the visible tab; it's fixed, not in Settings → Shortcuts.
+  const tabsHelp = uiText.notesInTabsHelp(shortcutText("CmdOrCtrl+KeyW", IS_MAC));
   const showsTabs = matchesSearch(`${uiText.notesInTabs} ${tabsHelp}`);
   const showsSomethingLocal = showsWidth || showsTabs;
 
-  /** Abre la lista de cámaras bajo el botón (o la cierra si ya estaba abierta). */
+  /** Opens the list of chambers under the button (or closes it if it was open). */
   const toggleMenu = (button: HTMLElement) => {
     if (menuPosition) return setMenuPosition(null);
     const rect = button.getBoundingClientRect();
     setMenuPosition({ x: rect.left, y: rect.bottom + 4 });
   };
 
-  /** Cuántas opciones de una pestaña están activas, como «3/5» (el diario: sí o no). */
+  /** How many options of a tab are on, like «3/5» (the diary: yes or no). */
   const tabCount = (tab: Tab) => {
     if (tab === "diary") return isDiaryOn ? uiText.si : uiText.no;
     if (tab === "tasks") return settings.tareas_para_todo_el_hormiguero || tasksMode ? uiText.si : uiText.no;
@@ -131,7 +131,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
     return `${ofTab.filter((row) => editorOptions[row.option]).length}/${ofTab.length}`;
   };
 
-  /** Una línea de ayuda arriba de algunas pestañas. */
+  /** A help line above some tabs. */
   const tabHelp: Partial<Record<Tab, string>> = {
     writing: uiText.typographyHelp,
     markdown: uiText.markdownViewHelp,
@@ -164,7 +164,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
 
       <p className="setting-help editor-help">{uiText.editorPerChamberHelp}</p>
 
-      {/* La cámara: un hueco cavado en la tierra con todo lo que es suyo adentro. */}
+      {/* The chamber: a hollow dug in the soil with everything of its own inside. */}
       <div className="editor-soil" style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
         <DugHollow shape="room" className="editor-room">
           <div className="editor-chamber">
@@ -174,7 +174,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
               aria-haspopup="listbox"
               aria-expanded={Boolean(menuPosition)}
               aria-label={uiText.chooseEditorChamber}
-              // Sin esto, el mousedown cerraría la lista abierta y el clic la volvería a abrir.
+              // Without this, mousedown would close the open list and the click would open it again.
               onMouseDown={(event) => event.stopPropagation()}
               onClick={(event) => toggleMenu(event.currentTarget)}
             >
@@ -216,7 +216,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
                 className={`editor-chip${preset === chosenPreset ? " chosen" : ""}`}
                 aria-pressed={preset === chosenPreset}
                 title={uiText.presets[preset].help}
-                // El estilo de comillas elegido se conserva: el preset no lo cambia.
+                // The chosen quote style is kept: the preset doesn't change it.
                 onClick={() => changeEditorOptions({ ...EDITOR_PRESETS[preset], estilo_de_comillas: editorOptions.estilo_de_comillas })}
               >
                 {uiText.presets[preset].title}
@@ -309,7 +309,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
         </DugHollow>
       </div>
 
-      {/* Fuera de la cámara: lo que es de este computador y vale para todas. */}
+      {/* Outside the chamber: what belongs to this computer and applies to all. */}
       {showsSomethingLocal && (
         <section className="editor-local" aria-label={uiText.onThisComputer}>
           <div className="editor-local-title">
@@ -340,8 +340,8 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
 }
 
 /**
- * Pestaña «Diario»: uno por cámara o uno para todo el hormiguero (dos tarjetas que se eligen) y,
- * con uno por cámara, el interruptor de la cámara elegida (la «Entrada» no puede tener).
+ * «Diary» tab: one per chamber or one for the whole anthill (two cards to choose from) and, with
+ * one per chamber, the chosen chamber's switch (the «Entrance» can't have one).
  */
 function DiaryTab({ settings, changeSettings, chamberName, diaryMode, changeDiaryMode }: {
   settings: Settings;
@@ -402,9 +402,9 @@ function DiaryTab({ settings, changeSettings, chamberName, diaryMode, changeDiar
 }
 
 /**
- * Pestaña «Tareas»: una lista por cámara o una para todo el hormiguero (dos tarjetas que se
- * eligen, como en el diario); con una por cámara, el interruptor de la cámara elegida (la
- * «Entrada» no puede tener); y, si hay lista, si suma las casillas (`- [ ]`) de las notas.
+ * «Tasks» tab: one list per chamber or one for the whole anthill (two cards to choose from, as in
+ * the diary); with one per chamber, the chosen chamber's switch (the «Entrance» can't have one);
+ * and, if there's a list, whether it adds the notes' checkboxes (`- [ ]`).
  */
 function TasksTab(props: {
   settings: Settings;
@@ -481,7 +481,7 @@ function TasksTab(props: {
   );
 }
 
-/** Interruptor de una opción: un botón con `role="switch"`, que se lee y se maneja con el teclado. */
+/** An option's switch: a button with `role="switch"`, readable and usable with the keyboard. */
 function Interruptor({ isActive, name, onChange }: { isActive: boolean; name: string; onChange(isNowActive: boolean): void }) {
   return (
     <button

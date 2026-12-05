@@ -1,6 +1,6 @@
-// Selector de iconos para un fijado (clic derecho sobre el fijado → Cambiar icono…): una ventanita
-// junto al fijado con los iconos de `icons.ts` agrupados por tema. Al elegir uno se cierra; se
-// cierra también con clic fuera o Escape. «Icono por defecto» vuelve al de su tipo.
+// Icon picker for a pin (right click on the pin → Change icon…): a dialog next to the pin with the
+// icons of `icons.ts` grouped by theme. Choosing one closes it; it also closes with a click
+// outside or Escape. «Default icon» goes back to the one for its kind.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -10,12 +10,12 @@ import { useTooltip } from "../Tooltip";
 import { useUiText } from "../language";
 
 interface Props {
-  /** Punto de la ventana junto al que se abre (donde se hizo clic derecho). */
+  /** Window point it opens next to (where the right click happened). */
   x: number;
   y: number;
-  /** Icono que tiene ahora el fijado. */
+  /** The pin's current icon. */
   currentIcon: string;
-  /** Recibe el icono elegido, o `null` para volver al de por defecto. */
+  /** Receives the chosen icon, or `null` to go back to the default. */
   onChooseIcon(chosenIcon: string | null): void;
   onClose(): void;
 }
@@ -24,7 +24,7 @@ export function ChoosePinIcon({ x, y, currentIcon, onChooseIcon, onClose }: Prop
   const uiText = useUiText();
   const selectorBox = useRef<HTMLDivElement>(null);
   const nameTooltip = useTooltip();
-  // Posición final: la del clic, corrida para que la ventanita no se salga de la pantalla.
+  // Final position: the click's, shifted so the dialog doesn't leave the screen.
   const [screenPosition, setScreenPosition] = useState({ left: x, top: y });
   useLayoutEffect(() => {
     const box = selectorBox.current;
@@ -35,7 +35,7 @@ export function ChoosePinIcon({ x, y, currentIcon, onChooseIcon, onClose }: Prop
     });
   }, [x, y]);
 
-  // Se cierra con un clic fuera o con Escape.
+  // Closes with a click outside or with Escape.
   useEffect(() => {
     const onClickOutside = (event: MouseEvent) => {
       if (!selectorBox.current?.contains(event.target as Node)) onClose();
@@ -49,7 +49,7 @@ export function ChoosePinIcon({ x, y, currentIcon, onChooseIcon, onClose }: Prop
     };
   }, [onClose]);
 
-  /** Elige un icono (o el de por defecto, con `null`) y cierra. */
+  /** Chooses an icon (or the default, with `null`) and closes. */
   const chooseAndClose = (chosenIcon: string | null) => {
     nameTooltip.hideTooltip();
     onChooseIcon(chosenIcon);

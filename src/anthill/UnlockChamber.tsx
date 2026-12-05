@@ -1,6 +1,6 @@
-// Lo que se ve en el lugar del editor cuando la cámara abierta está cifrada y bloqueada: un
-// candado, su nombre y el campo para la contraseña. Con la contraseña correcta la cámara se
-// desbloquea (su árbol, sus fijados y sus notas vuelven a verse); si no, avisa.
+// What shows in place of the editor when the open chamber is encrypted and locked: a padlock, its
+// name and the password field. With the right password the chamber unlocks (its tree, pins and
+// notes show again); otherwise, it says so.
 
 import { FormEvent, useState } from "react";
 import { Icon } from "../Icon";
@@ -9,7 +9,7 @@ import { errorText } from "./encryptedChambers";
 
 interface Props {
   chamberName: string;
-  /** Desbloquea con la contraseña; falla si es incorrecta. */
+  /** Unlocks with the password; fails if it's wrong. */
   onUnlock(password: string): Promise<void>;
 }
 
@@ -19,7 +19,7 @@ export function UnlockChamber({ chamberName, onUnlock }: Props) {
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  /** Intenta desbloquear; si la contraseña es incorrecta, la deja seleccionada para escribirla de nuevo. */
+  /** Tries to unlock; if the password is wrong, leaves it selected to type it again. */
   const unlock = async (event: FormEvent) => {
     event.preventDefault();
     if (!password || isWorking) return;

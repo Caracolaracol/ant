@@ -1,18 +1,18 @@
-// Modo diario: cada día del calendario de la barra lateral tiene su nota en la carpeta `Daily`
-// de la cámara abierta, con la fecha como nombre (`Daily/2026-11-20.md`). Este módulo
-// crea la carpeta y la nota la primera vez que se pide un día, y si ya existen no las toca. Si el
-// cámara ya tiene una carpeta `Daily` (aunque esté escrita `daily` o `DAILY`), se usa esa. En
-// una cámara cifrada la nota se crea cifrada (ver `encrypted_chambers.rs`).
+// Diary mode: each day of the sidebar calendar has its note in the open chamber's `Daily` folder,
+// with the date as its name (`Daily/2026-11-20.md`). This module creates the folder and the note
+// the first time a day is requested, and if they already exist it doesn't touch them. If the
+// chamber already has a `Daily` folder (even if spelled `daily` or `DAILY`), that one is used. In
+// an encrypted chamber the note is created encrypted (see `encrypted_chambers.rs`).
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-/// Nombre de la carpeta de notas diarias, dentro de la cámara.
+/// Name of the daily notes folder, inside the chamber.
 const DIARY_FOLDER_NAME: &str = "Daily";
 
-/// Busca la carpeta de notas diarias de la cámara: la que ya exista con ese nombre, sin
-/// importar mayúsculas, o si no hay ninguna, `Daily` dentro de la cámara (que se creará).
+/// Finds the chamber's daily notes folder: the one that already exists with that name, ignoring
+/// case, or if there's none, `Daily` inside the chamber (which will be created).
 fn diary_folder(chamber_folder: &Path) -> PathBuf {
     fs::read_dir(chamber_folder)
         .ok()
@@ -25,8 +25,8 @@ fn diary_folder(chamber_folder: &Path) -> PathBuf {
         .unwrap_or_else(|| chamber_folder.join(DIARY_FOLDER_NAME))
 }
 
-/// Acepta solo fechas con forma `AAAA-MM-DD`, para que el nombre del archivo nunca pueda
-/// salirse de la carpeta `Daily` (nada de `/` ni `..`).
+/// Accepts only dates shaped `YYYY-MM-DD`, so the file name can never escape the `Daily`
+/// folder (no `/` or `..`).
 fn is_valid_day_key(day_key: &str) -> bool {
     let characters = day_key.as_bytes();
     characters.len() == 10
@@ -35,16 +35,16 @@ fn is_valid_day_key(day_key: &str) -> bool {
         })
 }
 
-/// Devuelve la ruta de la nota del día `day_key` (`AAAA-MM-DD`) dentro de la carpeta
-/// `Daily` de la cámara (ver `diary_folder`). Si esa carpeta no existe la crea, y si la
-/// nota no existe la crea con `initial_text` (el título con la fecha, que arma la interfaz).
-/// Una nota que ya existe no se modifica.
+/// Returns the path of the note for day `day_key` (`YYYY-MM-DD`) inside the chamber's `Daily`
+/// folder (see `diary_folder`). If that folder doesn't exist it creates it, and if the note
+/// doesn't exist it creates it with `initial_text` (the title with the date, built by the
+/// interface). An existing note isn't modified.
 #[tauri::command]
 pub fn open_or_create_daily_note(app: tauri::AppHandle, chamber_folder: String, day_key: String, initial_text: String) -> Result<String, String> {
     daily_note(&crate::encrypted_chambers::keys_of(&app), chamber_folder, day_key, initial_text)
 }
 
-/// Lo que hace `open_or_create_daily_note`, con las llaves de las cámaras cifradas a mano (para probarlo).
+/// What `open_or_create_daily_note` does, with the encrypted chambers' keys passed by hand (to test it).
 fn daily_note(keys: &crate::encrypted_chambers::OpenKeys, chamber_folder: String, day_key: String, initial_text: String) -> Result<String, String> {
     if !is_valid_day_key(&day_key) {
         return Err(format!("Invalid date: {day_key}"));
@@ -62,7 +62,7 @@ fn daily_note(keys: &crate::encrypted_chambers::OpenKeys, chamber_folder: String
         }
         return Ok(note_path.to_string_lossy().into_owned());
     }
-    // `create_new` falla si el archivo ya existe: así nunca se pisa una nota escrita.
+    // `create_new` fails if the file already exists: that way a written note is never overwritten.
     match OpenOptions::new().write(true).create_new(true).open(&note_path) {
         Ok(mut new_file) => new_file
             .write_all(initial_text.as_bytes())
@@ -73,13 +73,13 @@ fn daily_note(keys: &crate::encrypted_chambers::OpenKeys, chamber_folder: String
     Ok(note_path.to_string_lossy().into_owned())
 }
 
-/// Pruebas del modo diario: crea la carpeta y la nota, no pisa una nota existente y rechaza
-/// fechas que podrían salirse de `Daily`.
+/// Diary mode tests: creates the folder and the note, doesn't overwrite an existing note and
+/// rejects dates that could escape `Daily`.
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Carpeta temporal vacía y única para cada prueba.
+    /// An empty, unique temporary folder for each test.
     fn temporary_folder(test_name: &str) -> String {
         let folder = std::env::temp_dir().join(format!("ant-diario-{test_name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&folder);

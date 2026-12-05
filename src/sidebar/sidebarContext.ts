@@ -1,7 +1,7 @@
-// Lo que comparten las piezas de la barra lateral (`FilasDelArbol`, `Fijados`): la nota visible y
-// sus títulos, qué carpetas están desplegadas, qué está fijado, el menú de clic
-// derecho (y sus opciones) y lo que se hace al elegir algo. `BarraLateral` lo provee y cada fila lo lee con
-// `useBarraLateral()`, así no hay que pasarlo de componente en componente.
+// What the sidebar pieces share (`TreeEntries`, `Pinned`): the visible note and its headings,
+// which folders are expanded, what's pinned, the right-click menu (and its options) and what's
+// done when something is chosen. `Sidebar` provides it and each row reads it with `useSidebar()`,
+// so it doesn't have to be passed from component to component.
 
 import { createContext, useContext } from "react";
 import type { NoteHeading } from "../noteHeadings";
@@ -9,29 +9,29 @@ import type { MenuOption } from "../ContextMenu";
 import type { OpenNote } from "../openNotes/openNote";
 
 export interface SidebarData {
-  /** Nota del editor si pertenece a la cámara abierta. */
+  /** The editor's note if it belongs to the open chamber. */
   visibleNote: OpenNote | undefined;
-  /** Ruta en la cámara, para resaltar la fila o fijar sus títulos como capítulos. */
+  /** Path in the chamber, to highlight the row or pin its headings as chapters. */
   visibleNotePath: string | null;
-  /** Con pestañas, las rutas de las notas abiertas (se resaltan en el árbol); si no, vacío. */
+  /** With tabs, the paths of the open notes (highlighted in the tree); otherwise, empty. */
   openNotePaths: Set<string>;
-  /** Títulos (`#`…) de la nota visible. */
+  /** Headings (`#`…) of the visible note. */
   visibleNoteHeadings: NoteHeading[];
-  /** Índice del título donde está el cursor, o -1. */
+  /** Index of the heading where the cursor is, or -1. */
   cursorHeadingIndex: number;
-  /** Notas que muestran sus títulos debajo (se despliegan con el botón de la nota activa). */
+  /** Notes that show their headings below (expanded with the active note's button). */
   notesWithExpandedHeadings: Set<string>;
   toggleHeadings(notePath: string): void;
-  /** Carpetas desplegadas, en el árbol o bajo una carpeta fijada. */
+  /** Expanded folders, in the tree or under a pinned folder. */
   expandedFolders: Set<string>;
   toggleFolder(folderPath: string): void;
-  /** Claves de lo fijado en la cámara abierta (lo fijado no se repite en el árbol). */
+  /** Keys of what's pinned in the open chamber (what's pinned isn't repeated in the tree). */
   visiblePinnedKeys: Set<string>;
-  /** Abre el menú de clic derecho con `opciones` donde se hizo el clic. */
+  /** Opens the right-click menu with `options` where the click happened. */
   openContextMenu(event: React.MouseEvent, options: MenuOption[]): void;
-  /** Opciones del clic derecho para fijar algo, o para quitarlo si ya está fijado. */
+  /** Right-click options to pin something, or to unpin it if it's already pinned. */
   pinOrUnpinOptions(key: string): MenuOption[];
-  /** Opciones del clic derecho de una nota o carpeta del árbol: crear junto a ella o dentro, fijar y mostrarla en su carpeta. */
+  /** Right-click options of a tree note or folder: create next to it or inside, pin and show it in its folder. */
   entryOptions(path: string, isFolder: boolean): MenuOption[];
   onOpenNoteFromFile(filePath: string): void;
   onJumpToHeading(headingPosition: number): void;
@@ -39,9 +39,9 @@ export interface SidebarData {
 
 export const SidebarContext = createContext<SidebarData | null>(null);
 
-/** Datos compartidos de la barra lateral; solo se puede usar dentro de `BarraLateral`. */
+/** Shared sidebar data; it can only be used inside `Sidebar`. */
 export function useSidebar(): SidebarData {
   const data = useContext(SidebarContext);
-  if (!data) throw new Error("useBarraLateral se usó fuera de BarraLateral");
+  if (!data) throw new Error("useSidebar was used outside Sidebar");
   return data;
 }

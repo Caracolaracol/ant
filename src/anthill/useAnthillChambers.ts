@@ -1,8 +1,8 @@
-// Las cámaras del hormiguero (sus carpetas de primer nivel), para la bienvenida, Ajustes y saber
-// si la cámara abierta sigue existiendo, y lo de todo el hormiguero en `.ant/hormiguero.json`: las
-// carpetas que el usuario dijo que no son cámaras y las opciones de su lista de tareas (si es una
-// para todo el hormiguero). Se leen al cambiar de hormiguero y cada vez que la ventana recupera el
-// foco, por si se creó, borró o renombró una carpeta desde fuera de la app.
+// The anthill's chambers (its top-level folders), for the welcome, Settings and knowing whether the
+// open chamber still exists, and what belongs to the whole anthill in `.ant/hormiguero.json`: the
+// folders the user said aren't chambers and the options of its task list (if it's one for the
+// whole anthill). Read when the anthill changes and every time the window gets focus back, in
+// case a folder was created, deleted or renamed from outside the app.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -11,10 +11,10 @@ import { changeHiddenFolder, saveAnthillData, readAnthillData } from "./anthillD
 import { completeOptions, type TaskOptions } from "../tasks/taskOptions";
 
 /**
- * Devuelve `camarasDelHormiguero` (`null` mientras no se leyeron, `[]` si no hay hormiguero o no se
- * pudo leer), `releerCamarasDelHormiguero`, que termina cuando la lista ya está al día (por
- * ejemplo, para abrir una cámara recién cavada sabiendo que ya aparece), `carpetasIgnoradas` e
- * `ignorarCarpeta`, que la quita (o la devuelve) de las cámaras y lo guarda en `.ant/`.
+ * Returns `anthillChambers` (`null` while not read, `[]` if there's no anthill or it couldn't be
+ * read), `rereadAnthillChambers`, which finishes once the list is up to date (for example, to
+ * open a just-dug chamber knowing it's already listed), `hiddenFolders` and `hideFolder`, which
+ * removes it from (or returns it to) the chambers and saves it in `.ant/`.
  */
 export function useAnthillChambers(anthillFolder: string | null, showError: (error: unknown) => void) {
   const [anthillChambers, setAnthillChambers] = useState<string[] | null>(null);
@@ -37,7 +37,7 @@ export function useAnthillChambers(anthillFolder: string | null, showError: (err
       listAnthillChambers(folder).catch(() => []),
       readAnthillData(folder).catch(() => null),
     ]);
-    // Si mientras se leía se cambió de hormiguero, esta lista ya no sirve.
+    // If the anthill changed while reading, this list is no longer valid.
     if (latestFolder.current !== folder) return;
     setAnthillChambers(readChambers);
     if (readData) {
@@ -46,14 +46,14 @@ export function useAnthillChambers(anthillFolder: string | null, showError: (err
     }
   }, []);
 
-  /** Quita una carpeta de las cámaras (o la devuelve) y lo guarda en `.ant/hormiguero.json`. */
+  /** Removes a folder from the chambers (or returns it) and saves it in `.ant/hormiguero.json`. */
   const hideFolder = useCallback(
     (folderName: string, isHidden: boolean) => {
       const folder = latestFolder.current;
       if (!folder) return;
       const newHidden = changeHiddenFolder(latestHidden.current, folderName, isHidden);
       setHiddenFolders(newHidden);
-      // Se lee de nuevo antes de guardar, para no pisar lo que otro computador haya agregado.
+      // It's read again before saving, so what another computer added isn't overwritten.
       readAnthillData(folder)
         .then((currentData) =>
           saveAnthillData(folder, {
@@ -67,8 +67,8 @@ export function useAnthillChambers(anthillFolder: string | null, showError: (err
   );
 
   /**
-   * Cambia las opciones de la lista de tareas de todo el hormiguero y las guarda en
-   * `.ant/hormiguero.json` (releyéndolo antes, para no pisar lo que otro computador agregó).
+   * Changes the options of the whole anthill's task list and saves them in `.ant/hormiguero.json`
+   * (rereading it first, so what another computer added isn't overwritten).
    */
   const changeAnthillTaskOptions = useCallback(
     (changes: Partial<TaskOptions>) => {
@@ -102,7 +102,7 @@ export function useAnthillChambers(anthillFolder: string | null, showError: (err
     rereadAnthillChambers,
     hiddenFolders,
     hideFolder,
-    /** Las opciones de la lista de tareas de todo el hormiguero, completas. */
+    /** The options of the whole anthill's task list, complete. */
     anthillTaskOptions: completeOptions(taskOptionsState),
     changeAnthillTaskOptions,
   };

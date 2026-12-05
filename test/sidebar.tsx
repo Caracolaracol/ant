@@ -1,19 +1,19 @@
-// Página de prueba de la barra lateral con el selector de cámaras y los fijados (iconos), el menú
-// de clic derecho y las ventanitas de Ajustes, «Cámara nueva», «Nota nueva», «Carpeta nueva» y el
-// selector de iconos, fuera de Tauri (`pnpm dev`, luego http://localhost:1420/test/sidebar.html).
-// Parámetros: `?es` en español, `?ajustes` abre los Ajustes (`?ajustes=atajos` en esa área),
-// `?nueva` la ventanita «Cámara nueva», `?nota` la de «Nota nueva», `?carpeta` la de «Carpeta
-// nueva», `?menu` el clic derecho de una nota, `?iconos` el selector de iconos, `?globo` muestra el
-// globo del primer fijado, `?camaras` despliega el selector de cámaras, `?entrada` abre la
-// «Entrada», `?diario` el calendario del modo diario (la tecla D lo activa o apaga, con su animación),
-// `?diariotodo` el del diario para todo el hormiguero, `?sinnota` la invitación a crear una nota
-// (sin ninguna abierta), `?bloqueada` la cámara cifrada y bloqueada, `?cifrar` la ventanita para
-// cifrar una cámara, `?pestanas` notas abiertas en pestañas (y resaltadas en el árbol), `?texto` el
-// editor de verdad con un capítulo de ejemplo (de ahí sale la captura del README) y `?captura` (con
-// `?ajustes`) deja solo los Ajustes, arriba a la izquierda y a todo su alto y solo con el hormiguero
-// y las cámaras de General, para sacar la captura del sitio. `?tareas` muestra la lista de tareas
-// (con un `todo.txt` de ejemplo en memoria: los cambios no se guardan) en el lugar del editor;
-// `?tareas=borrador` abre además el borrador de una tarea nueva y `?tareas=ayuda` la ayuda.
+// Test page of the sidebar with the chamber selector and the pins (icons), the right-click menu
+// and the dialogs for Settings, «New chamber», «New note», «New folder» and the icon picker,
+// outside Tauri (`pnpm dev`, then http://localhost:1420/test/sidebar.html).
+// Parameters: `?es` in Spanish, `?ajustes` opens Settings (`?ajustes=atajos` on that area),
+// `?nueva` the «New chamber» dialog, `?nota` the «New note» one, `?carpeta` the «New folder»
+// one, `?menu` the right click of a note, `?iconos` the icon picker, `?globo` shows the tooltip
+// of the first pin, `?camaras` opens the chamber selector, `?entrada` opens the «Entrance»,
+// `?diario` the diary mode calendar (the D key turns it on or off, with its animation),
+// `?diariotodo` the one of the diary for the whole anthill, `?sinnota` the invitation to create a
+// note (with none open), `?bloqueada` the locked encrypted chamber, `?cifrar` the dialog to
+// encrypt a chamber, `?pestanas` notes open in tabs (and highlighted in the tree), `?texto` the
+// real editor with an example chapter (the README screenshot comes from it) and `?captura` (with
+// `?ajustes`) leaves only Settings, at the top left, at full height and with only the anthill
+// and the chambers of General, to take the website screenshot. `?tareas` shows the task list
+// (with an example `todo.txt` in memory: changes aren't saved) in place of the editor;
+// `?tareas=borrador` also opens the draft of a new task and `?tareas=ayuda` the help.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
@@ -43,15 +43,15 @@ import { checkboxesInText } from "../src/tasks/noteTasks";
 
 const urlParams = new URLSearchParams(location.search);
 const isSpanish = urlParams.has("es");
-// Nombres del hormiguero y las cámaras de ejemplo en el idioma de la página (así sirven para las
-// capturas del sitio en los dos idiomas).
+// Names of the example anthill and chambers in the page's language (so they work for the
+// website screenshots in both languages).
 const anthill = isSpanish ? "/Users/yo/Documents/Hormiguero" : "/Users/me/Documents/Anthill";
 const novelChamber = isSpanish ? "Novela" : "Novel";
 const encryptedChamber = isSpanish ? "Bóveda" : "Vault";
 const openTheEntrance = urlParams.has("entrada");
 const base = openTheEntrance ? anthill : `${anthill}/${novelChamber}`;
 const chambers = [ENTRANCE_CHAMBER, novelChamber, "Personal", isSpanish ? "Trabajo" : "Work", encryptedChamber];
-// Las carpetas y notas de ejemplo, también en el idioma de la página (para la captura del README).
+// The example folders and notes, also in the page's language (for the README screenshot).
 const book = isSpanish ? "Libro I" : "Book I";
 const chapter1 = `${book}/${isSpanish ? "01 - El hormiguero" : "01 - The anthill"}.md`;
 const chapter2 = `${book}/${isSpanish ? "02 - La lluvia" : "02 - The rain"}.md`;
@@ -74,15 +74,15 @@ const settings: Settings = {
   idioma: isSpanish ? "es" : "en",
   hormiguero: anthill,
   camara_abierta: openTheEntrance ? ENTRANCE_CHAMBER : novelChamber,
-  // Un atajo cambiado, para ver cómo se marca en Ajustes → Atajos.
+  // A changed shortcut, to see how it's marked in Settings → Shortcuts.
   atajos_de_teclado: { mostrar_panel: "CmdOrCtrl+Shift+KeyB" },
 };
-// Los fijados y sus iconos son datos de la cámara (en `.ant/`); aquí, de ejemplo.
+// The pins and their icons are chamber data (in `.ant/`); here, examples.
 const chamberData = {
   pinned: [`${base}/${book}`, `${base}/${ideas}`, `${base}/${chapter2}#${isSpanish ? "La cueva" : "The cave"}`, `${base}/${characterNotes}`, `${base}/Borrado.md`],
   iconos_de_fijados: { [`${base}/${characterNotes}`]: "drama", [`${base}/${ideas}`]: "lightbulb" },
 };
-// Con `?fuera`, la nota del editor es de otra cámara y no aparece en la barra lateral.
+// With `?fuera`, the editor's note belongs to another chamber and doesn't show in the sidebar.
 const visibleNote = {
   id: "a",
   filePath: urlParams.has("fuera") ? `${anthill}/Personal/Nota de otra cámara.md` : `${base}/${chapter2}`,
@@ -91,7 +91,7 @@ const visibleNote = {
   textOnDisk: text,
 };
 const noop = () => {};
-// Con `?pestanas`: tres notas abiertas en pestañas (la visible al medio y una nueva sin guardar).
+// With `?pestanas`: three notes open in tabs (the visible one in the middle and a new unsaved one).
 const notesInTabs = [
   { ...visibleNote, id: "p1", filePath: `${base}/${chapter1}` },
   visibleNote,
@@ -101,7 +101,7 @@ const notesInTabs = [
 const hasTabs = urlParams.has("pestanas");
 const hasTasks = urlParams.has("tareas");
 
-/** Un día a `dias` de hoy, para que el ejemplo tenga tareas vencidas, de hoy y de la semana. */
+/** A day `days` from today, so the example has overdue tasks, today's and this week's. */
 const dayFromToday = (days: number) => writeDate(addDays(parseDate(todayDate())!, days));
 const exampleTasks = (isSpanish
   ? [
@@ -126,10 +126,10 @@ const exampleTasks = (isSpanish
     `${dayFromToday(-1)} Prepare the short story workshop +workshop due:${dayFromToday(20)} t:${dayFromToday(14)}`,
     `x ${dayFromToday(-1)} ${dayFromToday(-5)} Sort the character notes +novel`,
   ]).join("\n") + "\n";
-/** Los archivos de la página de prueba, en memoria (empiezan con el `todo.txt` de ejemplo). */
+/** The test page's files, in memory (they start with the example `todo.txt`). */
 const memoryFiles = new Map<string, string>([
   [`${base}/Tasks/todo.txt`, exampleTasks],
-  // Notas con casillas, para ver las tareas de las notas en la lista.
+  // Notes with checkboxes, to see the notes' tasks in the list.
   [`${base}/${chapter2}`, isSpanish
     ? `# La lluvia\n\n- [ ] Revisar los diálogos de la reina +novela\n  - [ ] Cambiar el final de la escena\n- [x] Buscar un nombre para la cueva\n`
     : `# The rain\n\n- [ ] Revise the queen's dialogue +novel\n  - [ ] Change the end of the scene\n- [x] Find a name for the cave\n`],
@@ -149,7 +149,7 @@ const memoryStore: TaskStore = {
   },
 };
 
-/** La lista de tareas de ejemplo, con sus opciones en memoria. */
+/** The example task list, with its options in memory. */
 function TestTasks() {
   const [options, setOptions] = useState<TaskOptions>(completeOptions({ tareas_de_las_notas: true }));
   useEffect(() => {
@@ -175,8 +175,8 @@ function TestTasks() {
 }
 
 /**
- * La barra lateral de ejemplo. La tecla D activa o apaga el modo diario, como al cambiar a una
- * cámara con o sin diario: sirve para ver cómo se pliega y despliega el calendario.
+ * The example sidebar. The D key turns diary mode on or off, as when changing to a chamber with
+ * or without a diary: useful to see how the calendar collapses and expands.
  */
 function TestSidebar() {
   const [isDiaryModeOn, setIsDiaryModeOn] = useState(urlParams.has("diario"));
@@ -228,7 +228,7 @@ function TestSidebar() {
   );
 }
 
-/** Capítulo de ejemplo para `?texto`, en el idioma de la página. */
+/** Example chapter for `?texto`, in the page's language. */
 const exampleChapter = isSpanish
   ? `# La lluvia
 
@@ -267,7 +267,7 @@ The cave smelled of wet earth. Before going to sleep, Mira went over what was le
 Outside, the rain kept going **in no hurry**, as if it had *the whole night* ahead of it.
 `;
 
-/** El editor de verdad (CodeMirror, con las opciones del escritor) mostrando el capítulo de ejemplo. */
+/** The real editor (CodeMirror, with the writer options) showing the example chapter. */
 function TestEditor() {
   const editorControl = useRef<EditorControl>(null);
   const editorOptions = chamberEditorOptions({}, settings);
@@ -275,7 +275,7 @@ function TestEditor() {
     () => ({ options: editorOptions, writer: createWriterModeConfiguration(editorOptions, isSpanish ? "es" : "en") }),
     [],
   );
-  // El cursor al final, en una línea sin marcas: así el título se ve sin su `#`.
+  // The cursor at the end, on a line without marks: that way the heading shows without its `#`.
   useEffect(() => {
     editorControl.current?.showNote("capitulo-de-ejemplo", exampleChapter);
     editorControl.current?.moveCursorTo(exampleChapter.length);
@@ -296,8 +296,8 @@ function TestEditor() {
 }
 
 /**
- * Los Ajustes con sus propios ajustes en memoria, así se pueden probar (Apariencia cambia de
- * verdad los colores de la página). Nada se guarda.
+ * Settings with their own settings in memory, so they can be tried (Appearance really changes the
+ * page's colors). Nothing is saved.
  */
 function TestSettings() {
   const [testSettings, setTestSettings] = useState(settings);
@@ -339,17 +339,17 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </UiTextsContext.Provider>,
 );
 
-// Simula pasar el mouse por el primer fijado, para ver su globo.
+// Simulates hovering the first pin, to see its tooltip.
 if (urlParams.has("globo")) {
   setTimeout(() => document.querySelectorAll(".pinned")[2]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })), 100);
 }
 
-// En las capturas sin ventana la animación de los menús no avanza: se apaga para verlos enteros.
+// In headless screenshots the menus' animation doesn't advance: it's turned off to see them whole.
 if (urlParams.has("menu") || urlParams.has("camaras")) {
   document.head.insertAdjacentHTML("beforeend", "<style>.context-menu { animation: none; }</style>");
 }
 
-// Abre el clic derecho de la última nota del árbol, para ver el menú.
+// Opens the right click of the last note in the tree, to see the menu.
 if (urlParams.has("menu")) {
   setTimeout(() => {
     const folderRow = [...document.querySelectorAll<HTMLElement>(".sidebar-note")].pop();
@@ -358,14 +358,14 @@ if (urlParams.has("menu")) {
   }, 100);
 }
 
-// Despliega el selector de cámaras, para ver la lista.
+// Opens the chamber selector, to see the list.
 if (urlParams.has("camaras")) {
   setTimeout(() => document.querySelector<HTMLElement>(".chamber-selector")?.click(), 100);
 }
 
-// Para la captura de los Ajustes del sitio: sin la ventana de atrás ni el fondo oscuro, sin la
-// cabecera, las áreas, el título ni el idioma (solo el hormiguero y las cámaras), y con el panel a
-// todo su alto (sin scroll), así se ven todas las cámaras.
+// For the website's Settings screenshot: without the window behind nor the dark backdrop, without
+// the header, the areas, the title or the language (only the anthill and the chambers), and with
+// the panel at full height (no scroll), so all chambers show.
 if (urlParams.has("captura")) {
   document.head.insertAdjacentHTML(
     "beforeend",

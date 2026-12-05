@@ -1,12 +1,13 @@
-// Ajustes de la app: lo que es de este computador (idioma, modo escritor, el hormiguero y la cámara
-// abierta, ancho de la barra lateral y del texto y colores), guardados como JSON en la carpeta de
-// configuración de la app (en macOS, ~/Library/Application Support/cl.agus.ant/ajustes.json).
-// Cada vez que se guardan, se avisa a la interfaz con el evento `settings-changed`. Si cambió el
-// idioma, además se rehace el menú de la app en el idioma nuevo.
+// App settings: what belongs to this computer (language, writer mode, the anthill and the open
+// chamber, sidebar and text width and colors), saved as JSON in the app's config folder (on
+// macOS, ~/Library/Application Support/cl.agus.ant/ajustes.json). Every time they're saved, the
+// interface is notified with the `settings-changed` event. If the language changed, the app menu
+// is also rebuilt in the new language.
 //
-// Los nombres de los campos son los del archivo. Cuando uno cambia de nombre, el anterior se sigue
-// aceptando con `#[serde(alias = …)]`, así los ajustes de versiones anteriores se leen igual (y
-// al guardar quedan con el nombre nuevo).
+// The field names on disk are the file's, in Spanish (`#[serde(rename = …)]`), even though the
+// code uses English names. When one is renamed, the previous one is still accepted with
+// `#[serde(alias = …)]`, so settings from earlier versions read the same (and are saved with the
+// new name).
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -14,130 +15,130 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// Nombre del evento que se emite a la interfaz al cambiar los ajustes.
+/// Name of the event emitted to the interface when the settings change.
 pub const SETTINGS_CHANGED_EVENT: &str = "settings-changed";
 
-/// Nombre del archivo de ajustes en la carpeta de configuración de la app.
+/// Name of the settings file in the app's config folder.
 const SETTINGS_FILE_NAME: &str = "ajustes.json";
 
-/// Nombre de la copia que se guarda de un `ajustes.json` que no se pudo leer.
+/// Name of the copy kept of an `ajustes.json` that couldn't be read.
 const UNREADABLE_SETTINGS_COPY: &str = "ajustes-ilegibles.json";
 
-/// Preferencias del usuario. Los campos nuevos deben tener `#[serde(default)]` para que un
-/// archivo de una versión anterior se siga leyendo. Debe coincidir con `Settings` de `src/settings.ts`.
+/// User preferences. New fields must have `#[serde(default)]` so a file from an earlier version
+/// can still be read. Must match `Settings` in `src/settings.ts`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
-    /// El hormiguero: la carpeta donde viven todas las notas del usuario (lo que en Obsidian es la
-    /// bóveda). Sin hormiguero, la interfaz muestra la bienvenida para elegirlo o crearlo. Antes se
-    /// llamó `hormiguero_abierto` (cuando podía haber varios) y `folder`.
+    /// The anthill: the folder where all the user's notes live (what in Obsidian is the vault).
+    /// Without an anthill, the interface shows the welcome to choose or create it. It used to be
+    /// called `hormiguero_abierto` (when there could be several) and `carpeta`.
     #[serde(rename = "hormiguero", default, alias = "hormiguero_abierto", alias = "carpeta")]
     pub anthill: Option<String>,
-    /// Cámara abierta: el nombre de una carpeta de primer nivel del hormiguero (un contexto: notas
-    /// personales, una novela, el trabajo). La barra lateral muestra su contenido. Se guarda el
-    /// nombre y no la ruta, así sigue sirviendo si el hormiguero se mueve.
+    /// Open chamber: the name of a top-level folder of the anthill (a context: personal notes, a
+    /// novel, work). The sidebar shows its contents. The name is saved and not the path, so it
+    /// still works if the anthill moves.
     #[serde(rename = "camara_abierta", default)]
     pub open_chamber: Option<String>,
-    /// Ruta de la última nota que se abrió: al volver a entrar a la app se abre esa. `None` si se
-    /// cerró la última nota (la app arranca sin notas, con la invitación a crear una).
+    /// Path of the last opened note: it opens again on the next start. `None` if the last note was
+    /// closed (the app starts without notes, with the invitation to create one).
     #[serde(rename = "ultima_nota_abierta", default)]
     pub last_open_note: Option<String>,
-    /// De antes: fijados con rutas completas (la ruta, o `ruta#título` para un capítulo). Ahora
-    /// van en `.ant/` de cada cámara (`anthill_data.rs`); la interfaz pasa allá los de una
-    /// cámara la primera vez que se abre y los quita de aquí.
+    /// Legacy: pins with full paths (the path, or `path#heading` for a chapter). Now they go in each
+    /// chamber's `.ant/` (`anthill_data.rs`); the interface moves a chamber's pins there the first
+    /// time it opens and removes them from here.
     #[serde(rename = "fijados", default)]
     pub pinned: Vec<String>,
-    /// De antes (ahora en `.ant/`): icono elegido para cada fijado, por su clave en `pinned`.
+    /// Legacy (now in `.ant/`): icon chosen for each pin, by its key in `pinned`.
     #[serde(rename = "iconos_de_fijados", default, alias = "iconos")]
     pub pin_icons: BTreeMap<String, String>,
-    /// De antes, cuando el modo diario era uno para todas las cámaras: ahora cada cámara tiene el
-    /// suyo en `.ant/` (`anthill_data.rs`), y este solo vale para las que nunca lo eligieron.
+    /// Legacy, from when diary mode was one for all chambers: now each chamber has its own in
+    /// `.ant/` (`anthill_data.rs`), and this one only applies to those that never chose.
     #[serde(rename = "modo_diario", default, alias = "diario")]
     pub diary_mode: bool,
-    /// Diario para todo el hormiguero: el calendario siempre está y las notas van en `Daily` de la
-    /// raíz del hormiguero, aparte de las cámaras. Si no, cada cámara decide si tiene diario.
+    /// Diary for the whole anthill: the calendar is always there and the notes go in `Daily` at the
+    /// anthill's root, apart from the chambers. Otherwise each chamber decides whether it has a diary.
     #[serde(rename = "diario_para_todo_el_hormiguero", default)]
     pub diary_for_whole_anthill: bool,
-    /// Una lista de tareas para todo el hormiguero (en su carpeta `Tasks`, visible en todas las
-    /// cámaras). Si no, cada cámara decide si tiene la suya (`tasks_mode` en `.ant/`).
+    /// One task list for the whole anthill (in its `Tasks` folder, visible in every chamber).
+    /// Otherwise each chamber decides whether it has its own (`modo_tareas` in `.ant/`).
     #[serde(rename = "tareas_para_todo_el_hormiguero", default)]
     pub tasks_for_whole_anthill: bool,
-    /// Colores del tema que el usuario eligió, por nombre de variable CSS sin `--` (por ejemplo
-    /// `"acento": "#e5ea15"`). Las variables que no están aquí usan el color por defecto.
+    /// Theme colors the user chose, by saved color name (for example `"acento": "#e5ea15"`). The
+    /// ones not here use the default color.
     #[serde(rename = "colores_elegidos", default, alias = "colores")]
     pub chosen_colors: BTreeMap<String, String>,
-    /// Fondo elegido con la rueda de colores (uno a tres colores y la dirección del degradado). Su
-    /// forma la define la interfaz (`FondoPropio` en `src/settings.ts`); sin él, el fondo del tema.
+    /// Background chosen with the color wheel (one to three colors and the gradient's direction). Its
+    /// shape is defined by the interface (`CustomBackground` in `src/settings.ts`); without it, the theme's background.
     #[serde(rename = "fondo_propio", default)]
     pub custom_background: Option<serde_json::Value>,
-    /// Colores del texto que el usuario fijó a mano: no siguen al fondo cuando este cambia.
+    /// Text colors the user fixed by hand: they don't follow the background when it changes.
     #[serde(rename = "colores_fijos", default)]
     pub fixed_colors: Vec<String>,
-    /// Letra y tamaño de cada parte de la ventana (editor, títulos, barra lateral, barra de
-    /// estado). Su forma la define la interfaz (`TipografiaDeLaApp` en `src/appearance.ts`).
+    /// Font and size of each part of the window (editor, headings, sidebar, status bar). Its shape is
+    /// defined by the interface (`AppTypography` in `src/appearance.ts`).
     #[serde(rename = "tipografia", default)]
     pub typography: Option<serde_json::Value>,
-    /// Si cada cámara puede tener su propia apariencia (en sus datos de `.ant/`). Las que no la
-    /// tienen usan la de estos ajustes.
+    /// Whether each chamber can have its own appearance (in its `.ant/` data). Those without one use
+    /// these settings'.
     #[serde(rename = "apariencia_por_camara", default)]
     pub appearance_per_chamber: bool,
-    /// Ancho de la barra lateral en píxeles, si el usuario la ensanchó o achicó.
+    /// Sidebar width in pixels, if the user widened or narrowed it.
     #[serde(rename = "ancho_de_la_barra_lateral", default, alias = "ancho_barra")]
     pub sidebar_width: Option<f64>,
-    /// Ancho máximo del texto en píxeles: `None` sigue la tipografía y `Some(0)` usa todo el ancho.
+    /// Maximum text width in pixels: `None` follows the typography and `Some(0)` uses the full width.
     #[serde(rename = "ancho_del_texto", default)]
     pub text_width: Option<u32>,
-    /// Si las notas se abren en pestañas (arriba del editor) en vez de cerrar la anterior.
+    /// Whether notes open in tabs (above the editor) instead of closing the previous one.
     #[serde(rename = "notas_en_pestanas", default)]
     pub notes_in_tabs: bool,
-    /// Idioma de la interfaz: `"en"` (por defecto) o `"es"`.
+    /// Interface language: `"en"` (default) or `"es"`.
     #[serde(rename = "idioma", default = "default_language")]
     pub language: String,
-    /// Modo escritor del editor; activo por defecto (Ant es primero para escritores).
+    /// The editor's writer mode; on by default (Ant is for writers first).
     #[serde(rename = "modo_escritor", default = "default_true", alias = "escritor")]
     pub writer_mode: bool,
-    /// Opciones del modo escritor.
+    /// Writer mode options.
     #[serde(rename = "opciones_del_modo_escritor", default, alias = "opciones_escritor")]
     pub writer_mode_options: WriterModeOptions,
-    /// Nombre del autor para las portadas al compilar y exportar.
+    /// Author name for the covers when compiling and exporting.
     #[serde(rename = "nombre_del_autor", default, alias = "autor")]
     pub author_name: String,
-    /// De antes (ahora en `.ant/`): opciones de «Compilar y exportar» de cada carpeta, por ruta.
+    /// Legacy (now in `.ant/`): «Compile and export» options of each folder, by path.
     #[serde(rename = "opciones_de_compilacion_por_carpeta", default, alias = "compilaciones")]
     pub compile_options_by_folder: BTreeMap<String, serde_json::Value>,
-    /// Atajos de teclado que el usuario cambió (Ajustes → Atajos), por id de acción (ver
-    /// `src/shortcuts.ts`), como `CmdOrCtrl+Shift+KeyN`. El menú usa los de `settings`,
-    /// `new_chamber` y `compile`; los demás, la ventana.
+    /// Keyboard shortcuts the user changed (Settings → Shortcuts), by action id (see
+    /// `src/shortcuts.ts`), like `CmdOrCtrl+Shift+KeyN`. The menu uses `ajustes`, `camara_nueva`
+    /// and `compilar`; the window, the rest.
     #[serde(rename = "atajos_de_teclado", default)]
     pub keyboard_shortcuts: BTreeMap<String, String>,
 }
 
-/// Opciones del modo escritor (ver `src/editor/writer.ts`). Los campos que falten en el archivo
-/// toman el valor de `Default`: todo activado y comillas según el idioma.
+/// Writer mode options (see `src/editor/writer.ts`). Fields missing in the file take the `Default`
+/// value: everything on and quotes by language.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WriterModeOptions {
-    /// Comillas rectas → tipográficas.
+    /// Straight quotes → typographic.
     #[serde(rename = "comillas_tipograficas", alias = "comillas")]
     pub smart_quotes: bool,
-    /// `"auto"` (según el idioma), `"curvas"` (“ ”) o `"latinas"` (« »).
+    /// `"auto"` (by language), `"curvas"` (“ ”) or `"latinas"` (« »).
     #[serde(rename = "estilo_de_comillas", alias = "estilo_comillas")]
     pub quote_style: String,
-    /// `--` → raya.
+    /// `--` → dash.
     #[serde(rename = "rayas_de_dialogo", alias = "rayas")]
     pub dialogue_dashes: bool,
-    /// `...` → puntos suspensivos.
+    /// `...` → ellipsis.
     #[serde(rename = "puntos_suspensivos", alias = "puntos")]
     pub ellipsis: bool,
-    /// `<<` `>>` → comillas latinas.
+    /// `<<` `>>` → angle quotes.
     #[serde(rename = "comillas_angulares", alias = "angulares")]
     pub angle_quotes: bool,
-    /// `->` `<-` → flechas.
+    /// `->` `<-` → arrows.
     #[serde(rename = "flechas")]
     pub arrows: bool,
-    /// Letra con serifa, más grande y en columna más angosta.
+    /// Serif font, bigger and in a narrower column.
     #[serde(rename = "letra_de_libro", alias = "letra_libro")]
     pub book_font: bool,
-    /// Corrector ortográfico del sistema.
+    /// The system spellchecker.
     #[serde(rename = "corrector_ortografico", alias = "corrector")]
     pub spellcheck: bool,
 }
@@ -157,17 +158,17 @@ impl Default for WriterModeOptions {
     }
 }
 
-/// Para los campos que valen `true` si no están en el archivo.
+/// For the fields that are `true` when missing from the file.
 fn default_true() -> bool {
     true
 }
 
-/// Ant está en inglés salvo que el usuario elija otro idioma.
+/// Ant is in English unless the user chooses another language.
 fn default_language() -> String {
     "en".into()
 }
 
-/// Valores de una instalación nueva (o de un archivo de ajustes ilegible).
+/// Values of a new installation (or of an unreadable settings file).
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -197,13 +198,13 @@ impl Default for Settings {
     }
 }
 
-/// Ruta del archivo de ajustes dentro de la carpeta de configuración de la app.
+/// Path of the settings file inside the app's config folder.
 fn settings_file_path(app: &AppHandle) -> Result<PathBuf, String> {
     let config_folder = app.path().app_config_dir().map_err(|error| error.to_string())?;
     Ok(config_folder.join(SETTINGS_FILE_NAME))
 }
 
-/// Lee los ajustes guardados. Si el archivo no existe o está dañado, devuelve los valores por defecto.
+/// Reads the saved settings. If the file doesn't exist or is damaged, returns the defaults.
 #[tauri::command]
 pub fn read_settings(app: AppHandle) -> Settings {
     match settings_file_path(&app) {
@@ -212,9 +213,9 @@ pub fn read_settings(app: AppHandle) -> Settings {
     }
 }
 
-/// Lee `ajustes.json`. Si existe pero no se puede entender (se dañó), antes de seguir con los
-/// valores por defecto guarda una copia (`ajustes-ilegibles.json`, junto al original), así los
-/// el hormiguero y demás ajustes no se pierden para siempre al guardar los nuevos encima.
+/// Reads `ajustes.json`. If it exists but can't be understood (it got damaged), before going on
+/// with the defaults it keeps a copy (`ajustes-ilegibles.json`, next to the original), so the
+/// anthill and the other settings aren't lost for good when the new ones are saved over it.
 fn read_settings_from_file(file_path: &Path) -> Settings {
     let Ok(file_text) = fs::read_to_string(file_path) else { return Settings::default() };
     match serde_json::from_str::<Settings>(&file_text) {
@@ -234,13 +235,13 @@ fn read_settings_from_file(file_path: &Path) -> Settings {
 mod tests {
     use super::*;
 
-    /// Los nombres de los campos en el disco siguen siendo los de siempre (en español), aunque en
-    /// el código estén en inglés: así otra versión de Ant lee el mismo `ajustes.json`.
+    /// The field names on disk stay the usual ones (in Spanish), even though they're in English in
+    /// the code: that way another version of Ant reads the same `ajustes.json`.
     #[test]
     fn keeps_the_field_names_on_disk() {
         let text = serde_json::to_string(&Settings::default()).unwrap();
         for name in ["\"hormiguero\"", "\"camara_abierta\"", "\"fijados\"", "\"modo_diario\"", "\"colores_elegidos\"", "\"idioma\"", "\"atajos_de_teclado\"", "\"comillas_tipograficas\"", "\"corrector_ortografico\""] {
-            assert!(text.contains(name), "falta {name} en {text}");
+            assert!(text.contains(name), "{name} missing in {text}");
         }
         assert!(!text.contains("\"anthill\"") && !text.contains("\"pinned\""));
     }
@@ -251,7 +252,7 @@ mod tests {
         assert_eq!(from_version_0_2.anthill.as_deref(), Some("/notas"));
         assert_eq!(from_version_0_2.pinned, vec!["/notas/a.md".to_string()]);
         assert_eq!(from_version_0_2.open_chamber, None);
-        // Con varios hormigueros, el abierto pasa a ser el hormiguero y la lista se ignora.
+        // With several anthills, the open one becomes the anthill and the list is ignored.
         let with_several: Settings =
             serde_json::from_str(r#"{"hormiguero_abierto": "/novela", "hormigueros": ["/novela", "/diario"]}"#).unwrap();
         assert_eq!(with_several.anthill.as_deref(), Some("/novela"));
@@ -284,7 +285,7 @@ mod tests {
         assert!(saved_settings.contains("\"hormiguero\"") && !saved_settings.contains("\"carpeta\""));
     }
 
-    /// Los ajustes antiguos conservan el ancho automático; los anchos elegidos se guardan tal cual.
+    /// Old settings keep the automatic width; chosen widths are saved as they are.
     #[test]
     fn reads_and_saves_text_width() {
         let previous_settings: Settings = serde_json::from_str("{}").unwrap();
@@ -311,9 +312,9 @@ mod tests {
     }
 }
 
-/// Guarda los ajustes en disco y avisa a la interfaz. Si cambió el idioma o un atajo, rehace el
-/// menú de la app. Escribe con `write_atomic` (archivo temporal + renombrar): un corte a mitad de
-/// escritura nunca deja `ajustes.json` a medias.
+/// Saves the settings to disk and notifies the interface. If the language or a shortcut changed,
+/// rebuilds the app menu. Writes with `write_atomic` (temporary file + rename): a cut in the middle
+/// of writing never leaves `ajustes.json` half-written.
 #[tauri::command]
 pub fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
     let previous_settings = read_settings(app.clone());

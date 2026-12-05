@@ -28,12 +28,12 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   CodeMirror.
 - **React + TypeScript + Vite**: la interfaz que rodea al editor (barra de estado y, más
   adelante, navegación, ajustes, etc.). CodeMirror maneja su propio DOM: React no debe
-  re-renderizar el texto en cada tecla; se habla con el editor por la ref `ControlDelEditor`.
+  re-renderizar el texto en cada tecla; se habla con el editor por la ref `EditorControl`.
   Tampoco guardar en el estado de React lo que cambia en cada movimiento (como la posición del
   cursor al seleccionar con el mouse): va en una ref, y solo se actualiza el estado cuando cambia
   algo visible. El editor tampoco copia el texto en cada tecla: solo avisa que cambió, y lo que
   recorre la nota entera (conteo, títulos) se recalcula tras una pausa
-  (`PAUSA_ANTES_DE_CONTAR`), con `useMemo` sobre ese texto. Nada de lo que pasa en
+  (`COUNT_DELAY`), con `useMemo` sobre ese texto. Nada de lo que pasa en
   cada tecla debe crecer con el largo de la nota (una novela entera puede estar en una sola).
 - En Rust, lo que toca el disco y puede tardar (leer notas, listar el hormiguero) va en comandos
   `async` con `in_background` (`lib.rs`): los comandos sin `async` corren en el hilo principal
@@ -76,41 +76,41 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/App.tsx` — ventana principal. Solo junta las piezas: barra lateral, editor, barra de
   estado y, encima, la bienvenida (sin hormiguero o sin cámara, o con el evento
   `open-welcome`), los Ajustes, «Cámara nueva» y «Compilar y exportar» (eventos que manda Rust desde el menú,
-  `EVENTOS_DE_RUST` en `src/useRustEvent.ts`). Al entrar vuelve a abrir la última nota (`Ajustes.ultima_nota_abierta`, que se pone al día al
+  `RUST_EVENTS` en `src/useRustEvent.ts`). Al entrar vuelve a abrir la última nota (`Ajustes.ultima_nota_abierta`, que se pone al día al
   cambiar de nota). La lógica vive en hooks:
-  - `src/settings/useSavedSettings.ts` — los ajustes vigentes y `cambiarAjustes` (aplica y guarda).
+  - `src/settings/useSavedSettings.ts` — los ajustes vigentes y `changeSettings` (aplica y guarda).
   - `src/anthill/useAnthillChambers.ts` — las cámaras del hormiguero (para la bienvenida,
-    Ajustes y saber si la abierta sigue existiendo) y las carpetas ocultas (`ignorarCarpeta`); se
+    Ajustes y saber si la abierta sigue existiendo) y las carpetas ocultas (`hideFolder`); se
     releen al cambiar de hormiguero y al volver el foco a la ventana. `App` ofrece solo
-    `camarasVisibles` (sin las ocultas ni el `Daily` para todo, salvo la abierta).
+    `visibleChambers` (sin las ocultas ni el `Daily` para todo, salvo la abierta).
   - `src/anthill/useChamberTree.ts` — árbol de la cámara abierta; se relee al cambiar de
     cámara y al volver el foco a la ventana.
   - `src/anthill/useChamberData.ts` — datos de la cámara abierta en `.ant/` (fijados,
     iconos, compilaciones): se leen al abrirla y al volver el foco, y se guardan al cambiar.
-  - `src/openNotes/useOpenNotes.ts` — las notas abiertas (`NotaAbierta`, en
+  - `src/openNotes/useOpenNotes.ts` — las notas abiertas (`OpenNote`, en
     `openNote.ts`): puede no haber ninguna (así arranca y así queda al cambiar de cámara; nunca
     se crea una de la nada, y en lugar del editor va `notasAbiertas/InvitacionANotaNueva.tsx`, con
     un botón que crea una nota en la raíz de la cámara), una sola con archivo a la vez
-    (`dejarComoUnicaNotaAbierta`) o, con `Ajustes.notas_en_pestanas`, varias en pestañas
-    (`notasConLaQueSeAbre`, `cerrarNota`; las dibuja `notasAbiertas/Pestanas.tsx` dentro de la
+    (`keepAsOnlyOpenNote`) o, con `Ajustes.notas_en_pestanas`, varias en pestañas
+    (`notesWithOpened`, `closeNote`; las dibuja `notasAbiertas/Pestanas.tsx` dentro de la
     franja `.arrastre`, sobre la columna del editor, así no mueven el texto; Cmd+W cierra la
     visible y la barra resalta las abiertas con `.en-pestana`), guardado
-    automático (`guardarNotaEnDiscoAhora`, tras `PAUSA_ANTES_DE_GUARDAR`, al cambiar de nota o cámara, al
+    automático (`saveNoteToDiskNow`, tras `SAVE_DELAY`, al cambiar de nota o cámara, al
     perder el foco, al cerrar la ventana y al salir: Rust avisa con `before-quit` y espera a
-    `quit`), no pisar cambios hechos fuera de Ant (cada nota recuerda `textoQueHayEnDisco`; al
+    `quit`), no pisar cambios hechos fuera de Ant (cada nota recuerda `textOnDisk`; al
     volver el foco se recargan las que cambiaron) y el último texto conocido para contar
-    (`ultimoTextoConocido`, al día tras `PAUSA_ANTES_DE_CONTAR`). Las notas con archivo tienen
-    id fijo por ruta (`idDeNotaConArchivo`), así el editor las reconoce al volver a abrirlas.
+    (`lastKnownText`, al día tras `COUNT_DELAY`). Las notas con archivo tienen
+    id fijo por ruta (`fileNoteId`), así el editor las reconoce al volver a abrirlas.
   - `src/useKeyboardShortcuts.ts` — los atajos de la ventana (nota nueva, abrir, guardar, guardar
     como, nota siguiente / anterior, panel), con las teclas de `src/shortcuts.ts`.
-- `src/shortcuts.ts` — atajos de teclado: acciones con su atajo por defecto (`ACCIONES_CON_ATAJO`),
+- `src/shortcuts.ts` — atajos de teclado: acciones con su atajo por defecto (`SHORTCUT_ACTIONS`),
   los que el usuario cambió (`Ajustes.atajos_de_teclado`, solo los distintos), los reservados y
   los fijos del editor, leer una tecla pulsada, mostrarlos (`⇧⌘N` / `Ctrl+Shift+N`) y saber si uno
   está libre. Formato del menú de Tauri con la tecla física (`KeyboardEvent.code`):
   `CmdOrCtrl+Shift+KeyN`. Los del menú (ajustes, cámara nueva, compilar) los aplica Rust
   (`menu.rs`, con los mismos ids y valores por defecto: una prueba de Rust lo comprueba). Para
-  agregar un atajo: la acción en `ACCIONES_CON_ATAJO`, su nombre en `accionesConAtajo`
-  (`language.tsx`) y su efecto en `useAtajosDeTeclado` (o en el menú). Probado en
+  agregar un atajo: la acción en `SHORTCUT_ACTIONS`, su nombre en `shortcutActions`
+  (`language.tsx`) y su efecto en `useKeyboardShortcuts` (o en el menú). Probado en
   `test/unit/shortcuts.test.ts`.
 - `src/anthill/NewNoteOrFolder.tsx` — ventanita «Nota nueva» o «Carpeta nueva»: pide el
   nombre y crea la nota vacía (`create_new_note`) o la carpeta (`create_new_folder`), sin pisar
@@ -131,7 +131,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   ahí. Las notas sueltas en la raíz del hormiguero son la **Entrada** (`CAMARA_DE_ENTRADA = "."`,
   la primera de la lista): una cámara más que solo aparece mientras haya notas sueltas; su árbol
   son solo esas notas, sin diario, y lo de las subcarpetas es de las otras cámaras
-  (`estaEnLaCamara`). Si la cámara abierta falta o ya no existe, la bienvenida se abre en su
+  (`isInChamber`). Si la cámara abierta falta o ya no existe, la bienvenida se abre en su
   página de cámaras. Los ajustes
   de antes (`carpeta`, o `hormiguero_abierto` con la lista `hormigueros`) pasan a ser el hormiguero.
   - **Cámaras cifradas** (para guardar contraseñas, por ejemplo): protegen contra quien use el
@@ -145,7 +145,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     perder la cámara (sin recuperación, a pedido del usuario): la ventanita de cifrar
     (`src/anthill/EncryptChamber.tsx`) lo avisa en grande y pide marcar que se entiende.
     `useChamberEncryption.ts` sigue el estado y bloquea sola la cámara que se deja; al bloquear se
-    cierran sus notas y el editor olvida su texto (`olvidarNotasDentroDe`). Bloqueada, la barra
+    cierran sus notas y el editor olvida su texto (`forgetNotesInside`). Bloqueada, la barra
     muestra solo el selector y en lugar del editor va `UnlockChamber.tsx`. Las imágenes
     cifradas se muestran desde la memoria (`read_encrypted_image`, `blob:`). Los nombres siguen
     visibles en el disco. Lo que se agregue y lea o escriba archivos de una cámara tiene que pasar
@@ -170,14 +170,14 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     en Ajustes → Editor, la cámara que se configura (sobre la tierra de `tierra.svg`). Con
     `irregularidad` (`data-irregularidad` en el hueco) los chicos tienen bordes más cavados.
   - `src/anthill/anthill.ts` — crear carpetas (`create_new_folder`), listar las cámaras
-    (`list_chambers`), elegir una carpeta, la «Entrada» (`esLaEntrada`, `nombreVisibleDeLaCamara`),
+    (`list_chambers`), elegir una carpeta, la «Entrada» (`isEntrance`, `chamberDisplayName`),
     la ruta de una cámara y la carpeta de la cámara abierta.
   - `src/anthill/ChooseAnthill.tsx` — formulario: crear la carpeta del hormiguero (nombre y
     dónde, «Hormiguero» en Documentos por defecto) o usar una que existe. Lo usa la bienvenida.
     Al crear uno nuevo, la casilla «Llenarlo con un ejemplo» (sin marcar) escribe el hormiguero de
     ejemplo: `src/anthill/exampleAnthill.ts` arma el contenido en inglés o español (tres
     cámaras: Notas con diario y fijados, Novela con capítulos y un capítulo fijado, Trabajo con lista
-    de tareas) y `llenarHormigueroDeEjemplo` (`anthill.ts`) lo escribe sin pisar nada. Si se
+    de tareas) y `fillExampleAnthill` (`anthill.ts`) lo escribe sin pisar nada. Si se
     cambia el formato de los datos de `.ant/` o del `todo.txt`, revisar el ejemplo (tiene su prueba).
   - `src/anthill/ChooseChamber.tsx` — formulario para cavar una cámara (nombre con ejemplos que
     se tocan) y, en la bienvenida, abrir una que ya existe. Lo usan la bienvenida y
@@ -191,16 +191,16 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/sidebar/` — la barra lateral (el «panel»), minimalista a propósito y sin líneas
   separadoras. De arriba abajo: en una fila, el selector de cámaras y, a su derecha, «Tareas» con
   la cuenta de abiertas si hay lista y el engranaje de los Ajustes (`TopButtons.tsx`); el selector de cámaras (`ChamberSelector.tsx`, el nombre de la
-  abierta dentro de una cámara cavada, `HuecoCavado`; al tocarlo, la lista para cambiar y «Cámara nueva…», con `MenuContextual`), el
+  abierta dentro de una cámara cavada, `DugHollow`; al tocarlo, la lista para cambiar y «Cámara nueva…», con `ContextMenu`), el
   calendario si hay modo diario, los fijados y el árbol de la cámara. Solo se muestra contenido de
-  la cámara abierta, sin lista de «Abiertas» ni botones de cerrar. La nota visible lleva al final un botoncito que despliega o pliega sus títulos debajo (empiezan plegados; `notasConTitulosDesplegados`). Clic derecho en una
+  la cámara abierta, sin lista de «Abiertas» ni botones de cerrar. La nota visible lleva al final un botoncito que despliega o pliega sus títulos debajo (empiezan plegados; `notesWithExpandedHeadings`). Clic derecho en una
   nota o carpeta: nota nueva y carpeta nueva (junto a ella o dentro), fijar y mostrar en su
   carpeta; en el espacio libre, crear en la cámara (en la Entrada no hay carpeta nueva).
-  - `Sidebar.tsx` — junta las secciones y provee `ContextoDeLaBarraLateral`
+  - `Sidebar.tsx` — junta las secciones y provee `SidebarContext`
     (`sidebarContext.ts`): nota visible, carpetas desplegadas, qué está fijado, menú de
-    clic derecho… que leen las filas con `useBarraLateral()`.
-  - `TreeRows.tsx` — `FilaDeNota` (con sus títulos si es la visible), las carpetas y
-    `EntradasDelArbol` (recursivo, se salta lo fijado).
+    clic derecho… que leen las filas con `useSidebar()`.
+  - `TreeRows.tsx` — `NoteRow` (con sus títulos si es la visible), las carpetas y
+    `TreeEntries` (recursivo, se salta lo fijado).
   - `Pinned.tsx` — grilla de iconos sin texto, al estilo de Zen/Arc, con el nombre en un globo
     (`src/Tooltip.tsx`); clic derecho → Cambiar icono… (`ChoosePinIcon.tsx`). Una carpeta
     fijada se despliega bajo la grilla (sola, si contiene la nota visible). Se guardan con su icono
@@ -210,12 +210,12 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     días con nota. El diario es uno por cámara (cada una lo activa, Ajustes → Editor) o uno para
     todo el hormiguero (`Ajustes.diario_para_todo_el_hormiguero`): entonces el calendario está
     siempre y las notas van en `Daily` de la raíz del hormiguero, que `App` lee aparte
-    (`useArbolDeLaCamara` sobre esa carpeta) y saca de las cámaras que se muestran
-    (`camarasVisibles`; «Cámara nueva» sí la cuenta). Con él, `Daily/` no
+    (`useChamberTree` sobre esa carpeta) y saca de las cámaras que se muestran
+    (`visibleChambers`; «Cámara nueva» sí la cuenta). Con él, `Daily/` no
     aparece en el árbol y la nota diaria abierta se ve como su día marcado en el calendario. Al cambiar a una cámara
     sin diario, el calendario se pliega con una animación (`CollapsibleSection.tsx`: grilla de
     `0fr` a `1fr`) y lo de abajo sube suave; `App` mantiene el modo de antes mientras se leen los
-    datos de la nueva cámara (`sonDeLaCamaraAbierta` de `useDatosDeLaCamara`).
+    datos de la nueva cámara (`areFromOpenChamber` de `useChamberData`).
   - `useEdgeDrag.ts` — el ancho se cambia arrastrando el borde derecho (`.barra-tirador`,
     invisible, puntero `col-resize`); se guarda en `Ajustes.ancho_de_la_barra_lateral` al soltar.
   `test/sidebar.html` la muestra con fijados de ejemplo (con `?diario`, el calendario; la tecla D
@@ -227,17 +227,17 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   elige, como con el diario, una por cámara (cada una la activa: `modo_tareas` en sus datos de
   `.ant/`; la Entrada no puede) o una para todo el hormiguero
   (`Ajustes.tareas_para_todo_el_hormiguero`, sus opciones en `.ant/hormiguero.json`,
-  `useCamarasDelHormiguero`). El `todo.txt`, el `done.txt` y las notas de las tareas van en una
+  `useAnthillChambers`). El `todo.txt`, el `done.txt` y las notas de las tareas van en una
   carpeta `Tasks` dentro de la cámara o de la «Queen's chamber» (una cámara más, visible); la
   crea Rust al activar la lista (`prepare_tasks_folder`: usa la `Tasks` que ya exista, nunca
   pisa sus archivos, muda el `todo.txt` de donde iba antes) y no se muestra en el árbol.
   Desactivar la lista nunca borra carpetas ni archivos. El botón Tareas de la barra o Cmd+T
   (`mostrar_tareas`) la ponen en el lugar del editor, a todo su ancho; abrir una nota (cambia
-  `notaVisible.id`) o `q` vuelven a las notas. Con `tareas_de_las_notas`, la lista suma las
+  `visibleNote.id`) o `q` vuelven a las notas. Con `tareas_de_las_notas`, la lista suma las
   casillas `- [ ]` de las notas (de la cámara o del hormiguero): `noteTasks.ts` las vuelve
   tareas (van después de las de `todo.txt`) y Rust las busca y marca
   (`src-tauri/src/note_checkboxes.rs`, comprobando que la línea no cambió); desde la lista
-  solo se marcan o se abren en su línea (`abrirNotaEnLaLinea` de `useNotasAbiertas`), guardando
+  solo se marcan o se abren en su línea (`openNoteAtLine` de `useOpenNotes`), guardando
   antes las notas con cambios y recargándolas después.
   - `todoTxt.ts` — leer y escribir líneas de todo.txt con las extensiones de Tuxedo (`::persona`,
     `rec:`, `t:`, `note:`, subtareas con dos espacios de sangría), fechas en UTC y los cambios
@@ -251,7 +251,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   - `useTaskList.ts` — el disco: lee con `read_text_if_exists` y guarda con
     `save_note_to_disk` (las dos entienden las cámaras cifradas); antes de escribir vuelve a
     leer y, si cambió fuera, no escribe (`cambio_fuera`). Deshacer guarda 50 textos. Recibe un
-    `AlmacenDeTareas` para que la página de prueba use la memoria.
+    `TaskStore` para que la página de prueba use la memoria.
   - `TasksView.tsx` (+ `.css`) — la vista: cabecera, tres cámaras cavadas (filtros, lista,
     detalles), el pie con el modo, y el teclado de Tuxedo (atajos de dos teclas con 600 ms).
     `TaskDraft.tsx` es el borrador de una familia (modos Insertar y Normal, sugerencias de
@@ -270,25 +270,25 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/diary.ts` — fechas `AAAA-MM-DD`, título inicial de cada nota diaria, días con nota
   (desde el árbol) y llamada a `open_or_create_daily_note`. Las notas diarias van en `Daily/` de la cámara abierta.
 - `src/language.tsx` — textos de la interfaz en inglés (por defecto) y español. Los componentes
-  los leen con `useTextos()`; `main.tsx` provee `ContextoTextos` según `Ajustes.idioma`. Todo
+  los leen con `useUiText()`; `main.tsx` provee `ContextoTextos` según `Ajustes.idioma`. Todo
   texto visible nuevo va aquí, en los dos idiomas (los comentarios del código siguen en español).
 - `src/appearance.ts` — la apariencia (colores, fondo y tipografía) de todo el hormiguero
   (`ajustes.json`: `colores_elegidos`, `fondo_propio`, `colores_fijos`, `tipografia`) o de una
   cámara (`apariencia` de sus datos en `.ant/`, si `Ajustes.apariencia_por_camara`). `App` aplica
-  la que se ve (`aparienciaQueSeVe` → `aplicarApariencia`; `main.tsx` solo la del hormiguero al
+  la que se ve (`visibleAppearance` → `applyAppearance`; `main.tsx` solo la del hormiguero al
   abrir). El fondo es sólido (`fondo` y `fondo-bajo`) o degradado (`fondo_propio`), nunca los
   dos; los colores del texto siguen al fondo salvo los de `colores_fijos`. La tipografía son
   variables CSS por parte (`--fuente-del-editor`, `--tamano-de-la-barra`…) que leen `App.css`,
   `editor/tema.ts` y `editor/escritor.ts`. Probado en `test/unit/appearance.test.ts`.
   El panel es `src/settings/AppearancePanel.tsx` (diseño de Claude Design: de quién es, en una
   cámara cavada, una vista previa y las pestañas Colores y Tipografía); lo de otra cámara se lee y
-  guarda con `useOpcionesDeLaCamaraElegida`.
+  guarda con `useChosenChamberOptions`.
 - `src/colors.ts` — variables de color que se pueden cambiar, temas listos (`TEMAS`; el primero,
   «Ant», es el de por defecto y el de `App.css`) y
-  `aplicarColores` (la llama `aplicarApariencia` de `appearance.ts`). También el
+  `applyColors` (la llama `applyAppearance` de `appearance.ts`). También el
   fondo propio (`Ajustes.fondo_propio`: uno a tres colores de la rueda y la dirección del
   degradado, en `--fondo-de-la-ventana` sobre `body`; el editor es transparente encima) y
-  `paletaParaElFondo`, que ajusta texto, tenue, título, acento y código por contraste (WCAG)
+  `paletteForBackground`, que ajusta texto, tenue, título, acento y código por contraste (WCAG)
   al cambiar el fondo. La rueda es `src/settings/ColorWheel.tsx` (Ajustes → Apariencia); se
   aplica al instante y se guarda tras una pausa.
 - `src/ContextMenu.tsx` — menú de clic derecho propio, con diseño de Ant: opciones con icono o
@@ -298,8 +298,8 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/noteHeadings.ts` — extrae los títulos `#`…`######` de una nota (ignorando bloques de
   código) y dice en qué título está el cursor.
 - `src/folderTree.ts` — tipo `TreeEntry` y llamada a `read_folder_tree`;
-  utilidades de rutas y del árbol (`estaDentroDe`, `carpetasQueContienenA`, `buscarEntradaPorRuta`,
-  `marcarComoTextoDeIzquierdaADerecha` para mostrar rutas cortadas
+  utilidades de rutas y del árbol (`isInside`, `foldersContaining`, `findEntryByPath`,
+  `markAsLeftToRight` para mostrar rutas cortadas
   por el principio).
 - `src/settings.ts` — tipo `Settings` (igual al de Rust), leer, guardar y escuchar cambios.
 - `src/settings/SettingsModal.tsx` y `.css` — Ajustes como ventanita sobre la principal (no es
@@ -308,7 +308,7 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   pulsar las teclas nuevas—) y el panel del área elegida a la
   derecha. Si la ventana es angosta, las áreas van arriba. El área Editor
   (`EditorPanel.tsx`) dibuja la cámara que se configura como una cámara cavada en la tierra
-  (`HuecoCavado`) con todo lo suyo adentro: su nombre grande (la abierta, o cualquier otra sin
+  (`DugHollow`) con todo lo suyo adentro: su nombre grande (la abierta, o cualquier otra sin
   abrirla: `useChosenChamberOptions.ts` lee y guarda directo su archivo de `.ant/`), los
   presets como chips y pestañas (Diario, Escritura, Página, Markdown, Código) con filas de
   interruptores (`role="switch"`) y su ejemplo; arriba, un buscador que filtra entre todas.
@@ -326,9 +326,9 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
 - `src/editor/Editor.tsx` — monta CodeMirror 6 con historial, búsqueda (Cmd+F), Markdown y
   resaltado de bloques de código. Una sola vista para todas las notas: cada nota guarda su
   `EditorState` (texto, cursor, historial) y se intercambia al cambiar de nota; se recuerdan
-  hasta `LIMITE_DE_NOTAS_RECORDADAS` notas aunque estén cerradas. Expone (`ControlDelEditor`)
-  `mostrarNota`, `olvidarNota`, `obtenerTextoDeNota`, `reemplazarTextoDesdeDisco` (cambio mínimo,
-  fuera del historial y sin avisar como si se hubiera escrito), `llevarCursorA` y `enfocar`.
+  hasta `REMEMBERED_NOTES_LIMIT` notas aunque estén cerradas. Expone (`EditorControl`)
+  `showNote`, `forgetNote`, `getNoteText`, `replaceTextFromDisk` (cambio mínimo,
+  fuera del historial y sin avisar como si se hubiera escrito), `moveCursorTo` y `enfocar`.
 - `src/editor/writer.ts` — modo escritor (Ajustes → Editor, activo por defecto): reemplazos
   tipográficos al teclear (`reemplazo`, probada aparte), Backspace que los deshace, letra de
   libro y corrector.
@@ -343,14 +343,14 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
   `test/unit/programmer.test.ts`), cierra paréntesis (y comillas si no están las
   tipográficas; `@codemirror/autocomplete`), marca el par y da fondo a los bloques de código a la
   vista. Cada una por separado.
-- **Opciones del editor por cámara** (`OpcionesDelEditor` en `settings.ts`): tipografía y página del
+- **Opciones del editor por cámara** (`EditorOptions` en `settings.ts`): tipografía y página del
   escritor más las ayudas de código, todas independientes y sumables; se guardan en los datos de la
   cámara (`opciones_del_editor`; sin ellas, las de `modo_escritor` de los ajustes; la forma de antes,
-  `editor: { modo }`, se convierte con `opcionesDelEditorDeLaCamara`). Los presets
-  (`PRESETS_DEL_EDITOR`: escritor, programador, simple) solo las marcan de una vez; `presetQueCoincide`
+  `editor: { modo }`, se convierte con `chamberEditorOptions`). Los presets
+  (`EDITOR_PRESETS`: escritor, programador, simple) solo las marcan de una vez; `matchingPreset`
   dice cuál está elegido (probado en `test/unit/editorOptions.test.ts`). Ajustes →
   Editor muestra los presets arriba y todas las opciones abajo. `Editor.tsx` las monta en un
-  `Compartment` (`extensionesDelModo`: las del escritor y las del programador que estén activas).
+  `Compartment` (`modeExtensions`: las del escritor y las del programador que estén activas).
 - `src/editor/theme.ts` — tema de CodeMirror y colores del Markdown, leyendo las variables CSS.
 - **Imágenes en las notas**: se arrastran a la ventana o se pegan, y se ven debajo de su línea sin
   esconder el Markdown.
@@ -359,11 +359,11 @@ Left está hecho con Electron 7 y pesa ~150 MB; esta app debe ser bastante más 
     enlace de una nueva (probado en `test/unit/images.test.ts`).
   - `src/editor/images.ts` — extensión de CodeMirror: un widget de bloque por imagen. Solo se
     revisan las líneas que cambian. El editor sabe dónde está la nota visible
-    (`cambiarLugarDeLaNota`, prop `rutaDeLaNotaVisible`). Lee los archivos con el protocolo
+    (`changeNoteLocation`, prop `visibleNotePath`). Lee los archivos con el protocolo
     `asset:` de Tauri, permitiendo antes la carpeta de cada imagen.
   - `src/editor/useNoteImages.ts` — lo arrastrado (Tauri `onDragDropEvent`, con rutas) y lo
     pegado: copia o guarda en `Images/` junto a la nota (una imagen que ya está en el hormiguero se
-    enlaza donde está) e inserta el enlace con `insertarEnLineaPropia`. Soltar una nota la abre.
+    enlaza donde está) e inserta el enlace con `insertOnOwnLine`. Soltar una nota la abre.
   - `src-tauri/src/images.rs` — copiar, guardar lo pegado (bytes crudos, como
     `save_binary_file`), permitir carpetas al protocolo `asset:` y buscar por nombre las de
     Obsidian. Nunca pisa una imagen (`-2`, `-3`…). Requiere el feature `protocol-asset` de `tauri`

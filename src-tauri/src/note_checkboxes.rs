@@ -1,26 +1,26 @@
-// Las tareas escritas en las notas con casillas de Markdown (`- [ ]` y `- [x]`), para que la lista
-// de tareas (`src/tasks/`) las muestre junto a las de `todo.txt` si el usuario lo pide. Se buscan
-// en todas las notas Markdown de una carpeta (la cámara o el hormiguero entero), fuera de los
-// bloques de código, y se marcan o desmarcan en su nota sin tocar nada más de la línea.
-// Leer y escribir pasa por `encrypted_chambers_list`, así sirve también en las cámaras cifradas (una
-// bloqueada se salta en silencio).
+// Tasks written in notes with Markdown checkboxes (`- [ ]` and `- [x]`), so the task list
+// (`src/tasks/`) shows them next to those in `todo.txt` if the user asks for it. They're searched
+// in all the Markdown notes of a folder (the chamber or the whole anthill), outside code blocks,
+// and checked or unchecked in their note without touching anything else on the line.
+// Reading and writing goes through `encrypted_chambers`, so it also works in encrypted chambers (a
+// locked one is skipped silently).
 
 use crate::encrypted_chambers::{self, OpenKeys};
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Extensiones de las notas que se revisan (las `.txt` no tienen casillas de Markdown).
+/// Extensions of the notes that are checked (`.txt` ones have no Markdown checkboxes).
 const CHECKBOX_EXTENSIONS: [&str; 2] = ["md", "markdown"];
-/// Hasta dónde se baja en las carpetas y cuántas notas se leen como mucho, para que un hormiguero
-/// enorme no trabe la búsqueda.
+/// How deep it goes into folders and how many notes it reads at most, so a huge anthill doesn't
+/// stall the search.
 const MAX_DEPTH: usize = 12;
 const MAX_NOTES: usize = 10_000;
-/// Las notas más grandes que esto no se revisan (no son notas escritas a mano).
+/// Notes bigger than this aren't checked (they aren't handwritten notes).
 const MAX_BYTES_PER_NOTE: u64 = 2_000_000;
 
-/// Una casilla encontrada: en qué nota y línea (contando desde 0), la línea entera (para
-/// comprobar al marcarla que no cambió), su sangría en espacios, si está marcada y su texto.
+/// A checkbox found: in which note and line (counting from 0), the whole line (to check when
+/// toggling that it didn't change), its indent in spaces, whether it's checked and its text.
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NoteCheckbox {
@@ -32,8 +32,8 @@ pub struct NoteCheckbox {
     text: String,
 }
 
-/// Si la línea es una casilla de lista (`- [ ] texto`, `* [x] texto`, `1. [ ] texto`):
-/// devuelve su sangría, si está marcada, su texto y en qué byte está la marca de adentro.
+/// If the line is a list checkbox (`- [ ] text`, `* [x] text`, `1. [ ] text`): returns its
+/// indent, whether it's checked, its text and at which byte the mark inside is.
 fn parse_checkbox(line: &str) -> Option<(usize, bool, String, usize)> {
     let without_indent = line.trim_start_matches([' ', '\t']);
     let indent: usize = line[..line.len() - without_indent.len()].chars().map(|character| if character == '\t' { 4 } else { 1 }).sum();
@@ -63,7 +63,7 @@ fn parse_checkbox(line: &str) -> Option<(usize, bool, String, usize)> {
     Some((indent, mark != ' ', text, mark_byte))
 }
 
-/// Las casillas de un texto, saltando los bloques de código (``` o ~~~) y el encabezado YAML.
+/// The checkboxes of a text, skipping code blocks (``` or ~~~) and the YAML front matter.
 fn checkboxes_in_text(path: &str, text: &str) -> Vec<NoteCheckbox> {
     let mut checkboxes = Vec::new();
     let mut code_fence: Option<&str> = None;
@@ -106,15 +106,15 @@ fn checkboxes_in_text(path: &str, text: &str) -> Vec<NoteCheckbox> {
     checkboxes
 }
 
-/// Las notas Markdown de una carpeta (sus subcarpetas también, salvo con `only_loose_notes`),
-/// sin las ocultas ni las de dependencias. Una nota cifrada (`x.md.age`) va con su nombre sin `.age`.
+/// The Markdown notes of a folder (its subfolders too, except with `only_loose_notes`), without
+/// hidden or dependency ones. An encrypted note (`x.md.age`) goes with its name without `.age`.
 fn notes_of(folder: &Path, only_loose_notes: bool, profundidad: usize, notes: &mut Vec<PathBuf>) {
     if notes.len() >= MAX_NOTES || profundidad > MAX_DEPTH {
         return;
     }
     let Ok(contents) = fs::read_dir(folder) else { return };
     let mut dir_entries: Vec<PathBuf> = contents.filter_map(Result::ok).map(|dir_entry| dir_entry.path()).collect();
-    // En orden alfabético sin distinguir mayúsculas, como el árbol de la barra lateral.
+    // In alphabetical order ignoring case, like the sidebar tree.
     dir_entries.sort_by_key(|path| path.file_name().map(|name| name.to_string_lossy().to_lowercase()).unwrap_or_default());
     for path in dir_entries {
         let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
@@ -142,8 +142,8 @@ fn notes_of(folder: &Path, only_loose_notes: bool, profundidad: usize, notes: &m
     }
 }
 
-/// Busca las casillas de todas las notas de `folder` (lo que no se puede leer, como una cámara
-/// cifrada bloqueada, se salta).
+/// Finds the checkboxes of all the notes in `folder` (what can't be read, like a locked encrypted
+/// chamber, is skipped).
 fn find_checkboxes(keys: &OpenKeys, folder: &Path, only_loose_notes: bool) -> Vec<NoteCheckbox> {
     let mut notes = Vec::new();
     notes_of(folder, only_loose_notes, 0, &mut notes);
@@ -158,17 +158,17 @@ fn find_checkboxes(keys: &OpenKeys, folder: &Path, only_loose_notes: bool) -> Ve
         .collect()
 }
 
-/// Las casillas (`- [ ]`, `- [x]`) de las notas de una carpeta y sus subcarpetas (o solo de su
-/// primer nivel, la «Entrada»), en un hilo aparte.
+/// The checkboxes (`- [ ]`, `- [x]`) of the notes of a folder and its subfolders (or only its top
+/// level, the «Entrance»), on a separate thread.
 #[tauri::command]
 pub async fn find_checkboxes_in_notes(app: tauri::AppHandle, folder: String, only_loose_notes: Option<bool>) -> Result<Vec<NoteCheckbox>, String> {
     let keys = encrypted_chambers::keys_of(&app);
     crate::in_background(move || Ok(find_checkboxes(&keys, Path::new(&folder), only_loose_notes.unwrap_or(false)))).await
 }
 
-/// El texto con la casilla de la línea `line_number` marcada o desmarcada, si esa línea sigue
-/// siendo `expected_line` (si no, la nota cambió y no se toca: error `checkbox-changed`). Conserva
-/// los saltos de línea del archivo (`\n` o `\r\n`).
+/// The text with the checkbox of line `line_number` checked or unchecked, if that line is still
+/// `expected_line` (if not, the note changed and it isn't touched: `checkbox-changed` error). It
+/// keeps the file's line breaks (`\n` or `\r\n`).
 fn text_with_checkbox(text: &str, line_number: usize, expected_line: &str, done: bool) -> Result<String, String> {
     let mut result = String::with_capacity(text.len());
     let mut found = false;
@@ -192,10 +192,10 @@ fn text_with_checkbox(text: &str, line_number: usize, expected_line: &str, done:
     if found { Ok(result) } else { Err(ERROR_CHECKBOX_CHANGED.to_string()) }
 }
 
-/// Error cuando la línea de la casilla ya no es la que se mostró (se editó la nota entretanto).
+/// Error when the checkbox's line is no longer the one shown (the note was edited meanwhile).
 const ERROR_CHECKBOX_CHANGED: &str = "checkbox-changed";
 
-/// Marca (`done`) o desmarca la casilla de una línea de una nota, si la línea sigue igual.
+/// Checks (`done`) or unchecks the checkbox of a note's line, if the line is still the same.
 #[tauri::command]
 pub async fn toggle_checkbox_in_note(app: tauri::AppHandle, path: String, line_number: usize, expected_line: String, done: bool) -> Result<(), String> {
     let keys = encrypted_chambers::keys_of(&app);

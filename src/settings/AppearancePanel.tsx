@@ -1,14 +1,14 @@
-// Área «Apariencia» de los Ajustes (el diseño aprobado en Claude Design). Arriba, de quién es la
-// apariencia: de todo el hormiguero o, con «Cada cámara con su apariencia», de la cámara que se
-// elija (en una cámara cavada, como en el sitio), y al lado una vista previa de Ant que cambia al
-// instante. Debajo, dos pestañas:
-//   · Colores: temas listos; el fondo, de un color (Ventana y Barras, con selectores simples) o en
-//     degradado (la rueda, `ColorWheel.tsx`), uno u otro; y los colores del texto, que dicen
-//     «auto» mientras siguen al fondo y quedan fijos si se eligen a mano.
-//   · Tipografía: letra y tamaño del editor, los títulos, la barra lateral y la barra de estado.
-// La lógica está en `appearance.ts`. Una cámara sin apariencia propia muestra todo atenuado, con
-// un botón para darle una (copia la del hormiguero). Lo que se arrastra (la rueda, un selector de
-// color) se ve al instante en la ventana si es la apariencia que se ve, y se guarda tras una pausa.
+// «Appearance» area of Settings (the design approved in Claude Design). At the top, whose
+// appearance it is: the whole anthill's or, with «Each chamber with its appearance», the chosen
+// chamber's (in a dug chamber, as on the website), and beside it a preview of Ant that changes
+// instantly. Below, two tabs:
+//   · Colors: ready-made themes; the background, of one color (Window and Bars, with simple
+//     pickers) or a gradient (the wheel, `ColorWheel.tsx`), one or the other; and the text
+//     colors, which say «auto» while they follow the background and stay fixed if chosen by hand.
+//   · Typography: font and size of the editor, the headings, the sidebar and the status bar.
+// The logic is in `appearance.ts`. A chamber without its own appearance shows everything dimmed,
+// with a button to give it one (it copies the anthill's). What's dragged (the wheel, a color
+// picker) shows instantly in the window if it's the visible appearance, and is saved after a pause.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Settings } from "../settings";
@@ -45,7 +45,7 @@ import { ContextMenu } from "../ContextMenu";
 import { ColorWheel } from "./ColorWheel";
 import { useChosenChamberOptions, type ChamberOptions } from "./useChosenChamberOptions";
 
-/** Pausa tras el último cambio arrastrando (la rueda, un selector de color) antes de guardar, en ms. */
+/** Pause after the last dragging change (the wheel, a color picker) before saving, in ms. */
 const SAVE_DELAY = 400;
 
 type AppearanceTab = "colors" | "typography";
@@ -55,7 +55,7 @@ interface Props {
   changeSettings(changes: Partial<Settings>): void;
   anthillChambers: string[];
   encryptedChambers: string[];
-  /** Lo de la cámara abierta, que maneja App (su apariencia propia, entre otras cosas). */
+  /** What belongs to the open chamber, handled by App (its own appearance, among other things). */
   ofOpenChamber: ChamberOptions;
   showError(error: unknown): void;
 }
@@ -63,7 +63,7 @@ interface Props {
 export function AppearancePanel({ settings, changeSettings, anthillChambers, encryptedChambers, ofOpenChamber, showError }: Props) {
   const uiText = useUiText();
   const perChamber = settings.apariencia_por_camara;
-  // De quién es la apariencia que se cambia: `null` es la de todo el hormiguero.
+  // Whose appearance is being changed: `null` is the whole anthill's.
   const [chosenChamber, setChosenChamber] = useState<string | null>(perChamber ? settings.camara_abierta : null);
   const [tab, setTab] = useState<AppearanceTab>("colors");
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
@@ -76,12 +76,12 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
   const chamberUsesAnthills = !isTheAnthills && ofChamber.appearance === null;
   const savedAppearance = isTheAnthills ? settingsAppearance(settings) : ofChamber.appearance;
   const appearance = changingAppearance ?? savedAppearance ?? settingsAppearance(settings);
-  // Si lo que se cambia es lo que se ve ahora en la ventana (si no, solo cambia la vista previa).
+  // Whether what's being changed is what the window shows now (if not, only the preview changes).
   const isTheVisibleOne = isTheAnthills
     ? !perChamber || ofOpenChamber.appearance === null
     : chosenChamber === settings.camara_abierta && !chamberUsesAnthills;
 
-  /** Guarda una apariencia donde corresponde: en los ajustes o en los datos de la cámara elegida. */
+  /** Saves an appearance where it belongs: in the settings or in the chosen chamber's data. */
   const save = useCallback(
     (newAppearance: Appearance) => {
       if (isTheAnthills) changeSettings(settingsWithAppearance(newAppearance));
@@ -90,7 +90,7 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
     [isTheAnthills, changeSettings, ofChamber],
   );
 
-  // Un cambio que todavía no se guardó (se arrastra): qué y dónde, para guardarlo si se cierra antes.
+  // A change not saved yet (being dragged): what and where, to save it if Settings closes first.
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; saveIt(): void } | null>(null);
   const savePendingNow = () => {
     if (!pending.current) return;
@@ -103,8 +103,8 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
   useEffect(() => () => saveOnClose.current(), []);
 
   /**
-   * Cambia la apariencia: se ve al instante (en la ventana, si es la que se ve, y en la vista
-   * previa) y se guarda enseguida o, si se está arrastrando (`conPausa`), tras una pausa.
+   * Changes the appearance: it shows instantly (in the window, if it's the visible one, and in
+   * the preview) and is saved right away or, while dragging (`withDelay`), after a pause.
    */
   const changeAppearance = (newAppearance: Appearance, withDelay = false) => {
     if (chamberUsesAnthills) return;
@@ -129,7 +129,7 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
     };
   };
 
-  /** Elige de quién es la apariencia que se cambia (antes, guarda lo que quedó pendiente). */
+  /** Chooses whose appearance is changed (first, saves what was pending). */
   const chooseChamber = (chamberName: string | null) => {
     savePendingNow();
     setChangingAppearance(null);
@@ -137,13 +137,13 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
     setChosenChamber(chamberName);
   };
 
-  /** Prende o apaga «Cada cámara con su apariencia»: al prenderlo, empieza en la cámara abierta. */
+  /** Turns «Each chamber with its appearance» on or off: when turned on, it starts on the open chamber. */
   const changePerChamber = () => {
     chooseChamber(perChamber ? null : settings.camara_abierta);
     changeSettings({ apariencia_por_camara: !perChamber });
   };
 
-  /** Le da a la cámara elegida su propia apariencia (una copia de la del hormiguero) o se la quita. */
+  /** Gives the chosen chamber its own appearance (a copy of the anthill's) or removes it. */
   const changeOwnAppearance = (hasIt: boolean) => {
     savePendingNow();
     ofChamber.changeAppearance(hasIt ? settingsAppearance(settings) : null);
@@ -273,7 +273,7 @@ interface TabProps {
   changeAppearance(newAppearance: Appearance, withDelay?: boolean): void;
 }
 
-/** Pestaña «Colores»: tema, fondo (de un color o en degradado) y colores del texto. */
+/** «Colors» tab: theme, background (one color or gradient) and text colors. */
 function ColorsTab({
   appearance,
   changeAppearance,
@@ -413,7 +413,7 @@ function ColorsTab({
   );
 }
 
-/** Pestaña «Tipografía»: una fila por parte de la ventana, con su letra, una muestra y el tamaño. */
+/** «Typography» tab: one row per part of the window, with its font, a sample and the size. */
 function TypographyTab({ appearance, changeAppearance }: TabProps) {
   const uiText = useUiText();
   return (
@@ -476,13 +476,13 @@ function TypographyTab({ appearance, changeAppearance }: TabProps) {
 }
 
 /**
- * Vista previa: una Ant en miniatura (barra lateral con la cámara, el editor con un título y un
- * párrafo, y la barra de estado) pintada con la apariencia que se está cambiando.
+ * Preview: a miniature Ant (sidebar with the chamber, the editor with a heading and a paragraph,
+ * and the status bar) painted with the appearance being changed.
  */
 function Preview({ appearance, chamberName }: { appearance: Appearance; chamberName: string }) {
   const uiText = useUiText();
   const color = (variableName: string) => appearanceColor(appearance, variableName);
-  /** Letra y tamaño (a escala de la miniatura) de una parte. */
+  /** Font and size (at the miniature's scale) of a part. */
   const fontOf = (part: TypographyPart): CSSProperties => {
     const typography = appearance.tipografia[part];
     return {
@@ -517,7 +517,7 @@ function Preview({ appearance, chamberName }: { appearance: Appearance; chamberN
   );
 }
 
-/** Interruptor: un botón con `role="switch"`, que se lee y se maneja con el teclado. */
+/** Switch: a button with `role="switch"`, readable and usable with the keyboard. */
 function Interruptor({ isActive, name, onChange, small }: { isActive: boolean; name: string; onChange(isNowActive: boolean): void; small?: boolean }) {
   return (
     <button

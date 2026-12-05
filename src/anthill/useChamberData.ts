@@ -1,10 +1,10 @@
-// Datos de la cámara abierta guardados en `.ant/` del hormiguero (fijados, sus iconos, las
-// opciones de «Compilar y exportar», las del editor, el modo diario y las tareas; ver `chamberData.ts`). Se leen al abrir la cámara y cada
-// vez que la ventana recupera el foco (por si llegaron cambios de otro computador por una
-// sincronización), y se guardan apenas cambian.
+// Data of the open chamber saved in the anthill's `.ant/` (pins, their icons, the «Compile and
+// export» options, the editor's, diary mode and tasks; see `chamberData.ts`). Read when the chamber
+// opens and every time the window gets focus back (in case changes arrived from another computer
+// through a sync), and saved as soon as they change.
 //
-// La primera vez que se abre una cámara sin archivo, se pasa a él lo que esa cámara tenía en
-// `ajustes.json` (de las versiones de antes) y se quita de los ajustes.
+// The first time a chamber without a file opens, what that chamber had in `ajustes.json` (from
+// earlier versions) is moved into it and removed from the settings.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -23,11 +23,11 @@ import { isEntrance } from "./anthill";
 
 interface Params {
   anthillFolder: string | null;
-  /** Nombre de la cámara abierta (`ENTRANCE_CHAMBER` para la «Entrada»), o `null`. */
+  /** Name of the open chamber (`ENTRANCE_CHAMBER` for the «Entrance»), or `null`. */
   chamberName: string | null;
-  /** Carpeta de la cámara abierta, o `null` si no hay ninguna (o ya no existe). */
+  /** Folder of the open chamber, or `null` if there's none (or it no longer exists). */
   chamberFolder: string | null;
-  /** Los ajustes al día, para pasar al archivo lo que la cámara tenía en ellos. */
+  /** The current settings, to move into the file what the chamber had in them. */
   latestSettings: { current: Settings };
   changeSettings(changes: Partial<Settings>): void;
   showError(error: unknown): void;
@@ -35,11 +35,11 @@ interface Params {
 
 export function useChamberData({ anthillFolder, chamberName, chamberFolder, latestSettings, changeSettings, showError }: Params) {
   const [chamberData, setChamberData] = useState<ChamberData>(EMPTY_CHAMBER_DATA);
-  // De qué cámara son los datos de ahora: al cambiar de cámara, hasta leer los suyos siguen los de
-  // la anterior (ver `sonDeLaCamaraAbierta` al final).
+  // Which chamber the current data belongs to: when changing chambers, the previous one's stays
+  // until the new one's is read (see `areFromOpenChamber` at the end).
   const [dataIdentifier, setDataIdentifier] = useState<string | null>(null);
-  // La cámara a la que pertenecen los datos de ahora: una lectura que vuelve tarde, de otra
-  // cámara, se descarta; y no se guarda nada hasta haber leído la cámara abierta.
+  // The chamber the current data belongs to: a read that comes back late, from another chamber, is
+  // discarded; and nothing is saved until the open chamber has been read.
   const openChamberName = anthillFolder && chamberName && chamberFolder
     ? { anthillFolder, chamberName, chamberFolder }
     : null;
@@ -49,7 +49,7 @@ export function useChamberData({ anthillFolder, chamberName, chamberFolder, late
   const latestData = useRef<{ identifier: string | null; data: ChamberData }>({ identifier: null, data: EMPTY_CHAMBER_DATA });
   const savesInProgress = useRef(new Map<string, Promise<void>>());
 
-  /** Serializa las escrituras de `.ant/` para que la última no se pise con una anterior. */
+  /** Serializes the `.ant/` writes so the last one isn't overwritten by an earlier one. */
   const saveData = useCallback((chamber: { anthillFolder: string; chamberName: string; chamberFolder: string }, data: ChamberData) => {
     const folder = chamber.chamberFolder;
     const previousSave = savesInProgress.current.get(folder);
@@ -63,17 +63,17 @@ export function useChamberData({ anthillFolder, chamberName, chamberFolder, late
     return saved;
   }, []);
 
-  /** Espera a que terminen los cambios de Ajustes antes de mover el archivo de la cámara. */
+  /** Waits for Settings changes to finish before moving the chamber's file. */
   const waitForChamberSave = (folder: string) => savesInProgress.current.get(folder);
 
-  /** Deja los datos de una cámara como los de ahora. */
+  /** Makes a chamber's data the current one. */
   const useData = useCallback((identifier: string, data: ChamberData) => {
     latestData.current = { identifier, data };
     setChamberData(data);
     setDataIdentifier(identifier);
   }, []);
 
-  /** Lee los datos de la cámara abierta (o los pasa desde los ajustes si todavía no tiene archivo). */
+  /** Reads the open chamber's data (or moves it from the settings if it doesn't have a file yet). */
   const rereadChamberData = useCallback(async () => {
     const { openChamberName: chamber, chamberIdentifier: identifier } = latestChamber.current;
     if (!chamber || !identifier) {
@@ -92,7 +92,7 @@ export function useChamberData({ anthillFolder, chamberName, chamberFolder, late
     );
     useData(identifier, settingsData);
     if (isDataEmpty(settingsData)) return;
-    // Primero se guarda el archivo y solo después se quita de los ajustes: si falla, no se pierde nada.
+    // The file is saved first and only then removed from the settings: if it fails, nothing is lost.
     await saveData(chamber, settingsData);
     changeSettings(settingsWithoutThatData);
   }, [latestSettings, changeSettings, saveData, useData]);
@@ -108,8 +108,8 @@ export function useChamberData({ anthillFolder, chamberName, chamberFolder, late
   }, [rereadChamberData, showError]);
 
   /**
-   * Cambia algunos datos de la cámara abierta y los guarda en su archivo. Recibe una función con
-   * los datos de ahora, así dos cambios seguidos no se pisan.
+   * Changes some of the open chamber's data and saves it in its file. Takes a function with the
+   * current data, so two changes in a row don't overwrite each other.
    */
   const changeChamberData = useCallback((computeChanges: (currentData: ChamberData) => Partial<ChamberData>) => {
     const { openChamberName: chamber, chamberIdentifier: identifier } = latestChamber.current;
@@ -119,7 +119,7 @@ export function useChamberData({ anthillFolder, chamberName, chamberFolder, late
     saveData(chamber, newData).catch(showError);
   }, [saveData, useData, showError]);
 
-  /** Si los datos ya son los de la cámara abierta (y no los de la anterior, mientras se leen). */
+  /** Whether the data is already the open chamber's (and not the previous one's, while it's read). */
   const areFromOpenChamber = dataIdentifier === chamberIdentifier;
 
   return { chamberData, areFromOpenChamber, changeChamberData, waitForChamberSave };

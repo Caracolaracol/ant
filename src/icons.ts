@@ -1,10 +1,10 @@
-// Iconos para los fijados de la barra lateral (y los de los menús): una selección de Lucide (https://lucide.dev,
-// licencia ISC, © Lucide Icons and Contributors; versión 1.69.0). Están copiados aquí (solo el
-// dibujo de cada uno) para no sumar una dependencia: son trazos de 24×24 sin relleno, del color
-// del texto. Para agregar uno: copiar sus nodos de `icon-nodes.json` del paquete `lucide-static`
-// y sumarlo a su grupo en `GRUPOS_ICONOS` (los nombres de los grupos están en `language.tsx`).
+// Icons for the sidebar pins (and the menus): a selection of Lucide (https://lucide.dev,
+// ISC license, © Lucide Icons and Contributors; version 1.69.0). They're copied here (only each
+// one's drawing) to avoid a dependency: unfilled 24×24 strokes, in the text color. To add one:
+// copy its nodes from `icon-nodes.json` of the `lucide-static` package and add it to its group
+// in `ICON_GROUPS` (the group names are in `language.tsx`).
 
-/** Elementos SVG de cada icono: etiqueta y atributos. */
+/** SVG elements of each icon: tag and attributes. */
 export const ICONS: Record<string, [string, Record<string, string>][]> = {
   "folder": [["path",{d:"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}]],
   "folder-open": [["path",{d:"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"}]],
@@ -107,7 +107,7 @@ export const ICONS: Record<string, [string, Record<string, string>][]> = {
   "hash": [["line",{x1:"4",x2:"20",y1:"9",y2:"9"}],["line",{x1:"4",x2:"20",y1:"15",y2:"15"}],["line",{x1:"10",x2:"8",y1:"3",y2:"21"}],["line",{x1:"16",x2:"14",y1:"3",y2:"21"}]],
   "tag": [["path",{d:"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"}],["circle",{cx:"7.5",cy:"7.5",r:".5",fill:"currentColor"}]],
   "anchor": [["path",{d:"M12 6v16"}],["path",{d:"m19 13 2-1a9 9 0 0 1-18 0l2 1"}],["path",{d:"M9 11h6"}],["circle",{cx:"12",cy:"4",r:"2"}]],
-  // Iconos del selector de cámaras, del menú de clic derecho y de Ajustes. No están en `GRUPOS_ICONOS`: no se ofrecen para los fijados.
+  // Icons of the chamber selector, the right-click menu and Settings. Not in `ICON_GROUPS`: they aren't offered for pins.
   "folder-plus": [["path",{d:"M12 10v6"}],["path",{d:"M9 13h6"}],["path",{d:"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}]],
   "file-plus": [["path",{d:"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{d:"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{d:"M9 15h6"}],["path",{d:"M12 18v-6"}]],
   "pin": [["path",{d:"M12 17v5"}],["path",{d:"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"}]],
@@ -123,7 +123,7 @@ export const ICONS: Record<string, [string, Record<string, string>][]> = {
   "x": [["path",{d:"M18 6 6 18"}],["path",{d:"m6 6 12 12"}]],
   "eye": [["path",{d:"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"}],["circle",{cx:"12",cy:"12",r:"3"}]],
   "eye-off": [["path",{d:"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"}],["path",{d:"M14.084 14.158a3 3 0 0 1-4.242-4.242"}],["path",{d:"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"}],["path",{d:"m2 2 20 20"}]],
-  // Iconos de la lista de tareas y del botón de Ajustes de arriba de la barra lateral.
+  // Icons of the task list and of the Settings button at the top of the sidebar.
   "settings": [["path",{d:"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{cx:"12",cy:"12",r:"3"}]],
   "list-checks": [["path",{d:"M13 5h8"}],["path",{d:"M13 12h8"}],["path",{d:"M13 19h8"}],["path",{d:"m3 17 2 2 4-4"}],["path",{d:"m3 7 2 2 4-4"}]],
   "trash-2": [["path",{d:"M10 11v6"}],["path",{d:"M14 11v6"}],["path",{d:"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"}],["path",{d:"M3 6h18"}],["path",{d:"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"}]],
@@ -139,7 +139,7 @@ export const ICONS: Record<string, [string, Record<string, string>][]> = {
   "arrow-left": [["path",{d:"m12 19-7-7 7-7"}],["path",{d:"M19 12H5"}]],
 };
 
-/** Iconos agrupados, en el orden en que aparecen al elegir uno. */
+/** Grouped icons, in the order they appear when choosing one. */
 export const ICON_GROUPS = {
   lugares: ["folder", "folder-open", "folder-heart", "archive", "inbox", "library", "house", "castle", "tent"],
   escritura: ["file-text", "file", "notepad-text", "notebook", "notebook-pen", "sticky-note", "scroll", "scroll-text", "newspaper", "clipboard", "list-todo", "quote", "heading-1", "feather", "pen-line", "pencil", "pen-tool", "highlighter"],

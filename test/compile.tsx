@@ -1,7 +1,7 @@
-// Página de prueba del diálogo «Compilar y exportar» fuera de Tauri (`pnpm dev`, luego
-// http://localhost:1420/test/compile.html, con `?es` para verlo en español y `?libro` para
-// abrirlo con el estilo libro). Muestra el diálogo con una carpeta de ejemplo para revisar su
-// diseño; exportar no funciona aquí porque necesita los comandos de Rust.
+// Test page of the «Compile and export» dialog outside Tauri (`pnpm dev`, then
+// http://localhost:1420/test/compile.html, with `?es` to see it in Spanish and `?libro` to open
+// it with the book style). Shows the dialog with an example folder to review its design;
+// exporting doesn't work here because it needs the Rust commands.
 
 import ReactDOM from "react-dom/client";
 import "../src/App.css";

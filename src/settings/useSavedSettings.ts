@@ -1,28 +1,28 @@
-// Los ajustes de la app dentro de la interfaz: el estado vigente, cambiarlos (se aplican al
-// instante y se guardan) y escuchar cuando se guardan. Los guarda y lee Rust
-// (`src-tauri/src/settings.rs`); el formato está en `settings.ts`.
+// The app settings inside the interface: the current state, changing them (they apply instantly
+// and are saved) and listening for when they're saved. Rust saves and reads them
+// (`src-tauri/src/settings.rs`); the format is in `settings.ts`.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Settings, listenToSettingsChanges, saveSettingsToDisk, readSavedSettings } from "../settings";
 
 /**
- * `ajustesIniciales` ya vienen leídos de `main.tsx`: así la bienvenida o el tema por defecto no
- * aparecen un instante antes de tiempo. `mostrarError` recibe los errores al guardar.
+ * `initialSettings` come already read from `main.tsx`: that way the welcome or the default theme
+ * don't flash for an instant too early. `showError` receives the errors when saving.
  */
 export function useSavedSettings(initialSettings: Settings, showError: (error: unknown) => void) {
   const [settings, setSettings] = useState<Settings>(initialSettings);
-  // Copia en una ref para que los callbacks, que no se vuelven a crear, lean siempre lo último.
+  // A copy in a ref so the callbacks, which aren't recreated, always read the latest.
   const latestSettings = useRef(settings);
   latestSettings.current = settings;
 
-  // Vuelve a leer los ajustes al iniciar y los pone al día cada vez que se guardan.
+  // Rereads the settings on start and updates them every time they're saved.
   useEffect(() => {
     readSavedSettings().then(setSettings, showError);
     const stopListening = listenToSettingsChanges(setSettings);
     return () => void stopListening.then((stop) => stop());
   }, [showError]);
 
-  /** Cambia algunos ajustes: se aplican al instante y se guardan. */
+  /** Changes some settings: they apply instantly and are saved. */
   const changeSettings = useCallback((changes: Partial<Settings>) => {
     const newSettings = { ...latestSettings.current, ...changes };
     latestSettings.current = newSettings;

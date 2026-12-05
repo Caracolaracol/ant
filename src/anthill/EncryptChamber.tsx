@@ -1,10 +1,10 @@
-// Ventanita para cifrar una cámara o quitarle el cifrado (Ajustes → General → Cámaras).
-//   · Cifrar: explica qué protege, avisa en grande que olvidar la contraseña es perder todo lo de
-//     la cámara (nadie puede recuperarla), cuenta lo que cambia (los nombres siguen visibles, otras
-//     apps no la abren, se bloquea sola) y pide la contraseña dos veces y marcar que se entiende el
-//     riesgo. Sin esas tres cosas, el botón no se activa.
-//   · Quitar el cifrado: avisa que todo vuelve a quedar legible y pide la contraseña.
-// Cifrar o descifrar todos los archivos puede tardar: mientras tanto el botón dice «Cifrando…».
+// Dialog to encrypt a chamber or remove its encryption (Settings → General → Chambers).
+//   · Encrypt: explains what it protects, warns in large type that forgetting the password means
+//     losing everything in the chamber (nobody can recover it), tells what changes (names stay
+//     visible, other apps don't open it, it locks by itself) and asks for the password twice and
+//     to check that the risk is understood. Without those three, the button isn't enabled.
+//   · Remove encryption: warns that everything becomes readable again and asks for the password.
+// Encrypting or decrypting all the files can take a while: meanwhile the button says «Encrypting…».
 
 import { FormEvent, useEffect, useState } from "react";
 import { useUiText } from "../language";
@@ -12,15 +12,15 @@ import { Icon } from "../Icon";
 import { errorText } from "./encryptedChambers";
 import "./Anthill.css";
 
-/** Largo mínimo de la contraseña (el mismo que pide Rust). */
+/** Minimum password length (the same Rust requires). */
 const MIN_PASSWORD_LENGTH = 8;
 
 interface Props {
-  /** Cifrar la cámara, o quitarle el cifrado. */
+  /** Encrypt the chamber, or remove its encryption. */
   whatIsDone: "encrypt" | "removeEncryption";
-  /** Nombre visible de la cámara. */
+  /** The chamber's display name. */
   chamberName: string;
-  /** Cifra (o descifra) con la contraseña; si falla (contraseña incorrecta…), se muestra el error. */
+  /** Encrypts (or decrypts) with the password; if it fails (wrong password…), the error is shown. */
   onConfirm(password: string): Promise<void>;
   onClose(): void;
 }
@@ -34,7 +34,7 @@ export function EncryptChamber({ whatIsDone, chamberName, onConfirm, onClose }: 
   const [isWorking, setIsWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Escape cierra, salvo mientras se cifra (no se puede dejar a medias desde aquí).
+  // Escape closes, except while encrypting (it can't be left halfway from here).
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => event.key === "Escape" && !isWorking && onClose();
     window.addEventListener("keydown", onEscape);
@@ -47,7 +47,7 @@ export function EncryptChamber({ whatIsDone, chamberName, onConfirm, onClose }: 
     ? password.length >= MIN_PASSWORD_LENGTH && password === repeatedPassword && understandsRisk
     : password.length > 0;
 
-  /** Cifra o descifra; si sale bien, quien la abrió la cierra. */
+  /** Encrypts or decrypts; if it works, whoever opened it closes it. */
   const confirm = async (event: FormEvent) => {
     event.preventDefault();
     if (!canConfirm || isWorking) return;

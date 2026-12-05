@@ -1,9 +1,8 @@
-/* Estilos de los Ajustes: una ventanita sobre la principal (el fondo y el marco son `.modal` de
-   App.css), con una cabecera a todo el ancho (título y ×) y, debajo, la columna de áreas a la
-   izquierda y el panel de opciones a la derecha. Usa las mismas variables de color que la ventana
-   principal (App.css). */
+/* Settings styles: a dialog over the main window (the backdrop and frame are App.css's `.modal`),
+   with a full-width header (title and ×) and, below, the column of areas on the left and the
+   options panel on the right. It uses the same color variables as the main window (App.css). */
 
-/* Del tamaño del diseño (920 × 680) como máximo; en una ventana más chica, lo que quepa. */
+/* At most the size of the design (920 × 680); in a smaller window, whatever fits. */
 .settings {
   display: flex;
   flex-direction: column;
@@ -14,7 +13,7 @@
   line-height: 1.5;
 }
 
-/* Cabecera: «Ajustes» a la izquierda y la × a la derecha, separadas del resto por una línea. */
+/* Header: «Settings» on the left and the × on the right, separated from the rest by a line. */
 .settings-header {
   display: flex;
   flex-shrink: 0;
@@ -47,14 +46,14 @@
   background: var(--match);
 }
 
-/* Debajo de la cabecera: áreas y panel, uno al lado del otro. */
+/* Below the header: areas and panel, side by side. */
 .settings-body {
   flex: 1;
   min-height: 0;
   display: flex;
 }
 
-/* Columna de áreas. */
+/* Column of areas. */
 .settings-areas {
   width: clamp(120px, 21vw, 172px);
   flex-shrink: 0;
@@ -82,7 +81,7 @@
   background: var(--selection);
 }
 
-/* `--panel-side-padding` también lo usa la tierra de Ajustes → Editor para llegar a los bordes. */
+/* `--panel-side-padding` is also used by the soil of Settings → Editor to reach the edges. */
 .settings-panel {
   --panel-side-padding: clamp(14px, 3.5vw, 28px);
   position: relative;
@@ -108,8 +107,8 @@
   color: var(--dim);
 }
 
-/* El hormiguero y la lista de cámaras: nombre, ruta (cortada con «…» si es larga) y botones. La
-   cámara abierta lleva el borde del color de acento. */
+/* The anthill and the list of chambers: name, path (cut with «…» if long) and buttons. The open
+   chamber has the border in the accent color. */
 .setting-chambers {
   display: flex;
   flex-direction: column;
@@ -143,7 +142,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Debajo del nombre de la «Entrada»: qué es (las notas sueltas en la raíz del hormiguero). */
+/* Under the «Entrance»'s name: what it is (the loose notes at the anthill's root). */
 .setting-chamber-detail {
   font-size: 11px;
   color: var(--dim);
@@ -154,12 +153,12 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  direction: rtl; /* si no cabe, se corta el principio de la ruta y se ve el nombre de la carpeta */
+  direction: rtl; /* if it doesn't fit, the start of the path is cut and the folder's name shows */
   text-align: left;
 }
 
 .setting-chamber-open {
-  padding: 7px 6px; /* del alto de los botones, así todas las filas miden lo mismo */
+  padding: 7px 6px; /* as tall as the buttons, so all rows are the same size */
   font-size: 12px;
   color: var(--accent);
 }
@@ -182,7 +181,7 @@
   border-color: var(--accent);
 }
 
-/* Cada ajuste separado del siguiente. */
+/* Each setting separated from the next. */
 .setting + .setting {
   margin-top: 24px;
 }
@@ -191,7 +190,7 @@
   color: var(--code);
 }
 
-/* Temas: botones pintados con el fondo, el texto y el acento de cada tema. */
+/* Themes: buttons painted with each theme's background, text and accent. */
 .setting-themes {
   display: flex;
   flex-wrap: wrap;
@@ -219,9 +218,9 @@
   border-radius: 50%;
 }
 
-/* Área «Atajos» (ShortcutsPanel.tsx): una fila por acción, con su nombre a la izquierda y el atajo a
-   la derecha como una tecla. Al hacer clic, la tecla espera las nuevas (con el borde de acento);
-   si se cambió, aparece la flecha para volver al de por defecto. */
+/* «Shortcuts» area (ShortcutsPanel.tsx): one row per action, with its name on the left and the
+   shortcut on the right as a key. On click, the key waits for the new ones (with the accent
+   border); if it was changed, the arrow to reset it to the default appears. */
 .shortcuts-list {
   display: flex;
   flex-direction: column;
@@ -269,7 +268,7 @@
   font-weight: 700;
 }
 
-/* Los del editor no se cambian: sin borde de botón. */
+/* The editor's can't be changed: no button border. */
 .shortcut-keys.fixed {
   border-color: transparent;
   color: var(--dim);
@@ -291,7 +290,7 @@
   background: var(--match);
 }
 
-/* Aviso bajo la fila cuando la combinación ya la usa otra acción o el sistema. */
+/* Notice under the row when the combination is already used by another action or the system. */
 .shortcut-notice {
   flex-basis: 100%;
   text-align: right;
@@ -299,8 +298,8 @@
   color: var(--accent);
 }
 
-/* Cifrar o quitar el cifrado de una cámara: un botón más discreto que «Abrir», y la marca de
-   «Cifrada» con su candado bajo el nombre. */
+/* Encrypting or removing a chamber's encryption: a more discreet button than «Open», and the
+   «Encrypted» mark with its padlock under the name. */
 .setting-chamber button.setting-chamber-secondary {
   border-color: transparent;
   background: none;
@@ -312,13 +311,13 @@
   color: var(--text);
 }
 
-/* Botones de solo icono de una cámara: cambiar el nombre y ocultarla. */
+/* A chamber's icon-only buttons: rename and hide it. */
 .setting-chamber button.setting-chamber-icon {
   display: inline-flex;
   padding: 6px;
 }
 
-/* Una carpeta oculta: atenuada, con el botón para volver a mostrarla. */
+/* A hidden folder: dimmed, with the button to show it again. */
 .setting-chamber.hidden-folder b {
   color: var(--dim);
 }
@@ -336,7 +335,7 @@
   color: var(--accent);
 }
 
-/* En ventanas angostas los colores conservan espacio para su nombre, y la vista previa va abajo. */
+/* In narrow windows the colors keep room for their name, and the preview goes below. */
 @media (max-width: 680px) {
   .appearance-text-colors,
   .appearance-solids { grid-template-columns: minmax(0, 1fr); }
@@ -344,7 +343,7 @@
   .appearance-owner { width: auto; }
 }
 
-/* En ventanas angostas se gana espacio al mover las áreas arriba; solo el panel se desplaza. */
+/* In narrow windows room is gained by moving the areas to the top; only the panel scrolls. */
 @media (max-width: 500px) {
   .settings-backdrop { padding: 32px 12px 12px; }
   .settings-body { flex-direction: column; }
@@ -359,8 +358,8 @@
   .editor-scopes { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Rueda de colores del fondo propio (ColorWheel.tsx): a la izquierda la rueda, la barra de
-   luz y «1 de 3 colores» con Restablecer, − y +; a la derecha la dirección del degradado. */
+/* Color wheel of the custom background (ColorWheel.tsx): on the left the wheel, the lightness bar
+   and «1 of 3 colors» with Reset, − and +; on the right the gradient's direction. */
 .color-wheel {
   display: flex;
   flex-wrap: wrap;
@@ -383,8 +382,8 @@
   min-width: 160px;
 }
 
-/* La rueda: los matices alrededor (empezando arriba, en el sentido del reloj, como el ángulo que
-   calcula la rueda) y del blanco del centro al color puro del borde. */
+/* The wheel: the hues around (starting at the top, clockwise, like the angle the wheel computes)
+   and from the white of the center to the pure color at the edge. */
 .wheel {
   position: relative;
   width: 168px;
@@ -403,7 +402,7 @@
   outline-offset: 3px;
 }
 
-/* El punto de cada color; el que se está cambiando, más grande y con borde blanco. */
+/* Each color's dot; the one being changed, bigger and with a white border. */
 .wheel-dot {
   position: absolute;
   width: 14px;
@@ -423,7 +422,7 @@
   z-index: 1;
 }
 
-/* Barra de luz: del negro al blanco pasando por el color (el fondo lo pone el componente). */
+/* Lightness bar: from black to white through the color (the component sets the background). */
 .wheel-lightness {
   width: 168px;
   height: 10px;
@@ -496,7 +495,7 @@
   cursor: default;
 }
 
-/* Dirección del degradado: una perilla redonda con su aguja y los grados al lado. */
+/* Gradient direction: a round knob with its needle and the degrees next to it. */
 .direction-row {
   display: flex;
   align-items: center;
@@ -515,7 +514,7 @@
   touch-action: none;
 }
 
-/* La aguja sale del centro hacia arriba y gira con la dirección. */
+/* The needle goes up from the center and turns with the direction. */
 .knob-needle {
   position: absolute;
   left: 50%;
@@ -544,8 +543,8 @@
   color: var(--dim);
 }
 
-/* Área «Editor» (EditorPanel.tsx): arriba la cámara que se configura y el buscador, los presets
-   como chips y las pestañas; debajo, filas con su interruptor. */
+/* «Editor» area (EditorPanel.tsx): at the top the chamber being configured and the search, the
+   presets as chips and the tabs; below, rows with their switch. */
 .editor-settings {
   display: flex;
   flex-direction: column;
@@ -594,10 +593,10 @@
   margin: -4px 0 0;
 }
 
-/* La cámara que se configura, como en el sitio: la tierra alrededor (el color de las barras con
-   algo de café, y los granos de `tierra.svg`) y la cámara cavada (HuecoCavado) con todo lo suyo.
-   La tierra llega a los bordes del panel y la cámara ocupa casi todo el ancho, así lo de adentro
-   queda alineado con el título «Editor», sin margen de más a los lados (como en Claude Design). */
+/* The chamber being configured, as on the website: the soil around it (the bars' color with some
+   brown, and the grains of `tierra.svg`) and the dug chamber (DugHollow) with everything of its
+   own. The soil reaches the panel's edges and the chamber takes almost the whole width, so what's
+   inside lines up with the «Editor» title, without extra margin on the sides (as in Claude Design). */
 .editor-soil {
   margin: 0 calc(-1 * var(--panel-side-padding));
   padding: 18px 10px;
@@ -625,7 +624,7 @@
   margin: 0;
 }
 
-/* El nombre de la cámara, grande: es el título de todo lo que hay en la cámara. */
+/* The chamber's name, big: it's the title of everything in the chamber. */
 .editor-chamber-button {
   display: flex;
   align-items: center;
@@ -666,7 +665,7 @@
   color: var(--accent);
 }
 
-/* «Cambiar ⇅»: dice que el nombre es un botón para elegir otra cámara. */
+/* «Change ⇅»: says the name is a button to choose another chamber. */
 .editor-chamber-change {
   display: inline-flex;
   align-items: center;
@@ -692,7 +691,7 @@
   font-size: 11px;
 }
 
-/* Presets: «Empezar como» y un chip por preset; el que coincide, con el borde de acento. */
+/* Presets: «Start as» and a chip per preset; the matching one, with the accent border. */
 .editor-presets {
   display: flex;
   flex-wrap: wrap;
@@ -727,7 +726,7 @@
   color: var(--accent);
 }
 
-/* Pestañas: la elegida, subrayada con el acento; al lado de cada una, cuántas tiene activas. */
+/* Tabs: the chosen one, underlined with the accent; next to each one, how many it has on. */
 .editor-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -783,7 +782,7 @@
   margin: 0;
 }
 
-/* Lista de opciones: una tarjeta con una fila por opción, separadas por una línea fina. */
+/* List of options: a card with one row per option, separated by a thin line. */
 .editor-list {
   padding: 0 14px;
   border: 1px solid var(--selection);
@@ -841,7 +840,7 @@
   color: var(--dim);
 }
 
-/* Fuera de la cámara: lo que es de este computador (el ancho del texto), con borde punteado. */
+/* Outside the chamber: what belongs to this computer (the text width), with a dotted border. */
 .editor-local {
   display: flex;
   flex-direction: column;
@@ -851,7 +850,7 @@
   border-radius: 10px;
 }
 
-/* «Notas en pestañas», bajo el ancho del texto, separada por una línea. */
+/* «Notes in tabs», under the text width, separated by a line. */
 .editor-local .editor-notes-in-tabs {
   min-height: 0;
   padding: 12px 0 0;
@@ -873,8 +872,8 @@
   color: var(--dim);
 }
 
-/* Ancho del texto (TextWidth.tsx): nombre, el ancho en píxeles y «Automático»; debajo, la
-   línea que se arrastra (el tramo recorrido con el acento) y sus dos extremos. */
+/* Text width (TextWidth.tsx): name, the width in pixels and «Automatic»; below, the line that's
+   dragged (the traveled stretch in the accent color) and its two ends. */
 .editor-width {
   display: flex;
   flex-direction: column;
@@ -948,7 +947,7 @@
   color: var(--dim);
 }
 
-/* Guías en los bordes de la columna del editor mientras se arrastra. */
+/* Guides at the edges of the editor column while dragging. */
 .editor-width-guide {
   position: fixed;
   top: 0;
@@ -959,8 +958,8 @@
   z-index: 1;
 }
 
-/* Mientras se arrastra el ancho: el fondo oscuro desaparece y de los Ajustes solo queda la línea,
-   para ver cómo queda el texto detrás. */
+/* While dragging the width: the dark backdrop disappears and only the line remains of Settings,
+   to see how the text behind looks. */
 .settings-backdrop.looking-at-text {
   background: transparent;
 }
@@ -979,7 +978,7 @@
   visibility: visible;
 }
 
-/* Mientras se arrastra el ancho, solo la línea: «Notas en pestañas» se esconde. */
+/* While dragging the width, only the line: «Notes in tabs» hides. */
 .looking-at-text .editor-local .editor-notes-in-tabs {
   display: none;
 }
@@ -991,7 +990,7 @@
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
-/* Diario: dos tarjetas para elegir, uno por cámara o uno para todo el hormiguero. */
+/* Diary: two cards to choose from, one per chamber or one for the whole anthill. */
 .editor-scopes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1026,7 +1025,7 @@
   background: var(--match);
 }
 
-/* Interruptor: una pista redonda y su perilla, que pasa a la derecha y toma el acento al activarse. */
+/* Switch: a round track and its knob, which moves to the right and takes the accent when turned on. */
 .switch {
   position: relative;
   flex-shrink: 0;
@@ -1086,8 +1085,8 @@
   transform: translateX(14px);
 }
 
-/* Área «Apariencia» (AppearancePanel.tsx): arriba el título y «Cada cámara con su apariencia»;
-   debajo, de quién es (una cámara cavada) junto a la vista previa; las pestañas y su contenido. */
+/* «Appearance» area (AppearancePanel.tsx): at the top the title and «Each chamber with its
+   appearance»; below, whose it is (a dug chamber) next to the preview; the tabs and their content. */
 .appearance {
   display: flex;
   flex-direction: column;
@@ -1187,7 +1186,7 @@ button.appearance-chamber-button {
   color: var(--dim);
 }
 
-/* La vista previa: una Ant en miniatura con la apariencia que se cambia. */
+/* The preview: a miniature Ant with the appearance being changed. */
 .appearance-preview {
   flex: 1;
   min-width: 0;
@@ -1240,7 +1239,7 @@ button.appearance-chamber-button {
   padding: 2px 12px;
 }
 
-/* Cámara sin apariencia propia: el aviso con el botón y lo de abajo atenuado. */
+/* Chamber without its own appearance: the notice with the button and what's below dimmed. */
 .appearance-inherited-notice {
   display: flex;
   align-items: center;
@@ -1288,7 +1287,7 @@ button.appearance-chamber-button {
   margin: 0;
 }
 
-/* Color sólido o degradado: dos segmentos, el elegido resaltado. */
+/* Solid color or gradient: two segments, the chosen one highlighted. */
 .appearance-segments {
   display: flex;
   padding: 3px;
@@ -1317,7 +1316,7 @@ button.appearance-chamber-button {
   color: var(--heading);
 }
 
-/* Fondo de un color: Ventana y Barras, cada uno con su muestra. */
+/* Single-color background: Window and Bars, each with its sample. */
 .appearance-solids {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1352,7 +1351,7 @@ button.appearance-chamber-button {
   color: var(--dim);
 }
 
-/* Muestra de color (un input de color sin su marco nativo). */
+/* Color sample (a color input without its native frame). */
 .appearance-sample {
   flex-shrink: 0;
   width: 28px;
@@ -1381,7 +1380,7 @@ button.appearance-chamber-button {
   border-radius: 5px;
 }
 
-/* Colores del texto: dos columnas, cada uno con su muestra, su nombre y auto / fijo. */
+/* Text colors: two columns, each with its sample, its name and auto / fixed. */
 .appearance-text-colors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1425,7 +1424,7 @@ button.appearance-chamber-button {
   border-color: var(--accent);
 }
 
-/* Tipografía: muestra «Aa», letra, tamaño y volver a lo de por defecto. */
+/* Typography: «Aa» sample, font, size and back to the default. */
 .appearance-part {
   gap: 10px;
 }

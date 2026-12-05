@@ -1,17 +1,18 @@
-// Bienvenida: lo primero que se ve al abrir Ant sin hormiguero o sin cámara abierta (y desde
-// Ant → Welcome to Ant…). Tiene el diseño del sitio: un hormiguero en corte, con cámaras unidas
-// por un túnel que se recorre hacia la derecha, y abajo una hormiga que avanza y un hoyo por
-// cámara. Cada cámara del dibujo es una página:
-//   1. Ant, en pocas palabras.
-//   2. Tus textos son archivos en tu computador.
-//   3. Tu hormiguero: la carpeta de todas tus notas; crearla o elegir una que existe
-//      (`ElegirHormiguero`). Al elegirla, sigue sola a la página 4.
-//   4. Las cámaras: cada una un contexto (personal, una novela, el trabajo); cavar la primera o
-//      abrir una que ya hay (`ElegirCamara`). Al elegirla, la bienvenida se cierra.
-// Si ya hay hormiguero pero falta la cámara (por ejemplo, se borró su carpeta), abre en la 4.
-// Se avanza con los botones, los hoyos de abajo, la rueda del mouse, el trackpad o las flechas.
-// Los bordes cavados y la tierra son los del sitio (`website/src/lib/cavar.ts` y
-// `website/src/assets/tierra.svg`), así la app y el sitio se ven iguales.
+// Welcome: the first thing seen when opening Ant without an anthill or without an open chamber
+// (and from Ant → Welcome to Ant…). It has the website's design: an anthill in cross-section, with
+// chambers joined by a tunnel traveled to the right, and below an ant that walks and a hole per
+// chamber. Each chamber of the drawing is a page:
+//   1. Ant, in a few words.
+//   2. Your texts are files on your computer.
+//   3. Your anthill: the folder of all your notes; create it or choose an existing one
+//      (`ChooseAnthill`). Once chosen, it moves on by itself to page 4.
+//   4. The chambers: each one a context (personal, a novel, work); dig the first one or open an
+//      existing one (`ChooseChamber`). Once chosen, the welcome closes.
+// If there's already an anthill but the chamber is missing (for example, its folder was deleted),
+// it opens on page 4.
+// It moves forward with the buttons, the holes below, the mouse wheel, the trackpad or the arrows.
+// The dug edges and the soil are the website's (`website/src/lib/cavar.ts` and
+// `website/src/assets/tierra.svg`), so the app and the website look the same.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cavarHuecos, dibujarTunel } from "../../website/src/lib/cavar";
@@ -27,27 +28,27 @@ import "./Welcome.css";
 interface Props {
   language: Language;
   onChangeLanguage(chosenLanguage: Language): void;
-  /** El hormiguero elegido, o `null` si todavía no hay. */
+  /** The chosen anthill, or `null` if there's none yet. */
   anthillFolder: string | null;
-  /** Cámaras que ya tiene el hormiguero (para ofrecer abrir una). */
+  /** Chambers the anthill already has (to offer opening one). */
   anthillChambers: string[];
-  /** Recibe la carpeta del hormiguero creado o elegido en la página 3. */
+  /** Receives the folder of the anthill created or chosen on page 3. */
   onChooseAnthill(anthillFolder: string): void | Promise<void>;
-  /** Recibe el nombre de la cámara cavada o elegida en la página 4. */
+  /** Receives the name of the chamber dug or chosen on page 4. */
   onChooseChamber(chamberName: string): void | Promise<void>;
-  /** Abre directo en la página de las cámaras (ya hay hormiguero, falta la cámara). */
+  /** Opens directly on the chambers page (there's an anthill, the chamber is missing). */
   startAtChambers?: boolean;
-  /** Si ya hay hormiguero y cámara, la bienvenida se puede cerrar sin cambiar nada. */
+  /** If there are already an anthill and a chamber, the welcome can close without changing anything. */
   onClose?: () => void;
 }
 
-/** Cuántas páginas (cámaras del dibujo) tiene la bienvenida. */
+/** How many pages (chambers of the drawing) the welcome has. */
 const PAGE_COUNT = 4;
-/** Número (desde 0) de las páginas del hormiguero y de las cámaras. */
+/** Number (from 0) of the anthill and chambers pages. */
 const ANTHILL_PAGE = 2;
 const CHAMBERS_PAGE = 3;
 
-/** Pausa tras un paso con la rueda del mouse, para que un giro largo no se salte todas las cámaras. */
+/** Pause after a mouse wheel step, so a long spin doesn't skip all the chambers. */
 const WHEEL_STEP_PAUSE = 650;
 
 export function Welcome(props: Props) {
@@ -59,13 +60,13 @@ export function Welcome(props: Props) {
   const tourTrack = useRef<HTMLDivElement>(null);
   const tourHoles = useRef<HTMLOListElement>(null);
 
-  // Comparte los bordes cavados con el sitio, pero aquí el túnel va recto por la fila de cámaras.
+  // It shares the dug edges with the website, but here the tunnel goes straight along the row of chambers.
   useEffect(() => {
     const row = chambersRow.current;
     if (!row) return;
     const stopDiggingHollows = cavarHuecos(row);
     const redrawHorizontalTunnel = () => {
-      // Termina en el centro de la última cámara (todas las páginas miden lo mismo).
+      // It ends at the center of the last chamber (all pages are the same size).
       const tunnelLength = row.clientWidth * (1 - 0.5 / PAGE_COUNT);
       const tunnelHeight = 70;
       const tunnelCenter = tunnelHeight / 2;
@@ -79,13 +80,13 @@ export function Welcome(props: Props) {
     };
   }, []);
 
-  /** Página que se ve ahora (la más cercana al scroll). */
+  /** The page shown now (the closest to the scroll). */
   const visiblePage = () => {
     const nest = scrollingNest.current;
     return nest ? Math.round(nest.scrollLeft / (nest.clientWidth || 1)) : 0;
   };
 
-  /** Lleva el nido hasta la página `numeroDePagina` (desde 0); sin animación si `deInmediato`. */
+  /** Takes the nest to page `pageNumber` (from 0); without animation if `immediately`. */
   const goToPage = useCallback((pageNumber: number, immediately = false) => {
     const nest = scrollingNest.current;
     if (!nest) return;
@@ -94,26 +95,26 @@ export function Welcome(props: Props) {
     nest.scrollTo({ left: targetPage * nest.clientWidth, behavior: immediately || prefersReducedMotion ? "auto" : "smooth" });
   }, []);
 
-  // Si falta solo la cámara, se abre directo en esa página (solo al aparecer, no cada vez que cambia).
+  // If only the chamber is missing, it opens directly on that page (only on appearing, not every time it changes).
   const startedAtChambers = useRef(startAtChambers);
   useEffect(() => {
     if (startedAtChambers.current) goToPage(CHAMBERS_PAGE, true);
   }, [goToPage]);
 
-  // Con un hormiguero ya elegido, la página 3 lo muestra con «Sigue el túnel», y el formulario para
-  // usar otra carpeta aparece solo si se pide (si no, no cabe en la cámara).
+  // With an anthill already chosen, page 3 shows it with «Follow the tunnel», and the form to
+  // use another folder appears only if asked (otherwise, it doesn't fit in the chamber).
   const [wantsOtherAnthill, setWantsOtherAnthill] = useState(false);
 
-  /** Guarda el hormiguero elegido y sigue el túnel hasta las cámaras. */
+  /** Saves the chosen anthill and follows the tunnel to the chambers. */
   const chooseAnthillAndContinue = async (chosenFolder: string) => {
     await props.onChooseAnthill(chosenFolder);
     setWantsOtherAnthill(false);
     goToPage(CHAMBERS_PAGE);
   };
 
-  // La rueda del mouse (vertical) pasa de cámara en cámara: un paso por gesto, con una pausa
-  // para que un giro largo no se salte todas. El trackpad (horizontal) usa el scroll normal, que
-  // se ajusta a cada cámara por `scroll-snap`.
+  // The (vertical) mouse wheel goes from chamber to chamber: one step per gesture, with a pause so
+  // a long spin doesn't skip them all. The (horizontal) trackpad uses normal scrolling, which
+  // snaps to each chamber with `scroll-snap`.
   useEffect(() => {
     const nest = scrollingNest.current;
     if (!nest) return;
@@ -130,8 +131,8 @@ export function Welcome(props: Props) {
     return () => nest.removeEventListener("wheel", onWheel);
   }, [goToPage]);
 
-  // Teclado: flechas, Re Pág/Av Pág, Inicio y Fin (salvo mientras se escribe el nombre), y
-  // Escape para cerrar si se puede.
+  // Keyboard: arrows, Page Up/Page Down, Home and End (except while typing the name), and
+  // Escape to close if possible.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || (event.target as Element).closest("input")) return;
@@ -147,9 +148,9 @@ export function Welcome(props: Props) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goToPage, onClose]);
 
-  // La hormiga de abajo avanza según lo recorrido, mira hacia donde va y mueve las patas
-  // mientras hay scroll. El hoyo de la página visible se rellena. Todo directo en el DOM, como en
-  // el sitio: cambia en cada cuadro del scroll y no hace falta volver a dibujar con React.
+  // The ant below moves forward with the distance traveled, faces where it's going and moves its
+  // legs while there's scrolling. The visible page's hole fills in. All directly in the DOM, as on
+  // the website: it changes on every scroll frame and there's no need to redraw with React.
   useEffect(() => {
     const nest = scrollingNest.current;
     if (!nest) return;
@@ -184,7 +185,7 @@ export function Welcome(props: Props) {
     };
   }, []);
 
-  /** Botón para pasar de la página `numeroDePagina` a la siguiente. */
+  /** Button to go from page `pageNumber` to the next. */
   const continueButtonFrom = (pageNumber: number) => (
     <button className="welcome-button" onClick={() => goToPage(pageNumber + 1)}>
       {uiText.welcomeContinue} <span aria-hidden="true">→</span>
@@ -193,7 +194,7 @@ export function Welcome(props: Props) {
 
   return (
     <div className="welcome">
-      {/* Superficie: arrastra la ventana; deja lugar a los botones de macOS a la izquierda. */}
+      {/* Surface: drags the window; leaves room for the macOS buttons on the left. */}
       <header className="welcome-surface" data-tauri-drag-region>
         <span className="welcome-brand" data-tauri-drag-region>
           <img src={iconoDeAnt} width="28" height="28" alt="" />
@@ -249,7 +250,7 @@ export function Welcome(props: Props) {
               <p className="welcome-label">{uiText.welcomeAnthillLabel}</p>
               <h2>{uiText.welcomeAnthillTitle}</h2>
               <p>{uiText.welcomeAnthillText}</p>
-              {/* Si ya hay hormiguero (al volver a la bienvenida), se puede seguir con ese. */}
+              {/* If there's already an anthill (when coming back to the welcome), it can go on with that one. */}
               {anthillFolder && !wantsOtherAnthill ? (
                 <>
                   <div className="welcome-chosen">

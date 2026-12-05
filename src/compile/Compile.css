@@ -1,5 +1,5 @@
-/* Diálogo «Compilar y exportar»: una ventana flotante sobre la principal, con la lista de
-   capítulos a la izquierda y las opciones a la derecha. Usa las variables de color de App.css. */
+/* «Compile and export» dialog: a floating window over the main one, with the list of chapters on
+   the left and the options on the right. It uses App.css's color variables. */
 
 .compile-backdrop {
   position: fixed;
@@ -40,7 +40,7 @@
   gap: 24px;
 }
 
-/* Columna de capítulos: la lista ocupa el alto que quede y tiene su propio scroll. */
+/* Chapters column: the list takes the remaining height and has its own scroll. */
 .compile-chapters {
   flex: 1.2;
   min-width: 0;
@@ -76,7 +76,7 @@
   background: var(--bar-background);
 }
 
-/* Fila de un capítulo: casilla, nombre, palabras y flechas para moverlo. */
+/* A chapter's row: checkbox, name, words and arrows to move it. */
 .compile-item {
   display: flex;
   align-items: center;
@@ -134,7 +134,7 @@
   color: var(--dim);
 }
 
-/* Cada opción: su nombre arriba y el control abajo. */
+/* Each option: its name on top and the control below. */
 .compile-field {
   display: flex;
   flex-direction: column;
@@ -168,7 +168,7 @@
   border-color: var(--accent);
 }
 
-/* Botones de una opción con pocas alternativas (Word / PDF, Manuscrito / Libro). */
+/* Buttons for an option with few alternatives (Word / PDF, Manuscript / Book). */
 .segments {
   display: flex;
   border: 1px solid var(--selection);
@@ -208,7 +208,7 @@
   accent-color: var(--accent);
 }
 
-/* Pie: el estado de la exportación a la izquierda y los botones a la derecha. */
+/* Footer: the export status on the left and the buttons on the right. */
 .compile-footer {
   display: flex;
   align-items: center;

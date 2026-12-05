@@ -1,11 +1,11 @@
-// Fijados de la barra lateral: una grilla de iconos sin texto, como las pestañas fijadas de Zen o
-// Arc, con el nombre en un globo al pasar el mouse. Cada fijado tiene el icono de su tipo
-// (carpeta, nota o capítulo) hasta que se elige otro (clic derecho → Cambiar icono…).
-//   · Una nota fijada se abre con un clic; un capítulo abre su nota en ese título.
-//   · Una carpeta fijada se despliega bajo la grilla (una a la vez). Se despliega sola si contiene
-//     la nota visible, porque lo fijado no está en el árbol y la nota no se vería en otro lado.
-//   · Si la nota visible está fijada, su fila y sus títulos van bajo la grilla, por lo mismo.
-//   · Lo que ya no existe en la cámara (se borró o movió) se ve atenuado y no hace nada.
+// Sidebar pins: a grid of icons without text, like Zen's or Arc's pinned tabs, with the name in a
+// tooltip on hover. Each pin has its kind's icon (folder, note or chapter) until another is
+// chosen (right click → Change icon…).
+//   · A pinned note opens with a click; a chapter opens its note at that heading.
+//   · A pinned folder expands under the grid (one at a time). It expands by itself if it contains
+//     the visible note, because what's pinned isn't in the tree and the note wouldn't show elsewhere.
+//   · If the visible note is pinned, its row and its headings go under the grid, for the same reason.
+//   · What no longer exists in the chamber (deleted or moved) shows dimmed and does nothing.
 
 import { useCallback, useEffect, useState } from "react";
 import { TreeEntry, findEntryByPath, isInside } from "../folderTree";
@@ -19,14 +19,14 @@ import { TreeEntries, NoteRow, nameWithoutExtension } from "./TreeRows";
 import { Pin, DEFAULT_ICON_BY_KIND, type PinKind } from "./pinKeys";
 
 interface Props {
-  /** Fijados de la cámara abierta, ya interpretados. */
+  /** Pins of the open chamber, already parsed. */
   visiblePinned: Pin[];
   chamberTree: TreeEntry[];
-  /** Icono elegido para cada fijado, por su clave. */
+  /** Icon chosen for each pin, by its key. */
   chosenIconsByPin: Record<string, string>;
   onOpenChapter(notePath: string, chapterTitle: string): void;
   onUnpin(key: string): void;
-  /** Cambia el icono de un fijado (`null` vuelve al de su tipo). */
+  /** Changes a pin's icon (`null` goes back to its kind's). */
   onChangePinIcon(key: string, icon: string | null): void;
 }
 
@@ -42,13 +42,13 @@ export function Pinned({
   const uiText = useUiText();
   const nameTooltip = useTooltip();
 
-  // Carpeta fijada desplegada bajo la grilla (una a la vez), o null.
+  // Pinned folder expanded under the grid (one at a time), or null.
   const [expandedPinnedFolder, setExpandedPinnedFolder] = useState<string | null>(null);
-  // Selector de iconos abierto para un fijado (junto al clic derecho), o null.
+  // Icon picker open for a pin (next to the right click), or null.
   const [iconChoice, setIconChoice] = useState<{ x: number; y: number; key: string; currentIcon: string } | null>(null);
   const closeIconChoice = useCallback(() => setIconChoice(null), []);
 
-  // Al abrir una nota que está dentro de una carpeta fijada, esa carpeta se despliega bajo la grilla.
+  // When opening a note inside a pinned folder, that folder expands under the grid.
   const visibleNotePath = bar.visibleNotePath;
   const pinnedKeysAsText = visiblePinned.map((pinnedItem) => pinnedItem.key).join("\n");
   useEffect(() => {
@@ -60,9 +60,9 @@ export function Pinned({
   }, [visibleNotePath, pinnedKeysAsText]);
 
   /**
-   * Dibuja el botón de un fijado: su icono, su globo con el nombre y su menú de clic derecho. Es
-   * una función y no un componente dentro de otro: así React no lo vuelve a crear en cada dibujo
-   * (perdería el estado del mouse encima).
+   * Draws a pin's button: its icon, its tooltip with the name and its right-click menu. It's a
+   * function and not a component inside another: that way React doesn't recreate it on every
+   * render (it would lose the hover state).
    */
   function drawPinButton(pinnedItem: Pin) {
     const treeEntry = findEntryByPath(chamberTree, pinnedItem.path);
@@ -75,7 +75,7 @@ export function Pinned({
         ? treeEntry.name
         : noteName;
     const isVisibleNote = pinnedItem.path === visibleNotePath;
-    // Un capítulo está activo si su nota es la visible y el cursor está en su título.
+    // A chapter is active if its note is the visible one and the cursor is at its heading.
     const isActive = pinnedItem.chapterTitle
       ? isVisibleNote && bar.visibleNoteHeadings[bar.cursorHeadingIndex]?.text === pinnedItem.chapterTitle
       : type === "note" && isVisibleNote;
@@ -86,7 +86,7 @@ export function Pinned({
       type === "folder" && expandedPinnedFolder === pinnedItem.path && "expanded",
     ].filter(Boolean).join(" ");
 
-    /** Abre la nota o el capítulo, o despliega la carpeta. */
+    /** Opens the note or chapter, or expands the folder. */
     const onClick = () => {
       nameTooltip.hideTooltip();
       if (!treeEntry) return;

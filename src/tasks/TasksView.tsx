@@ -1,17 +1,17 @@
-// La lista de tareas de la cámara abierta, en el lugar del editor y a todo su ancho (se abre con el
-// botón Tareas de arriba de la barra lateral o con Cmd+T). Es Tuxedo Task dentro de Ant: el mismo
-// `todo.txt`, las mismas teclas y los mismos paneles, con la estética de Ant.
-//   · Arriba: Tareas / Archivo, la búsqueda, el orden y botones con lo mismo que las teclas.
-//   · Tres cámaras cavadas: filtros (proyectos, contextos, personas y búsquedas guardadas), la
-//     lista (familias con sangría, grupos según el orden) y los detalles de la tarea elegida con su
-//     línea de todo.txt resaltada y sus acciones.
-//   · Abajo: el modo (TAREAS, ARCHIVO, VISUAL o la tecla guía de un atajo de dos teclas), las teclas
-//     más usadas, el último aviso y la fecha de hoy.
-// El teclado se atiende en la ventana mientras la vista está abierta y no hay un campo ni una
-// ventanita con el foco. Los cambios los guarda `useListaDeTareas` en el disco al instante.
-// Con la opción `tareas_de_las_notas`, la lista suma las casillas (`- [ ]`) de las notas
-// (`noteTasks.ts`): van después de las de `todo.txt` (sus índices siguen a los de ellas), se
-// filtran y ordenan igual, y desde aquí solo se marcan o desmarcan; lo demás se cambia en la nota.
+// The open chamber's task list, in place of the editor and at its full width (it opens with the
+// Tasks button at the top of the sidebar or with Cmd+T). It's Tuxedo Task inside Ant: the same
+// `todo.txt`, the same keys and the same panels, with Ant's look.
+//   · Top: Tasks / Archive, search, sort order and buttons doing the same as the keys.
+//   · Three dug chambers: filters (projects, contexts, personas and saved searches), the list
+//     (indented families, groups by sort order) and the details of the chosen task with its
+//     highlighted todo.txt line and its actions.
+//   · Bottom: the mode (TASKS, ARCHIVE, VISUAL or the leader key of a two-key shortcut), the most
+//     used keys, the last notice and today's date.
+// The keyboard is handled in the window while the view is open and no field or dialog has focus.
+// Changes are saved to disk instantly by `useTaskList`.
+// With the `tareas_de_las_notas` option, the list adds the notes' checkboxes (`- [ ]`)
+// (`noteTasks.ts`): they go after those of `todo.txt` (their indices follow theirs), are filtered
+// and sorted the same, and from here they're only checked or unchecked; everything else is changed in the note.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DugHollow } from "../DugHollow";
@@ -71,33 +71,33 @@ import {
 import "./TasksView.css";
 
 interface Props {
-  /** Dónde están `todo.txt` y `done.txt`: la carpeta `Tasks` de la cámara o de la cámara de la reina. */
+  /** Where `todo.txt` and `done.txt` are: the `Tasks` folder of the chamber or of the queen's chamber. */
   tasksFolder: string;
-  /** Desde dónde se leen las rutas de `note:` (la carpeta que contiene a `Tasks`). */
+  /** Where `note:` paths are read from (the folder containing `Tasks`). */
   linksFolder: string;
-  /** Lo que se muestra junto al título: el nombre de la cámara o del hormiguero. */
+  /** What shows next to the title: the name of the chamber or of the anthill. */
   placeName: string;
-  /** Subcarpeta (de `carpetaDeLosEnlaces`) donde `O` crea las notas de las tareas: la de `Tasks`. */
+  /** Subfolder (of `linksFolder`) where `O` creates the tasks' notes: `Tasks`'s. */
   newNotesSubfolder: string;
-  /** Dónde se buscan las casillas de las notas (la cámara o el hormiguero) si la opción está activa. */
+  /** Where the notes' checkboxes are searched (the chamber or the anthill) if the option is on. */
   notesWithCheckboxes: { folder: string; onlyLooseNotes: boolean };
   store: TaskStore;
   options: TaskOptions;
   changeOptions(changes: Partial<TaskOptions>): void;
-  /** Abre una nota en el editor (en esa línea, si se dice; contando desde 0) y cierra la lista. */
+  /** Opens a note in the editor (at that line, if given; counting from 0) and closes the list. */
   onOpenNote(notePath: string, lineNumber?: number): void;
-  /** Antes de marcar una casilla en una nota: guarda lo que haya sin guardar en el editor. */
+  /** Before checking a checkbox in a note: saves whatever is unsaved in the editor. */
   prepareNoteChange?(): Promise<void>;
-  /** Después de marcarla: el editor recarga la nota si está abierta. */
+  /** After checking it: the editor reloads the note if it's open. */
   onChangeNote?(): void;
-  /** Vuelve a las notas. */
+  /** Goes back to the notes. */
   onClose(): void;
   onError(error: unknown): void;
-  /** Avisa cuántas tareas quedan abiertas cada vez que cambia (para el botón de la barra lateral). */
+  /** Reports how many tasks remain open every time it changes (for the sidebar button). */
   onChangeOpenCount?(howMany: number): void;
 }
 
-/** La ventanita abierta sobre la lista, si hay una. */
+/** The dialog open over the list, if any. */
 type Dialog =
   | { kind: "draft"; isNew: boolean; index: number | null; lines: DraftLine[]; mode: "insert" | "normal"; tool?: DraftTool }
   | { kind: "date"; index: number; key: "due" | "t" }
@@ -111,12 +111,12 @@ type Dialog =
   | { kind: "help" }
   | { kind: "options" };
 
-/** Teclas guía de los atajos de dos teclas (gg, dd, yy, yb, fp, fc, fm, ff, fs). */
+/** Leader keys of the two-key shortcuts (gg, dd, yy, yb, fp, fc, fm, ff, fs). */
 type LeaderKey = "g" | "d" | "y" | "f";
-/** Cuánto espera la segunda tecla de un atajo de dos, como en Tuxedo. */
+/** How long the second key of a two-key shortcut is waited for, as in Tuxedo. */
 const SECOND_KEY_DELAY = 600;
 
-/** Si la ruta de una nota enlazada es un `.md` dentro de la cámara (sin `..` ni ruta absoluta). */
+/** Whether a linked note's path is an `.md` inside the chamber (without `..` or an absolute path). */
 const isLinkInsideChamber = (link: string) => /\.md$/i.test(link) && !/^([\\/]|[A-Za-z]:)/.test(link) && !link.split(/[\\/]/).includes("..");
 
 export function TasksView(props: Props) {
@@ -127,7 +127,7 @@ export function TasksView(props: Props) {
   const tasks = list.tasks ?? [];
   const archived = list.archived ?? [];
 
-  // Las casillas de las notas, si se suman: se buscan al abrir, al volver el foco y después de marcar una.
+  // The notes' checkboxes, if added: searched on opening, when focus comes back and after checking one.
   const [cells, setCheckboxes] = useState<NoteCheckbox[]>([]);
   const { store, onError } = props;
   const { folder: notesFolder, onlyLooseNotes } = props.notesWithCheckboxes;
@@ -147,10 +147,10 @@ export function TasksView(props: Props) {
     return () => window.removeEventListener("focus", onRefocus);
   }, [findTheCheckboxes]);
   const noteTasks: NoteTask[] = useMemo(() => tasksFromCheckboxes(cells), [cells]);
-  // Las de `todo.txt` y, detrás, las de las notas: lo que se muestra, se filtra y se cuenta.
+  // Those of `todo.txt` and, after them, the notes': what's shown, filtered and counted.
   const all = useMemo(() => [...tasks, ...noteTasks.map((fromANote) => fromANote.task)], [tasks, noteTasks]);
 
-  // Hoy, al día aunque la vista quede abierta pasada la medianoche.
+  // Today, kept current even if the view stays open past midnight.
   const [today, setToday] = useState(() => todayDate());
   useEffect(() => {
     const timer = setInterval(() => setToday(todayDate()), 60_000);
@@ -159,12 +159,12 @@ export function TasksView(props: Props) {
 
   const [view, setView] = useState<"list" | "archive">("list");
   const [search, setSearch] = useState("");
-  // La fila elegida: su tarea (índice en el archivo) y su posición en la lista (una tarea puede
-  // aparecer más de una vez al ordenar por proyecto).
+  // The chosen row: its task (index in the file) and its position in the list (a task can appear
+  // more than once when sorting by project).
   const [cursor, setCursor] = useState<{ index: number; position: number } | null>(null);
   const [visualMode, setVisualMode] = useState(false);
   const [visualSelection, setVisualSelection] = useState<Set<number>>(new Set());
-  const [message, setMessage] = useState<{ text: string; esError: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [leaderKey, setLeaderKey] = useState<LeaderKey | null>(null);
   const [sortMenu, setSortMenu] = useState<{ x: number; y: number } | null>(null);
@@ -190,10 +190,10 @@ export function TasksView(props: Props) {
     return listRows(all, filters, options.orden, today, options.semana_empieza_el_lunes);
   }, [view, all, archived, JSON.stringify(filters), options.orden, today, options.semana_empieza_el_lunes]);
   const viewTasks = view === "archive" ? archived : all;
-  /** La tarea de una nota que está en ese índice de la lista, o `null` si es de `todo.txt` (o del archivo). */
+  /** The note task at that list index, or `null` if it's from `todo.txt` (or the archive). */
   const fromANote = (index: number): NoteTask | null => (view === "list" && index >= tasks.length ? noteTasks[index - tasks.length] ?? null : null);
 
-  // La posición elegida: la del cursor si sigue siendo esa tarea, si no la primera vez que aparece, o la primera fila.
+  // The chosen position: the cursor's if it's still that task, otherwise the first time it appears, or the first row.
   const chosenPosition = useMemo(() => {
     if (!rows.length) return -1;
     if (cursor && rows[cursor.position]?.index === cursor.index) return cursor.position;
@@ -209,36 +209,36 @@ export function TasksView(props: Props) {
   );
   const daysWithTasks = useMemo(() => new Set(all.filter((task) => !task.done && task.due).map((task) => task.due!)), [all]);
 
-  // La fila elegida siempre a la vista.
+  // The chosen row always in view.
   useEffect(() => {
-    listBody.current?.querySelector(`[data-posicion="${chosenPosition}"]`)?.scrollIntoView({ block: "nearest" });
+    listBody.current?.querySelector(`[data-position="${chosenPosition}"]`)?.scrollIntoView({ block: "nearest" });
   }, [chosenPosition, view]);
 
-  /** Muestra un aviso en el pie. */
-  const notify = useCallback((text: string, esError = false) => setMessage({ text, esError }), []);
+  /** Shows a notice in the footer. */
+  const notify = useCallback((text: string, isError = false) => setMessage({ text, isError }), []);
 
-  /** Explica por qué no se hizo un cambio (o nada, si se hizo). Devuelve si se hizo. */
+  /** Explains why a change wasn't made (or nothing, if it was). Returns whether it was made. */
   const result = (reason: RejectionReason | null, ifSucceeded?: string) => {
     if (reason === "changedOutside") notify(texts.changedOutside, true);
     else if (reason === null && ifSucceeded) notify(ifSucceeded);
     return reason === null;
   };
 
-  /** Lleva el cursor a una posición de la lista. */
+  /** Takes the cursor to a position in the list. */
   const choosePosition = (position: number) => {
     if (!rows.length) return;
     const target = Math.max(0, Math.min(rows.length - 1, position));
     setCursor({ index: rows[target].index, position: target });
   };
 
-  /** Deja elegida una tarea por su índice (después de agregarla o moverla). */
+  /** Leaves a task chosen by its index (after adding or moving it). */
   const chooseTask = (index: number) => setCursor({ index, position: -1 });
 
-  // ── Lo que se hace con las tareas ──
+  // ── What's done with the tasks ──
 
   const change = async (transform: (currentTasks: Task[]) => Task[], ifSucceeded?: string) => result(await list.changeTasks(transform), ifSucceeded);
 
-  /** Marca o desmarca la casilla de una tarea de una nota, en la nota misma. */
+  /** Checks or unchecks a note task's checkbox, in the note itself. */
   const toggleCheckbox = async (fromNote: NoteTask) => {
     try {
       await props.prepareNoteChange?.();
@@ -252,7 +252,7 @@ export function TasksView(props: Props) {
     await findTheCheckboxes();
   };
 
-  /** Lo que no se puede hacer desde aquí con una tarea de una nota: se avisa que se cambia en la nota. */
+  /** What can't be done from here with a note task: it says it's changed in the note. */
   const notifyItIsFromANote = () => notify(texts.taskFromANote);
 
   const completeOrReopen = async (index: number) => {
@@ -309,7 +309,7 @@ export function TasksView(props: Props) {
     }
   };
 
-  /** `o` abre la nota enlazada; `O` (o `crear`) la crea si no tiene y la abre. */
+  /** `o` opens the linked note; `O` (or `create`) creates it if it has none and opens it. */
   const openNote = async (index: number, create: boolean) => {
     const fromNote = fromANote(index);
     if (fromNote) return props.onOpenNote(fromNote.checkbox.path, fromNote.checkbox.lineNumber);
@@ -343,20 +343,20 @@ export function TasksView(props: Props) {
       return replaceFamily(current, draft.index, lines, today);
     });
     if (seGuardo && newIndex !== null) {
-      // Una tarea nueva tiene que verse: se quita la búsqueda (los filtros de etiquetas se dejan).
+      // A new task must show: the search is removed (tag filters are kept).
       if (draft.isNew) setSearch("");
       chooseTask(newIndex);
     }
     return seGuardo;
   };
 
-  // ── Abrir ventanitas ──
+  // ── Opening dialogs ──
 
   const openNewDraft = () => view === "list" && setDialog({ kind: "draft", isNew: true, index: null, lines: [{ level: 0, text: "" }], mode: "insert" });
   const openEditDraft = (index: number, mode: "insert" | "normal", tool?: DraftTool) =>
     view === "list" && tasks[index] && setDialog({ kind: "draft", isNew: false, index, lines: familyLines(tasks, index), mode, tool });
 
-  /** Elige (o quita) un filtro de etiqueta y lo recuerda. */
+  /** Chooses (or removes) a tag filter and remembers it. */
   const changeFilter = (which: TagKind, name: string | null) => {
     changeOptions({ [which]: name } as Partial<TaskOptions>);
     setCursor(null);
@@ -382,7 +382,7 @@ export function TasksView(props: Props) {
       return newOnes;
     });
 
-  /** Completa las elegidas: las de `todo.txt` de una vez, y las de las notas, una por una en su nota. */
+  /** Completes the chosen ones: those of `todo.txt` at once, and the notes' ones one by one in their note. */
   const completeTheSelected = async () => {
     if (!visualSelection.size) return;
     const fromTheList = [...visualSelection].filter((index) => !fromANote(index));
@@ -392,7 +392,7 @@ export function TasksView(props: Props) {
     setVisualSelection(new Set());
   };
 
-  /** Borra las elegidas de `todo.txt` (las de las notas se borran en la nota). */
+  /** Deletes the chosen ones from `todo.txt` (the notes' ones are deleted in the note). */
   const deleteTheSelected = () => {
     if ([...visualSelection].some((index) => fromANote(index))) return notifyItIsFromANote();
     if (!visualSelection.size) return;
@@ -408,7 +408,7 @@ export function TasksView(props: Props) {
 
   const nextSort = () => changeOptions({ orden: SORTS[(SORTS.indexOf(options.orden) + 1) % SORTS.length] });
 
-  /** Todas las acciones con nombre y tecla: para la paleta de comandos. */
+  /** All the actions with name and key: for the command palette. */
   const commands = (): PaletteCommand[] => {
     const withTask = (perform: (index: number) => void) => () => chosenIndex !== null && perform(chosenIndex);
     const fromList: PaletteCommand[] = view === "list" ? [
@@ -455,9 +455,9 @@ export function TasksView(props: Props) {
     ];
   };
 
-  // ── El teclado ──
+  // ── The keyboard ──
 
-  /** Atiende una tecla de la lista; devuelve si era un atajo. */
+  /** Handles a key of the list; returns whether it was a shortcut. */
   const handleKey = (event: KeyboardEvent): boolean => {
     const key = event.key;
     const leader = leaderKey;
@@ -541,7 +541,7 @@ export function TasksView(props: Props) {
           else return false;
           break;
         }
-        // Una tarea de una nota: se marca, se elige o se abre en su línea; lo demás se cambia en la nota.
+        // A note task: it's checked, chosen or opened at its line; everything else is changed in the note.
         if (fromANote(index)) {
           if (key === " " && visualMode) toggleVisualSelection(index);
           else if (key === "x") visualMode ? void completeTheSelected() : void completeOrReopen(index);
@@ -570,7 +570,7 @@ export function TasksView(props: Props) {
     return true;
   };
 
-  // Un solo escucha en la ventana, que siempre usa la versión vigente de `atenderTecla`.
+  // A single listener in the window, which always uses the current version of `handleKey`.
   const handleLatestKey = useRef(handleKey);
   handleLatestKey.current = handleKey;
   useEffect(() => {
@@ -584,7 +584,7 @@ export function TasksView(props: Props) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // ── Dibujar ──
+  // ── Drawing ──
 
   const visibleMode = leaderKey ? `${leaderKey}…` : visualMode ? texts.modes.visual : view === "archive" ? texts.modes.file : texts.modes.list;
   const hints = visualMode ? texts.visualHints : view === "archive" ? texts.fileHints : texts.listHints;
@@ -596,7 +596,7 @@ export function TasksView(props: Props) {
   const hasFilters = Boolean(options.proyecto || options.contexto || options.persona || search.trim());
   const loading = list.tasks === null;
 
-  /** Un botón de icono de la barra de arriba, con su globo. */
+  /** An icon button of the top bar, with its tooltip. */
   const iconButton = (icon: string, name: string, onPress: () => void, buttonOptions: { active?: boolean; disabled?: boolean; key?: string } = {}) => (
     <button
       type="button"
@@ -867,7 +867,7 @@ export function TasksView(props: Props) {
             <span key={key}><kbd>{key}</kbd> {whatItDoes}</span>
           ))}
         </span>
-        <span className={`tasks-message${message?.esError ? " error" : ""}`} role="status">{message?.text}</span>
+        <span className={`tasks-message${message?.isError ? " error" : ""}`} role="status">{message?.text}</span>
         <span className="tareas-hoy">{today}</span>
       </footer>
 
@@ -934,7 +934,7 @@ export function TasksView(props: Props) {
           onTask={taskTags(tasks[dialog.index], dialog.which)}
           onChoose={(name) => {
             if (!isValidNameFor(dialog.which, name)) return notify(texts.invalidName, true);
-            // El proyecto se agrega (como el `+` de Tuxedo); el contexto y la persona se alternan.
+            // The project is added (like Tuxedo's `+`); the context and the persona toggle.
             const changeTag = dialog.which === "proyecto" ? addTag : toggleTag;
             void changeATask(dialog.index, (task) => changeTag(task, dialog.which, name));
             setDialog(null);
@@ -998,7 +998,7 @@ export function TasksView(props: Props) {
   );
 }
 
-/** Una fila con el título de su grupo arriba, si empieza uno. */
+/** A row with its group's title above, if one starts. */
 function RowWithGroup({ group, children }: { group: string | null; children: ReactNode }) {
   return (
     <>
@@ -1008,7 +1008,7 @@ function RowWithGroup({ group, children }: { group: string | null; children: Rea
   );
 }
 
-/** El texto con las letras que coinciden con la búsqueda resaltadas. */
+/** The text with the letters matching the search highlighted. */
 function HighlightedText({ text, search }: { text: string; search: string }) {
   const positions = search ? matchesInOrder(text, search) : null;
   if (!positions) return <>{text}</>;
@@ -1017,14 +1017,14 @@ function HighlightedText({ text, search }: { text: string; search: string }) {
 }
 
 /**
- * Una fila de la lista: casilla, prioridad, texto y sus etiquetas, el vencimiento y marcas de
- * recurrencia, nota y umbral; las de una nota llevan al final el nombre de la nota.
+ * A row of the list: checkbox, priority, text and its tags, the due date and marks for
+ * recurrence, note and threshold; a note's tasks carry the note's name at the end.
  */
 function TaskRow(props: {
   task: Task;
   position: number;
   lineNumber: number | null;
-  /** Si es una tarea de una nota, el nombre de la nota (se muestra al final de la fila). */
+  /** If it's a note task, the note's name (shown at the end of the row). */
   noteName: string | null;
   isSelected: boolean;
   isInSelection: boolean;
@@ -1045,7 +1045,7 @@ function TaskRow(props: {
   if (props.isSelected) classes.push("active");
   if (props.isInSelection) classes.push("in-selection");
   return (
-    <li className={classes.join(" ")} data-posicion={props.position}>
+    <li className={classes.join(" ")} data-position={props.position}>
       {props.withCheckbox && (
         <button
           type="button"
@@ -1081,7 +1081,7 @@ function TaskRow(props: {
   );
 }
 
-/** Lo que se puede hacer con la tarea elegida desde el panel de detalles. */
+/** What can be done with the chosen task from the details panel. */
 interface DetailActions {
   edit(): void;
   note(): void;
@@ -1100,12 +1100,12 @@ interface DetailActions {
   deleteForever(): void;
 }
 
-/** El panel de detalles: los datos de la tarea, su línea de todo.txt con colores y sus acciones. */
+/** The details panel: the task's data, its colored todo.txt line and its actions. */
 function TaskDetails(props: {
   task: Task;
   today: string;
   isFromArchive: boolean;
-  /** Si es una tarea de una nota: el nombre de la nota y su línea (contando desde 1). */
+  /** If it's a note task: the note's name and its line (counting from 1). */
   fromANote: { name: string; linea: number } | null;
   canIndent: boolean;
   actions: DetailActions;

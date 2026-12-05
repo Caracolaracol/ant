@@ -1,12 +1,12 @@
-// Opciones del editor, modo diario, lista de tareas y apariencia de la cámara que se configura en Ajustes → Editor
-// o Ajustes → Apariencia, que puede no ser la abierta. La abierta usa lo que ya maneja App (sus datos de `.ant/` en memoria, así el
-// editor cambia al instante); otra cámara se lee y se guarda aquí, directo en su archivo de
-// `.ant/camaras/`, y App la lee de nuevo al abrirla.
+// Editor options, diary mode, task list and appearance of the chamber configured in Settings → Editor
+// or Settings → Appearance, which may not be the open one. The open one uses what App already handles (its `.ant/` data in memory, so the
+// editor changes instantly); another chamber is read and saved here, directly in its file in
+// `.ant/camaras/`, and App reads it again when it opens.
 //
-// Las opciones del editor, el modo diario, las tareas y la apariencia no tienen rutas, así que el archivo de otra cámara se
-// cambia tal cual se leyó (con sus rutas relativas), sin convertirlo. Si esa cámara todavía no
-// tiene archivo, antes se pasa a él lo que tenía en `ajustes.json` (como hace `useDatosDeLaCamara`
-// al abrirla), para que no se pierda.
+// Editor options, diary mode, tasks and appearance have no paths, so another chamber's file is
+// changed as read (with its relative paths), without converting it. If that chamber doesn't have
+// a file yet, what it had in `ajustes.json` is moved into it first (as `useChamberData` does when
+// opening it), so it isn't lost.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chamberEditorOptions, type Settings, type EditorOptions } from "../settings";
@@ -24,31 +24,31 @@ import { isEntrance, chamberPath } from "../anthill/anthill";
 import { fullAppearance, type Appearance } from "../appearance";
 import { completeOptions, type TaskOptions } from "../tasks/taskOptions";
 
-/** Lo que el área Editor necesita de una cámara. */
+/** What the Editor area needs from a chamber. */
 export interface ChamberOptions {
   editorOptions: EditorOptions;
   changeEditorOptions(changes: Partial<EditorOptions>): void;
-  /** Si tiene diario propio, o `null` si no puede tenerlo (la «Entrada»: su `Daily` sería otra cámara). */
+  /** Whether it has its own diary, or `null` if it can't have one (the «Entrance»: its `Daily` would be another chamber). */
   diaryMode: boolean | null;
   changeDiaryMode(isActive: boolean): void;
-  /** Si tiene lista de tareas, o `null` si no puede tenerla (la «Entrada»: su `todo.txt` sería una nota suelta). */
+  /** Whether it has a task list, or `null` if it can't have one (the «Entrance»: its `todo.txt` would be a loose note). */
   tasksMode: boolean | null;
   changeTasksMode(isActive: boolean): void;
-  /** Cómo se ve su lista de tareas (aquí importa si suma las casillas de las notas). */
+  /** How its task list looks (what matters here is whether it adds the notes' checkboxes). */
   taskOptions: TaskOptions;
   changeTaskOptions(changes: Partial<TaskOptions>): void;
-  /** Su apariencia propia, o `null` si usa la de todo el hormiguero. */
+  /** Its own appearance, or `null` if it uses the whole anthill's. */
   appearance: Appearance | null;
-  /** Le da una apariencia propia (o `null`: vuelve a usar la del hormiguero). */
+  /** Gives it its own appearance (or `null`: back to the anthill's). */
   changeAppearance(appearance: Appearance | null): void;
 }
 
 interface Params {
   settings: Settings;
   changeSettings(changes: Partial<Settings>): void;
-  /** Cámara que se configura (`ENTRANCE_CHAMBER` para la «Entrada»). */
+  /** Chamber being configured (`ENTRANCE_CHAMBER` for the «Entrance»). */
   chosenChamber: string | null;
-  /** Lo de la cámara abierta, que maneja App. */
+  /** What belongs to the open chamber, handled by App. */
   ofOpenChamber: ChamberOptions;
   showError(error: unknown): void;
 }
@@ -57,11 +57,11 @@ export function useChosenChamberOptions({ settings, changeSettings, chosenChambe
   const anthillFolder = settings.hormiguero;
   const isTheOpenOne = chosenChamber === null || chosenChamber === settings.camara_abierta;
 
-  // Lo leído del archivo de la otra cámara: `null` en `datos` si todavía no tiene archivo.
+  // What was read from the other chamber's file: `null` in `data` if it doesn't have a file yet.
   const [fileRead, setFileRead] = useState<{ chamber: string; data: ChamberData | null } | null>(null);
   const latestSettings = useRef(settings);
   latestSettings.current = settings;
-  // Las escrituras se encadenan: dos cambios seguidos no se pisan.
+  // Writes are chained: two changes in a row don't overwrite each other.
   const lastSaved = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
@@ -78,14 +78,14 @@ export function useChosenChamberOptions({ settings, changeSettings, chosenChambe
 
   const otherData = fileRead && fileRead.chamber === chosenChamber ? fileRead : null;
 
-  /** Cambia unos datos de la otra cámara y los guarda en su archivo. */
+  /** Changes some of the other chamber's data and saves it in its file. */
   const changeOtherData = useCallback(
     (computeChanges: (currentData: ChamberData) => Partial<ChamberData>) => {
       if (!anthillFolder || !chosenChamber || !otherData) return;
       let base = otherData.data;
       let settingsWithoutMoved: Partial<Settings> | null = null;
       if (!base) {
-        // Sin archivo todavía: va en él lo que esa cámara tenía en los ajustes (con rutas relativas).
+        // No file yet: what that chamber had in the settings goes into it (with relative paths).
         const chamberFolder = chamberPath(anthillFolder, chosenChamber);
         const { chamberData, settingsWithoutThatData } = dataLeftInSettings(latestSettings.current, chamberFolder, isEntrance(chosenChamber));
         base = dataToSave(chamberData, chamberFolder);
@@ -97,7 +97,7 @@ export function useChosenChamberOptions({ settings, changeSettings, chosenChambe
         .catch(() => {})
         .then(() => saveChamberData(anthillFolder, chosenChamber, newData))
         .then(() => {
-          // Primero el archivo y después se quita de los ajustes: si falla, no se pierde nada.
+          // The file first and then it's removed from the settings: if it fails, nothing is lost.
           if (settingsWithoutMoved) changeSettings(settingsWithoutMoved);
         });
       lastSaved.current.catch(showError);

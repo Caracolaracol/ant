@@ -1,18 +1,18 @@
 /*! Ant: recurrencia y umbral portados de Tuxedo (https://github.com/webstonehq/tuxedo), licencia MIT,
  * © 2026 Webstone Technologies Inc. Texto completo en THIRD_PARTY_LICENSES.md. */
-// Las tareas de una cámara en formato todo.txt (http://todotxt.org), con las extensiones de Tuxedo
-// Task (`~/Code/tuxedo`), así el mismo `todo.txt` se puede abrir con las dos apps:
-//   (A) 2026-04-28 Llamar al dentista @teléfono +salud ::ana due:2026-05-08 rec:+1m t:-3d
-// · `(A)` prioridad, la fecha de creación, `+proyecto`, `@contexto`, `::persona` (a quién le toca),
-//   `due:` vence, `rec:` recurrencia, `t:` desde cuándo se muestra (umbral) y `note:` una nota
-//   enlazada (una ruta) o `note:"…"` notas escritas en la misma línea.
-// · Hecha: `x 2026-05-05 2026-05-01 …` (fecha en que se terminó y la de creación).
-// · Subtareas: dos espacios de sangría por nivel. Una tarea y las que tiene debajo con más
-//   sangría son una familia: se completan, borran, mueven y editan juntas.
-// Todo aquí es lógica pura (sin la ventana ni el disco) para probarla aparte
-// (`test/unit/tasks.test.ts`); por eso importa con `.ts` explícito.
+// A chamber's tasks in todo.txt format (http://todotxt.org), with Tuxedo Task's extensions
+// (`~/Code/tuxedo`), so the same `todo.txt` can be opened with both apps:
+//   (A) 2026-04-28 Call the dentist @phone +health ::ana due:2026-05-08 rec:+1m t:-3d
+// · `(A)` priority, the creation date, `+project`, `@context`, `::persona` (whose turn it is),
+//   `due:` due date, `rec:` recurrence, `t:` since when it shows (threshold) and `note:` a linked
+//   note (a path) or `note:"…"` notes written on the same line.
+// · Done: `x 2026-05-05 2026-05-01 …` (completion date and creation date).
+// · Subtasks: two spaces of indent per level. A task and the ones below it with more indent are
+//   a family: they're completed, deleted, moved and edited together.
+// Everything here is pure logic (without the window or the disk) so it can be tested separately
+// (`test/unit/tasks.test.ts`); that's why it imports with explicit `.ts`.
 
-/** Una línea de `todo.txt` ya interpretada. `linea` es el texto sin la sangría. */
+/** A parsed `todo.txt` line. `line` is the text without the indent. */
 export interface Task {
   line: string;
   done: boolean;
@@ -23,30 +23,30 @@ export interface Task {
   contexts: string[];
   personas: string[];
   due: string | null;
-  /** Valor de `rec:` tal cual (por ejemplo `+1m`); se interpreta solo al completar. */
+  /** `rec:` value as is (for example `+1m`); it's parsed only when completing. */
   recurrence: string | null;
-  /** Valor de `t:` tal cual (`2026-08-01` o `-3d`). */
+  /** `t:` value as is (`2026-08-01` or `-3d`). */
   threshold: string | null;
-  /** Lo escrito en `note:"…"`, separado en oraciones. */
+  /** What's written in `note:"…"`, split into sentences. */
   notesInLine: string[];
-  /** Ruta de `note:ruta` (una nota de la cámara), o `null`. */
+  /** Path of `note:path` (a note of the chamber), or `null`. */
   noteLink: string | null;
-  /** Niveles de sangría (dos espacios cada uno). */
+  /** Indent levels (two spaces each). */
   level: number;
 }
 
-// ── Fechas: siempre como texto `AAAA-MM-DD`, con cuentas en UTC para que la zona horaria no mueva el día ──
+// ── Dates: always as `YYYY-MM-DD` text, with arithmetic in UTC so the time zone doesn't move the day ──
 
 const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 
-/** El día de hoy en la zona del computador, como `AAAA-MM-DD`. */
+/** Today in the computer's time zone, as `YYYY-MM-DD`. */
 export function todayDate(now = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-/** Interpreta `AAAA-MM-DD` como un día real (el 2026-02-30 no lo es), o `null`. */
+/** Parses `YYYY-MM-DD` as a real day (2026-02-30 isn't one), or `null`. */
 export function parseDate(text: string): Date | null {
   if (!DATE_FORMAT.test(text)) return null;
   const [year, month, day] = text.split("-").map(Number);
@@ -54,17 +54,17 @@ export function parseDate(text: string): Date | null {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
 }
 
-/** Un día (de `interpretarFecha` o las cuentas de abajo) como `AAAA-MM-DD`. */
+/** A day (from `parseDate` or the arithmetic below) as `YYYY-MM-DD`. */
 export function writeDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** El día `cantidad` días después (o antes, si es negativa). */
+/** The day `amount` days later (or earlier, if negative). */
 export function addDays(date: Date, amount: number): Date {
   return new Date(date.getTime() + amount * 86_400_000);
 }
 
-/** El día `cantidad` meses después (o antes); el 31 de enero más un mes es el último de febrero. */
+/** The day `amount` months later (or earlier); January 31 plus a month is the last day of February. */
 export function addMonths(date: Date, amount: number): Date {
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth() + amount;
@@ -72,10 +72,10 @@ export function addMonths(date: Date, amount: number): Date {
   return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDayOfMonth)));
 }
 
-/** Si el día es sábado o domingo. */
+/** Whether the day is Saturday or Sunday. */
 const isWeekend = (date: Date) => date.getUTCDay() === 0 || date.getUTCDay() === 6;
 
-/** Avanza (o retrocede) `cantidad` días hábiles, de lunes a viernes. */
+/** Moves forward (or back) `amount` business days, Monday to Friday. */
 export function addBusinessDays(date: Date, amount: number): Date {
   const step = amount < 0 ? -1 : 1;
   let remaining = Math.abs(amount);
@@ -87,25 +87,25 @@ export function addBusinessDays(date: Date, amount: number): Date {
   return result;
 }
 
-/** Días que van de `desde` a `hasta` (negativo si `hasta` es antes); `null` si alguna no es fecha. */
+/** Days from `from` to `to` (negative if `to` is earlier); `null` if either isn't a date. */
 export function daysBetween(from: string, to: string): number | null {
   const start = parseDate(from), end = parseDate(to);
   return start && end ? Math.round((end.getTime() - start.getTime()) / 86_400_000) : null;
 }
 
-// ── Leer una línea ──
+// ── Reading a line ──
 
-/** Niveles de sangría de una línea: dos espacios por nivel (los tabuladores no cuentan). */
+/** Indent levels of a line: two spaces per level (tabs don't count). */
 export function indentLevel(rawLine: string): number {
   return Math.floor((rawLine.length - rawLine.replace(/^ +/, "").length) / 2);
 }
 
-/** Si la línea empieza con `x ` (hecha): devuelve lo que sigue, o `null`. */
+/** If the line starts with `x ` (done): returns what follows, or `null`. */
 function removeDoneMark(text: string): string | null {
   return /^x[ \t]/.test(text) ? text.slice(2).trimStart() : null;
 }
 
-/** Si el texto empieza con una fecha real `AAAA-MM-DD` seguida de un espacio (o nada): [fecha, resto]. */
+/** If the text starts with a real `YYYY-MM-DD` date followed by a space (or nothing): [date, rest]. */
 function takeLeadingDate(text: string): [string, string] | null {
   const candidate = text.slice(0, 10);
   if (!parseDate(candidate)) return null;
@@ -113,15 +113,15 @@ function takeLeadingDate(text: string): [string, string] | null {
   return /[ \t]/.test(text[10]) ? [candidate, text.slice(11).trimStart()] : null;
 }
 
-/** Si el texto empieza con una prioridad `(A) `: [letra, resto]. */
+/** If the text starts with a priority `(A) `: [letter, rest]. */
 function takeLeadingPriority(text: string): [string, string] | null {
   const coincidencia = /^\(([A-Z])\)[ \t]/.exec(text);
   return coincidencia ? [coincidencia[1], text.slice(4).trimStart()] : null;
 }
 
 /**
- * Las palabras de la línea que no están dentro de comillas: solo esas pueden ser etiquetas (así un
- * `::nombre` escrito dentro de `note:"…"` no asigna a nadie). Devuelve cada palabra con su posición.
+ * The line's words that aren't inside quotes: only those can be tags (so a `::name` written
+ * inside `note:"…"` doesn't assign anyone). Returns each word with its position.
  */
 export function unquotedWords(text: string): { word: string; start: number }[] {
   const words: { word: string; start: number }[] = [];
@@ -135,15 +135,15 @@ export function unquotedWords(text: string): { word: string; start: number }[] {
   return words;
 }
 
-/** Si el nombre sirve para un `+proyecto` o `@contexto`: sin espacios ni `+`, `@` o `:`. */
+/** Whether the name works for a `+project` or `@context`: without spaces nor `+`, `@` or `:`. */
 export function isValidTagName(name: string): boolean {
   return name.length > 0 && !/[\s+@:]/.test(name);
 }
 
 /**
- * Si el nombre sirve para una `::persona`: una palabra que empieza con letra o `_`, sin comillas
- * ni barras, y que con `::` delante no sea una dirección IPv6 (`::1`, `::abcd`): por eso `ed` no
- * sirve y `_ed` sí.
+ * Whether the name works for a `::persona`: a word starting with a letter or `_`, without quotes
+ * or slashes, and that with `::` in front isn't an IPv6 address (`::1`, `::abcd`): that's why
+ * `ed` doesn't work and `_ed` does.
  */
 export function isValidPersonaName(name: string): boolean {
   return isValidTagName(name)
@@ -152,15 +152,15 @@ export function isValidPersonaName(name: string): boolean {
     && !/^[0-9a-f]{1,4}$/i.test(name);
 }
 
-/** El nombre de una palabra `::persona` válida, o `null`. */
+/** The name of a valid `::persona` word, or `null`. */
 export function personaName(word: string): string | null {
   return word.startsWith("::") && isValidPersonaName(word.slice(2)) ? word.slice(2) : null;
 }
 
-/** Si una clave de `clave:valor` es válida: empieza con letra y sigue con letras, números, `_` o `-`. */
+/** Whether a `key:value` key is valid: it starts with a letter and goes on with letters, digits, `_` or `-`. */
 const isValidKey = (key: string) => /^[A-Za-z][A-Za-z0-9_-]*$/.test(key);
 
-/** El primer valor de `clave:valor` (sin comillas) de la línea, o `null`. */
+/** The first `key:value` value (without quotes) of the line, or `null`. */
 function findValue(text: string, key: string): string | null {
   for (const word of text.split(/\s+/)) {
     const separator = word.indexOf(":");
@@ -171,13 +171,13 @@ function findValue(text: string, key: string): string | null {
   return null;
 }
 
-/** Lo escrito en `note:"…"`, separado en oraciones (como Tuxedo), o una lista vacía. */
+/** What's written in `note:"…"`, split into sentences (like Tuxedo), or an empty list. */
 function findNotesInLine(text: string): string[] {
   const coincidencia = /(?:^|[ \t])note:"([^"]*)"/.exec(text);
   return coincidencia ? coincidencia[1].split(". ") : [];
 }
 
-/** Interpreta una línea de `todo.txt` (con su sangría), o `null` si está vacía. */
+/** Parses a `todo.txt` line (with its indent), or `null` if it's empty. */
 export function parseLine(rawLine: string): Task | null {
   const level = indentLevel(rawLine);
   const line = rawLine.trim();
@@ -225,17 +225,17 @@ export function parseLine(rawLine: string): Task | null {
   };
 }
 
-/** Todas las tareas de un `todo.txt` (las líneas vacías se saltan). */
+/** All the tasks of a `todo.txt` (empty lines are skipped). */
 export function parseFile(text: string): Task[] {
   return text.split(/\r?\n/).map(parseLine).filter((task): task is Task => task !== null);
 }
 
-/** El texto del archivo: cada tarea con su sangría, una por línea. */
+/** The file's text: each task with its indent, one per line. */
 export function writeFile(tasks: Task[]): string {
   return tasks.map((task) => "  ".repeat(task.level) + task.line + "\n").join("");
 }
 
-/** La línea sin `x`, fechas ni prioridad del principio. */
+/** The line without the leading `x`, dates or priority. */
 export function bodyWithoutPrefixes(line: string): string {
   let rest = line;
   const unmarked = removeDoneMark(rest);
@@ -247,7 +247,7 @@ export function bodyWithoutPrefixes(line: string): string {
   return takeLeadingDate(rest)?.[1] ?? rest;
 }
 
-/** Si una palabra es una etiqueta o un `clave:valor` (lo que no es texto de la tarea). */
+/** Whether a word is a tag or a `key:value` (what isn't the task's text). */
 function isMetadataWord(word: string): boolean {
   if (personaName(word)) return true;
   if (/^[+@]./.test(word)) return true;
@@ -255,27 +255,27 @@ function isMetadataWord(word: string): boolean {
   return separator > 0 && isValidKey(word.slice(0, separator)) && separator < word.length - 1;
 }
 
-/** Solo el texto de la tarea: sin prefijos, etiquetas, `clave:valor` ni `note:"…"`. */
+/** Only the task's text: without prefixes, tags, `key:value` or `note:"…"`. */
 export function onlyText(line: string): string {
   const noNotes = line.replace(/(?:^|[ \t])[A-Za-z][A-Za-z0-9_-]*:"[^"]*"/g, " ");
   return bodyWithoutPrefixes(noNotes.trim()).split(/\s+/).filter((word) => word && !isMetadataWord(word)).join(" ");
 }
 
-// ── Cambiar una tarea: siempre se arma la línea nueva y se vuelve a interpretar, conservando la sangría ──
+// ── Changing a task: the new line is always built and parsed again, keeping the indent ──
 
-/** La tarea con otra línea (la sangría queda igual). */
+/** The task with another line (the indent stays the same). */
 export function withLine(task: Task, line: string): Task {
   const newItem = parseLine(line) ?? parseLine("tarea")!;
   return { ...newItem, level: task.level };
 }
 
-/** La tarea marcada como hecha hoy: `x HOY CREACIÓN cuerpo` (sin la prioridad, como manda todo.txt). */
+/** The task marked as done today: `x TODAY CREATION body` (without the priority, as todo.txt says). */
 export function markDone(task: Task, today: string): Task {
   if (task.done) return task;
   return withLine(task, `x ${today} ${task.creationDate ?? today} ${bodyWithoutPrefixes(task.line)}`);
 }
 
-/** La tarea sin completar: sin la `x` ni la fecha en que se terminó (la prioridad no vuelve). */
+/** The task not completed: without the `x` or the completion date (the priority doesn't come back). */
 export function markUndone(task: Task): Task {
   if (!task.done) return task;
   let rest = task.line.replace(/^x[ \t]+/, "");
@@ -283,7 +283,7 @@ export function markUndone(task: Task): Task {
   return withLine(task, rest);
 }
 
-/** La tarea con otra prioridad (o sin ninguna). En una hecha va después de la `x` y su fecha. */
+/** The task with another priority (or none). On a done one it goes after the `x` and its date. */
 export function setPriority(task: Task, priority: string | null): Task {
   let prefix = "";
   let content = task.line;
@@ -298,7 +298,7 @@ export function setPriority(task: Task, priority: string | null): Task {
   return withLine(task, priority ? `${prefix}${separator}(${priority}) ${body}` : `${prefix}${body}`);
 }
 
-/** La prioridad que sigue al tocar `p`: A → B → C → ninguna → A. */
+/** The next priority when pressing `p`: A → B → C → none → A. */
 export function nextPriority(priority: string | null): string | null {
   if (priority === null) return "A";
   if (priority === "A") return "B";
@@ -306,29 +306,29 @@ export function nextPriority(priority: string | null): string | null {
   return null;
 }
 
-/** Qué clase de etiqueta: proyecto `+`, contexto `@` o persona `::`. */
+/** Which kind of tag: project `+`, context `@` or persona `::`. */
 export type TagKind = "proyecto" | "contexto" | "persona";
 export const TAG_SIGN: Record<TagKind, string> = { proyecto: "+", contexto: "@", persona: "::" };
-/** La clase CSS que da color a las etiquetas de cada clase (los valores de `TagKind` son claves guardadas en las opciones). */
+/** The CSS class that colors each kind of tag (the `TagKind` values are keys saved in the options). */
 export const TAG_CLASS: Record<TagKind, string> = { proyecto: "tag-project", contexto: "tag-context", persona: "tag-persona" };
 
-/** Las etiquetas de esa clase que tiene la tarea. */
+/** The task's tags of that kind. */
 export function taskTags(task: Task, kind: TagKind): string[] {
   return kind === "proyecto" ? task.projects : kind === "contexto" ? task.contexts : task.personas;
 }
 
-/** Si el nombre sirve para esa clase de etiqueta. */
+/** Whether the name works for that kind of tag. */
 export function isValidNameFor(kind: TagKind, name: string): boolean {
   return kind === "persona" ? isValidPersonaName(name) : isValidTagName(name);
 }
 
-/** La tarea con la etiqueta agregada al final (si ya la tenía, igual). */
+/** The task with the tag added at the end (if it already had it, the same). */
 export function addTag(task: Task, kind: TagKind, name: string): Task {
   if (taskTags(task, kind).includes(name)) return task;
   return withLine(task, `${task.line.trimEnd()} ${TAG_SIGN[kind]}${name}`);
 }
 
-/** La tarea sin esa etiqueta (todas las veces que aparezca fuera de comillas). */
+/** The task without that tag (every time it appears outside quotes). */
 export function removeTag(task: Task, kind: TagKind, name: string): Task {
   const sought = `${TAG_SIGN[kind]}${name}`;
   let line = task.line;
@@ -341,14 +341,14 @@ export function removeTag(task: Task, kind: TagKind, name: string): Task {
   return withLine(task, line.trimEnd());
 }
 
-/** Agrega la etiqueta si no la tiene o la quita si la tiene (las teclas `c` y `m`). */
+/** Adds the tag if missing or removes it if present (the `c` and `m` keys). */
 export function toggleTag(task: Task, kind: TagKind, name: string): Task {
   return taskTags(task, kind).includes(name) ? removeTag(task, kind, name) : addTag(task, kind, name);
 }
 
 /**
- * La línea con `clave:valor` cambiado (el primero; los repetidos se quitan), agregado al final si
- * no estaba, o quitado si `valor` es `null`. No toca el texto entre comillas.
+ * The line with `key:value` changed (the first; repeated ones are removed), added at the end if
+ * it wasn't there, or removed if `value` is `null`. It doesn't touch text between quotes.
  */
 export function changeValueInLine(line: string, key: string, value: string | null): string {
   const prefix = `${key}:`;
@@ -368,53 +368,53 @@ export function changeValueInLine(line: string, key: string, value: string | nul
   return result;
 }
 
-/** La tarea con `due:`, `rec:`, `t:` o `note:` cambiado o quitado. */
+/** The task with `due:`, `rec:`, `t:` or `note:` changed or removed. */
 export function changeValue(task: Task, key: string, value: string | null): Task {
   return withLine(task, changeValueInLine(task.line, key, value));
 }
 
-// ── Familias: una tarea y sus subtareas ──
+// ── Families: a task and its subtasks ──
 
-/** El índice del padre de una tarea (la más cercana de arriba con menos sangría), o `null`. */
+/** The index of a task's parent (the nearest one above with less indent), or `null`. */
 export function parentIndex(tasks: Task[], index: number): number | null {
   const level = tasks[index]?.level ?? 0;
   for (let i = index - 1; i >= 0; i--) if (tasks[i].level < level) return i;
   return null;
 }
 
-/** Los índices de la familia de una tarea: ella y las que siguen con más sangría. */
+/** The indices of a task's family: itself and the following ones with more indent. */
 export function familyIndices(tasks: Task[], index: number): number[] {
   const indices = [index];
   for (let i = index + 1; i < tasks.length && tasks[i].level > tasks[index].level; i++) indices.push(i);
   return indices;
 }
 
-/** La tarea de más arriba de la familia (la que decide los filtros de todas). */
+/** The topmost task of the family (the one deciding the filters for all). */
 export function familyRoot(tasks: Task[], index: number): number {
   let root = index;
   for (let parent = parentIndex(tasks, root); parent !== null; parent = parentIndex(tasks, root)) root = parent;
   return root;
 }
 
-// ── Recurrencia (`rec:`) y umbral (`t:`) ──
+// ── Recurrence (`rec:`) and threshold (`t:`) ──
 
 export type TimeUnit = "d" | "b" | "w" | "m" | "y";
 
-/** `rec:[+]N unidad`: cada N días (d), días hábiles (b), semanas, meses o años; `+` es estricta (cuenta desde el vencimiento anterior). */
+/** `rec:[+]N unit`: every N days (d), business days (b), weeks, months or years; `+` is strict (counts from the previous due date). */
 export interface Recurrence {
   strict: boolean;
   amount: number;
   unit: TimeUnit;
 }
 
-/** Interpreta el valor de `rec:` (`+1m`, `3b`…), o `null` si no se entiende. */
+/** Parses the `rec:` value (`+1m`, `3b`…), or `null` if it can't be understood. */
 export function parseRecurrence(value: string): Recurrence | null {
   const coincidencia = /^(\+?)(\d+)([dbwmy])$/.exec(value);
   if (!coincidencia || Number(coincidencia[2]) === 0) return null;
   return { strict: coincidencia[1] === "+", amount: Number(coincidencia[2]), unit: coincidencia[3] as TimeUnit };
 }
 
-/** El día `cantidad` unidades después (o antes, si es negativa). */
+/** The day `amount` units later (or earlier, if negative). */
 export function advanceDate(date: Date, amount: number, unit: TimeUnit): Date {
   if (unit === "d") return addDays(date, amount);
   if (unit === "w") return addDays(date, amount * 7);
@@ -424,8 +424,8 @@ export function advanceDate(date: Date, amount: number, unit: TimeUnit): Date {
 }
 
 /**
- * La línea de la vez siguiente de una tarea recurrente, al completarla: con `due:` corrido (desde
- * su vencimiento si es estricta, o desde hoy) y creada hoy, con su prioridad. `null` si no aplica.
+ * The line of the next occurrence of a recurring task, when completing it: with `due:` moved (from
+ * its due date if strict, or from today) and created today, with its priority. `null` if it doesn't apply.
  */
 export function nextOccurrenceLine(task: Task, today: string): string | null {
   const recurrence = task.recurrence ? parseRecurrence(task.recurrence) : null;
@@ -444,12 +444,12 @@ export function nextOccurrenceLine(task: Task, today: string): string | null {
   return `${task.priority ? `(${task.priority}) ` : ""}${today} ${words.join(" ")}`;
 }
 
-/** Lo que identifica a una tarea recurrente sin su vencimiento (para no crear dos veces la próxima). */
+/** What identifies a recurring task without its due date (so the next one isn't created twice). */
 function recurrenceIdentity(line: string): string {
   return bodyWithoutPrefixes(line).split(/\s+/).filter((word) => word && !word.startsWith("due:")).join(" ");
 }
 
-/** El día desde el que se muestra una tarea con `t:` (fecha, o relativo a su vencimiento o creación), o `null`. */
+/** The day a task with `t:` shows from (a date, or relative to its due or creation date), or `null`. */
 export function thresholdDay(task: Task): string | null {
   if (!task.threshold) return null;
   if (parseDate(task.threshold)) return task.threshold;
@@ -460,23 +460,23 @@ export function thresholdDay(task: Task): string | null {
   return writeDate(advanceDate(anchor, amount, coincidencia[3] as TimeUnit));
 }
 
-/** Si la tarea todavía no se muestra (su umbral es después de hoy). Un umbral que no se entiende no la esconde. */
+/** Whether the task doesn't show yet (its threshold is after today). A threshold that can't be understood doesn't hide it. */
 export function isFuture(task: Task, today: string): boolean {
   const day = thresholdDay(task);
   return day !== null && day > today;
 }
 
-// ── Cambios en la lista: devuelven una lista nueva (la de antes queda para deshacer) ──
+// ── Changes to the list: they return a new list (the previous one stays for undo) ──
 
-/** Resultado de completar o reabrir: la lista nueva y, si se creó, dónde quedó la vez siguiente. */
+/** Result of completing or reopening: the new list and, if created, where the next occurrence ended up. */
 export interface CompletionResult {
   tasks: Task[];
   nextIndex: number | null;
 }
 
 /**
- * Completa la tarea y toda su familia (o la reabre, si estaba hecha). Si es recurrente, agrega la
- * vez siguiente después de la familia, salvo que ya haya una abierta igual.
+ * Completes the task and its whole family (or reopens it, if it was done). If it's recurring, adds
+ * the next occurrence after the family, unless an equal open one already exists.
  */
 export function toggleDone(tasks: Task[], index: number, today: string): CompletionResult {
   const task = tasks[index];
@@ -494,10 +494,10 @@ export function toggleDone(tasks: Task[], index: number, today: string): Complet
   return { tasks: newOnes, nextIndex };
 }
 
-/** Completa varias (cada una con su familia); solo las elegidas crean su vez siguiente. */
+/** Completes several (each with its family); only the chosen ones create their next occurrence. */
 export function completeMany(tasks: Task[], indices: number[], today: string): Task[] {
   let result = tasks;
-  // De abajo hacia arriba: así insertar la vez siguiente no corre los índices que faltan.
+  // Bottom to top: that way inserting the next occurrence doesn't shift the remaining indices.
   for (const index of [...new Set(indices)].sort((a, b) => b - a)) {
     if (!result[index] || result[index].done) continue;
     result = toggleDone(result, index, today).tasks;
@@ -505,34 +505,34 @@ export function completeMany(tasks: Task[], indices: number[], today: string): T
   return result;
 }
 
-/** Borra varias tareas, cada una con su familia. */
+/** Deletes several tasks, each with its family. */
 export function deleteMany(tasks: Task[], indices: number[]): Task[] {
   const removed = new Set(indices.flatMap((index) => (tasks[index] ? familyIndices(tasks, index) : [])));
   return tasks.filter((_tarea, i) => !removed.has(i));
 }
 
-/** Corre la familia un nivel a la derecha (la vuelve subtarea de la de arriba) o a la izquierda. */
+/** Shifts the family one level right (makes it a subtask of the one above) or left. */
 export function shiftIndent(tasks: Task[], index: number, step: 1 | -1): Task[] {
   const task = tasks[index];
   if (!task) return tasks;
   if (step < 0 && task.level === 0) return tasks;
-  // Solo puede ser subtarea de la de arriba si queda a lo sumo un nivel más adentro que ella.
+  // It can only be a subtask of the one above if it ends up at most one level deeper than it.
   if (step > 0 && (index === 0 || tasks[index - 1].level < task.level)) return tasks;
   const family = new Set(familyIndices(tasks, index));
   return tasks.map((other, i) => (family.has(i) ? { ...other, level: other.level + step } : other));
 }
 
-/** Si se puede correr a la derecha (hay una tarea arriba que pueda ser su padre). */
+/** Whether it can be shifted right (there's a task above that can be its parent). */
 export const canIndentInto = (tasks: Task[], index: number) =>
   index > 0 && tasks[index - 1].level >= (tasks[index]?.level ?? 0);
 
-/** Una línea de un borrador (agregar o editar una familia): su nivel relativo a la primera y su texto. */
+/** A draft line (adding or editing a family): its level relative to the first and its text. */
 export interface DraftLine {
   level: number;
   text: string;
 }
 
-/** Una tarea nueva: con la fecha de creación de hoy si no trae una (después de la prioridad). */
+/** A new task: with today's creation date if it has none (after the priority). */
 export function newLine(text: string, today: string): string {
   const clean = text.trim();
   if (/^x[ \t]/.test(clean)) return clean;
@@ -542,22 +542,22 @@ export function newLine(text: string, today: string): string {
   return withPriority ? `(${withPriority[0]}) ${today} ${body}` : `${today} ${body}`;
 }
 
-/** Las líneas del borrador como tareas a partir de `nivelBase` (las vacías se saltan). */
+/** The draft lines as tasks starting at `baseLevel` (empty ones are skipped). */
 function draftTasks(lines: DraftLine[], baseLevel: number, prepareLine: (text: string) => string): Task[] {
   return lines
     .filter((line) => line.text.trim())
     .map((line) => ({ ...parseLine(prepareLine(line.text))!, level: baseLevel + line.level }));
 }
 
-/** Agrega una familia nueva al final de la lista; devuelve la lista y dónde quedó. */
+/** Adds a new family at the end of the list; returns the list and where it ended up. */
 export function addFamily(tasks: Task[], lines: DraftLine[], today: string): { tasks: Task[]; index: number } {
   const newOnes = draftTasks(lines, 0, (text) => newLine(text, today));
   return { tasks: [...tasks, ...newOnes], index: tasks.length };
 }
 
 /**
- * Reemplaza la familia de `indice` por las líneas del borrador (la primera es la tarea misma). Las
- * subtareas nuevas llevan la fecha de creación de hoy; las que ya existían quedan como se escribieron.
+ * Replaces the family at `index` with the draft lines (the first is the task itself). New subtasks
+ * get today's creation date; existing ones stay as they were written.
  */
 export function replaceFamily(tasks: Task[], index: number, lines: DraftLine[], today: string): Task[] {
   const family = familyIndices(tasks, index);
@@ -568,14 +568,14 @@ export function replaceFamily(tasks: Task[], index: number, lines: DraftLine[], 
   return result;
 }
 
-/** Las líneas de una familia para editarla en el borrador (niveles relativos a la primera). */
+/** A family's lines to edit it in the draft (levels relative to the first). */
 export function familyLines(tasks: Task[], index: number): DraftLine[] {
   return familyIndices(tasks, index).map((i) => ({ level: tasks[i].level - tasks[index].level, text: tasks[i].line }));
 }
 
 /**
- * Archivar: las tareas hechas pasan a `done.txt`. Una subtarea abierta de un padre hecho queda
- * (y sube al nivel que le corresponda), así nada pendiente se archiva.
+ * Archiving: done tasks move to `done.txt`. An open subtask of a done parent stays (and moves up to
+ * the level it should have), so nothing pending is archived.
  */
 export function splitDone(tasks: Task[]): { remaining: Task[]; archived: Task[] } {
   const remaining = tasks.filter((task) => !task.done);
@@ -583,7 +583,7 @@ export function splitDone(tasks: Task[]): { remaining: Task[]; archived: Task[] 
   return { remaining: normalizeIndents(remaining), archived };
 }
 
-/** Corrige las sangrías que quedaron saltando más de un nivel (al sacar un padre del medio). */
+/** Fixes the indents left jumping more than one level (when a parent in the middle is removed). */
 export function normalizeIndents(tasks: Task[]): Task[] {
   const result: Task[] = [];
   for (const task of tasks) {
@@ -593,32 +593,32 @@ export function normalizeIndents(tasks: Task[]): Task[] {
   return result;
 }
 
-// ── Notas enlazadas ──
+// ── Linked notes ──
 
 /**
- * La carpeta de las tareas: `Tasks`, con el `todo.txt`, el `done.txt` y las notas de las tareas
- * (`note:Tasks/…`). Va dentro de la cámara (con una lista por cámara) o dentro de la «cámara de la
- * reina» (con una para todo el hormiguero); la crea Rust (`prepare_tasks_folder`) al
- * activar la lista, y nunca se borra al desactivarla.
+ * The tasks folder: `Tasks`, with the `todo.txt`, the `done.txt` and the tasks' notes
+ * (`note:Tasks/…`). It goes inside the chamber (with one list per chamber) or inside the «queen's
+ * chamber» (with one for the whole anthill); Rust creates it (`prepare_tasks_folder`) when the list
+ * is turned on, and it's never deleted when it's turned off.
  */
 export const TASK_NOTES_FOLDER = "Tasks";
 
-/** La cámara del hormiguero donde va la lista de tareas de todo el hormiguero, como en una colonia. */
+/** The anthill chamber where the whole anthill's task list goes, as in a colony. */
 export const QUEENS_CHAMBER = "Queen's chamber";
 
-/** El nombre de la cámara de la reina: la que ya exista (sin importar mayúsculas) o `Queen's chamber`. */
+/** The name of the queen's chamber: the existing one (ignoring case) or `Queen's chamber`. */
 export function queensChamberName(anthillChambers: string[]): string {
   return anthillChambers.find((name) => name.toLowerCase() === QUEENS_CHAMBER.toLowerCase()) ?? QUEENS_CHAMBER;
 }
 
-/** Un nombre de archivo a partir del texto de la tarea: minúsculas, sin tildes, con guiones. */
+/** A file name from the task's text: lowercase, without accents, with dashes. */
 export function fileNameForTask(task: Task): string {
   const text = onlyText(task.line) || "task";
   const name = text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return `${(name || "task").slice(0, 60)}.md`;
 }
 
-/** El texto inicial de la nota de una tarea (como la plantilla de Tuxedo): su título y sus datos. */
+/** The initial text of a task's note (like Tuxedo's template): its title and its data. */
 export function initialNoteText(task: Task, dataNames: Record<"priority" | "created" | "due" | "projects" | "contexts" | "personas" | "data" | "notes", string>): string {
   const rows: string[] = [];
   if (task.priority) rows.push(`- ${dataNames.priority}: ${task.priority}`);
@@ -630,11 +630,11 @@ export function initialNoteText(task: Task, dataNames: Record<"priority" | "crea
   return `# ${onlyText(task.line) || "Task"}\n\n## ${dataNames.data}\n\n${rows.join("\n")}${rows.length ? "\n" : ""}\n## ${dataNames.notes}\n\n`;
 }
 
-// ── Búsqueda ──
+// ── Search ──
 
 /**
- * Si las letras de `busqueda` aparecen en `texto` en orden (con lo que sea en medio), sin que
- * importen mayúsculas: devuelve sus posiciones (para resaltarlas), o `null`.
+ * Whether the letters of `search` appear in `text` in order (with anything in between), ignoring
+ * case: returns their positions (to highlight them), or `null`.
  */
 export function matchesInOrder(text: string, search: string): number[] | null {
   if (!search) return null;
@@ -650,11 +650,11 @@ export function matchesInOrder(text: string, search: string): number[] | null {
   return next === letters.length ? positions : null;
 }
 
-// ── Partes de la línea para mostrarla con colores (en Detalles) ──
+// ── Parts of the line to show it in colors (in Details) ──
 
 export type PartKind = "text" | "priority" | "date" | "project" | "context" | "persona" | "value" | "link" | "done";
 
-/** La línea en partes: cada una con su clase, para dibujarla resaltada. */
+/** The line in parts: each with its kind, to draw it highlighted. */
 export function lineParts(line: string): { text: string; kind: PartKind }[] {
   const parts: { text: string; kind: PartKind }[] = [];
   const done = /^x[ \t]/.test(line);

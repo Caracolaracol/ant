@@ -1,16 +1,16 @@
-// Colores de la app. Todo lo que se ve (ventana principal, Ajustes y el editor) usa las variables
-// CSS de `App.css`; aquí están sus nombres, los temas listos para elegir y la función que aplica
-// los colores elegidos en los ajustes sobre esas variables. Se llama desde `main.tsx` al abrir la
-// app y cada vez que cambian los ajustes.
+// The app's colors. Everything visible (main window, Settings and the editor) uses the CSS
+// variables in `App.css`; here are their names, the ready-made themes to pick from and the
+// function that applies the colors chosen in the settings to those variables. It's called from
+// `main.tsx` when the app opens and every time the settings change.
 //
-// También está la lógica del fondo propio (la rueda de colores de Ajustes → Apariencia,
-// `ColorWheel.tsx`): pasar un color de la rueda a `#rrggbb` y de vuelta, el degradado de la
-// ventana y la paleta que acompaña a un fondo nuevo, con el texto, el acento y lo demás ajustados
-// para que se lean bien sobre él (contraste según WCAG).
+// Also here is the logic of the custom background (the color wheel in Settings → Appearance,
+// `ColorWheel.tsx`): turning a wheel color into `#rrggbb` and back, the window gradient and the
+// palette that goes with a new background, with the text, the accent and the rest adjusted to
+// read well on it (contrast per WCAG).
 
 import type { WheelColor, CustomBackground } from "./settings";
 
-/** Variables de color que se pueden cambiar (sus nombres visibles están en `language.tsx`). */
+/** Color variables that can be changed (their visible names are in `language.tsx`). */
 export const COLOR_VARIABLES = [
   "fondo",
   "fondo-bajo",
@@ -26,8 +26,8 @@ export const COLOR_VARIABLES = [
 export type ColorsByVariable = Record<string, string>;
 
 /**
- * La variable CSS de cada color. Los colores se guardan con su nombre de siempre (en español, en
- * `colores_elegidos` y en los temas) y en la ventana van en variables con nombre en inglés.
+ * The CSS variable of each color. Colors are saved with their usual name (in Spanish, in
+ * `colores_elegidos` and in the themes) and in the window they go in variables with English names.
  */
 export const CSS_VARIABLE_OF_COLOR: Record<(typeof COLOR_VARIABLES)[number], string> = {
   fondo: "--background",
@@ -42,8 +42,8 @@ export const CSS_VARIABLE_OF_COLOR: Record<(typeof COLOR_VARIABLES)[number], str
 };
 
 /**
- * Temas listos: cada uno define todas las variables. El primero, «Ant» (amarillo de la hormiga
- * sobre oscuro, como el icono), es el de por defecto: el de `App.css`. Sus nombres visibles están en `language.tsx` (`nombresTemas`).
+ * Ready-made themes: each one defines all the variables. The first, «Ant» (the ant's yellow on
+ * dark, like the icon), is the default: the one in `App.css`. Their visible names are in `language.tsx` (`themeNames`).
  */
 export const THEMES: { id: string; colors: ColorsByVariable }[] = [
   {
@@ -68,14 +68,14 @@ export const THEMES: { id: string; colors: ColorsByVariable }[] = [
   },
 ];
 
-/** Colores por defecto (los del tema «Ant»), para mostrar el valor actual de lo que no se cambió. */
+/** Default colors (the «Ant» theme's), to show the current value of what wasn't changed. */
 export const DEFAULT_COLORS: ColorsByVariable = THEMES[0].colors;
 
 /**
- * Pone los colores guardados en las variables CSS de la ventana. Las variables que no vienen en
- * `colores` vuelven a su valor de `App.css`. Con un fondo propio de varios colores, el fondo de la
- * ventana (`--window-background`) es su degradado. También avisa al sistema si el fondo es claro
- * u oscuro (`color-scheme`), para que las barras de scroll y los controles nativos combinen.
+ * Puts the saved colors in the window's CSS variables. Variables not present in `colores` go back
+ * to their value in `App.css`. With a custom background of several colors, the window background
+ * (`--window-background`) is its gradient. It also tells the system whether the background is
+ * light or dark (`color-scheme`), so scrollbars and native controls match.
  */
 export function applyColors(chosenColors: ColorsByVariable, customBackground: CustomBackground | null = null) {
   const documentStyle = document.documentElement.style;
@@ -90,7 +90,7 @@ export function applyColors(chosenColors: ColorsByVariable, customBackground: Cu
   documentStyle.colorScheme = isLightColor(chosenColors.fondo ?? DEFAULT_COLORS.fondo) ? "light" : "dark";
 }
 
-/** Indica si un color `#rrggbb` es claro (luminancia percibida sobre la mitad). */
+/** Whether a `#rrggbb` color is light (perceived luminance above half). */
 export function isLightColor(hexColor: string): boolean {
   const numericValue = parseInt(hexColor.replace("#", "").slice(0, 6), 16);
   if (Number.isNaN(numericValue)) return false;
@@ -98,30 +98,30 @@ export function isLightColor(hexColor: string): boolean {
   return 0.299 * red + 0.587 * green + 0.114 * blue > 140;
 }
 
-// ——— Fondo propio: la rueda de colores ———
+// ——— Custom background: the color wheel ———
 
 type ColorRgb = [number, number, number];
 
-/** `#rrggbb` → `[rojo, verde, azul]` (0–255). Un valor que no se entiende da negro. */
-function rgbDe(hexColor: string): ColorRgb {
+/** `#rrggbb` → `[red, green, blue]` (0–255). A value that can't be read gives black. */
+function rgbOf(hexColor: string): ColorRgb {
   const numericValue = parseInt(hexColor.replace("#", "").slice(0, 6), 16);
   if (Number.isNaN(numericValue)) return [0, 0, 0];
   return [(numericValue >> 16) & 255, (numericValue >> 8) & 255, numericValue & 255];
 }
 
-/** `[rojo, verde, azul]` → `#rrggbb`. */
+/** `[red, green, blue]` → `#rrggbb`. */
 function hexOf([red, green, blue]: ColorRgb): string {
   const twoDigits = (canal: number) => Math.round(Math.min(255, Math.max(0, canal))).toString(16).padStart(2, "0");
   return `#${twoDigits(red)}${twoDigits(green)}${twoDigits(blue)}`;
 }
 
-/** Mezcla dos colores: `proporcion` 0 es `desde`, 1 es `hasta`. */
+/** Mixes two colors: `ratio` 0 is `from`, 1 is `to`. */
 export function mixColors(from: string, to: string, ratio: number): string {
-  const [colorFrom, targetColor] = [rgbDe(from), rgbDe(to)];
+  const [colorFrom, targetColor] = [rgbOf(from), rgbOf(to)];
   return hexOf(colorFrom.map((canal, i) => canal + (targetColor[i] - canal) * ratio) as ColorRgb);
 }
 
-/** El color puro de un matiz (en grados), con saturación y brillo al máximo. */
+/** The pure color of a hue (in degrees), with saturation and brightness at the maximum. */
 function pureHueColor(hue: number): ColorRgb {
   const sector = (((hue % 360) + 360) % 360) / 60;
   const rise = sector - Math.floor(sector);
@@ -130,17 +130,17 @@ function pureHueColor(hue: number): ColorRgb {
 }
 
 /**
- * El color `#rrggbb` de un punto de la rueda: el matiz y la saturación dan el color (del blanco del
- * centro al color puro del borde) y la luz lo oscurece hasta el negro o lo aclara hasta el blanco.
+ * The `#rrggbb` color of a point on the wheel: hue and saturation give the color (from the white
+ * of the center to the pure color at the edge) and lightness darkens it to black or lightens it to white.
  */
 export function wheelHex({ matiz: hue, saturacion: saturation, luz: lightness }: WheelColor): string {
   const wheelColor = hexOf(pureHueColor(hue).map((channel) => 255 + (channel - 255) * saturation) as ColorRgb);
   return lightness <= 0.5 ? mixColors("#000000", wheelColor, lightness * 2) : mixColors(wheelColor, "#ffffff", (lightness - 0.5) * 2);
 }
 
-/** El punto de la rueda de un color `#rrggbb` (del lado oscuro de la luz: así se llega a todos). */
+/** The wheel point of a `#rrggbb` color (on the dark side of lightness: that way all are reachable). */
 export function wheelColorOf(hexColor: string): WheelColor {
-  const [red, green, blue] = rgbDe(hexColor).map((canal) => canal / 255);
+  const [red, green, blue] = rgbOf(hexColor).map((canal) => canal / 255);
   const max = Math.max(red, green, blue), min = Math.min(red, green, blue), difference = max - min;
   let hue = 0;
   if (difference > 0) {
@@ -151,34 +151,34 @@ export function wheelColorOf(hexColor: string): WheelColor {
   return { matiz: (hue + 360) % 360, saturacion: max === 0 ? 0 : difference / max, luz: max / 2 };
 }
 
-/** Los colores `#rrggbb` de un fondo propio, en orden. */
+/** The `#rrggbb` colors of a custom background, in order. */
 export const backgroundColors = (customBackground: CustomBackground) => customBackground.colores.map(wheelHex);
 
-/** El fondo de la ventana con varios colores: un degradado lineal en la dirección elegida. */
+/** The window background with several colors: a linear gradient in the chosen direction. */
 export const backgroundGradient = (customBackground: CustomBackground) =>
   `linear-gradient(${Math.round(customBackground.direccion)}deg, ${backgroundColors(customBackground).join(", ")})`;
 
-/** Luminancia relativa de un color, según WCAG (0 negro, 1 blanco). */
+/** Relative luminance of a color, per WCAG (0 black, 1 white). */
 function luminanceOf(hexColor: string): number {
-  const [red, green, blue] = rgbDe(hexColor).map((canal) => {
+  const [red, green, blue] = rgbOf(hexColor).map((canal) => {
     const lineal = canal / 255;
     return lineal <= 0.04045 ? lineal / 12.92 : ((lineal + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-/** Contraste entre dos colores, según WCAG: de 1 (iguales) a 21 (negro y blanco). */
+/** Contrast between two colors, per WCAG: from 1 (equal) to 21 (black and white). */
 export function contrastBetween(colorA: string, colorB: string): number {
   const [lighter, darker] = [luminanceOf(colorA), luminanceOf(colorB)].sort((a, b) => b - a);
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** El peor contraste de un color contra todos los del fondo (en un degradado se lee sobre todos). */
+/** The worst contrast of a color against all the background's (on a gradient it's read over all of them). */
 const worstContrast = (color: string, colorsBehind: string[]) => Math.min(...colorsBehind.map((background) => contrastBetween(color, background)));
 
 /**
- * Lleva un color hacia el blanco o el negro (lo que más contraste dé con el fondo) hasta que se
- * lea sobre todos los colores del fondo con al menos `contrasteMinimo`. Si ya se lee, no lo toca.
+ * Moves a color towards white or black (whichever contrasts more with the background) until it
+ * reads over all the background colors with at least `minimumContrast`. If it already reads, it's left alone.
  */
 export function readableColor(color: string, colorsBehind: string[], minimumContrast: number): string {
   if (worstContrast(color, colorsBehind) >= minimumContrast) return color;
@@ -191,11 +191,11 @@ export function readableColor(color: string, colorsBehind: string[], minimumCont
 }
 
 /**
- * La paleta que acompaña a un fondo propio: el fondo (su primer color, para lo que va en un solo
- * color, como las ventanitas; el promedio de colores opuestos sería un café opaco), el de la barra
- * de estado y los menús, y el texto, lo
- * tenue y el título del color que más se lee sobre él, con un tinte del fondo. El acento y el
- * código siguen siendo los de ahora (`coloresDeAhora`), corregidos solo si no se leen.
+ * The palette that goes with a custom background: the background (its first color, for what goes
+ * in a single color, like dialogs; the average of opposite colors would be a dull brown), the one
+ * for the status bar and menus, and the text, the dim text and the heading in whichever color
+ * reads best on it, with a tint of the background. The accent and the code stay the current ones
+ * (`currentColors`), corrected only if they don't read.
  */
 export function paletteForBackground(customBackground: CustomBackground, currentColors: ColorsByVariable): ColorsByVariable {
   const colors = backgroundColors(customBackground);
@@ -212,7 +212,7 @@ export function paletteForBackground(customBackground: CustomBackground, current
     tenue: readableColor(mixColors(text, background, 0.45), colors, 3),
     titulo: extreme,
     acento,
-    // El código, como el acento, con 3:1: más le haría perder su color sobre fondos de tono medio.
+    // Code, like the accent, at 3:1: more would make it lose its color on mid-tone backgrounds.
     codigo: readableColor(current("codigo"), colors, 3),
     seleccion: mixColors(background, acento, 0.28),
     coincidencia: mixColors(background, acento, 0.16),

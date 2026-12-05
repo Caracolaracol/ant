@@ -1,55 +1,55 @@
-// Lo que comparten la exportación a Word (`docx.ts`) y a PDF (`pdf.ts`): los dos estilos de
-// libro, el tamaño de página y los pocos textos que se imprimen (portada, «FIN»).
-//   · Manuscrito estándar: el formato que piden editoriales, agentes y concursos. Times 12, doble
-//     espacio, márgenes de una pulgada, sangría de primera línea, encabezado «Apellido / Título /
-//     página», portada con el conteo de palabras y cada capítulo en página nueva.
-//   · Libro: para leer o imprimir. Página A5, letra con serifa, texto justificado, el primer
-//     párrafo de cada capítulo y escena sin sangría y número de página al pie.
+// What the Word (`docx.ts`) and PDF (`pdf.ts`) exports share: the two book styles, the page size
+// and the few texts that get printed (cover, «THE END»).
+//   · Standard manuscript: the format publishers, agents and contests ask for. Times 12, double
+//     spacing, one-inch margins, first-line indent, «Surname / Title / page» header, a cover with
+//     the word count and each chapter on a new page.
+//   · Book: for reading or printing. A5 page, serif font, justified text, the first paragraph of
+//     each chapter and scene without indent and the page number at the bottom.
 
-/** Estilo del libro exportado (se guarda en las opciones de compilación de cada carpeta). */
+/** Style of the exported book (saved in each folder's compile options). */
 export type BookStyle = "manuscrito" | "libro";
-/** Tamaño de página del manuscrito (se guarda en las opciones de compilación de cada carpeta). */
+/** Page size of the manuscript (saved in each folder's compile options). */
 export type PageSize = "carta" | "a4";
 
 export interface ExportOptions {
   style: BookStyle;
-  /** Tamaño de página del manuscrito (el estilo libro siempre usa A5). */
+  /** Page size of the manuscript (the book style always uses A5). */
   pageSize: PageSize;
-  /** Idioma de los textos que agrega la exportación y del corrector de Word. */
+  /** Language of the texts the export adds and of Word's spellchecker. */
   language: "en" | "es";
 }
 
-/** Tamaños de página en puntos (1/72 de pulgada). */
+/** Page sizes in points (1/72 of an inch). */
 export const PAGE_SIZES_IN_POINTS = {
   carta: { ancho: 612, alto: 792 },
   a4: { ancho: 595.28, alto: 841.89 },
   a5: { ancho: 419.53, alto: 595.28 },
 } as const;
 
-/** Tamaño de página que corresponde a las opciones: A5 para el estilo libro, el elegido para el manuscrito. */
+/** Page size for the options: A5 for the book style, the chosen one for the manuscript. */
 export const bookPageSize = (options: ExportOptions) =>
   options.style === "libro" ? PAGE_SIZES_IN_POINTS.a5 : PAGE_SIZES_IN_POINTS[options.pageSize];
 
-/** Textos que agrega la exportación (portada y final), en el idioma del libro. */
+/** Texts the export adds (cover and ending), in the book's language. */
 export function exportAddedTexts(language: "en" | "es") {
   return language === "es"
     ? { beforeAuthor: "por", atEnd: "FIN", wordCountLabel: (amount: number) => `aprox. ${amount.toLocaleString("es")} palabras` }
     : { beforeAuthor: "by", atEnd: "END", wordCountLabel: (amount: number) => `about ${amount.toLocaleString("en-US")} words` };
 }
 
-/** Apellido del autor para el encabezado del manuscrito (la última palabra del nombre). */
+/** The author's surname for the manuscript header (the last word of the name). */
 export const authorSurname = (authorName: string) => authorName.trim().split(/\s+/).pop() ?? "";
 
-/** Encabezado del manuscrito sin el número de página: «Apellido / Título / ». */
+/** Manuscript header without the page number: «Surname / Title / ». */
 export const manuscriptHeader = (authorName: string, bookTitle: string) =>
   [authorSurname(authorName), bookTitle].filter(Boolean).join(" / ") + " / ";
 
-/** Palabras redondeadas para la portada del manuscrito: a la centena en textos cortos, al millar en novelas. */
+/** Words rounded for the manuscript cover: to the hundred in short texts, to the thousand in novels. */
 export function roundedWordsForTitlePage(wordCount: number): number {
   if (wordCount < 1000) return Math.max(100, Math.round(wordCount / 100) * 100);
   return wordCount < 17500 ? Math.round(wordCount / 100) * 100 : Math.round(wordCount / 1000) * 1000;
 }
 
-/** Texto del conteo de la portada, por ejemplo «aprox. 82.000 palabras». */
+/** Text of the cover count, for example «about 82,000 words». */
 export const wordCountText = (wordCount: number, texts: ReturnType<typeof exportAddedTexts>) =>
   texts.wordCountLabel(roundedWordsForTitlePage(wordCount));

@@ -1,23 +1,23 @@
-// Idioma de la interfaz. Ant está en inglés por defecto y se puede pasar a español en
-// Ajustes → General. Aquí están todos los textos que ve el usuario en los dos idiomas; los
-// componentes los leen con `useTextos()`, y `main.tsx` cambia el idioma al instante cuando
-// cambian los ajustes. Los menús nativos los traduce Rust (`src-tauri/src/menu.rs`).
+// Interface language. Ant is in English by default and can be switched to Spanish in
+// Settings → General. Here are all the texts the user sees, in both languages; components read
+// them with `useUiText()`, and `main.tsx` switches the language instantly when the settings
+// change. The native menus are translated by Rust (`src-tauri/src/menu.rs`).
 //
-// Para agregar un texto: sumarlo a `en` y TypeScript obliga a ponerlo también en `es`.
+// To add a text: add it to `en` and TypeScript requires it in `es` too.
 
 import { createContext, ReactNode, useContext } from "react";
 
 export type Language = "en" | "es";
 
-/** Idiomas que se ofrecen en Ajustes, cada uno con su nombre en su propio idioma. */
+/** Languages offered in Settings, each with its name in its own language. */
 export const LANGUAGES: { id: Language; name: string }[] = [
   { id: "en", name: "English" },
   { id: "es", name: "Español" },
 ];
 
 /**
- * Textos de la lista de tareas (`src/tasks/`), en inglés. Las teclas son las de Tuxedo Task.
- * Las pistas y la ayuda son pares [tecla, qué hace].
+ * Texts of the task list (`src/tasks/`), in English. The keys are Tuxedo Task's.
+ * Hints and help are [key, what it does] pairs.
  */
 const TASK_TEXTS_EN = {
   title: "Tasks",
@@ -203,7 +203,7 @@ const TASK_TEXTS_EN = {
   ] as [string, [string, string][]][],
 };
 
-/** Textos de la lista de tareas, en español (los mismos que `TEXTOS_DE_LAS_TAREAS_EN`). */
+/** Texts of the task list, in Spanish (the same as `TASK_TEXTS_EN`). */
 const TASK_TEXTS_ES: typeof TASK_TEXTS_EN = {
   title: "Tareas",
   sidebarButtonHelp: (openCount) => `Tareas · ${openCount} ${openCount === 1 ? "abierta" : "abiertas"}`,
@@ -387,10 +387,10 @@ const TASK_TEXTS_ES: typeof TASK_TEXTS_EN = {
 };
 
 const en = {
-  /** Código de idioma para fechas (`toLocaleDateString`). */
+  /** Language code for dates (`toLocaleDateString`). */
   locale: "en-US",
 
-  // Ventana principal y barra de estado.
+  // Main window and status bar.
   untitled: "Untitled",
   newNote: "Note.md",
   notesFilter: "Notes",
@@ -400,7 +400,7 @@ const en = {
   diaryWithoutFolder: "Open a chamber to use the diary.",
   changedOutsideAnt: (name: string) => `“${name}” changed outside Ant and was not overwritten. Cmd+S keeps your version.`,
 
-  // Barra lateral.
+  // Sidebar.
   pinned: "Pinned",
   noLongerThere: "No longer in the folder",
   emptyFolder: "No notes in this chamber yet.",
@@ -410,7 +410,7 @@ const en = {
   defaultIcon: "Default icon",
   iconGroups: { lugares: "Places", escritura: "Writing", libros: "Books", ideas: "Ideas", mundo: "World", vida: "Life", animales: "Animals", codigo: "Code" },
 
-  // Hormiguero y cámaras.
+  // Anthill and chambers.
   defaultAnthill: "Anthill",
   folderName: "Name",
   inside: "Inside",
@@ -437,7 +437,7 @@ const en = {
   useFolder: "Use a folder you already have…",
   barBorder: "Drag to resize · double-click to reset",
 
-  // Selector de cámaras y «Nota nueva».
+  // Chamber selector and «New note».
   switchToChamber: "Switch chamber",
   entry: "Entrance",
   entranceHelp: "Loose notes at the root of your anthill",
@@ -446,10 +446,10 @@ const en = {
   proposedNoteName: "Untitled",
   willBeCreatedIn: "It will be created in",
   createNote: "Create note",
-  // Sin ninguna nota abierta: invitación a crear una.
+  // With no note open: invitation to create one.
   noOpenNoteTitle: "No note open",
   noOpenNoteText: (chamber: string) => `Start a new note in ${chamber}, or open one from the sidebar.`,
-  // Ajustes → Atajos.
+  // Settings → Shortcuts.
   shortcutsHelp: (mainKey: string) =>
     `Click a shortcut and press the new keys. It needs ${mainKey}, and can add Shift or Option. Escape cancels.`,
   shortcutActions: {
@@ -474,7 +474,7 @@ const en = {
   resetShortcut: (shortcut: string) => `Back to ${shortcut}`,
   resetAllShortcuts: "Restore all shortcuts",
   editorShortcuts: "Editor (fixed)",
-  // Cámaras cifradas.
+  // Encrypted chambers.
   encryptedChamberLock: "Encrypted chamber",
   unlockTitle: (chamber: string) => `“${chamber}” is locked`,
   unlockText: "Its notes are encrypted. Type the password to open it.",
@@ -503,23 +503,23 @@ const en = {
   passwordsDiffer: "The passwords don't match.",
   errorWrongPassword: "Wrong password.",
   errorChamberLocked: "That chamber is locked: unlock it first.",
-  // Imágenes en las notas.
+  // Images in notes.
   imageWithoutFile: "Save the note before adding images: they are stored next to it.",
   pastedImage: "Pasted image",
   newFolderTitle: "New folder",
   proposedFolderName: "New folder",
   createFolder: "Create folder",
-  // Clic derecho en la barra lateral.
+  // Right click in the sidebar.
   newNoteMenu: "New note…",
   newFolderMenu: "New folder…",
 
-  // Calendario del modo diario.
+  // Diary mode calendar.
   weekDays: ["M", "T", "W", "T", "F", "S", "S"],
   previousMonth: "Previous month",
   nextMonth: "Next month",
   goToToday: "Go to today",
 
-  // Ventana de Ajustes.
+  // Settings window.
   settings: "Settings",
   areas: { general: "General", editor: "Editor", apariencia: "Appearance", atajos: "Shortcuts" },
   editorPresetsHelp: "Each one checks a set of the options below at once. Then change any of them: you can mix them.",
@@ -716,7 +716,7 @@ const en = {
     seleccion: "Selection",
     coincidencia: "Matches",
   } as Record<string, string>,
-  // Compilar y exportar.
+  // Compile and export.
   compileTitle: "Compile and Export",
   compileWithoutFolder: "Open a chamber first: one of its folders is compiled as a book.",
   bookFolder: "Folder",
@@ -749,7 +749,7 @@ const en = {
   showInFinder: "Show in folder",
   close: "Close",
 
-  // Bienvenida.
+  // Welcome.
   welcomeContinue: "Follow the tunnel",
   welcomeBack: "Back to my notes",
   welcomeMotto: "Write without distractions.",
@@ -1147,14 +1147,14 @@ const es: UiTexts = {
   welcomePage: (pageNumber) => `Página ${pageNumber}`,
 };
 
-/** Textos del idioma pedido; cualquier valor desconocido (o vacío) cae en inglés. */
+/** Texts of the requested language; any unknown (or empty) value falls back to English. */
 export const textsForLanguage = (language: string | null | undefined): UiTexts => (language === "es" ? es : en);
 
-/** Idioma efectivo de un valor guardado en los ajustes. */
+/** Effective language of a value saved in the settings. */
 export const validLanguage = (language: string | null | undefined): Language => (language === "es" ? "es" : "en");
 
-/** Contexto con los textos del idioma actual; lo provee `main.tsx` alrededor de cada ventana. */
+/** Context with the current language's texts; `main.tsx` provides it around each window. */
 export const UiTextsContext = createContext<UiTexts>(en);
 
-/** Textos del idioma actual, para usar dentro de los componentes. */
+/** Texts of the current language, for use inside components. */
 export const useUiText = () => useContext(UiTextsContext);

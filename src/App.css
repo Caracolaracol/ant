@@ -1,8 +1,8 @@
-/* Estilos globales: variables de color del tema (al estilo de Left) y la distribución de la
-   ventana (editor arriba, barra de estado abajo). */
+/* Global styles: the theme's color variables (in Left's style) and the window layout (editor on
+   top, status bar at the bottom). */
 
 :root {
-  /* Tema «Ant», el de por defecto (debe coincidir con el primero de `TEMAS` en colors.ts). */
+  /* «Ant» theme, the default (must match the first of `THEMES` in colors.ts). */
   --background: #1d1d20;
   --bar-background: #141415;
   --text: #e6e6dc;
@@ -29,9 +29,9 @@ body,
   overflow: hidden;
 }
 
-/* El fondo de la ventana: el color del tema o, con un fondo propio de varios colores, su degradado
-   (`--window-background`, que pone colors.ts). El editor y la barra lateral son transparentes
-   encima, así el degradado se ve entero. */
+/* The window background: the theme color or, with a custom background of several colors, its
+   gradient (`--window-background`, set by colors.ts). The editor and the sidebar are transparent
+   over it, so the whole gradient shows. */
 html {
   background: var(--background);
 }
@@ -40,15 +40,15 @@ body {
   background: var(--window-background, var(--background));
 }
 
-/* La ventana es una columna: el editor ocupa todo el alto disponible y la barra queda al pie. */
+/* The window is a column: the editor takes all the available height and the bar stays at the bottom. */
 .app {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-/* Franja para arrastrar la ventana; la altura deja espacio a los botones cerrar/minimizar/maximizar,
-   que macOS dibuja encima del contenido porque la barra de título está oculta. */
+/* Strip to drag the window; its height leaves room for the close/minimize/maximize buttons,
+   which macOS draws over the content because the title bar is hidden. */
 .drag-strip {
   height: 28px;
   flex-shrink: 0;
@@ -57,8 +57,8 @@ body {
   min-width: 0;
 }
 
-/* Pestañas de las notas abiertas (Tabs.tsx), dentro de la franja de arriba: no cambian su alto,
-   así abrir o cerrar una no mueve el texto. Si no caben, la fila se desplaza de lado (sin barra). */
+/* Tabs of the open notes (Tabs.tsx), inside the top strip: they don't change its height, so
+   opening or closing one doesn't move the text. If they don't fit, the row scrolls sideways (no bar). */
 .tabs {
   flex: 1;
   min-width: 0;
@@ -110,7 +110,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* La × de cada pestaña: se ve en la visible y al pasar el mouse (y con el teclado). */
+/* Each tab's ×: shows on the visible one and on hover (and with the keyboard). */
 .tab-close {
   flex-shrink: 0;
   display: inline-flex;
@@ -138,7 +138,7 @@ body {
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-/* Fila central: barra lateral a la izquierda y editor ocupando el resto. */
+/* Middle row: sidebar on the left and the editor taking the rest. */
 .body {
   flex: 1;
   min-height: 0;
@@ -151,13 +151,13 @@ body {
   min-height: 0;
 }
 
-/* Sin ninguna nota abierta, el editor se esconde y en su lugar va la invitación a crear una. */
+/* With no note open, the editor hides and the invitation to create one goes in its place. */
 .editor.hidden {
   display: none;
 }
 
-/* Invitación a crear una nota (NewNoteInvitation.tsx): centrada en el lugar del editor, con un
-   icono en una cajita como los fijados y un botón con el color de acento. */
+/* Invitation to create a note (NewNoteInvitation.tsx): centered in the editor's place, with an
+   icon in a little box like the pins and a button in the accent color. */
 .invitation {
   flex: 1;
   min-width: 0;
@@ -216,7 +216,7 @@ body {
   filter: brightness(1.08);
 }
 
-/* Desbloquear una cámara cifrada (UnlockChamber.tsx): el campo de la contraseña junto al botón. */
+/* Unlocking an encrypted chamber (UnlockChamber.tsx): the password field next to the button. */
 .unlock {
   display: flex;
   gap: 8px;
@@ -253,9 +253,9 @@ body {
   opacity: 0.6;
 }
 
-/* Barra lateral: notas de la cámara y, bajo la activa, sus títulos. Texto tenue salvo lo seleccionado.
-   El ancho lo pone BarraLateral (se cambia arrastrando el borde derecho); el contenido va en
-   `.sidebar-content`, que es el que tiene scroll, para que el borde no se desplace con él. */
+/* Sidebar: the chamber's notes and, under the active one, its headings. Dim text except what's selected.
+   The width is set by Sidebar (changed by dragging the right edge); the content goes in
+   `.sidebar-content`, which is the one that scrolls, so the edge doesn't move with it. */
 .sidebar {
   position: relative;
   flex-shrink: 0;
@@ -275,7 +275,7 @@ body {
   padding: 10px 0 24px 16px;
 }
 
-/* Borde derecho para cambiar el ancho: no se ve, solo cambia el puntero a ↔ al pasar por encima. */
+/* Right edge to change the width: invisible, it only changes the pointer to ↔ on hover. */
 .sidebar-handle {
   position: absolute;
   top: 0;
@@ -286,24 +286,24 @@ body {
   cursor: col-resize;
 }
 
-/* Mientras se arrastra el borde: puntero ↔ en toda la ventana y sin seleccionar texto. */
+/* While dragging the edge: ↔ pointer across the window and no text selection. */
 .resizing,
 .resizing * {
   cursor: col-resize !important;
   user-select: none !important;
 }
 
-/* Modo diario: el calendario arriba de la barra y, bajo él, la nota diaria abierta. Sin líneas
-   separadoras: las secciones se separan solo con espacio (aquí, el de abajo va dentro, para que
-   se pliegue junto con el calendario). */
+/* Diary mode: the calendar at the top of the sidebar and, under it, the open daily note. No
+   separator lines: sections are separated only by space (here, the bottom one goes inside, so it
+   collapses together with the calendar). */
 .sidebar-diary {
   margin-right: 12px;
   padding-bottom: 16px;
 }
 
-/* Sección que se despliega y se pliega (CollapsibleSection.tsx): una grilla de una fila que pasa de
-   alto 0 (0fr) a su alto natural (1fr), con un fundido; lo de abajo la sigue suave. La duración
-   es la de DURACION_DEL_PLEGADO. */
+/* Section that expands and collapses (CollapsibleSection.tsx): a one-row grid going from height
+   0 (0fr) to its natural height (1fr), with a fade; what's below follows smoothly. The duration
+   is COLLAPSE_DURATION's. */
 .collapsible-section {
   display: grid;
   grid-template-rows: 0fr;
@@ -329,7 +329,7 @@ body {
   }
 }
 
-/* Calendario del modo diario: siete columnas de días, de lunes a domingo. */
+/* Diary mode calendar: seven columns of days, Monday to Sunday. */
 .calendar {
   line-height: 1.6;
 }
@@ -377,7 +377,7 @@ body {
   opacity: 0.7;
 }
 
-/* Cada día es un botón; el punto bajo el número (con-nota) indica que ese día ya tiene nota. */
+/* Each day is a button; the dot under the number (with-note) means that day already has a note. */
 .calendar-day {
   position: relative;
   padding: 2px 0 4px;
@@ -424,8 +424,8 @@ body {
   margin-top: 16px;
 }
 
-/* Arriba de la barra, en una fila: el selector de cámaras y, a su derecha, «Tareas» con su cuenta
-   y el engranaje de los Ajustes (TopButtons.tsx). Cajitas como las de los fijados. */
+/* At the top of the sidebar, in one row: the chamber selector and, to its right, «Tasks» with its
+   count and the Settings gear (TopButtons.tsx). Little boxes like the pins'. */
 .sidebar-header {
   display: flex;
   align-items: center;
@@ -439,7 +439,7 @@ body {
   margin: 0;
 }
 
-/* El borde cavado del selector se sale unos 14 px del hueco: el primer botón queda más lejos. */
+/* The selector's dug edge sticks out about 14 px from the hollow: the first button stays further away. */
 .sidebar-header > button:first-of-type {
   margin-left: 14px;
 }
@@ -482,8 +482,8 @@ body {
   padding: 0;
 }
 
-/* Cuántas tareas quedan abiertas, en una pastilla en la esquina del botón (con el acento
-   mientras la lista se ve). */
+/* How many tasks remain open, in a pill at the button's corner (in the accent color while the
+   list shows). */
 .sidebar-button-count {
   position: absolute;
   top: -6px;
@@ -505,8 +505,8 @@ body {
   color: var(--background);
 }
 
-/* Selector de cámaras, arriba de la barra: una cámara cavada (HuecoCavado, como en el sitio) con
-   el nombre de la abierta en negrita y las flechitas que dicen que se puede desplegar. */
+/* Chamber selector, at the top of the sidebar: a dug chamber (DugHollow, as on the website) with
+   the open one's name in bold and the little arrows saying it can be opened. */
 .chamber-selector-hollow {
   margin: 4px 16px 16px 2px;
 }
@@ -545,7 +545,7 @@ body {
   color: var(--dim);
 }
 
-/* Candado de una cámara cifrada junto a su nombre: cerrado si está bloqueada, abierto si no. */
+/* Padlock of an encrypted chamber next to its name: closed if it's locked, open if not. */
 .chamber-selector-lock {
   display: inline-flex;
 }
@@ -554,7 +554,7 @@ body {
   color: var(--accent);
 }
 
-/* Título de una carpeta fijada desplegada. */
+/* Title of an expanded pinned folder. */
 .sidebar-heading {
   padding-left: 4px;
   font-weight: 700;
@@ -579,7 +579,7 @@ body {
   flex-shrink: 0;
 }
 
-/* Notas del árbol: las que no tienen flecha se corren para alinearse con el nombre de las carpetas. */
+/* Tree notes: those without an arrow shift to line up with the folders' names. */
 .sidebar-note {
   display: flex;
   align-items: center;
@@ -592,7 +592,7 @@ body {
   color: var(--text);
 }
 
-/* Botoncito al final de la nota activa: despliega o pliega sus títulos (la flecha gira). */
+/* Little button at the end of the active note: expands or collapses its headings (the arrow turns). */
 .sidebar-headings-button {
   display: inline-flex;
   flex-shrink: 0;
@@ -621,7 +621,7 @@ body {
   transform: rotate(90deg);
 }
 
-/* Fijados: una grilla de iconos sin texto, como las pestañas fijadas de Zen o Arc. */
+/* Pins: a grid of icons without text, like Zen's or Arc's pinned tabs. */
 .sidebar-pinned {
   margin-right: 12px;
 }
@@ -651,25 +651,25 @@ body {
   border-color: var(--selection);
 }
 
-/* La nota (o el capítulo) visible, y la carpeta fijada desplegada abajo. */
+/* The visible note (or chapter), and the pinned folder expanded below. */
 .pinned.active,
 .pinned.expanded {
   color: var(--accent);
   border-color: var(--accent);
 }
 
-/* Fijado que ya no existe en el hormiguero (se borró o se movió). */
+/* A pin that no longer exists in the anthill (deleted or moved). */
 .pinned.lost {
   opacity: 0.4;
   cursor: default;
 }
 
-/* Bajo la grilla: la carpeta fijada desplegada o la nota fijada visible, con sus títulos. */
+/* Under the grid: the expanded pinned folder or the visible pinned note, with its headings. */
 .pinned-folder {
   margin-top: 10px;
 }
 
-/* Globo con el nombre de un fijado (o de un icono), al pasar el mouse. */
+/* Tooltip with the name of a pin (or an icon), on hover. */
 .tooltip {
   position: fixed;
   z-index: 60;
@@ -689,7 +689,7 @@ body {
   pointer-events: none;
 }
 
-/* Selector de iconos de un fijado: grupos con una grilla de iconos cada uno. */
+/* A pin's icon picker: groups with a grid of icons each. */
 .choose-icon {
   position: fixed;
   z-index: 50;
@@ -760,7 +760,7 @@ body {
   border-color: var(--accent);
 }
 
-/* Menú de clic derecho propio de Ant (ContextMenu.tsx), también la lista del selector de cámaras. */
+/* Ant's own right-click menu (ContextMenu.tsx), also the chamber selector's list. */
 .context-menu {
   position: fixed;
   z-index: 50;
@@ -778,7 +778,7 @@ body {
   animation: menu-aparece 90ms ease-out;
 }
 
-/* Aparece con un leve desplazamiento hacia abajo, sin demorar el uso. */
+/* It appears with a slight downward shift, without delaying use. */
 @keyframes menu-aparece {
   from {
     opacity: 0;
@@ -786,8 +786,8 @@ body {
   }
 }
 
-/* Cada opción: icono tenue a la izquierda y el texto. La activa (mouse o flechas) se marca con el
-   fondo de la selección y el icono en el color de acento. */
+/* Each option: dim icon on the left and the text. The active one (mouse or arrows) is marked with
+   the selection background and the icon in the accent color. */
 .menu-option {
   display: flex;
   align-items: center;
@@ -820,7 +820,7 @@ body {
   font-weight: 700;
 }
 
-/* Línea fina que separa un grupo de opciones del anterior. */
+/* Thin line separating a group of options from the previous one. */
 .menu-option.separated {
   position: relative;
   margin-top: 9px;
@@ -844,7 +844,7 @@ body {
   font-weight: 700;
 }
 
-/* Con pestañas, las notas abiertas se resaltan con un fondo, como sus pestañas arriba. */
+/* With tabs, the open notes are highlighted with a background, like their tabs at the top. */
 .sidebar-note.in-tab {
   margin: 1px 0;
   border-radius: 6px;
@@ -883,7 +883,7 @@ body {
   font-family: var(--status-bar-font, var(--font));
   font-size: var(--status-bar-size, 12px);
   color: var(--dim);
-  /* Algo transparente, para que un fondo en degradado siga hasta abajo. */
+  /* Somewhat transparent, so a gradient background continues to the bottom. */
   background: color-mix(in srgb, var(--bar-background) 75%, transparent);
   user-select: none;
 }
@@ -892,8 +892,8 @@ body {
   color: var(--accent);
 }
 
-/* Ventanitas sobre la ventana principal (Ajustes, Hormiguero nuevo): fondo oscurecido y una caja
-   centrada. `.modal-on-top` va sobre otra ventanita (Hormiguero nuevo abierto desde Ajustes). */
+/* Dialogs over the main window (Settings, New anthill): dimmed backdrop and a centered box.
+   `.modal-on-top` goes over another dialog (New anthill opened from Settings). */
 .modal-backdrop {
   position: fixed;
   inset: 0;

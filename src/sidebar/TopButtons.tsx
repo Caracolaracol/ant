@@ -1,13 +1,13 @@
-// Los botones de arriba de la barra lateral, en la fila del selector de cámaras: «Tareas» (si hay
-// lista de tareas: la de la cámara o la de todo el hormiguero, Ajustes → Editor → Tareas), que
-// cambia el editor por la lista y muestra cuántas quedan abiertas, y el engranaje, que abre los
-// Ajustes. Son cajitas como los fijados, solo con su icono; el nombre va en el globo de ayuda.
+// The buttons at the top of the sidebar, in the chamber selector's row: «Tasks» (if there's a
+// task list: the chamber's or the whole anthill's, Settings → Editor → Tasks), which swaps the
+// editor for the list and shows how many remain open, and the gear, which opens Settings. They're
+// little boxes like the pins, only with their icon; the name goes in the tooltip.
 
 import { useTooltip } from "../Tooltip";
 import { Icon } from "../Icon";
 import { useUiText } from "../language";
 
-/** El engranaje de los Ajustes, junto al selector de cámaras. */
+/** The Settings gear, next to the chamber selector. */
 export function SettingsButton({ onOpenSettings }: { onOpenSettings(): void }) {
   const uiText = useUiText();
   const { showTooltip, hideTooltip, tooltipToRender } = useTooltip();
@@ -31,14 +31,14 @@ export function SettingsButton({ onOpenSettings }: { onOpenSettings(): void }) {
   );
 }
 
-/** Lo que el botón Tareas necesita saber: si la lista se ve ahora y cuántas tareas hay abiertas. */
+/** What the Tasks button needs to know: whether the list shows now and how many tasks are open. */
 export interface TasksState {
   areOpen: boolean;
   openCount: number | null;
   onPress(): void;
 }
 
-/** «Tareas», entre el selector de cámaras y el engranaje: su icono y la cuenta de las abiertas. */
+/** «Tasks», between the chamber selector and the gear: its icon and the count of open ones. */
 export function TasksButton({ tasks }: { tasks: TasksState }) {
   const uiText = useUiText();
   const { showTooltip, hideTooltip, tooltipToRender } = useTooltip();

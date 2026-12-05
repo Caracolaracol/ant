@@ -1,44 +1,44 @@
-// Árbol de carpetas y notas desde la interfaz: le pide a Rust (`src-tauri/src/folders.rs`) el
-// árbol de subcarpetas y notas de la cámara abierta, que muestra la barra lateral, y tiene las
-// utilidades de rutas que usa el resto de la app.
+// Folder and note tree from the interface: asks Rust (`src-tauri/src/folders.rs`) for the tree of
+// subfolders and notes of the open chamber, which the sidebar shows, and has the path utilities
+// the rest of the app uses.
 
 import { invoke } from "@tauri-apps/api/core";
 
-/** Una carpeta o nota del árbol. Debe coincidir con la estructura `TreeEntry` de Rust. */
+/** A folder or note in the tree. Must match the Rust struct `TreeEntry`. */
 export interface TreeEntry {
   name: string;
   path: string;
   isFolder: boolean;
-  /** Contenido de la carpeta (vacío en las notas). */
+  /** Contents of the folder (empty for notes). */
   children: TreeEntry[];
 }
 
 /**
- * Devuelve el árbol de notas (.md, .markdown, .txt) de una carpeta, con las carpetas primero. Con
- * `soloNotasSueltas` (la «Entrada» del hormiguero) devuelve solo las notas de su primer nivel.
+ * Returns the tree of notes (.md, .markdown, .txt) of a folder, folders first. With
+ * `onlyLooseNotes` (the anthill's «Entrance») returns only the notes at its top level.
  */
 export const readFolderTree = (folderPath: string, onlyLooseNotes = false) =>
   invoke<TreeEntry[]>("read_folder_tree", { folderPath: folderPath, onlyLooseNotes: onlyLooseNotes });
 
-/** Quita las barras del final de una ruta de carpeta. */
+/** Removes trailing slashes from a folder path. */
 const withoutTrailingSlash = (folderPath: string) => folderPath.replace(/[\\/]+$/, "");
 
-/** Indica si `ruta` está dentro de `rutaDeLaCarpeta` (o es la carpeta misma). */
+/** Whether `path` is inside `folderPath` (or is the folder itself). */
 export function isInside(path: string, folderPath: string): boolean {
   const folder = withoutTrailingSlash(folderPath);
   return path === folder || path.startsWith(folder + "/") || path.startsWith(folder + "\\");
 }
 
-/** Carpeta que contiene a `ruta` (sin la barra del final), o `""` si no tiene. */
+/** Folder containing `path` (without the trailing slash), or `""` if none. */
 export function folderContaining(path: string): string {
   const lastSlashPosition = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   return lastSlashPosition < 0 ? "" : path.slice(0, lastSlashPosition);
 }
 
 /**
- * Indica si `ruta` es de la cámara abierta: si está dentro de su carpeta o, en la «Entrada»
- * (`soloNotasSueltas`), si es la raíz del hormiguero o una nota suelta en ella (lo que está en sus
- * subcarpetas es de las otras cámaras).
+ * Whether `path` belongs to the open chamber: if it's inside its folder or, in the «Entrance»
+ * (`onlyLooseNotes`), if it's the anthill's root or a loose note in it (what's in its subfolders
+ * belongs to the other chambers).
  */
 export function isInChamber(path: string, chamberFolder: string, onlyLooseNotes: boolean): boolean {
   if (!onlyLooseNotes) return isInside(path, chamberFolder);
@@ -47,8 +47,8 @@ export function isInChamber(path: string, chamberFolder: string, onlyLooseNotes:
 }
 
 /**
- * Devuelve las carpetas que contienen a `ruta` dentro de `carpetaDeLaCamara`, de la más honda
- * a la más alta (para desplegarlas en el árbol al abrir una nota).
+ * Returns the folders containing `path` inside `chamberFolder`, from the deepest to the highest
+ * (to expand them in the tree when a note opens).
  */
 export function foldersContaining(path: string, chamberFolder: string): string[] {
   const containingFolders: string[] = [];
@@ -63,7 +63,7 @@ export function foldersContaining(path: string, chamberFolder: string): string[]
   return containingFolders;
 }
 
-/** Busca en el árbol la entrada (carpeta o nota) de `rutaBuscada`, a cualquier profundidad. */
+/** Finds the tree entry (folder or note) of `soughtPath`, at any depth. */
 export function findEntryByPath(entries: TreeEntry[], soughtPath: string): TreeEntry | undefined {
   for (const entry of entries) {
     if (entry.path === soughtPath) return entry;
@@ -76,8 +76,8 @@ export function findEntryByPath(entries: TreeEntry[], soughtPath: string): TreeE
 }
 
 /**
- * Marca una ruta como texto de izquierda a derecha. Las rutas largas se muestran con
- * `direction: rtl` para que, si no caben, se corte el principio y se vea el final; sin esta marca
- * la `/` del principio aparecería al final.
+ * Marks a path as left-to-right text. Long paths are shown with `direction: rtl` so that, if they
+ * don't fit, the beginning is cut and the end shows; without this mark the leading `/` would
+ * appear at the end.
  */
 export const markAsLeftToRight = (path: string) => `‎${path}‎`;

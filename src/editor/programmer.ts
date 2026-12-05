@@ -1,14 +1,14 @@
-// Ayudas para código del editor (Ajustes → Editor, por cámara; el preset «Programador» las activa
-// todas, pero cada una se activa por separado y se pueden sumar a las del escritor):
-//   · Bloques de código cómodos: al escribir ``` (o ~~~, con o sin lenguaje: ```js) y pulsar
-//     Enter, se cierra el bloque solo y el cursor queda adentro. Si el bloque ya estaba cerrado,
-//     Enter es un Enter normal.
-//   · Los bloques de código se ven con un fondo, para distinguirlos del texto (solo las líneas a
-//     la vista: no crece con el largo de la nota).
-//   · Paréntesis, corchetes y llaves se cierran solos (y las comillas, salvo que estén activas las
-//     tipográficas del escritor, que ya las manejan al escribir prosa).
-//   · Se marca el par del paréntesis que está junto al cursor.
-// `Editor.tsx` lo monta en el mismo `Compartment` que las ayudas del escritor.
+// Code helpers of the editor (Settings → Editor, per chamber; the «Programmer» preset turns them
+// all on, but each one turns on separately and they can be combined with the writer's):
+//   · Comfortable code blocks: when typing ``` (or ~~~, with or without a language: ```js) and
+//     pressing Enter, the block closes itself and the cursor stays inside. If the block was
+//     already closed, Enter is a normal Enter.
+//   · Code blocks show with a background, to tell them apart from the text (only the visible
+//     lines: it doesn't grow with the note's length).
+//   · Parentheses, brackets and braces close themselves (and quotes, unless the writer's
+//     typographic quotes are on, which already handle them when writing prose).
+//   · The bracket matching the one next to the cursor is highlighted.
+// `Editor.tsx` mounts it in the same `Compartment` as the writer helpers.
 
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { bracketMatching, syntaxTree } from "@codemirror/language";
@@ -16,12 +16,12 @@ import { EditorSelection, EditorState, Prec, RangeSetBuilder, type Extension } f
 import type { EditorOptions } from "../settings";
 import { Decoration, EditorView, ViewPlugin, keymap, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 
-/** Línea que abre (o cierra) un bloque de código: sangría, ``` o ~~~, y el lenguaje si lo hay. */
+/** Line that opens (or closes) a code block: indent, ``` or ~~~, and the language if any. */
 const FENCE_PATTERN = /^(\s*)(`{3,}|~{3,})([\w+#.-]*)\s*$/;
 
 /**
- * Si la valla de la línea `numeroDeLinea` abre un bloque que todavía no se cerró: el árbol de
- * sintaxis ve un bloque (`FencedCode`) que empieza en esa línea y no termina en otra valla igual.
+ * Whether the fence on line `lineNumber` opens a block that hasn't been closed yet: the syntax
+ * tree sees a block (`FencedCode`) that starts on that line and doesn't end in a matching fence.
  */
 export function opensUnclosedBlock(state: EditorState, lineNumber: number, fence: string): boolean {
   const line = state.doc.line(lineNumber);
@@ -33,7 +33,7 @@ export function opensUnclosedBlock(state: EditorState, lineNumber: number, fence
   return !isClosed;
 }
 
-/** Enter al final de una valla que abre un bloque: agrega una línea vacía y la valla que lo cierra. */
+/** Enter at the end of a fence that opens a block: adds an empty line and the fence that closes it. */
 function closeCodeBlock(view: EditorView): boolean {
   const { state } = view;
   const cursor = state.selection.main;
@@ -53,10 +53,10 @@ function closeCodeBlock(view: EditorView): boolean {
   return true;
 }
 
-/** Fondo de las líneas de los bloques de código. */
-const codeLine = Decoration.line({ class: "cm-linea-de-codigo" });
+/** Background of the lines of code blocks. */
+const codeLine = Decoration.line({ class: "cm-code-line" });
 
-/** Decoraciones de fondo para las líneas de bloques de código a la vista. */
+/** Background decorations for the visible lines of code blocks. */
 function blockDecorations(view: EditorView): DecorationSet {
   const constructor = new RangeSetBuilder<Decoration>();
   let lastMarkedLine = 0;
@@ -79,7 +79,7 @@ function blockDecorations(view: EditorView): DecorationSet {
   return constructor.finish();
 }
 
-/** Bloques de código con fondo: se recalculan al escribir o al desplazarse. */
+/** Code blocks with a background: recomputed when typing or scrolling. */
 const codeBlocksWithBackground = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
@@ -94,12 +94,12 @@ const codeBlocksWithBackground = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 );
 
-/** Extensiones de las ayudas para código que estén activas en las opciones. */
+/** Extensions of the code helpers that are on in the options. */
 export function programmerModeExtensions(options: EditorOptions): Extension {
   const extensions: Extension[] = [];
   if (options.cerrar_bloques_de_codigo) extensions.push(Prec.high(keymap.of([{ key: "Enter", run: closeCodeBlock }])));
   if (options.cerrar_parentesis) {
-    // Con las comillas tipográficas activas, las comillas no se cierran solas (las convierte la tipografía).
+    // With typographic quotes on, quotes don't close themselves (typography converts them).
     const whatCloses = options.comillas_tipograficas ? ["(", "[", "{"] : ["(", "[", "{", "'", '"'];
     extensions.push(closeBrackets(), keymap.of(closeBracketsKeymap), EditorState.languageData.of(() => [{ closeBrackets: { brackets: whatCloses } }]));
   }

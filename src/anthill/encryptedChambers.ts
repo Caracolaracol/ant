@@ -1,21 +1,21 @@
-// Cámaras cifradas desde la interfaz: llamadas a `src-tauri/src/encrypted_chambers.rs` (cifrar una
-// cámara con contraseña, desbloquearla, bloquearla, quitarle el cifrado y saber cuáles lo están) y
-// los errores que Rust devuelve como código (`chamber-locked`, `wrong-password`), que aquí
-// se pasan al idioma de la app. Lo que es cifrar y cómo se guarda está explicado en el archivo de Rust.
+// Encrypted chambers from the interface: calls to `src-tauri/src/encrypted_chambers.rs` (encrypt a
+// chamber with a password, unlock it, lock it, remove its encryption and know which ones are
+// encrypted) and the errors Rust returns as codes (`chamber-locked`, `wrong-password`), which here
+// are put into the app's language. What encrypting means and how it's stored is explained in the Rust file.
 
 import { invoke } from "@tauri-apps/api/core";
 import type { UiTexts } from "../language";
 
-/** Si una cámara está cifrada y, en ese caso, si está bloqueada o desbloqueada. */
+/** Whether a chamber is encrypted and, if so, whether it's locked or unlocked. */
 export type EncryptionState = "unencrypted" | "locked" | "unlocked";
 
 export const readEncryptionState = (chamberFolder: string) => invoke<EncryptionState>("encryption_state", { chamberFolder: chamberFolder });
 
-/** Nombres de las cámaras cifradas entre `camaras` (para marcarlas con un candado). */
+/** Names of the encrypted chambers among `chambers` (to mark them with a padlock). */
 export const listEncryptedChambers = (anthillFolder: string, chambers: string[]) =>
   invoke<string[]>("encrypted_chambers_list", { anthillFolder: anthillFolder, chambers: chambers });
 
-/** Cifra una cámara con una contraseña; queda desbloqueada. */
+/** Encrypts a chamber with a password; it stays unlocked. */
 export const encryptChamber = (chamberFolder: string, password: string) => invoke<void>("encrypt_chamber", { chamberFolder: chamberFolder, password: password });
 
 export const unlockChamberWithPassword = (chamberFolder: string, password: string) =>
@@ -23,18 +23,18 @@ export const unlockChamberWithPassword = (chamberFolder: string, password: strin
 
 export const lockChamberInRust = (chamberFolder: string) => invoke<void>("lock_chamber", { chamberFolder: chamberFolder });
 
-/** Descifra todos los archivos de la cámara y borra su llave (pide la contraseña). */
+/** Decrypts all of the chamber's files and deletes its key (asks for the password). */
 export const removeEncryptionFromChamber = (chamberFolder: string, password: string) =>
   invoke<void>("remove_chamber_encryption", { chamberFolder: chamberFolder, password: password });
 
-/** Códigos de error de Rust para las cámaras cifradas. */
+/** Rust's error codes for encrypted chambers. */
 export const CHAMBER_LOCKED_ERROR = "chamber-locked";
 export const WRONG_PASSWORD_ERROR = "wrong-password";
 
-/** Si un error es el de una cámara bloqueada (leer o guardar una nota de una cámara cifrada sin desbloquear). */
+/** Whether an error is the one of a locked chamber (reading or saving a note of an encrypted chamber without unlocking). */
 export const isChamberLockedError = (error: unknown) => String(error) === CHAMBER_LOCKED_ERROR;
 
-/** Texto para mostrar un error: los de las cámaras cifradas en el idioma de la app; los demás, tal cual. */
+/** Text to show an error: those of encrypted chambers in the app's language; the rest, as is. */
 export function errorText(error: unknown, uiText: UiTexts): string {
   const text = String(error);
   if (text === CHAMBER_LOCKED_ERROR) return uiText.errorChamberLocked;

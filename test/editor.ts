@@ -1,8 +1,8 @@
-// Página de prueba (no es parte de la app): el mismo editor de Ant, fuera de Tauri, para
-// compararlo en distintos navegadores (Safari = WebKit, como Ant en macOS; Chrome = Chromium,
-// como Obsidian; Zen = Firefox) con una nota larga. Muestra los cuadros por segundo y el cuadro
-// más lento, y permite apagar extensiones para ver cuál pesa.
-// Se abre con `pnpm dev` en http://localhost:1420/test/editor.html
+// Test page (not part of the app): Ant's own editor, outside Tauri, to compare it in different
+// browsers (Safari = WebKit, like Ant on macOS; Chrome = Chromium, like Obsidian; Zen = Firefox)
+// with a long note. Shows frames per second and the slowest frame, and lets you turn extensions
+// off to see which one weighs.
+// Opens with `pnpm dev` at http://localhost:1420/test/editor.html
 
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap, drawSelection, highlightActiveLine } from "@codemirror/view";
@@ -13,7 +13,7 @@ import { languages } from "@codemirror/language-data";
 import { editorTheme, markdownHighlight } from "../src/editor/theme";
 import "../src/App.css";
 
-/** Nota larga de prueba: muchas secciones con títulos, párrafos largos, listas y código. */
+/** Long test note: many sections with headings, long paragraphs, lists and code. */
 function longNote(): string {
   const paragraph =
     "Las hormigas del género Camponotus construyen sus nidos en madera blanda y salen de noche a buscar " +
@@ -27,7 +27,7 @@ function longNote(): string {
   return parts.join("\n");
 }
 
-// Cada extensión opcional va en su propio compartimento, para poder apagarla sin recrear el editor.
+// Each optional extension goes in its own compartment, so it can be turned off without recreating the editor.
 const options = {
   matches: { compartment: new Compartment(), createExtensions: () => highlightSelectionMatches() },
   setting: { compartment: new Compartment(), createExtensions: () => EditorView.lineWrapping },
@@ -46,7 +46,7 @@ const view = new EditorView({
   }),
 });
 
-// Casillas: encienden o apagan cada extensión.
+// Checkboxes: turn each extension on or off.
 document.querySelectorAll<HTMLInputElement>("input[data-op]").forEach((checkbox) => {
   checkbox.addEventListener("change", () => {
     const option = options[checkbox.dataset.op as keyof typeof options];
@@ -54,12 +54,12 @@ document.querySelectorAll<HTMLInputElement>("input[data-op]").forEach((checkbox)
   });
 });
 
-// Motor del navegador, para no confundir las ventanas al comparar.
+// Browser engine, so the windows aren't confused when comparing.
 const userAgent = navigator.userAgent;
 document.getElementById("motor")!.textContent =
   /Firefox/.test(userAgent) ? "Firefox (Zen)" : /Chrome/.test(userAgent) ? "Chromium" : /Safari/.test(userAgent) ? "WebKit (Safari)" : "?";
 
-// Medidor: cuenta cuadros por segundo y guarda el cuadro más lento del último segundo.
+// Meter: counts frames per second and keeps the slowest frame of the last second.
 let frames = 0, worst = 0, previous = performance.now(), start = previous;
 function measure(now: number) {
   frames++;

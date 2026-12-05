@@ -1,7 +1,7 @@
-/* Formularios para cavar el hormiguero (ElegirHormiguero) y una cámara (ElegirCamara), y la
-   ventanita «Cámara nueva». Los dos formularios comparten las clases `elegir-hormiguero-…`.
-   Toma los colores de las variables que lo rodean: las de App.css en la ventana principal, y
-   las de la tierra en la bienvenida (Welcome.css las redefine). */
+/* Forms to dig the anthill (ChooseAnthill) and a chamber (ChooseChamber), and the «New chamber»
+   dialog. Both forms share the `choose-anthill-…` classes. It takes its colors from the
+   surrounding variables: App.css's in the main window, and the soil's in the welcome
+   (Welcome.css redefines them). */
 
 .choose-anthill {
   display: flex;
@@ -17,7 +17,7 @@
   gap: 12px;
 }
 
-/* Casilla para llenar el hormiguero nuevo con el ejemplo, con su explicación en tenue debajo. */
+/* Checkbox to fill the new anthill with the example, with its explanation dimmed below. */
 .choose-anthill-example {
   display: flex;
   align-items: flex-start;
@@ -71,7 +71,7 @@
   gap: 8px;
 }
 
-/* Ruta de la carpeta: si no cabe, se corta el principio y se ve el final. */
+/* Folder path: if it doesn't fit, the start is cut and the end shows. */
 .choose-anthill-where code {
   flex: 1;
   min-width: 0;
@@ -119,7 +119,7 @@
   cursor: default;
 }
 
-/* Ejemplos de nombres de cámaras: al tocar uno, pasa al campo del nombre. */
+/* Example chamber names: touching one moves it to the name field. */
 .choose-chamber-examples {
   display: flex;
   flex-wrap: wrap;
@@ -143,14 +143,14 @@
   color: var(--text);
 }
 
-/* Cámaras que ya tiene el hormiguero, para abrir una. */
+/* Chambers the anthill already has, to open one. */
 .choose-chamber-existing {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-/* «o», entre dos líneas. */
+/* «or», between two lines. */
 .choose-anthill-or {
   display: flex;
   align-items: center;
@@ -172,7 +172,7 @@
   color: var(--accent);
 }
 
-/* Ventanita «Cámara nueva». */
+/* «New chamber» dialog. */
 .new-anthill {
   width: min(420px, 100%);
 }
@@ -183,8 +183,8 @@
   line-height: 1.5;
 }
 
-/* Ventanita «Cifrar la cámara» (EncryptChamber.tsx): el aviso de que olvidar la contraseña es
-   perderlo todo va destacado, con el color de acento; la casilla de «Entiendo…», debajo. */
+/* «Encrypt the chamber» dialog (EncryptChamber.tsx): the notice that forgetting the password means
+   losing everything stands out, in the accent color; the «I understand…» checkbox, below. */
 .encrypt-chamber {
   max-width: 480px;
 }
