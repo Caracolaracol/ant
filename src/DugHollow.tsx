@@ -6,14 +6,14 @@
 // `forma="camara"` es un hueco redondeado (para algo chico, como el selector); `forma="sala"`
 // sigue un rectángulo de esquinas redondeadas (para algo grande, que no debe cortar su contenido).
 // Sin el dibujo (antes del primer cuadro) queda un borde redondeado de CSS. El color del hueco es
-// `--color-del-hueco` (por defecto, `--fondo-bajo`).
+// `--hollow-color` (por defecto, `--bar-background`).
 
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { cavarHuecos } from "../website/src/lib/cavar";
 import "./DugHollow.css";
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
-  shape: "camara" | "sala";
+  shape: "chamber" | "room";
   /** Cuánto más ondulado que en el sitio es el borde (1 es igual); sirve en huecos chicos. */
   irregularity?: number;
   children: ReactNode;
@@ -24,8 +24,8 @@ export function DugHollow({ shape, irregularity, className, children, ...hollowP
   // Se cava al montarse y se vuelve a cavar sola si el hueco cambia de tamaño.
   useEffect(() => (container.current ? cavarHuecos(container.current) : undefined), []);
   return (
-    <div ref={container} className="hueco-contenedor">
-      <div {...hollowProps} data-irregularidad={irregularity} className={`hueco hueco-cavado${shape === "sala" ? " gigante" : ""}${className ? ` ${className}` : ""}`}>
+    <div ref={container} className="hollow-container">
+      <div {...hollowProps} data-irregularidad={irregularity} className={`hueco dug-hollow${shape === "room" ? " gigante" : ""}${className ? ` ${className}` : ""}`}>
         {children}
       </div>
     </div>

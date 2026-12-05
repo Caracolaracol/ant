@@ -77,18 +77,18 @@ export function ShortcutsPanel({ settings, changeSettings }: Props) {
   return (
     <>
       <h1>{uiText.areas.atajos}</h1>
-      <div className="ajuste">
-        <p className="ajuste-ayuda">{uiText.shortcutsHelp(ES_MAC ? "⌘" : "Ctrl")}</p>
-        <div className="ajuste-atajos">
+      <div className="setting">
+        <p className="setting-help">{uiText.shortcutsHelp(ES_MAC ? "⌘" : "Ctrl")}</p>
+        <div className="shortcuts-list">
           {SHORTCUT_ACTIONS.map((action) => {
             const isWaiting = action.id === waitingAction;
             const isChanged = action.id in chosenShortcuts;
             return (
-              <div key={action.id} className="ajuste-atajo">
-                <span className="ajuste-atajo-nombre">{uiText.shortcutActions[action.id]}</span>
+              <div key={action.id} className="shortcut">
+                <span className="shortcut-name">{uiText.shortcutActions[action.id]}</span>
                 {isChanged && !isWaiting && (
                   <button
-                    className="ajuste-atajo-restablecer"
+                    className="shortcut-reset"
                     title={uiText.resetShortcut(shortcutText(action.byDefault, ES_MAC))}
                     aria-label={uiText.resetShortcut(shortcutText(action.byDefault, ES_MAC))}
                     onClick={() => changeSettings({ atajos_de_teclado: shortcutsWithChange(chosenShortcuts, action.id, null) })}
@@ -97,31 +97,31 @@ export function ShortcutsPanel({ settings, changeSettings }: Props) {
                   </button>
                 )}
                 <button
-                  className={`ajuste-atajo-teclas${isWaiting ? " esperando" : ""}${isChanged ? " cambiado" : ""}`}
+                  className={`shortcut-keys${isWaiting ? " waiting" : ""}${isChanged ? " changed" : ""}`}
                   // Detiene el mousedown: si no, el clic que empieza a esperar lo cancelaría al instante.
                   onMouseDown={(event) => event.stopPropagation()}
                   onClick={() => (isWaiting ? stopWaiting() : (setWaitingAction(action.id), setAviso(null)))}
                 >
                   {isWaiting ? uiText.pressTheKeys : shortcutText(actionShortcut(chosenShortcuts, action.id), ES_MAC)}
                 </button>
-                {isWaiting && aviso && <span className="ajuste-atajo-aviso">{aviso}</span>}
+                {isWaiting && aviso && <span className="shortcut-notice">{aviso}</span>}
               </div>
             );
           })}
         </div>
         {hasChangedShortcuts && (
-          <button className="ajuste-boton" onClick={() => changeSettings({ atajos_de_teclado: {} })}>
+          <button className="setting-button" onClick={() => changeSettings({ atajos_de_teclado: {} })}>
             {uiText.resetAllShortcuts}
           </button>
         )}
       </div>
-      <div className="ajuste">
-        <div className="ajuste-titulo">{uiText.editorShortcuts}</div>
-        <div className="ajuste-atajos">
+      <div className="setting">
+        <div className="setting-title">{uiText.editorShortcuts}</div>
+        <div className="shortcuts-list">
           {EDITOR_SHORTCUTS.map((editorShortcut) => (
-            <div key={editorShortcut.id} className="ajuste-atajo">
-              <span className="ajuste-atajo-nombre">{uiText.shortcutActions[editorShortcut.id]}</span>
-              <kbd className="ajuste-atajo-teclas fijo">{shortcutText(editorShortcut.shortcut, ES_MAC)}</kbd>
+            <div key={editorShortcut.id} className="shortcut">
+              <span className="shortcut-name">{uiText.shortcutActions[editorShortcut.id]}</span>
+              <kbd className="shortcut-keys fixed">{shortcutText(editorShortcut.shortcut, ES_MAC)}</kbd>
             </div>
           ))}
         </div>

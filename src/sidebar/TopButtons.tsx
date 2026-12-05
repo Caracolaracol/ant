@@ -15,7 +15,7 @@ export function SettingsButton({ onOpenSettings }: { onOpenSettings(): void }) {
     <>
       <button
         type="button"
-        className="barra-boton-de-arriba barra-boton-ajustes"
+        className="sidebar-top-button sidebar-settings-button"
         aria-label={uiText.settings}
         onMouseEnter={(event) => showTooltip(event.currentTarget, uiText.settings)}
         onMouseLeave={hideTooltip}
@@ -47,7 +47,7 @@ export function TasksButton({ tasks }: { tasks: TasksState }) {
     <>
       <button
         type="button"
-        className={`barra-boton-de-arriba barra-boton-tareas${tasks.areOpen ? " activo" : ""}`}
+        className={`sidebar-top-button sidebar-tasks-button${tasks.areOpen ? " active" : ""}`}
         aria-pressed={tasks.areOpen}
         aria-label={help}
         onMouseEnter={(event) => showTooltip(event.currentTarget, tasks.areOpen ? uiText.tasks.backToNotes : help)}
@@ -58,7 +58,7 @@ export function TasksButton({ tasks }: { tasks: TasksState }) {
         }}
       >
         <Icon iconName="list-todo" sizeInPixels={16} />
-        {tasks.openCount !== null && tasks.openCount > 0 && <span className="barra-boton-cuenta">{tasks.openCount}</span>}
+        {tasks.openCount !== null && tasks.openCount > 0 && <span className="sidebar-button-count">{tasks.openCount}</span>}
       </button>
       {tooltipToRender}
     </>

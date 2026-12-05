@@ -10,7 +10,7 @@
 // (`paletaParaElFondo`), salvo los que el usuario fijó a mano (`colores_fijos`).
 //
 // La tipografía elige letra y tamaño para cada parte de la ventana; se aplica con variables CSS
-// (`--fuente-del-editor`, `--tamano-de-la-barra`…) que leen `App.css`, `editor/tema.ts` y
+// (`--editor-font`, `--sidebar-size`…) que leen `App.css`, `editor/tema.ts` y
 // `editor/escritor.ts`. Sin elegir, cada parte usa lo de `App.css` (y el editor, la serif de
 // «Letra de libro» si la cámara la tiene).
 
@@ -44,10 +44,10 @@ export const MAX_FONT_SIZE = 40;
 
 /** Variables CSS de la letra y el tamaño de cada parte. */
 const VARIABLES_BY_PART: Record<TypographyPart, { fuente: string; tamano: string }> = {
-  editor: { fuente: "--fuente-del-editor", tamano: "--tamano-del-editor" },
-  titulos: { fuente: "--fuente-de-los-titulos", tamano: "--tamano-de-los-titulos" },
-  barra: { fuente: "--fuente-de-la-barra", tamano: "--tamano-de-la-barra" },
-  estado: { fuente: "--fuente-de-la-barra-de-estado", tamano: "--tamano-de-la-barra-de-estado" },
+  editor: { fuente: "--editor-font", tamano: "--editor-size" },
+  titulos: { fuente: "--headings-font", tamano: "--headings-size" },
+  barra: { fuente: "--sidebar-font", tamano: "--sidebar-size" },
+  estado: { fuente: "--status-bar-font", tamano: "--status-bar-size" },
 };
 
 /** Colores que no son el fondo: siguen al fondo salvo que se fijen a mano. */
@@ -202,7 +202,7 @@ export function typographyVariables(typography: AppTypography): Record<string, s
     variables[VARIABLES_BY_PART[part].fuente] = cssFont(font);
     variables[VARIABLES_BY_PART[part].tamano] = size ? `${size}px` : null;
   }
-  variables["--tamano-del-editor-con-libro"] = typography.editor?.tamano ? "1em" : null;
+  variables["--editor-size-with-book-font"] = typography.editor?.tamano ? "1em" : null;
   return variables;
 }
 

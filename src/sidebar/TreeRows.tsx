@@ -32,7 +32,7 @@ function VisibleNoteHeadings({ depthLevel }: { depthLevel: number }) {
       {bar.visibleNoteHeadings.map((title, index) => (
         <div
           key={`${title.position}-${title.text}`}
-          className={`barra-marcador${index === bar.cursorHeadingIndex ? " actual" : ""}`}
+          className={`sidebar-marker${index === bar.cursorHeadingIndex ? " current" : ""}`}
           style={{ paddingLeft: indentInPixels(depthLevel) + ARROW_WIDTH + (title.level - 1) * 10 }}
           onClick={() => bar.onJumpToHeading(title.position)}
           // Clic derecho: fijar el título como capítulo (si la nota está en la cámara).
@@ -73,19 +73,19 @@ export function NoteRow({ displayName, depthLevel, filePath, onClick, hasContext
   return (
     <>
       <div
-        className={`barra-nota${isVisibleNote ? " activa" : ""}${isInATab ? " en-pestana" : ""}`}
+        className={`sidebar-note${isVisibleNote ? " active" : ""}${isInATab ? " in-tab" : ""}`}
         style={{ paddingLeft: indentInPixels(depthLevel) + ARROW_WIDTH }}
         onClick={onClick}
         onContextMenu={hasContextMenu ? (event) => bar.openContextMenu(event, bar.entryOptions(filePath, false)) : undefined}
       >
-        <span className="barra-nombre">
+        <span className="sidebar-name">
           {displayName}
           {isVisibleNote && bar.visibleNote && waitsToBeSaved(bar.visibleNote) && " *"}
         </span>
         {hasHeadings && (
           <button
             type="button"
-            className={`barra-titulos-boton${areHeadingsShown ? " desplegado" : ""}`}
+            className={`sidebar-headings-button${areHeadingsShown ? " expanded" : ""}`}
             aria-expanded={areHeadingsShown}
             title={areHeadingsShown ? uiText.hideHeadings : uiText.showHeadings}
             aria-label={areHeadingsShown ? uiText.hideHeadings : uiText.showHeadings}
@@ -110,13 +110,13 @@ function FolderRow({ folder, depthLevel }: { folder: TreeEntry; depthLevel: numb
   return (
     <div>
       <div
-        className="barra-carpeta"
+        className="sidebar-folder"
         style={{ paddingLeft: indentInPixels(depthLevel) }}
         onClick={() => bar.toggleFolder(folder.path)}
         onContextMenu={(event) => bar.openContextMenu(event, bar.entryOptions(folder.path, true))}
       >
-        <span className="barra-flecha">{isExpanded ? "▾" : "▸"}</span>
-        <span className="barra-nombre">{folder.name}</span>
+        <span className="sidebar-arrow">{isExpanded ? "▾" : "▸"}</span>
+        <span className="sidebar-name">{folder.name}</span>
       </div>
       {isExpanded && <TreeEntries entries={folder.children} depthLevel={depthLevel + 1} />}
     </div>

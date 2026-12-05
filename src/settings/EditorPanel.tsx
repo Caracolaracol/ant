@@ -141,16 +141,16 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
     return (
       <>
         <h1>{uiText.areas.editor}</h1>
-        <p className="ajuste-ayuda">{uiText.noChamberForEditor}</p>
+        <p className="setting-help">{uiText.noChamberForEditor}</p>
       </>
     );
   }
 
   return (
-    <div className="editor-ajustes">
-      <div className="editor-cabecera">
+    <div className="editor-settings">
+      <div className="editor-header">
         <h1>{uiText.areas.editor}</h1>
-        <label className="editor-buscador">
+        <label className="editor-search">
           <Icon iconName="search" sizeInPixels={14} />
           <input
             type="search"
@@ -162,15 +162,15 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
         </label>
       </div>
 
-      <p className="ajuste-ayuda editor-ayuda">{uiText.editorPerChamberHelp}</p>
+      <p className="setting-help editor-help">{uiText.editorPerChamberHelp}</p>
 
       {/* La cámara: un hueco cavado en la tierra con todo lo que es suyo adentro. */}
-      <div className="editor-tierra" style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
-        <DugHollow shape="sala" className="editor-sala">
-          <div className="editor-camara">
+      <div className="editor-soil" style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
+        <DugHollow shape="room" className="editor-room">
+          <div className="editor-chamber">
             <button
               type="button"
-              className="editor-camara-boton"
+              className="editor-chamber-button"
               aria-haspopup="listbox"
               aria-expanded={Boolean(menuPosition)}
               aria-label={uiText.chooseEditorChamber}
@@ -178,20 +178,20 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
               onMouseDown={(event) => event.stopPropagation()}
               onClick={(event) => toggleMenu(event.currentTarget)}
             >
-              <span className="editor-camara-nombre">
+              <span className="editor-chamber-name">
                 <small>{uiText.configuringChamber}</small>
                 <b>
                   {encryptedChambers.includes(chosenChamber) && <Icon iconName="lock" sizeInPixels={15} />}
                   {displayName(chosenChamber)}
                 </b>
               </span>
-              {isTheOpenOne && <span className="editor-etiqueta">{uiText.openNow}</span>}
-              <span className="editor-camara-cambiar">
+              {isTheOpenOne && <span className="editor-label">{uiText.openNow}</span>}
+              <span className="editor-chamber-change">
                 {uiText.switchChamber}
                 <Icon iconName="chevrons-up-down" sizeInPixels={14} />
               </span>
             </button>
-            <p className="ajuste-ayuda">{isTheOpenOne ? uiText.openChamberHelp : uiText.otherChamberHelp(displayName(chosenChamber))}</p>
+            <p className="setting-help">{isTheOpenOne ? uiText.openChamberHelp : uiText.otherChamberHelp(displayName(chosenChamber))}</p>
             {menuPosition && (
               <ContextMenu
                 x={menuPosition.x}
@@ -213,7 +213,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
               <button
                 key={preset}
                 type="button"
-                className={`editor-chip${preset === chosenPreset ? " elegido" : ""}`}
+                className={`editor-chip${preset === chosenPreset ? " chosen" : ""}`}
                 aria-pressed={preset === chosenPreset}
                 title={uiText.presets[preset].help}
                 // El estilo de comillas elegido se conserva: el preset no lo cambia.
@@ -222,31 +222,31 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
                 {uiText.presets[preset].title}
               </button>
             ))}
-            {!chosenPreset && <span className="editor-personalizado">· {uiText.custom}</span>}
+            {!chosenPreset && <span className="editor-custom">· {uiText.custom}</span>}
           </div>
 
           {hasSearch ? (
-            <div className="editor-resumen-de-busqueda">{uiText.optionsFound(visibleRows.length)}</div>
+            <div className="editor-search-summary">{uiText.optionsFound(visibleRows.length)}</div>
           ) : (
-            <div className="editor-pestanas" role="tablist" aria-label={uiText.optionGroups}>
+            <div className="editor-tabs" role="tablist" aria-label={uiText.optionGroups}>
               {TABS.map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   role="tab"
                   aria-selected={tab === chosenTab}
-                  className={`editor-pestana${tab === chosenTab ? " elegida" : ""}`}
+                  className={`editor-tab${tab === chosenTab ? " chosen" : ""}`}
                   onClick={() => setChosenTab(tab)}
                 >
                   {uiText.editorTabs[tab]}
-                  <span className="editor-cuenta">{tabCount(tab)}</span>
+                  <span className="editor-count">{tabCount(tab)}</span>
                 </button>
               ))}
             </div>
           )}
 
-          <div className="editor-contenido">
-            {!hasSearch && tabHelp[chosenTab] && <p className="ajuste-ayuda">{tabHelp[chosenTab]}</p>}
+          <div className="editor-content">
+            {!hasSearch && tabHelp[chosenTab] && <p className="setting-help">{tabHelp[chosenTab]}</p>}
 
             {!hasSearch && chosenTab === "diary" && (
               <DiaryTab
@@ -271,19 +271,19 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
             )}
 
             {visibleRows.length > 0 && (
-              <div className="editor-lista">
+              <div className="editor-list">
                 {visibleRows.map((row) => (
-                  <div key={row.option} className="editor-fila">
-                    <div className="editor-fila-texto">
+                  <div key={row.option} className="editor-row">
+                    <div className="editor-row-text">
                       <span>
                         {row.name}
-                        {hasSearch && <span className="editor-fila-grupo">{uiText.editorTabs[row.tab]}</span>}
+                        {hasSearch && <span className="editor-row-group">{uiText.editorTabs[row.tab]}</span>}
                       </span>
                       {row.help && <small>{row.help}</small>}
                     </div>
                     {row.option === "comillas_tipograficas" && editorOptions.comillas_tipograficas && (
                       <select
-                        className="ajuste-select"
+                        className="setting-select"
                         aria-label={uiText.quotes}
                         value={editorOptions.estilo_de_comillas}
                         onChange={(event) => changeEditorOptions({ estilo_de_comillas: event.target.value as EditorOptions["estilo_de_comillas"] })}
@@ -293,7 +293,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
                         ))}
                       </select>
                     )}
-                    {row.example && <code className="editor-ejemplo">{row.example[0]} → {row.example[1]}</code>}
+                    {row.example && <code className="editor-example">{row.example[0]} → {row.example[1]}</code>}
                     <Interruptor
                       isActive={editorOptions[row.option]}
                       name={row.name}
@@ -304,7 +304,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
               </div>
             )}
 
-            {hasSearch && visibleRows.length === 0 && !showsSomethingLocal && <p className="editor-sin-resultados">{uiText.noOption(query.trim())}</p>}
+            {hasSearch && visibleRows.length === 0 && !showsSomethingLocal && <p className="editor-no-results">{uiText.noOption(query.trim())}</p>}
           </div>
         </DugHollow>
       </div>
@@ -312,7 +312,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
       {/* Fuera de la cámara: lo que es de este computador y vale para todas. */}
       {showsSomethingLocal && (
         <section className="editor-local" aria-label={uiText.onThisComputer}>
-          <div className="editor-local-titulo">
+          <div className="editor-local-title">
             <Icon iconName="monitor" sizeInPixels={14} />
             {uiText.onThisComputer}
             <small>{uiText.textWidthLocal}</small>
@@ -321,8 +321,8 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
             <TextWidth textWidth={settings.ancho_del_texto} changeTextWidth={(newWidth) => changeSettings({ ancho_del_texto: newWidth })} />
           )}
           {showsTabs && (
-            <div className="editor-fila editor-notas-en-pestanas">
-              <div className="editor-fila-texto">
+            <div className="editor-row editor-notes-in-tabs">
+              <div className="editor-row-text">
                 <span>{uiText.notesInTabs}</span>
                 <small>{tabsHelp}</small>
               </div>
@@ -359,17 +359,17 @@ function DiaryTab({ settings, changeSettings, chamberName, diaryMode, changeDiar
   let lowerRow: ReactNode;
   if (isDiaryShared) {
     lowerRow = (
-      <div className="editor-fila">
+      <div className="editor-row">
         <Icon iconName="calendar" sizeInPixels={18} />
-        <small className="editor-fila-texto">{uiText.diaryForAllHelp(<code>{DIARY_FOLDER_NAME}</code>)}</small>
+        <small className="editor-row-text">{uiText.diaryForAllHelp(<code>{DIARY_FOLDER_NAME}</code>)}</small>
       </div>
     );
   } else if (diaryMode === null) {
-    lowerRow = <div className="editor-fila"><small className="editor-fila-texto">{uiText.entranceWithoutDiary}</small></div>;
+    lowerRow = <div className="editor-row"><small className="editor-row-text">{uiText.entranceWithoutDiary}</small></div>;
   } else {
     lowerRow = (
-      <div className="editor-fila">
-        <div className="editor-fila-texto">
+      <div className="editor-row">
+        <div className="editor-row-text">
           <span>{uiText.diaryInChamber(chamberName)}</span>
           <small>
             {uiText.diaryHelp(<code>{DIARY_FOLDER_NAME}/2026-11-20.md</code>, <code>{DIARY_FOLDER_NAME}</code>)}
@@ -381,14 +381,14 @@ function DiaryTab({ settings, changeSettings, chamberName, diaryMode, changeDiar
   }
   return (
     <>
-      <div className="editor-alcances" role="radiogroup" aria-label={uiText.diary}>
+      <div className="editor-scopes" role="radiogroup" aria-label={uiText.diary}>
         {scopes.map((scope) => (
           <button
             key={String(scope.forWholeAnthill)}
             type="button"
             role="radio"
             aria-checked={scope.forWholeAnthill === isDiaryShared}
-            className={`editor-alcance${scope.forWholeAnthill === isDiaryShared ? " elegido" : ""}`}
+            className={`editor-scope${scope.forWholeAnthill === isDiaryShared ? " chosen" : ""}`}
             onClick={() => changeSettings({ diario_para_todo_el_hormiguero: scope.forWholeAnthill })}
           >
             <b>{scope.name}</b>
@@ -396,7 +396,7 @@ function DiaryTab({ settings, changeSettings, chamberName, diaryMode, changeDiar
           </button>
         ))}
       </div>
-      <div className="editor-lista">{lowerRow}</div>
+      <div className="editor-list">{lowerRow}</div>
     </>
   );
 }
@@ -425,17 +425,17 @@ function TasksTab(props: {
   let scopeRow: ReactNode;
   if (areForWholeAnthill) {
     scopeRow = (
-      <div className="editor-fila">
+      <div className="editor-row">
         <Icon iconName="list-todo" sizeInPixels={18} />
-        <small className="editor-fila-texto">{uiText.tasksForAllHelp(<code>Queen's chamber/Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
+        <small className="editor-row-text">{uiText.tasksForAllHelp(<code>Queen's chamber/Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
       </div>
     );
   } else if (props.tasksMode === null) {
-    scopeRow = <div className="editor-fila"><small className="editor-fila-texto">{uiText.entranceWithoutTasks}</small></div>;
+    scopeRow = <div className="editor-row"><small className="editor-row-text">{uiText.entranceWithoutTasks}</small></div>;
   } else {
     scopeRow = (
-      <div className="editor-fila">
-        <div className="editor-fila-texto">
+      <div className="editor-row">
+        <div className="editor-row-text">
           <span>{uiText.tasksInChamber(props.chamberName)}</span>
           <small>{uiText.tasksHelp(<code>Tasks/todo.txt</code>, <b>Tuxedo Task</b>)}</small>
         </div>
@@ -445,14 +445,14 @@ function TasksTab(props: {
   }
   return (
     <>
-      <div className="editor-alcances" role="radiogroup" aria-label={uiText.tasks.title}>
+      <div className="editor-scopes" role="radiogroup" aria-label={uiText.tasks.title}>
         {scopes.map((scope) => (
           <button
             key={String(scope.forWholeAnthill)}
             type="button"
             role="radio"
             aria-checked={scope.forWholeAnthill === areForWholeAnthill}
-            className={`editor-alcance${scope.forWholeAnthill === areForWholeAnthill ? " elegido" : ""}`}
+            className={`editor-scope${scope.forWholeAnthill === areForWholeAnthill ? " chosen" : ""}`}
             onClick={() => props.changeSettings({ tareas_para_todo_el_hormiguero: scope.forWholeAnthill })}
           >
             <b>{scope.name}</b>
@@ -460,15 +460,15 @@ function TasksTab(props: {
           </button>
         ))}
       </div>
-      <div className="editor-lista">
+      <div className="editor-list">
         {scopeRow}
         {hasList && (
-          <div className="editor-fila">
-            <div className="editor-fila-texto">
+          <div className="editor-row">
+            <div className="editor-row-text">
               <span>{uiText.tasks.noteTasks}</span>
               <small>{uiText.tasks.noteTasksHelp}</small>
             </div>
-            <code className="editor-ejemplo">- [ ] {uiText.exampleTask}</code>
+            <code className="editor-example">- [ ] {uiText.exampleTask}</code>
             <Interruptor
               isActive={props.listOptions.tareas_de_las_notas}
               name={uiText.tasks.noteTasks}
@@ -489,10 +489,10 @@ function Interruptor({ isActive, name, onChange }: { isActive: boolean; name: st
       role="switch"
       aria-checked={isActive}
       aria-label={name}
-      className={`interruptor${isActive ? " activo" : ""}`}
+      className={`switch${isActive ? " active" : ""}`}
       onClick={() => onChange(!isActive)}
     >
-      <span className="interruptor-perilla" />
+      <span className="switch-knob" />
     </button>
   );
 }

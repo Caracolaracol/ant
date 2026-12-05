@@ -30,7 +30,7 @@ let newNoteCounter = 0;
 
 /** Nota nueva y en blanco, sin archivo: la de Cmd+N cuando no hay ninguna cámara abierta. */
 export const createBlankNote = (): OpenNote => ({
-  id: `nota-nueva-${++newNoteCounter}`,
+  id: `new-note-${++newNoteCounter}`,
   filePath: null,
   lastKnownText: "",
   hasUnsavedChanges: false,

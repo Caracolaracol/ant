@@ -72,11 +72,11 @@ function PanelGeneral({
   return (
     <>
       <h1>{uiText.areas.general}</h1>
-      <div className="ajuste">
-        <div className="ajuste-titulo">{uiText.language}</div>
-        <p className="ajuste-ayuda">{uiText.languageHelp}</p>
+      <div className="setting">
+        <div className="setting-title">{uiText.language}</div>
+        <p className="setting-help">{uiText.languageHelp}</p>
         <select
-          className="ajuste-select"
+          className="setting-select"
           value={validLanguage(settings.idioma)}
           onChange={(event) => changeSettings({ idioma: event.target.value as Language })}
         >
@@ -86,11 +86,11 @@ function PanelGeneral({
         </select>
       </div>
       {anthillFolder && (
-        <div className="ajuste">
-          <div className="ajuste-titulo">{uiText.anthill}</div>
-          <p className="ajuste-ayuda">{uiText.anthillHelp}</p>
-          <div className="ajuste-camara">
-            <div className="ajuste-camara-nombre">
+        <div className="setting">
+          <div className="setting-title">{uiText.anthill}</div>
+          <p className="setting-help">{uiText.anthillHelp}</p>
+          <div className="setting-chamber">
+            <div className="setting-chamber-name">
               <b>{fileName(anthillFolder)}</b>
               <code title={anthillFolder}>{markAsLeftToRight(anthillFolder)}</code>
             </div>
@@ -99,21 +99,21 @@ function PanelGeneral({
         </div>
       )}
       {anthillFolder && (
-        <div className="ajuste">
-          <div className="ajuste-titulo">{uiText.chambers}</div>
-          <p className="ajuste-ayuda">{uiText.chambersHelp}</p>
-          <div className="ajuste-camaras">
-            {anthillChambers.length === 0 && <p className="ajuste-ayuda">{uiText.noChambers}</p>}
+        <div className="setting">
+          <div className="setting-title">{uiText.chambers}</div>
+          <p className="setting-help">{uiText.chambersHelp}</p>
+          <div className="setting-chambers">
+            {anthillChambers.length === 0 && <p className="setting-help">{uiText.noChambers}</p>}
             {anthillChambers.map((chamberName) => {
               const isOpen = chamberName === settings.camara_abierta;
               const isEncrypted = encryptedChambers.includes(chamberName);
               return (
-                <div key={chamberName} className={`ajuste-camara${isOpen ? " actual" : ""}`}>
-                  <div className="ajuste-camara-nombre">
+                <div key={chamberName} className={`setting-chamber${isOpen ? " current" : ""}`}>
+                  <div className="setting-chamber-name">
                     <b>{chamberDisplayName(chamberName, uiText.entry)}</b>
-                    {isEntrance(chamberName) && <span className="ajuste-camara-detalle">{uiText.entranceHelp}</span>}
+                    {isEntrance(chamberName) && <span className="setting-chamber-detail">{uiText.entranceHelp}</span>}
                     {isEncrypted && (
-                      <span className="ajuste-camara-detalle ajuste-camara-cifrada">
+                      <span className="setting-chamber-detail setting-chamber-encrypted">
                         <Icon iconName="lock" sizeInPixels={11} /> {uiText.encrypted}
                       </span>
                     )}
@@ -121,7 +121,7 @@ function PanelGeneral({
                   {/* La Entrada no tiene carpeta propia: no se cambia su nombre ni se cifra. */}
                   {!isEntrance(chamberName) && (
                     <button
-                      className="ajuste-camara-secundario ajuste-camara-icono"
+                      className="setting-chamber-secondary setting-chamber-icon"
                       title={uiText.renameChamberTitle(chamberName)}
                       aria-label={uiText.renameChamberTitle(chamberName)}
                       onClick={() => setChamberToRename(chamberName)}
@@ -131,7 +131,7 @@ function PanelGeneral({
                   )}
                   {!isEntrance(chamberName) && (
                     <button
-                      className="ajuste-camara-secundario"
+                      className="setting-chamber-secondary"
                       onClick={() => onRequestEncryption(isEncrypted ? "removeEncryption" : "encrypt", chamberName)}
                     >
                       {isEncrypted ? uiText.removeEncryptionButton : uiText.encryptChamberButton}
@@ -140,7 +140,7 @@ function PanelGeneral({
                   {/* La abierta no se oculta (la app quedaría sin cámara); la Entrada no es una carpeta. */}
                   {!isEntrance(chamberName) && !isOpen && (
                     <button
-                      className="ajuste-camara-secundario ajuste-camara-icono"
+                      className="setting-chamber-secondary setting-chamber-icon"
                       title={uiText.hideChamberTitle(chamberName)}
                       aria-label={uiText.hideChamberTitle(chamberName)}
                       onClick={() => onHideChamber(chamberName, true)}
@@ -149,7 +149,7 @@ function PanelGeneral({
                     </button>
                   )}
                   {isOpen ? (
-                    <span className="ajuste-camara-abierta">{uiText.openStatus}</span>
+                    <span className="setting-chamber-open">{uiText.openStatus}</span>
                   ) : (
                     <button onClick={() => onOpenChamber(chamberName)}>{uiText.open}</button>
                   )}
@@ -157,17 +157,17 @@ function PanelGeneral({
               );
             })}
           </div>
-          <button className="ajuste-boton" onClick={onRequestNewChamber}>{uiText.newChamberButton}</button>
+          <button className="setting-button" onClick={onRequestNewChamber}>{uiText.newChamberButton}</button>
         </div>
       )}
       {anthillFolder && hiddenChambers.length > 0 && (
-        <div className="ajuste">
-          <div className="ajuste-titulo">{uiText.hiddenFolders}</div>
-          <p className="ajuste-ayuda">{uiText.hiddenFoldersHelp}</p>
-          <div className="ajuste-camaras">
+        <div className="setting">
+          <div className="setting-title">{uiText.hiddenFolders}</div>
+          <p className="setting-help">{uiText.hiddenFoldersHelp}</p>
+          <div className="setting-chambers">
             {hiddenChambers.map((folderName) => (
-              <div key={folderName} className="ajuste-camara ignorada">
-                <div className="ajuste-camara-nombre">
+              <div key={folderName} className="setting-chamber hidden-folder">
+                <div className="setting-chamber-name">
                   <b>{folderName}</b>
                 </div>
                 <button onClick={() => onHideChamber(folderName, false)}>
@@ -287,7 +287,7 @@ export function SettingsModal({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // También una lista abierta (la de cámaras del área Editor): Escape la cierra a ella.
-      const hasDialogOnTop = document.querySelector(".modal-encima, .menu-contextual");
+      const hasDialogOnTop = document.querySelector(".modal-on-top, .context-menu");
       const esEscape = event.key === "Escape" && !hasDialogOnTop;
       const esCmdW = event.metaKey && event.key.toLowerCase() === "w";
       if (esEscape || esCmdW) {
@@ -300,23 +300,23 @@ export function SettingsModal({
   }, [onClose]);
 
   return (
-    <div className="modal-fondo ajustes-fondo" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="modal ajustes" role="dialog" aria-label={uiText.settings}>
+    <div className="modal-backdrop settings-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="modal settings" role="dialog" aria-label={uiText.settings}>
         {/* Cabecera de la ventanita, a todo el ancho: el título y la × para cerrar, fuera de lo
             que se está configurando (y fijas, sin desplazarse con las opciones). */}
-        <header className="ajustes-cabecera">
+        <header className="settings-header">
           <span>{uiText.settings}</span>
-          <button className="ajustes-cerrar" aria-label={uiText.close} onClick={onClose}>×</button>
+          <button className="settings-close" aria-label={uiText.close} onClick={onClose}>×</button>
         </header>
-        <div className="ajustes-cuerpo">
-        <nav className="ajustes-areas">
+        <div className="settings-body">
+        <nav className="settings-areas">
           {SETTINGS_AREAS.map((area) => (
-            <div key={area} className={`ajustes-area${area === chosenArea ? " activa" : ""}`} onClick={() => setChosenArea(area)}>
+            <div key={area} className={`settings-area${area === chosenArea ? " active" : ""}`} onClick={() => setChosenArea(area)}>
               {uiText.areas[area]}
             </div>
           ))}
         </nav>
-        <section className="ajustes-panel">
+        <section className="settings-panel">
           {chosenArea === "general" && (
             <PanelGeneral
               settings={settings}

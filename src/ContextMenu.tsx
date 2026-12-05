@@ -88,7 +88,7 @@ export function ContextMenu({ x, y, options, onClose }: Props) {
     // Detiene el mousedown para que hacer clic en una opción no cierre el menú antes de elegirla.
     <div
       ref={menuElement}
-      className="menu-contextual"
+      className="context-menu"
       role="menu"
       style={{ left: position.x, top: position.y }}
       onMouseDown={(event) => event.stopPropagation()}
@@ -99,17 +99,17 @@ export function ContextMenu({ x, y, options, onClose }: Props) {
           key={i}
           role="menuitem"
           className={[
-            "menu-opcion",
-            option.isSeparatedFromPrevious && i > 0 ? "separada" : "",
-            option.isChecked ? "marcada" : "",
-            i === activeOptionIndex ? "activa" : "",
+            "menu-option",
+            option.isSeparatedFromPrevious && i > 0 ? "separated" : "",
+            option.isChecked ? "checked" : "",
+            i === activeOptionIndex ? "active" : "",
           ].filter(Boolean).join(" ")}
           onMouseEnter={() => setActiveOptionIndex(i)}
           onMouseLeave={() => setActiveOptionIndex(-1)}
           onClick={() => chooseOption(option)}
         >
           {hasIconColumn && (
-            <span className="menu-opcion-icono">
+            <span className="menu-option-icon">
               {option.isChecked ? (
                 <Icon iconName="check" sizeInPixels={14} />
               ) : (

@@ -163,11 +163,11 @@ export function Welcome(props: Props) {
       const traveledFraction = maxScroll > 0 ? nest.scrollLeft / maxScroll : 0;
       const scrollRoom = track.clientWidth - ant.getBoundingClientRect().width;
       ant.style.setProperty("--x", `${traveledFraction * scrollRoom}px`);
-      if (nest.scrollLeft !== previousScroll) ant.classList.toggle("atras", nest.scrollLeft < previousScroll);
+      if (nest.scrollLeft !== previousScroll) ant.classList.toggle("back", nest.scrollLeft < previousScroll);
       previousScroll = nest.scrollLeft;
-      ant.classList.add("caminando");
+      ant.classList.add("walking");
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => ant.classList.remove("caminando"), 160);
+      idleTimer = setTimeout(() => ant.classList.remove("walking"), 160);
       const visiblePageNumber = visiblePage();
       tourHoles.current?.querySelectorAll("button").forEach((hole, holeNumber) => {
         hole.toggleAttribute("aria-current", holeNumber === visiblePageNumber);
@@ -176,7 +176,7 @@ export function Welcome(props: Props) {
     nest.addEventListener("scroll", moveTheAnt, { passive: true });
     window.addEventListener("resize", moveTheAnt);
     moveTheAnt();
-    tourAnt.current?.classList.remove("caminando");
+    tourAnt.current?.classList.remove("walking");
     return () => {
       nest.removeEventListener("scroll", moveTheAnt);
       window.removeEventListener("resize", moveTheAnt);
@@ -186,20 +186,20 @@ export function Welcome(props: Props) {
 
   /** Botón para pasar de la página `numeroDePagina` a la siguiente. */
   const continueButtonFrom = (pageNumber: number) => (
-    <button className="bienvenida-boton" onClick={() => goToPage(pageNumber + 1)}>
+    <button className="welcome-button" onClick={() => goToPage(pageNumber + 1)}>
       {uiText.welcomeContinue} <span aria-hidden="true">→</span>
     </button>
   );
 
   return (
-    <div className="bienvenida">
+    <div className="welcome">
       {/* Superficie: arrastra la ventana; deja lugar a los botones de macOS a la izquierda. */}
-      <header className="bienvenida-superficie" data-tauri-drag-region>
-        <span className="bienvenida-marca" data-tauri-drag-region>
+      <header className="welcome-surface" data-tauri-drag-region>
+        <span className="welcome-brand" data-tauri-drag-region>
           <img src={iconoDeAnt} width="28" height="28" alt="" />
           Ant
         </span>
-        <nav className="bienvenida-navegacion">
+        <nav className="welcome-navigation">
           <span className="bienvenida-idiomas" aria-label={uiText.language}>
             {LANGUAGES.map((availableLanguage, position) => (
               <span key={availableLanguage.id}>
@@ -215,49 +215,49 @@ export function Welcome(props: Props) {
             ))}
           </span>
           {onClose && (
-            <button className="bienvenida-cerrar" onClick={onClose}>{uiText.welcomeBack}</button>
+            <button className="welcome-close" onClick={onClose}>{uiText.welcomeBack}</button>
           )}
         </nav>
       </header>
 
-      <div className="bienvenida-nido" ref={scrollingNest} style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
-        <div className="bienvenida-fila" ref={chambersRow}>
-          <section className="bienvenida-camara">
-            <div className="hueco bienvenida-portada">
-              <img className="bienvenida-icono" src={iconoDeAnt} width="150" height="150" alt="" />
+      <div className="welcome-nest" ref={scrollingNest} style={{ backgroundImage: `url(${imagenDeLaTierra})` }}>
+        <div className="welcome-row" ref={chambersRow}>
+          <section className="welcome-chamber">
+            <div className="hueco welcome-cover">
+              <img className="welcome-icon" src={iconoDeAnt} width="150" height="150" alt="" />
               <div>
                 <h1>Ant<span>.</span></h1>
-                <p className="bienvenida-lema">{uiText.welcomeMotto}</p>
+                <p className="welcome-tagline">{uiText.welcomeMotto}</p>
                 <p>{uiText.welcomeIntro}</p>
                 {continueButtonFrom(0)}
               </div>
             </div>
           </section>
 
-          <section className="bienvenida-camara">
+          <section className="welcome-chamber">
             <div className="hueco">
-              <p className="bienvenida-etiqueta">{uiText.welcomeFilesLabel}</p>
+              <p className="welcome-label">{uiText.welcomeFilesLabel}</p>
               <h2>{uiText.welcomeFilesTitle}</h2>
               <p>{uiText.welcomeFilesText}</p>
-              <p className="bienvenida-tenue">{uiText.welcomeFilesNote}</p>
+              <p className="welcome-dim">{uiText.welcomeFilesNote}</p>
               {continueButtonFrom(1)}
             </div>
           </section>
 
-          <section className="bienvenida-camara">
-            <div className="hueco bienvenida-cavar">
-              <p className="bienvenida-etiqueta">{uiText.welcomeAnthillLabel}</p>
+          <section className="welcome-chamber">
+            <div className="hueco welcome-dig">
+              <p className="welcome-label">{uiText.welcomeAnthillLabel}</p>
               <h2>{uiText.welcomeAnthillTitle}</h2>
               <p>{uiText.welcomeAnthillText}</p>
               {/* Si ya hay hormiguero (al volver a la bienvenida), se puede seguir con ese. */}
               {anthillFolder && !wantsOtherAnthill ? (
                 <>
-                  <div className="bienvenida-elegido">
+                  <div className="welcome-chosen">
                     <span>{uiText.welcomeAnthillChosen}</span>
                     <code title={anthillFolder}>{markAsLeftToRight(anthillFolder)}</code>
                   </div>
                   {continueButtonFrom(ANTHILL_PAGE)}
-                  <button className="bienvenida-enlace" onClick={() => setWantsOtherAnthill(true)}>
+                  <button className="welcome-link" onClick={() => setWantsOtherAnthill(true)}>
                     {uiText.welcomeUseOtherAnthill}
                   </button>
                 </>
@@ -267,9 +267,9 @@ export function Welcome(props: Props) {
             </div>
           </section>
 
-          <section className="bienvenida-camara">
-            <div className="hueco bienvenida-cavar">
-              <p className="bienvenida-etiqueta">{uiText.welcomeChambersLabel}</p>
+          <section className="welcome-chamber">
+            <div className="hueco welcome-dig">
+              <p className="welcome-label">{uiText.welcomeChambersLabel}</p>
               <h2>{uiText.welcomeChambersTitle}</h2>
               <p>{uiText.welcomeChambersText}</p>
               {anthillFolder ? (
@@ -281,23 +281,23 @@ export function Welcome(props: Props) {
                 />
               ) : (
                 <>
-                  <p className="bienvenida-tenue">{uiText.welcomeMissingAnthill}</p>
-                  <button className="bienvenida-boton" onClick={() => goToPage(ANTHILL_PAGE)}>
+                  <p className="welcome-dim">{uiText.welcomeMissingAnthill}</p>
+                  <button className="welcome-button" onClick={() => goToPage(ANTHILL_PAGE)}>
                     <span aria-hidden="true">←</span> {uiText.welcomeBackToAnthill}
                   </button>
                 </>
               )}
-              <p className="bienvenida-tenue">{uiText.welcomeChambersNote}</p>
+              <p className="welcome-dim">{uiText.welcomeChambersNote}</p>
             </div>
           </section>
         </div>
       </div>
 
-      <nav className="bienvenida-recorrido" aria-label={uiText.welcomeTour}>
-        <div className="bienvenida-pista" ref={tourTrack}>
-          <AntDrawing className="bienvenida-hormiga" ref={tourAnt} />
+      <nav className="welcome-track" aria-label={uiText.welcomeTour}>
+        <div className="welcome-hint" ref={tourTrack}>
+          <AntDrawing className="welcome-ant" ref={tourAnt} />
         </div>
-        <ol className="bienvenida-hoyos" ref={tourHoles}>
+        <ol className="welcome-holes" ref={tourHoles}>
           {Array.from({ length: PAGE_COUNT }, (_, pageNumber) => (
             <li key={pageNumber}>
               <button aria-label={uiText.welcomePage(pageNumber + 1)} onClick={() => goToPage(pageNumber)} />

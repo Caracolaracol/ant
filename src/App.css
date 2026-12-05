@@ -3,16 +3,16 @@
 
 :root {
   /* Tema «Ant», el de por defecto (debe coincidir con el primero de `TEMAS` en colors.ts). */
-  --fondo: #1d1d20;
-  --fondo-bajo: #141415;
-  --texto: #e6e6dc;
-  --tenue: #7d7d70;
-  --titulo: #ffffff;
-  --acento: #e5ea15;
-  --codigo: #c9d48a;
-  --seleccion: #3d3e26;
-  --coincidencia: #33341f;
-  --fuente: ui-monospace, "SF Mono", Menlo, monospace;
+  --background: #1d1d20;
+  --bar-background: #141415;
+  --text: #e6e6dc;
+  --dim: #7d7d70;
+  --heading: #ffffff;
+  --accent: #e5ea15;
+  --code: #c9d48a;
+  --selection: #3d3e26;
+  --match: #33341f;
+  --font: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 15px;
 }
 
@@ -25,19 +25,19 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  color: var(--texto);
+  color: var(--text);
   overflow: hidden;
 }
 
 /* El fondo de la ventana: el color del tema o, con un fondo propio de varios colores, su degradado
-   (`--fondo-de-la-ventana`, que pone colors.ts). El editor y la barra lateral son transparentes
+   (`--window-background`, que pone colors.ts). El editor y la barra lateral son transparentes
    encima, así el degradado se ve entero. */
 html {
-  background: var(--fondo);
+  background: var(--background);
 }
 
 body {
-  background: var(--fondo-de-la-ventana, var(--fondo));
+  background: var(--window-background, var(--background));
 }
 
 /* La ventana es una columna: el editor ocupa todo el alto disponible y la barra queda al pie. */
@@ -49,7 +49,7 @@ body {
 
 /* Franja para arrastrar la ventana; la altura deja espacio a los botones cerrar/minimizar/maximizar,
    que macOS dibuja encima del contenido porque la barra de título está oculta. */
-.arrastre {
+.drag-strip {
   height: 28px;
   flex-shrink: 0;
   display: flex;
@@ -59,7 +59,7 @@ body {
 
 /* Pestañas de las notas abiertas (Tabs.tsx), dentro de la franja de arriba: no cambian su alto,
    así abrir o cerrar una no mueve el texto. Si no caben, la fila se desplaza de lado (sin barra). */
-.pestanas {
+.tabs {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -69,14 +69,14 @@ body {
   padding: 0 12px 0 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  font-family: var(--fuente-de-la-barra, var(--fuente));
+  font-family: var(--sidebar-font, var(--font));
 }
 
-.pestanas::-webkit-scrollbar {
+.tabs::-webkit-scrollbar {
   display: none;
 }
 
-.pestana {
+.tab {
   flex: 0 1 180px;
   min-width: 72px;
   height: 24px;
@@ -86,23 +86,23 @@ body {
   padding: 0 4px 0 10px;
   border-radius: 7px 7px 0 0;
   font-size: 12px;
-  color: var(--tenue);
-  background: color-mix(in srgb, var(--seleccion) 35%, transparent);
+  color: var(--dim);
+  background: color-mix(in srgb, var(--selection) 35%, transparent);
   cursor: pointer;
   user-select: none;
 }
 
-.pestana:hover {
-  color: var(--texto);
-  background: color-mix(in srgb, var(--seleccion) 65%, transparent);
+.tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--selection) 65%, transparent);
 }
 
-.pestana.visible {
-  color: var(--titulo);
-  background: var(--seleccion);
+.tab.visible {
+  color: var(--heading);
+  background: var(--selection);
 }
 
-.pestana-nombre {
+.tab-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -111,7 +111,7 @@ body {
 }
 
 /* La × de cada pestaña: se ve en la visible y al pasar el mouse (y con el teclado). */
-.pestana-cerrar {
+.tab-close {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -127,19 +127,19 @@ body {
   cursor: pointer;
 }
 
-.pestana.visible .pestana-cerrar,
-.pestana:hover .pestana-cerrar,
-.pestana-cerrar:focus-visible {
+.tab.visible .tab-close,
+.tab:hover .tab-close,
+.tab-close:focus-visible {
   opacity: 0.8;
 }
 
-.pestana-cerrar:hover {
+.tab-close:hover {
   opacity: 1;
-  background: color-mix(in srgb, var(--texto) 14%, transparent);
+  background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
 /* Fila central: barra lateral a la izquierda y editor ocupando el resto. */
-.cuerpo {
+.body {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -152,13 +152,13 @@ body {
 }
 
 /* Sin ninguna nota abierta, el editor se esconde y en su lugar va la invitación a crear una. */
-.editor.oculto {
+.editor.hidden {
   display: none;
 }
 
 /* Invitación a crear una nota (NewNoteInvitation.tsx): centrada en el lugar del editor, con un
    icono en una cajita como los fijados y un botón con el color de acento. */
-.invitacion {
+.invitation {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -167,12 +167,12 @@ body {
   justify-content: center;
   gap: 10px;
   padding: 24px;
-  font-family: var(--fuente);
+  font-family: var(--font);
   text-align: center;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.invitacion-icono {
+.invitation-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -180,74 +180,74 @@ body {
   height: 52px;
   margin-bottom: 6px;
   border-radius: 12px;
-  background: var(--fondo-bajo);
-  color: var(--acento);
+  background: var(--bar-background);
+  color: var(--accent);
 }
 
-.invitacion h1 {
+.invitation h1 {
   margin: 0;
   font-size: 17px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.invitacion p {
+.invitation p {
   max-width: 40ch;
   margin: 0 0 8px;
   font-size: 13px;
   line-height: 1.6;
 }
 
-.invitacion-boton {
+.invitation-button {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
   border: none;
   border-radius: 8px;
-  background: var(--acento);
-  color: var(--fondo);
+  background: var(--accent);
+  color: var(--background);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
-.invitacion-boton:hover {
+.invitation-button:hover {
   filter: brightness(1.08);
 }
 
 /* Desbloquear una cámara cifrada (UnlockChamber.tsx): el campo de la contraseña junto al botón. */
-.desbloquear {
+.unlock {
   display: flex;
   gap: 8px;
 }
 
-.desbloquear input {
+.unlock input {
   width: 220px;
   padding: 9px 12px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
+  background: var(--bar-background);
+  color: var(--text);
   font: inherit;
   font-size: 13px;
 }
 
-.desbloquear input:focus {
+.unlock input:focus {
   outline: none;
-  border-color: var(--acento);
+  border-color: var(--accent);
 }
 
-.invitacion-boton:disabled {
+.invitation-button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.desbloquear-error {
-  color: var(--acento);
+.unlock-error {
+  color: var(--accent);
 }
 
-.invitacion-boton kbd {
+.invitation-button kbd {
   font: inherit;
   font-weight: 400;
   opacity: 0.6;
@@ -255,20 +255,20 @@ body {
 
 /* Barra lateral: notas de la cámara y, bajo la activa, sus títulos. Texto tenue salvo lo seleccionado.
    El ancho lo pone BarraLateral (se cambia arrastrando el borde derecho); el contenido va en
-   `.barra-contenido`, que es el que tiene scroll, para que el borde no se desplace con él. */
-.barra {
+   `.sidebar-content`, que es el que tiene scroll, para que el borde no se desplace con él. */
+.sidebar {
   position: relative;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  font-family: var(--fuente-de-la-barra, var(--fuente));
-  font-size: var(--tamano-de-la-barra, 13px);
+  font-family: var(--sidebar-font, var(--font));
+  font-size: var(--sidebar-size, 13px);
   line-height: 1.9;
-  color: var(--tenue);
+  color: var(--dim);
   user-select: none;
 }
 
-.barra-contenido {
+.sidebar-content {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -276,7 +276,7 @@ body {
 }
 
 /* Borde derecho para cambiar el ancho: no se ve, solo cambia el puntero a ↔ al pasar por encima. */
-.barra-tirador {
+.sidebar-handle {
   position: absolute;
   top: 0;
   right: -4px;
@@ -287,8 +287,8 @@ body {
 }
 
 /* Mientras se arrastra el borde: puntero ↔ en toda la ventana y sin seleccionar texto. */
-.redimensionando,
-.redimensionando * {
+.resizing,
+.resizing * {
   cursor: col-resize !important;
   user-select: none !important;
 }
@@ -296,7 +296,7 @@ body {
 /* Modo diario: el calendario arriba de la barra y, bajo él, la nota diaria abierta. Sin líneas
    separadoras: las secciones se separan solo con espacio (aquí, el de abajo va dentro, para que
    se pliegue junto con el calendario). */
-.barra-diario {
+.sidebar-diary {
   margin-right: 12px;
   padding-bottom: 16px;
 }
@@ -304,7 +304,7 @@ body {
 /* Sección que se despliega y se pliega (CollapsibleSection.tsx): una grilla de una fila que pasa de
    alto 0 (0fr) a su alto natural (1fr), con un fundido; lo de abajo la sigue suave. La duración
    es la de DURACION_DEL_PLEGADO. */
-.seccion-plegable {
+.collapsible-section {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -313,92 +313,92 @@ body {
     opacity 200ms ease;
 }
 
-.seccion-plegable.desplegada {
+.collapsible-section.expanded {
   grid-template-rows: 1fr;
   opacity: 1;
 }
 
-.seccion-plegable-interior {
+.collapsible-section-inner {
   min-height: 0;
   overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seccion-plegable {
+  .collapsible-section {
     transition: none;
   }
 }
 
 /* Calendario del modo diario: siete columnas de días, de lunes a domingo. */
-.calendario {
+.calendar {
   line-height: 1.6;
 }
 
-.calendario-cabecera {
+.calendar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
 }
 
-.calendario-mes {
+.calendar-month {
   font-weight: 700;
-  color: var(--texto);
+  color: var(--text);
   cursor: pointer;
 }
 
-.calendario-mes:hover {
-  color: var(--acento);
+.calendar-month:hover {
+  color: var(--accent);
 }
 
-.calendario-flecha {
+.calendar-arrow {
   padding: 0 6px;
   border: none;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
 }
 
-.calendario-flecha:hover {
-  color: var(--texto);
+.calendar-arrow:hover {
+  color: var(--text);
 }
 
-.calendario-grilla {
+.calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 2px;
   text-align: center;
 }
 
-.calendario-semana {
+.calendar-week {
   font-size: 10px;
   opacity: 0.7;
 }
 
 /* Cada día es un botón; el punto bajo el número (con-nota) indica que ese día ya tiene nota. */
-.calendario-dia {
+.calendar-day {
   position: relative;
   padding: 2px 0 4px;
   border: none;
   border-radius: 5px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   cursor: pointer;
 }
 
-.calendario-dia:hover {
-  color: var(--texto);
-  background: var(--coincidencia);
+.calendar-day:hover {
+  color: var(--text);
+  background: var(--match);
 }
 
-.calendario-dia.con-nota {
-  color: var(--texto);
+.calendar-day.with-note {
+  color: var(--text);
 }
 
-.calendario-dia.con-nota::after {
+.calendar-day.with-note::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -407,44 +407,44 @@ body {
   height: 3px;
   margin-left: -1.5px;
   border-radius: 50%;
-  background: var(--acento);
+  background: var(--accent);
 }
 
-.calendario-dia.hoy {
-  color: var(--acento);
+.calendar-day.today {
+  color: var(--accent);
   font-weight: 700;
 }
 
-.calendario-dia.activo {
-  background: var(--seleccion);
-  color: var(--titulo);
+.calendar-day.active {
+  background: var(--selection);
+  color: var(--heading);
 }
 
-.barra-seccion + .barra-seccion {
+.sidebar-section + .sidebar-section {
   margin-top: 16px;
 }
 
 /* Arriba de la barra, en una fila: el selector de cámaras y, a su derecha, «Tareas» con su cuenta
    y el engranaje de los Ajustes (TopButtons.tsx). Cajitas como las de los fijados. */
-.barra-cabecera {
+.sidebar-header {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 4px 16px 12px 2px;
 }
 
-.barra-cabecera .selector-de-camara-hueco {
+.sidebar-header .chamber-selector-hollow {
   flex: 1;
   min-width: 0;
   margin: 0;
 }
 
 /* El borde cavado del selector se sale unos 14 px del hueco: el primer botón queda más lejos. */
-.barra-cabecera > button:first-of-type {
+.sidebar-header > button:first-of-type {
   margin-left: 14px;
 }
 
-.barra-boton-de-arriba {
+.sidebar-top-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -453,30 +453,30 @@ body {
   padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--fondo-bajo);
-  color: var(--tenue);
+  background: var(--bar-background);
+  color: var(--dim);
   font: inherit;
   cursor: pointer;
 }
 
-.barra-boton-de-arriba:hover {
-  color: var(--texto);
-  border-color: var(--seleccion);
+.sidebar-top-button:hover {
+  color: var(--text);
+  border-color: var(--selection);
 }
 
-.barra-boton-tareas {
+.sidebar-tasks-button {
   position: relative;
   flex-shrink: 0;
   width: 36px;
   padding: 0;
 }
 
-.barra-boton-tareas.activo {
-  color: var(--acento);
-  border-color: var(--acento);
+.sidebar-tasks-button.active {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
-.barra-boton-ajustes {
+.sidebar-settings-button {
   width: 36px;
   flex-shrink: 0;
   padding: 0;
@@ -484,39 +484,39 @@ body {
 
 /* Cuántas tareas quedan abiertas, en una pastilla en la esquina del botón (con el acento
    mientras la lista se ve). */
-.barra-boton-cuenta {
+.sidebar-button-count {
   position: absolute;
   top: -6px;
   right: -7px;
   min-width: 17px;
   padding: 0 4px;
-  border: 2px solid var(--fondo);
+  border: 2px solid var(--background);
   border-radius: 999px;
-  background: var(--seleccion);
-  color: var(--texto);
+  background: var(--selection);
+  color: var(--text);
   font-size: 10px;
   font-weight: 700;
   line-height: 14px;
   text-align: center;
 }
 
-.barra-boton-tareas.activo .barra-boton-cuenta {
-  background: var(--acento);
-  color: var(--fondo);
+.sidebar-tasks-button.active .sidebar-button-count {
+  background: var(--accent);
+  color: var(--background);
 }
 
 /* Selector de cámaras, arriba de la barra: una cámara cavada (HuecoCavado, como en el sitio) con
    el nombre de la abierta en negrita y las flechitas que dicen que se puede desplegar. */
-.selector-de-camara-hueco {
+.chamber-selector-hollow {
   margin: 4px 16px 16px 2px;
 }
 
-.selector-de-camara-hueco:hover,
-.selector-de-camara-hueco.abierto {
-  --color-del-hueco: var(--coincidencia);
+.chamber-selector-hollow:hover,
+.chamber-selector-hollow.open {
+  --hollow-color: var(--match);
 }
 
-.selector-de-camara {
+.chamber-selector {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -524,7 +524,7 @@ body {
   padding: 4px 8px 4px 10px;
   border: none;
   background: none;
-  color: var(--titulo);
+  color: var(--heading);
   font: inherit;
   font-size: 1.08em;
   font-weight: 700;
@@ -532,7 +532,7 @@ body {
   cursor: pointer;
 }
 
-.selector-de-camara-nombre {
+.chamber-selector-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -540,47 +540,47 @@ body {
   text-overflow: ellipsis;
 }
 
-.selector-de-camara .icono {
+.chamber-selector .icon {
   flex-shrink: 0;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* Candado de una cámara cifrada junto a su nombre: cerrado si está bloqueada, abierto si no. */
-.selector-de-camara-candado {
+.chamber-selector-lock {
   display: inline-flex;
 }
 
-.selector-de-camara-candado .icono {
-  color: var(--acento);
+.chamber-selector-lock .icon {
+  color: var(--accent);
 }
 
 /* Título de una carpeta fijada desplegada. */
-.barra-encabezado {
+.sidebar-heading {
   padding-left: 4px;
   font-weight: 700;
-  color: var(--texto);
+  color: var(--text);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.barra-carpeta {
+.sidebar-folder {
   display: flex;
   gap: 4px;
   cursor: pointer;
 }
 
-.barra-carpeta:hover {
-  color: var(--texto);
+.sidebar-folder:hover {
+  color: var(--text);
 }
 
-.barra-flecha {
+.sidebar-arrow {
   width: 10px;
   flex-shrink: 0;
 }
 
 /* Notas del árbol: las que no tienen flecha se corren para alinearse con el nombre de las carpetas. */
-.barra-nota {
+.sidebar-note {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -588,12 +588,12 @@ body {
   cursor: pointer;
 }
 
-.barra-nota:hover {
-  color: var(--texto);
+.sidebar-note:hover {
+  color: var(--text);
 }
 
 /* Botoncito al final de la nota activa: despliega o pliega sus títulos (la flecha gira). */
-.barra-titulos-boton {
+.sidebar-headings-button {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -604,35 +604,35 @@ body {
   border: none;
   border-radius: 5px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   cursor: pointer;
 }
 
-.barra-titulos-boton:hover {
-  background: var(--coincidencia);
-  color: var(--acento);
+.sidebar-headings-button:hover {
+  background: var(--match);
+  color: var(--accent);
 }
 
-.barra-titulos-boton .icono {
+.sidebar-headings-button .icon {
   transition: transform 150ms ease;
 }
 
-.barra-titulos-boton.desplegado .icono {
+.sidebar-headings-button.expanded .icon {
   transform: rotate(90deg);
 }
 
 /* Fijados: una grilla de iconos sin texto, como las pestañas fijadas de Zen o Arc. */
-.barra-fijados {
+.sidebar-pinned {
   margin-right: 12px;
 }
 
-.fijados-grilla {
+.pinned-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   gap: 8px;
 }
 
-.fijado {
+.pinned {
   position: relative;
   display: flex;
   align-items: center;
@@ -641,46 +641,46 @@ body {
   padding: 0;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--fondo-bajo);
-  color: var(--tenue);
+  background: var(--bar-background);
+  color: var(--dim);
   cursor: pointer;
 }
 
-.fijado:hover {
-  color: var(--texto);
-  border-color: var(--seleccion);
+.pinned:hover {
+  color: var(--text);
+  border-color: var(--selection);
 }
 
 /* La nota (o el capítulo) visible, y la carpeta fijada desplegada abajo. */
-.fijado.activo,
-.fijado.desplegado {
-  color: var(--acento);
-  border-color: var(--acento);
+.pinned.active,
+.pinned.expanded {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* Fijado que ya no existe en el hormiguero (se borró o se movió). */
-.fijado.perdido {
+.pinned.lost {
   opacity: 0.4;
   cursor: default;
 }
 
 /* Bajo la grilla: la carpeta fijada desplegada o la nota fijada visible, con sus títulos. */
-.fijados-carpeta {
+.pinned-folder {
   margin-top: 10px;
 }
 
 /* Globo con el nombre de un fijado (o de un icono), al pasar el mouse. */
-.globo {
+.tooltip {
   position: fixed;
   z-index: 60;
   max-width: 260px;
   padding: 3px 8px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  color: var(--texto);
-  font-family: var(--fuente);
+  color: var(--text);
+  font-family: var(--font);
   font-size: 11px;
   line-height: 1.5;
   white-space: nowrap;
@@ -690,7 +690,7 @@ body {
 }
 
 /* Selector de iconos de un fijado: grupos con una grilla de iconos cada uno. */
-.elegir-icono {
+.choose-icon {
   position: fixed;
   z-index: 50;
   display: flex;
@@ -698,32 +698,32 @@ body {
   width: 296px;
   max-height: min(420px, calc(100vh - 16px));
   padding: 8px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 10px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  font-family: var(--fuente);
+  font-family: var(--font);
   font-size: 11px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.elegir-icono-lista {
+.choose-icon-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
 
-.elegir-icono-grupo {
+.choose-icon-group {
   margin: 6px 4px 4px;
 }
 
-.elegir-icono-grilla {
+.choose-icon-grid {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 2px;
 }
 
-.elegir-icono-opcion {
+.choose-icon-option {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -732,48 +732,48 @@ body {
   border: 1px solid transparent;
   border-radius: 6px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   cursor: pointer;
 }
 
-.elegir-icono-opcion:hover {
-  background: var(--seleccion);
+.choose-icon-option:hover {
+  background: var(--selection);
 }
 
-.elegir-icono-opcion.elegido {
-  border-color: var(--acento);
-  color: var(--acento);
+.choose-icon-option.chosen {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
-.elegir-icono-defecto {
+.choose-icon-default {
   margin-top: 8px;
   padding: 6px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 
-.elegir-icono-defecto:hover {
-  border-color: var(--acento);
+.choose-icon-default:hover {
+  border-color: var(--accent);
 }
 
 /* Menú de clic derecho propio de Ant (ContextMenu.tsx), también la lista del selector de cámaras. */
-.menu-contextual {
+.context-menu {
   position: fixed;
   z-index: 50;
   min-width: 196px;
   padding: 5px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 10px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
-  font-family: var(--fuente);
+  font-family: var(--font);
   font-size: 12px;
   line-height: 1;
-  color: var(--texto);
+  color: var(--text);
   user-select: none;
   animation: menu-aparece 90ms ease-out;
 }
@@ -788,7 +788,7 @@ body {
 
 /* Cada opción: icono tenue a la izquierda y el texto. La activa (mouse o flechas) se marca con el
    fondo de la selección y el icono en el color de acento. */
-.menu-opcion {
+.menu-option {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -799,102 +799,102 @@ body {
   cursor: pointer;
 }
 
-.menu-opcion.activa {
-  background: var(--seleccion);
-  color: var(--titulo);
+.menu-option.active {
+  background: var(--selection);
+  color: var(--heading);
 }
 
-.menu-opcion-icono {
+.menu-option-icon {
   display: inline-flex;
   flex-shrink: 0;
   width: 14px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.menu-opcion.activa .menu-opcion-icono,
-.menu-opcion.marcada .menu-opcion-icono {
-  color: var(--acento);
+.menu-option.active .menu-option-icon,
+.menu-option.checked .menu-option-icon {
+  color: var(--accent);
 }
 
-.menu-opcion.marcada {
+.menu-option.checked {
   font-weight: 700;
 }
 
 /* Línea fina que separa un grupo de opciones del anterior. */
-.menu-opcion.separada {
+.menu-option.separated {
   position: relative;
   margin-top: 9px;
 }
 
-.menu-opcion.separada::before {
+.menu-option.separated::before {
   content: "";
   position: absolute;
   top: -5px;
   left: 4px;
   right: 4px;
-  border-top: 1px solid var(--seleccion);
+  border-top: 1px solid var(--selection);
 }
 
-.barra-vacia {
+.sidebar-empty {
   padding: 0 8px 8px 4px;
 }
 
-.barra-nota.activa {
-  color: var(--titulo);
+.sidebar-note.active {
+  color: var(--heading);
   font-weight: 700;
 }
 
 /* Con pestañas, las notas abiertas se resaltan con un fondo, como sus pestañas arriba. */
-.barra-nota.en-pestana {
+.sidebar-note.in-tab {
   margin: 1px 0;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--seleccion) 55%, transparent);
+  background: color-mix(in srgb, var(--selection) 55%, transparent);
 }
 
-.barra-nota.en-pestana:not(.activa) {
-  color: var(--texto);
+.sidebar-note.in-tab:not(.active) {
+  color: var(--text);
 }
 
-.barra-nombre,
-.barra-marcador {
+.sidebar-name,
+.sidebar-marker {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.barra-marcador:hover {
-  color: var(--texto);
+.sidebar-marker:hover {
+  color: var(--text);
 }
 
-.barra-marcador {
+.sidebar-marker {
   cursor: pointer;
   padding-right: 8px;
 }
 
-.barra-marcador.actual {
-  color: var(--acento);
+.sidebar-marker.current {
+  color: var(--accent);
 }
 
-.estado {
+.status-bar {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   padding: 6px 16px;
-  font-family: var(--fuente-de-la-barra-de-estado, var(--fuente));
-  font-size: var(--tamano-de-la-barra-de-estado, 12px);
-  color: var(--tenue);
+  font-family: var(--status-bar-font, var(--font));
+  font-size: var(--status-bar-size, 12px);
+  color: var(--dim);
   /* Algo transparente, para que un fondo en degradado siga hasta abajo. */
-  background: color-mix(in srgb, var(--fondo-bajo) 75%, transparent);
+  background: color-mix(in srgb, var(--bar-background) 75%, transparent);
   user-select: none;
 }
 
-.estado-error {
-  color: var(--acento);
+.status-bar-error {
+  color: var(--accent);
 }
 
 /* Ventanitas sobre la ventana principal (Ajustes, Hormiguero nuevo): fondo oscurecido y una caja
-   centrada. `.modal-encima` va sobre otra ventanita (Hormiguero nuevo abierto desde Ajustes). */
-.modal-fondo {
+   centrada. `.modal-on-top` va sobre otra ventanita (Hormiguero nuevo abierto desde Ajustes). */
+.modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -905,7 +905,7 @@ body {
   background: rgba(0, 0, 0, 0.45);
 }
 
-.modal-encima {
+.modal-on-top {
   z-index: 40;
 }
 
@@ -913,22 +913,22 @@ body {
   position: relative;
   max-height: 100%;
   padding: 22px 24px 20px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 12px;
-  background: var(--fondo);
+  background: var(--background);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  font-family: var(--fuente);
+  font-family: var(--font);
   font-size: 13px;
-  color: var(--texto);
+  color: var(--text);
 }
 
 .modal h1 {
   margin: 0 0 8px;
   font-size: 17px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.modal-cerrar {
+.modal-close {
   position: absolute;
   top: 10px;
   right: 12px;
@@ -938,13 +938,13 @@ body {
   border: none;
   border-radius: 6px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
 }
 
-.modal-cerrar:hover {
-  color: var(--texto);
-  background: var(--coincidencia);
+.modal-close:hover {
+  color: var(--text);
+  background: var(--match);
 }

@@ -57,15 +57,15 @@ export function NewNoteOrFolder({ whatIsCreated, parentFolder, visiblePlace, onC
   };
 
   return (
-    <div className="modal-fondo modal-encima" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="modal nuevo-hormiguero" role="dialog" aria-label={title}>
-        <button className="modal-cerrar" aria-label={uiText.close} onClick={onClose}>×</button>
+    <div className="modal-backdrop modal-on-top" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="modal new-anthill" role="dialog" aria-label={title}>
+        <button className="modal-close" aria-label={uiText.close} onClick={onClose}>×</button>
         <h1>{title}</h1>
-        <p className="nuevo-hormiguero-ayuda">
+        <p className="new-anthill-help">
           {uiText.willBeCreatedIn} <b>{visiblePlace}</b>
         </p>
-        <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={create}>
-          <label className="elegir-hormiguero-campo">
+        <form className="choose-anthill choose-anthill-new" onSubmit={create}>
+          <label className="choose-anthill-field">
             <span>{uiText.noteName}</span>
             <input
               value={name}
@@ -76,10 +76,10 @@ export function NewNoteOrFolder({ whatIsCreated, parentFolder, visiblePlace, onC
               onChange={(event) => setName(event.target.value)}
             />
           </label>
-          <button type="submit" className="elegir-hormiguero-cavar" disabled={isWorking || !trimmedName}>
+          <button type="submit" className="choose-anthill-dig" disabled={isWorking || !trimmedName}>
             {isFolder ? uiText.createFolder : uiText.createNote}
           </button>
-          {errorMessage && <p className="elegir-hormiguero-error">{errorMessage}</p>}
+          {errorMessage && <p className="choose-anthill-error">{errorMessage}</p>}
         </form>
       </div>
     </div>

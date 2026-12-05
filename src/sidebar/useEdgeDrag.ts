@@ -27,7 +27,7 @@ export function useEdgeDrag(
     const initialWidth = sidebarElement.offsetWidth;
     let currentWidthNow = initialWidth;
     // El puntero ↔ se mantiene en toda la ventana aunque el mouse se salga del borde.
-    document.documentElement.classList.add("redimensionando");
+    document.documentElement.classList.add("resizing");
 
     const onMouseMove = (event: PointerEvent) => {
       const requestedWidth = initialWidth + event.clientX - initialMousePosition;
@@ -38,7 +38,7 @@ export function useEdgeDrag(
       edge.removeEventListener("pointermove", onMouseMove);
       edge.removeEventListener("pointerup", onRelease);
       edge.removeEventListener("pointercancel", onRelease);
-      document.documentElement.classList.remove("redimensionando");
+      document.documentElement.classList.remove("resizing");
       if (currentWidthNow !== initialWidth) onReleaseWithNewWidth(Math.round(currentWidthNow));
     };
     edge.addEventListener("pointermove", onMouseMove);

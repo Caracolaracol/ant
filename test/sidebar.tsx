@@ -309,10 +309,10 @@ function TestSettings() {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <UiTextsContext.Provider value={textsForLanguage(settings.idioma)}>
     <main className="app">
-      <div className="arrastre" style={{ paddingLeft: 240 }}>
+      <div className="drag-strip" style={{ paddingLeft: 240 }}>
         {hasTabs && <Tabs openNotes={notesInTabs} visibleNoteId={visibleNote.id} onShowNote={noop} onCloseNote={noop} />}
       </div>
-      <div className="cuerpo">
+      <div className="body">
         <TestSidebar />
         {urlParams.has("bloqueada") ? (
           <UnlockChamber chamberName={novelChamber} onUnlock={async () => {}} />
@@ -326,7 +326,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <div className="editor" />
         )}
       </div>
-      <footer className="estado"><span>{chapter2.split("/").pop()}</span><span /></footer>
+      <footer className="status-bar"><span>{chapter2.split("/").pop()}</span><span /></footer>
     </main>
     {urlParams.has("ajustes") && <TestSettings />}
     {urlParams.has("nueva") && <NewChamber anthillFolder={anthill} anthillChambers={chambers} onDigChamber={noop} onClose={noop} />}
@@ -341,18 +341,18 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 
 // Simula pasar el mouse por el primer fijado, para ver su globo.
 if (urlParams.has("globo")) {
-  setTimeout(() => document.querySelectorAll(".fijado")[2]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })), 100);
+  setTimeout(() => document.querySelectorAll(".pinned")[2]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })), 100);
 }
 
 // En las capturas sin ventana la animación de los menús no avanza: se apaga para verlos enteros.
 if (urlParams.has("menu") || urlParams.has("camaras")) {
-  document.head.insertAdjacentHTML("beforeend", "<style>.menu-contextual { animation: none; }</style>");
+  document.head.insertAdjacentHTML("beforeend", "<style>.context-menu { animation: none; }</style>");
 }
 
 // Abre el clic derecho de la última nota del árbol, para ver el menú.
 if (urlParams.has("menu")) {
   setTimeout(() => {
-    const folderRow = [...document.querySelectorAll<HTMLElement>(".barra-nota")].pop();
+    const folderRow = [...document.querySelectorAll<HTMLElement>(".sidebar-note")].pop();
     const rect = folderRow?.getBoundingClientRect();
     folderRow?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: (rect?.left ?? 0) + 40, clientY: (rect?.top ?? 0) + 10 }));
   }, 100);
@@ -360,7 +360,7 @@ if (urlParams.has("menu")) {
 
 // Despliega el selector de cámaras, para ver la lista.
 if (urlParams.has("camaras")) {
-  setTimeout(() => document.querySelector<HTMLElement>(".selector-de-camara")?.click(), 100);
+  setTimeout(() => document.querySelector<HTMLElement>(".chamber-selector")?.click(), 100);
 }
 
 // Para la captura de los Ajustes del sitio: sin la ventana de atrás ni el fondo oscuro, sin la

@@ -514,7 +514,7 @@ function App({ initialSettings }: { initialSettings: Settings }) {
           deja espacio a los botones de la ventana y permite arrastrarla. Con pestañas, van ahí,
           sobre la columna del editor (la franja está siempre: el texto no se mueve). */}
       <div
-        className="arrastre"
+        className="drag-strip"
         data-tauri-drag-region
         style={{ paddingLeft: Math.max(isSidebarVisible ? sidebarWidth : 0, WINDOW_BUTTONS_SPACE) }}
       >
@@ -527,7 +527,7 @@ function App({ initialSettings }: { initialSettings: Settings }) {
           />
         )}
       </div>
-      <div className="cuerpo">
+      <div className="body">
         {isSidebarVisible && (
           <Sidebar
             chamberFolder={chamberFolder}

@@ -3,34 +3,34 @@
    para lo importante y tres cámaras cavadas (HuecoCavado) para filtros, lista y detalles. Las
    ventanitas usan el marco de las de Ant (`.modal-fondo`, `.modal`). */
 
-.tareas {
+.tasks {
   /* Colores de las etiquetas y del vencimiento, sacados del tema. */
-  --tareas-proyecto: var(--codigo);
-  --tareas-contexto: color-mix(in srgb, var(--acento) 55%, var(--texto));
-  --tareas-persona: color-mix(in srgb, var(--titulo) 70%, var(--tenue));
-  --tareas-vencida: color-mix(in srgb, #ff6f5e 75%, var(--texto));
-  --tareas-alto-de-fila: 4px;
+  --tasks-project: var(--code);
+  --tasks-context: color-mix(in srgb, var(--accent) 55%, var(--text));
+  --tasks-persona: color-mix(in srgb, var(--heading) 70%, var(--dim));
+  --tasks-overdue: color-mix(in srgb, #ff6f5e 75%, var(--text));
+  --tasks-row-spacing: 4px;
   flex: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   padding: 2px 16px 0 8px;
-  font-family: var(--fuente);
+  font-family: var(--font);
   font-size: 13px;
-  color: var(--texto);
+  color: var(--text);
 }
 
-.tareas.densidad-compacta { --tareas-alto-de-fila: 1px; }
-.tareas.densidad-holgada { --tareas-alto-de-fila: 8px; }
+.tasks.density-compacta { --tasks-row-spacing: 1px; }
+.tasks.density-holgada { --tasks-row-spacing: 8px; }
 
-.tareas button {
+.tasks button {
   font: inherit;
 }
 
 /* ── Arriba ── */
 
-.tareas-cabecera {
+.tasks-header {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -38,7 +38,7 @@
   padding: 4px 4px 6px;
 }
 
-.tareas-titulo {
+.tasks-title {
   display: flex;
   align-items: baseline;
   gap: 10px;
@@ -46,27 +46,27 @@
   margin-right: 6px;
 }
 
-.tareas-titulo h1 {
+.tasks-title h1 {
   margin: 0;
   font-size: 17px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.tareas-titulo span {
+.tasks-title span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 12px;
 }
 
 /* Tareas / Archivo: como las pestañas de Ajustes, subrayadas con el acento. */
-.tareas-vistas {
+.tasks-views {
   display: flex;
   gap: 14px;
 }
 
-.tareas-vista {
+.tasks-view {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -74,75 +74,75 @@
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   cursor: pointer;
 }
 
-.tareas-vista:hover {
-  color: var(--texto);
+.tasks-view:hover {
+  color: var(--text);
 }
 
-.tareas-vista.elegida {
-  border-bottom-color: var(--acento);
-  color: var(--titulo);
+.tasks-view.chosen {
+  border-bottom-color: var(--accent);
+  color: var(--heading);
 }
 
-.tareas-cuenta {
-  color: var(--tenue);
+.tasks-count {
+  color: var(--dim);
   font-size: 11px;
 }
 
-.tareas-buscador {
+.tasks-search {
   display: flex;
   align-items: center;
   gap: 8px;
   flex: 1 1 180px;
   max-width: 300px;
   padding: 5px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
-  background: var(--fondo-bajo);
-  color: var(--tenue);
+  background: var(--bar-background);
+  color: var(--dim);
 }
 
-.tareas-buscador:focus-within {
-  border-color: var(--acento);
+.tasks-search:focus-within {
+  border-color: var(--accent);
 }
 
-.tareas-buscador input {
+.tasks-search input {
   flex: 1;
   min-width: 0;
   border: none;
   outline: none;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
 }
 
-.tareas-orden {
+.tasks-sort {
   display: flex;
   align-items: center;
   gap: 6px;
   height: 28px;
   padding: 0 11px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 999px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   cursor: pointer;
 }
 
-.tareas-orden:hover {
-  border-color: var(--tenue);
+.tasks-sort:hover {
+  border-color: var(--dim);
 }
 
-.tareas-iconos {
+.tasks-icons {
   display: flex;
   gap: 2px;
   margin-left: auto;
 }
 
-.tareas-icono {
+.tasks-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -152,26 +152,26 @@
   border: none;
   border-radius: 7px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   cursor: pointer;
 }
 
-.tareas-icono:hover:not(:disabled) {
-  background: var(--coincidencia);
-  color: var(--texto);
+.tasks-icon:hover:not(:disabled) {
+  background: var(--match);
+  color: var(--text);
 }
 
-.tareas-icono.activo {
-  color: var(--acento);
+.tasks-icon.active {
+  color: var(--accent);
 }
 
-.tareas-icono:disabled {
+.tasks-icon:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
 /* «Tarea nueva», con el color de acento, como el botón de la invitación a crear una nota. */
-.tareas-nueva {
+.tasks-new {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -179,34 +179,34 @@
   padding: 0 12px;
   border: none;
   border-radius: 8px;
-  background: var(--acento);
-  color: var(--fondo);
+  background: var(--accent);
+  color: var(--background);
   font-weight: 700;
   cursor: pointer;
 }
 
-.tareas-nueva:hover {
+.tasks-new:hover {
   filter: brightness(1.08);
 }
 
-.tareas-barra-visual {
+.tasks-visual-bar {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0 4px 4px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: var(--coincidencia);
-  color: var(--titulo);
+  background: var(--match);
+  color: var(--heading);
 }
 
-.tareas-barra-visual span {
+.tasks-visual-bar span {
   margin-right: auto;
 }
 
 /* ── Las tres cámaras ── */
 
-.tareas-cuerpo {
+.tasks-body {
   flex: 1;
   min-height: 0;
   display: grid;
@@ -216,19 +216,19 @@
   padding: 16px 14px 14px;
 }
 
-.tareas-cuerpo.sin-filtros { grid-template-columns: minmax(0, 1fr) 300px; }
-.tareas-cuerpo.sin-detalles { grid-template-columns: 210px minmax(0, 1fr); }
-.tareas-cuerpo.sin-filtros.sin-detalles { grid-template-columns: minmax(0, 1fr); }
+.tasks-body.no-filters { grid-template-columns: minmax(0, 1fr) 300px; }
+.tasks-body.no-details { grid-template-columns: 210px minmax(0, 1fr); }
+.tasks-body.no-filters.no-details { grid-template-columns: minmax(0, 1fr); }
 
 /* El borde cavado se ondula hacia adentro hasta unos 14 px: el relleno lo deja fuera de los textos. */
-.tareas-panel {
+.tasks-panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
   padding: 18px 10px 18px 22px;
 }
 
-.tareas-panel-cabecera {
+.tasks-panel-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -236,57 +236,57 @@
   padding: 0 10px 8px 4px;
 }
 
-.tareas-panel-cabecera h2 {
+.tasks-panel-header h2 {
   margin: 0;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-panel-cuerpo {
+.tasks-panel-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding-right: 12px;
 }
 
-.tareas-enlace {
+.tasks-link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--acento);
+  color: var(--accent);
   font-size: 12px;
   cursor: pointer;
 }
 
-.tareas-enlace:disabled {
-  color: var(--tenue);
+.tasks-link:disabled {
+  color: var(--dim);
   opacity: 0.6;
   cursor: default;
 }
 
 /* Filtros: cada etiqueta con su cuenta; la elegida, con el fondo de la selección. */
-.tareas-filtro + .tareas-filtro {
+.tasks-filter + .tasks-filter {
   margin-top: 16px;
 }
 
-.tareas-filtro h3 {
+.tasks-filter h3 {
   margin: 0 0 4px 4px;
   font-size: 12px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.tareas-filtro ul,
-.tareas-opciones,
-.tareas-filas {
+.tasks-filter ul,
+.tasks-options,
+.tasks-rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tareas-filtro-opcion {
+.tasks-filter-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -296,85 +296,85 @@
   border: none;
   border-radius: 6px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
 
-.tareas-filtro-opcion span:first-child {
+.tasks-filter-option span:first-child {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.tareas-filtro-opcion:hover {
-  background: var(--coincidencia);
+.tasks-filter-option:hover {
+  background: var(--match);
 }
 
-.tareas-filtro-opcion.elegida {
-  background: var(--seleccion);
+.tasks-filter-option.chosen {
+  background: var(--selection);
   font-weight: 700;
 }
 
-.tareas-opcion-cuenta {
+.tasks-option-count {
   flex-shrink: 0;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 11px;
 }
 
-.tareas-filtro .tareas-enlace {
+.tasks-filter .tasks-link {
   margin: 6px 0 0 4px;
   text-align: left;
 }
 
-.etiqueta-proyecto { color: var(--tareas-proyecto); }
-.etiqueta-contexto { color: var(--tareas-contexto); }
-.etiqueta-persona { color: var(--tareas-persona); font-style: italic; }
+.tag-project { color: var(--tasks-project); }
+.tag-context { color: var(--tasks-context); }
+.tag-persona { color: var(--tasks-persona); font-style: italic; }
 
 /* ── La lista ── */
 
-.tareas-vacia {
+.tasks-empty {
   margin: 24px 8px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-grupo {
+.tasks-group {
   padding: 14px 8px 4px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--acento);
+  color: var(--accent);
 }
 
-.tareas-grupo:first-child {
+.tasks-group:first-child {
   padding-top: 2px;
 }
 
-.tareas-fila {
+.tasks-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: var(--tareas-alto-de-fila) 8px;
+  padding: var(--tasks-row-spacing) 8px;
   border-radius: 7px;
   line-height: 1.7;
 }
 
-.tareas-fila:hover {
-  background: color-mix(in srgb, var(--coincidencia) 60%, transparent);
+.tasks-row:hover {
+  background: color-mix(in srgb, var(--match) 60%, transparent);
 }
 
-.tareas-fila.activa {
-  background: var(--seleccion);
-  color: var(--titulo);
+.tasks-row.active {
+  background: var(--selection);
+  color: var(--heading);
 }
 
-.tareas-fila.en-la-seleccion {
-  box-shadow: inset 3px 0 0 var(--acento);
-  background: color-mix(in srgb, var(--acento) 12%, transparent);
+.tasks-row.in-selection {
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-.tareas-casilla-de-hecha {
+.tasks-done-checkbox {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -382,35 +382,35 @@
   width: 16px;
   height: 16px;
   padding: 0;
-  border: 1.5px solid var(--tenue);
+  border: 1.5px solid var(--dim);
   border-radius: 5px;
   background: none;
-  color: var(--fondo);
+  color: var(--background);
   cursor: pointer;
 }
 
-.tareas-casilla-de-hecha:hover {
-  border-color: var(--acento);
+.tasks-done-checkbox:hover {
+  border-color: var(--accent);
 }
 
-.tareas-casilla-de-hecha[aria-checked="true"] {
-  border-color: var(--acento);
-  background: var(--acento);
+.tasks-done-checkbox[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
-.tareas-casilla-de-hecha .icono {
+.tasks-done-checkbox .icon {
   stroke-width: 3;
 }
 
-.tareas-numero {
+.tasks-number {
   flex-shrink: 0;
   min-width: 2.5ch;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 11px;
   text-align: right;
 }
 
-.tareas-fila-contenido {
+.tasks-row-content {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -420,12 +420,12 @@
   cursor: default;
 }
 
-.tareas-flecha {
+.tasks-arrow {
   flex-shrink: 0;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-fila-texto {
+.tasks-row-text {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -433,46 +433,46 @@
   text-overflow: ellipsis;
 }
 
-.tareas-fila-texto mark {
+.tasks-row-text mark {
   background: none;
-  color: var(--acento);
+  color: var(--accent);
   text-decoration: underline;
 }
 
-.tareas-fila.hecha .tareas-fila-texto {
-  color: var(--tenue);
+.tasks-row.done .tasks-row-text {
+  color: var(--dim);
   text-decoration: line-through;
 }
 
-.tareas-marca {
+.tasks-mark {
   flex-shrink: 0;
   font-size: 12px;
   white-space: nowrap;
 }
 
-.tareas-simbolo {
+.tasks-symbol {
   display: inline-flex;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* El nombre de la nota de una tarea que es una casilla de una nota. */
-.tareas-de-una-nota {
+.tasks-from-a-note {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-vence { color: var(--tenue); }
-.tareas-vence.pronto { color: var(--texto); }
-.tareas-vence.hoy { color: var(--acento); font-weight: 700; }
-.tareas-vence.vencida { color: var(--tareas-vencida); font-weight: 700; }
+.tasks-due { color: var(--dim); }
+.tasks-due.soon { color: var(--text); }
+.tasks-due.today { color: var(--accent); font-weight: 700; }
+.tasks-due.overdue { color: var(--tasks-overdue); font-weight: 700; }
 
 /* La prioridad: su letra en una cajita, más fuerte cuanto más alta. */
-.tareas-prioridad {
+.tasks-priority {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -484,71 +484,71 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  color: var(--tenue);
+  color: var(--dim);
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
 
-.prioridad-a { color: var(--acento); }
-.prioridad-b { color: var(--codigo); }
-.prioridad-c { color: var(--texto); }
+.priority-a { color: var(--accent); }
+.priority-b { color: var(--code); }
+.priority-c { color: var(--text); }
 
 /* ── Detalles ── */
 
-.tareas-detalle h3 {
+.tasks-detail h3 {
   margin: 0 0 12px 4px;
   font-size: 15px;
   line-height: 1.4;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.tareas-detalle h3.hecha {
-  color: var(--tenue);
+.tasks-detail h3.done {
+  color: var(--dim);
   text-decoration: line-through;
 }
 
-.tareas-detalle h4 {
+.tasks-detail h4 {
   margin: 16px 0 6px 4px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-datos {
+.tasks-data {
   margin: 0;
 }
 
-.tareas-datos > div {
+.tasks-data > div {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 8px;
   padding: 3px 4px;
 }
 
-.tareas-datos dt {
-  color: var(--tenue);
+.tasks-data dt {
+  color: var(--dim);
 }
 
-.tareas-datos dd {
+.tasks-data dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.tareas-datos small {
-  color: var(--tenue);
+.tasks-data small {
+  color: var(--dim);
 }
 
-.tareas-notas-en-la-linea {
+.tasks-notes-in-line {
   margin: 0;
   padding-left: 16px;
 }
 
-.tareas-linea-cruda {
+.tasks-raw-line {
   margin: 0;
   padding: 10px 12px;
   border-radius: 8px;
-  background: var(--fondo);
+  background: var(--background);
   font: inherit;
   font-size: 12px;
   line-height: 1.6;
@@ -556,16 +556,16 @@
   overflow-wrap: anywhere;
 }
 
-.tareas-linea-cruda a { color: var(--acento); }
-.parte-prioridad { color: var(--acento); font-weight: 700; }
-.parte-fecha { color: var(--tenue); }
-.parte-proyecto { color: var(--tareas-proyecto); }
-.parte-contexto { color: var(--tareas-contexto); }
-.parte-persona { color: var(--tareas-persona); font-style: italic; }
-.parte-valor { color: var(--codigo); opacity: 0.85; }
-.parte-hecha { color: var(--tenue); }
+.tasks-raw-line a { color: var(--accent); }
+.part-priority { color: var(--accent); font-weight: 700; }
+.part-date { color: var(--dim); }
+.part-project { color: var(--tasks-project); }
+.part-context { color: var(--tasks-context); }
+.part-persona { color: var(--tasks-persona); font-style: italic; }
+.part-value { color: var(--code); opacity: 0.85; }
+.part-done { color: var(--dim); }
 
-.tareas-acciones {
+.tasks-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -573,102 +573,102 @@
 }
 
 /* Botones redondos chicos (acciones, herramientas del borrador, fechas rápidas), como los presets de Ajustes. */
-.tareas-chip {
+.tasks-chip {
   min-height: 26px;
   padding: 2px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 999px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
 }
 
-.tareas-chip:hover:not(:disabled) {
-  border-color: var(--tenue);
-  color: var(--titulo);
+.tasks-chip:hover:not(:disabled) {
+  border-color: var(--dim);
+  color: var(--heading);
 }
 
-.tareas-chip:disabled {
+.tasks-chip:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.tareas-chip.principal {
-  border-color: var(--acento);
-  color: var(--acento);
+.tasks-chip.main {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
-.tareas-chip.peligroso:hover:not(:disabled) {
-  border-color: var(--tareas-vencida);
-  color: var(--tareas-vencida);
+.tasks-chip.dangerous:hover:not(:disabled) {
+  border-color: var(--tasks-overdue);
+  color: var(--tasks-overdue);
 }
 
 /* ── Abajo ── */
 
-.tareas-pie {
+.tasks-footer {
   display: flex;
   align-items: center;
   gap: 14px;
   min-width: 0;
   padding: 0 6px 8px;
   font-size: 11.5px;
-  color: var(--tenue);
+  color: var(--dim);
   white-space: nowrap;
 }
 
-.tareas-modo {
+.tasks-mode {
   flex-shrink: 0;
   padding: 1px 8px;
   border-radius: 5px;
-  background: var(--acento);
-  color: var(--fondo);
+  background: var(--accent);
+  color: var(--background);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
-.tareas-modo.visual,
-.tareas-modo.normal {
-  background: var(--codigo);
+.tasks-mode.visual,
+.tasks-mode.normal {
+  background: var(--code);
 }
 
-.tareas-modo.guia {
-  background: var(--titulo);
+.tasks-mode.guide {
+  background: var(--heading);
 }
 
-.tareas-pistas {
+.tasks-hints {
   display: flex;
   gap: 12px;
   min-width: 0;
   overflow: hidden;
 }
 
-.tareas kbd,
-.tareas-ventanita kbd {
+.tasks kbd,
+.tasks-dialog kbd {
   padding: 0 4px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 4px;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
 }
 
-.tareas-mensaje {
+.tasks-message {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: right;
-  color: var(--texto);
+  color: var(--text);
 }
 
-.tareas-mensaje.error {
-  color: var(--acento);
+.tasks-message.error {
+  color: var(--accent);
 }
 
 /* ── Ventanitas ── */
 
-.tareas-ventanita {
+.tasks-dialog {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -676,170 +676,170 @@
   overflow-y: auto;
 }
 
-.tareas-ventanita h1 {
+.tasks-dialog h1 {
   margin: 0;
 }
 
-.tareas-ventanita-fondo + .tareas-ventanita-fondo {
+.tasks-dialog-backdrop + .tasks-dialog-backdrop {
   z-index: 30;
 }
 
-.tareas-campo {
+.tasks-field {
   width: 100%;
   padding: 8px 11px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
+  background: var(--bar-background);
+  color: var(--text);
   font: inherit;
 }
 
-.tareas-campo:focus {
+.tasks-field:focus {
   outline: none;
-  border-color: var(--acento);
+  border-color: var(--accent);
 }
 
-select.tareas-campo {
+select.tasks-field {
   width: auto;
 }
 
-.tareas-campo-numero {
+.tasks-number-field {
   width: 76px;
 }
 
-.tareas-etiqueta-del-campo {
+.tasks-field-label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-fila-de-campos {
+.tasks-fields-row {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.tareas-casilla {
+.tasks-checkbox {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   cursor: pointer;
 }
 
-.tareas-casilla input {
+.tasks-checkbox input {
   margin-top: 3px;
-  accent-color: var(--acento);
+  accent-color: var(--accent);
 }
 
-.tareas-casilla small {
+.tasks-checkbox small {
   display: block;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-ayuda {
+.tasks-help {
   margin: 0;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 12px;
   line-height: 1.6;
 }
 
-.tareas-error {
+.tasks-error {
   margin: 0;
-  color: var(--acento);
+  color: var(--accent);
   font-size: 12px;
 }
 
-.tareas-chips,
-.tareas-botones {
+.tasks-chips,
+.tasks-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.tareas-botones {
+.tasks-buttons {
   justify-content: flex-end;
   gap: 8px;
 }
 
-.tareas-boton {
+.tasks-button {
   padding: 7px 14px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   cursor: pointer;
 }
 
-.tareas-boton:hover:not(:disabled) {
-  border-color: var(--tenue);
+.tasks-button:hover:not(:disabled) {
+  border-color: var(--dim);
 }
 
-.tareas-boton.principal {
-  border-color: var(--acento);
-  background: var(--acento);
-  color: var(--fondo);
+.tasks-button.main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--background);
   font-weight: 700;
 }
 
-.tareas-boton.principal.peligroso {
-  border-color: var(--tareas-vencida, #ff6f5e);
-  background: var(--tareas-vencida, #ff6f5e);
+.tasks-button.main.dangerous {
+  border-color: var(--tasks-overdue, #ff6f5e);
+  background: var(--tasks-overdue, #ff6f5e);
 }
 
-.tareas-boton:disabled {
+.tasks-button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.tareas-vista-previa {
-  color: var(--codigo);
+.tasks-preview {
+  color: var(--code);
 }
 
 /* El calendario del modo diario, dentro de la ventanita de la fecha. */
-.tareas-calendario {
+.tasks-calendar {
   align-self: center;
   width: 260px;
   font-size: 12px;
   line-height: 1.9;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-prioridades {
+.tasks-priorities {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   gap: 6px;
   outline: none;
 }
 
-.tareas-prioridad-opcion {
+.tasks-priority-option {
   height: 30px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 7px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font-weight: 700;
   cursor: pointer;
 }
 
-.tareas-prioridad-opcion.prioridad-a { color: var(--acento); }
-.tareas-prioridad-opcion.prioridad-b { color: var(--codigo); }
-.tareas-prioridad-opcion.prioridad-c { color: var(--texto); }
-.tareas-prioridad-opcion.ninguna { grid-column: span 2; font-weight: 400; }
+.tasks-priority-option.priority-a { color: var(--accent); }
+.tasks-priority-option.priority-b { color: var(--code); }
+.tasks-priority-option.priority-c { color: var(--text); }
+.tasks-priority-option.none { grid-column: span 2; font-weight: 400; }
 
-.tareas-prioridad-opcion:hover,
-.tareas-prioridad-opcion.elegida {
-  border-color: var(--acento);
-  background: var(--coincidencia);
+.tasks-priority-option:hover,
+.tasks-priority-option.chosen {
+  border-color: var(--accent);
+  background: var(--match);
 }
 
-.tareas-opciones {
+.tasks-options {
   max-height: 280px;
   overflow-y: auto;
   outline: none;
 }
 
-.tareas-opcion {
+.tasks-option {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -848,12 +848,12 @@ select.tareas-campo {
   border: none;
   border-radius: 6px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
 
-.tareas-opcion span:first-child {
+.tasks-option span:first-child {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -861,47 +861,47 @@ select.tareas-campo {
   text-overflow: ellipsis;
 }
 
-.tareas-opcion.marcada {
-  background: var(--seleccion);
-  color: var(--titulo);
+.tasks-option.checked {
+  background: var(--selection);
+  color: var(--heading);
 }
 
-.tareas-opcion-marca {
-  color: var(--acento);
+.tasks-option-mark {
+  color: var(--accent);
 }
 
-.tareas-paleta {
+.tasks-palette {
   width: min(520px, 92vw);
 }
 
-.tareas-ayuda-ventanita {
+.tasks-help-dialog {
   width: min(760px, 94vw);
 }
 
-.tareas-ayuda-grupos {
+.tasks-help-groups {
   columns: 2 300px;
   column-gap: 28px;
 }
 
-.tareas-ayuda-grupos section {
+.tasks-help-groups section {
   break-inside: avoid;
   margin-bottom: 14px;
 }
 
-.tareas-ayuda-grupos h2 {
+.tasks-help-groups h2 {
   margin: 0 0 6px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--acento);
+  color: var(--accent);
 }
 
-.tareas-ayuda-grupos dl {
+.tasks-help-groups dl {
   margin: 0;
 }
 
-.tareas-ayuda-grupos dl > div {
+.tasks-help-groups dl > div {
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
   gap: 8px;
@@ -909,93 +909,93 @@ select.tareas-campo {
   font-size: 12px;
 }
 
-.tareas-ayuda-grupos dt {
+.tasks-help-groups dt {
   white-space: nowrap;
 }
 
-.tareas-ayuda-grupos dd {
+.tasks-help-groups dd {
   margin: 0;
 }
 
 /* ── El borrador ── */
 
-.tareas-borrador {
+.tasks-draft {
   width: min(680px, 94vw);
 }
 
-.tareas-borrador-cabecera {
+.tasks-draft-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.tareas-borrador-lineas {
+.tasks-draft-lines {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.tareas-borrador-linea {
+.tasks-draft-line {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.tareas-borrador-flecha {
-  color: var(--tenue);
+.tasks-draft-arrow {
+  color: var(--dim);
 }
 
-.tareas-borrador-campo.en-normal {
-  border-color: var(--codigo);
-  caret-color: var(--codigo);
+.tasks-draft-field.in-normal {
+  border-color: var(--code);
+  caret-color: var(--code);
 }
 
-.tareas-sugerencias {
+.tasks-suggestions {
   padding: 6px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
 }
 
-.tareas-sugerencias small {
+.tasks-suggestions small {
   display: block;
   padding: 0 6px 4px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.tareas-vista-previa-del-borrador {
+.tasks-draft-preview {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin: 0;
   padding: 8px 11px;
-  border-left: 3px solid var(--acento);
+  border-left: 3px solid var(--accent);
   border-radius: 0 8px 8px 0;
-  background: var(--coincidencia);
+  background: var(--match);
 }
 
-.tareas-vista-previa-del-borrador small {
-  color: var(--tenue);
+.tasks-draft-preview small {
+  color: var(--dim);
 }
 
-.tareas-vista-previa-del-borrador code {
-  color: var(--titulo);
+.tasks-draft-preview code {
+  color: var(--heading);
   font: inherit;
 }
 
-.tareas-herramientas {
+.tasks-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.tareas-herramientas-separador {
+.tasks-tools-separator {
   width: 1px;
   margin: 2px 4px;
-  background: var(--seleccion);
+  background: var(--selection);
 }
 
-.tareas-borrador-pie {
+.tasks-draft-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1004,15 +1004,15 @@ select.tareas-campo {
 
 /* En ventanas angostas, primero se va el panel de filtros y después el de detalles. */
 @media (max-width: 1100px) {
-  .tareas-cuerpo,
-  .tareas-cuerpo.sin-detalles { grid-template-columns: minmax(0, 1fr) 260px; }
-  .tareas-cuerpo.sin-detalles,
-  .tareas-cuerpo.sin-filtros.sin-detalles { grid-template-columns: minmax(0, 1fr); }
-  .tareas-filtros { display: none; }
+  .tasks-body,
+  .tasks-body.no-details { grid-template-columns: minmax(0, 1fr) 260px; }
+  .tasks-body.no-details,
+  .tasks-body.no-filters.no-details { grid-template-columns: minmax(0, 1fr); }
+  .tasks-filters { display: none; }
 }
 
 @media (max-width: 760px) {
-  .tareas-cuerpo { grid-template-columns: minmax(0, 1fr) !important; }
-  .tareas-detalles { display: none; }
-  .tareas-pistas { display: none; }
+  .tasks-body { grid-template-columns: minmax(0, 1fr) !important; }
+  .tasks-details { display: none; }
+  .tasks-hints { display: none; }
 }

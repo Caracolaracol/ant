@@ -36,7 +36,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(<TestPage />);
 const initialChamber = Number(params.get("n") ?? 1) - 1;
 if (initialChamber > 0) {
   setTimeout(() => {
-    const nest = document.querySelector<HTMLElement>(".bienvenida-nido")!;
+    const nest = document.querySelector<HTMLElement>(".welcome-nest")!;
     nest.style.scrollSnapType = "none";
     nest.scrollLeft = initialChamber * nest.clientWidth;
   }, 50);

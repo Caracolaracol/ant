@@ -243,17 +243,17 @@ export function Sidebar(props: Props) {
 
   return (
     <SidebarContext.Provider value={sharedData}>
-      <nav className="barra" ref={sidebarElement} style={{ width: props.widthInPixels }}>
+      <nav className="sidebar" ref={sidebarElement} style={{ width: props.widthInPixels }}>
         {/* Clic derecho en el espacio libre: crear una nota o carpeta en la cámara. Las filas
             tienen su propio menú (y detienen el evento). */}
         <div
-          className="barra-contenido"
+          className="sidebar-content"
           onContextMenu={(event) =>
             chamberFolder && !props.isChamberLocked && sharedData.openContextMenu(event, createOptionsIn(chamberFolder))
           }
         >
           {/* En una fila: el selector de cámaras, el botón Tareas (si hay lista) y el engranaje. */}
-          <div className="barra-cabecera">
+          <div className="sidebar-header">
             {chamberFolder && props.openChamberName && (
               <ChamberSelector
                 openChamberName={props.openChamberName}
@@ -273,7 +273,7 @@ export function Sidebar(props: Props) {
           {/* El calendario se pliega al cambiar a una cámara sin modo diario (y se despliega al
               volver a una con diario): lo de abajo sube suave en vez de saltar. */}
           <CollapsibleSection isVisible={diaryFolder !== null}>
-            <section className="barra-diario">
+            <section className="sidebar-diary">
               <Calendar
                 daysWithNote={daysWithDiaryNote}
                 visibleNoteDay={dailyNoteDay(visibleDailyNotePath)}
@@ -293,11 +293,11 @@ export function Sidebar(props: Props) {
           )}
           {chamberFolder && (
             // Sin encabezado: el nombre de la cámara ya está arriba, en el selector.
-            <section className="barra-seccion">
+            <section className="sidebar-section">
               {treeWithoutHidden.length ? (
                 <TreeEntries entries={treeWithoutHidden} depthLevel={0} />
               ) : (
-                <div className="barra-vacia">{uiText.emptyFolder}</div>
+                <div className="sidebar-empty">{uiText.emptyFolder}</div>
               )}
             </section>
           )}
@@ -306,7 +306,7 @@ export function Sidebar(props: Props) {
         </div>
         {/* Borde invisible para cambiar el ancho; doble clic vuelve al ancho por defecto. */}
         <div
-          className="barra-tirador"
+          className="sidebar-handle"
           title={uiText.barBorder}
           onPointerDown={onEdgePress}
           onDoubleClick={() => props.onChangeWidth(null)}

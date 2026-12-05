@@ -6,14 +6,14 @@ import type { Ref } from "react";
 
 export function AntDrawing({ className, ref }: { className?: string; ref?: Ref<SVGSVGElement> }) {
   return (
-    <svg ref={ref} className={`hormiga ${className ?? ""}`} viewBox="0 0 64 40" aria-hidden="true">
+    <svg ref={ref} className={`ant ${className ?? ""}`} viewBox="0 0 64 40" aria-hidden="true">
       <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-        <g className="pata-a">
+        <g className="leg-a">
           <path d="M37 18L42 10L46 7" />
           <path d="M34 22L34 31L31 35" />
           <path d="M31 18L25 10L20 8" />
         </g>
-        <g className="pata-b">
+        <g className="leg-b">
           <path d="M37 22L42 30L46 33" />
           <path d="M34 18L34 9L31 5" />
           <path d="M31 22L25 30L20 32" />

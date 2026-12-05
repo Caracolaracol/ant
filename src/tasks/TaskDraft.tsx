@@ -26,7 +26,7 @@ const TOOL_CLASS: Partial<Record<DraftTool, TagKind>> = { "/proj": "proyecto", "
 interface Props {
   isNew: boolean;
   initialLines: DraftLine[];
-  initialMode: "insertar" | "normal";
+  initialMode: "insert" | "normal";
   /** Una herramienta para abrir al empezar (la `r` abre «vence», el `+` abre «proyecto»). */
   initialTool?: DraftTool;
   today: string;
@@ -39,7 +39,7 @@ interface Props {
 
 /** Una ventanita de lista sobre el borrador: los comandos de `/` o las etiquetas que coinciden. */
 interface Suggestions {
-  kind: "barra" | "etiqueta";
+  kind: "slash" | "tag";
   from: number;
   to: number;
   options: { text: string; value: string }[];
@@ -141,7 +141,7 @@ export function TaskDraft(props: Props) {
     setLines([...lines.slice(0, after), { level: activeLine.level + 1, text: "" }, ...lines.slice(after)]);
     pendingCursor.current = { linea: after, position: 0 };
     setActive(after);
-    setMode("insertar");
+    setMode("insert");
   };
 
   /** Mete o saca la línea activa (la primera siempre queda en su nivel; una subtarea no puede quedar dos niveles adentro de la anterior). */
@@ -186,7 +186,7 @@ export function TaskDraft(props: Props) {
       const options = TOOLBAR_COMMANDS
         .filter((command) => command.startsWith(word) || texts.draft.commands[command].toLowerCase().includes(word.slice(1)))
         .map((command) => ({ text: `${command}  ${texts.draft.commands[command]}`, value: command }));
-      return setSuggestions(options.length ? { kind: "barra", from, to, options, checked: 0 } : null);
+      return setSuggestions(options.length ? { kind: "slash", from, to, options, checked: 0 } : null);
     }
     const label = /^(\+|@|::)(\S*)$/.exec(word);
     if (label) {
@@ -195,7 +195,7 @@ export function TaskDraft(props: Props) {
         .filter(([name]) => name !== label[2] && (!label[2] || matchesInOrder(name, label[2]) !== null))
         .slice(0, 8)
         .map(([name]) => ({ text: `${label[1]}${name}`, value: `${label[1]}${name}` }));
-      return setSuggestions(options.length ? { kind: "etiqueta", from, to, options, checked: 0 } : null);
+      return setSuggestions(options.length ? { kind: "tag", from, to, options, checked: 0 } : null);
     }
     setSuggestions(null);
   };
@@ -205,7 +205,7 @@ export function TaskDraft(props: Props) {
     if (!suggestions) return;
     const option = suggestions.options[index];
     const text = activeLine.text;
-    if (suggestions.kind === "barra") {
+    if (suggestions.kind === "slash") {
       setTool({ which: option.value as DraftTool, range: [suggestions.from, suggestions.to] });
     } else {
       const newText = `${text.slice(0, suggestions.from)}${option.value} ${text.slice(suggestions.to).trimStart()}`;
@@ -241,7 +241,7 @@ export function TaskDraft(props: Props) {
     }
     changeText(active, text, cursor);
     setTool(null);
-    setMode("insertar");
+    setMode("insert");
   };
 
   /** Teclas del modo Insertar. */
@@ -277,7 +277,7 @@ export function TaskDraft(props: Props) {
     const cursor = field.selectionStart ?? 0;
     const moveTo = (position: number) => field.setSelectionRange(Math.max(0, Math.min(position, text.length)), Math.max(0, Math.min(position, text.length)));
     const insertAt = (position: number) => {
-      setMode("insertar");
+      setMode("insert");
       pendingCursor.current = { linea: active, position };
     };
     const pending = pendingKey.current;
@@ -319,21 +319,21 @@ export function TaskDraft(props: Props) {
 
   return (
     <>
-      <div className="modal-fondo tareas-ventanita-fondo" onMouseDown={(event) => event.target === event.currentTarget && props.onClose()}>
-        <div className="modal tareas-ventanita tareas-borrador" role="dialog" aria-label={props.isNew ? texts.draft.new : texts.draft.edit}>
-          <header className="tareas-borrador-cabecera">
+      <div className="modal-backdrop tasks-dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && props.onClose()}>
+        <div className="modal tasks-dialog tasks-draft" role="dialog" aria-label={props.isNew ? texts.draft.new : texts.draft.edit}>
+          <header className="tasks-draft-header">
             <h1>{props.isNew ? texts.draft.new : texts.draft.edit}</h1>
-            <span className={`tareas-modo ${mode}`}>{texts.draft.modes[mode]}</span>
+            <span className={`tasks-mode ${mode}`}>{texts.draft.modes[mode]}</span>
           </header>
-          <div className="tareas-borrador-lineas">
+          <div className="tasks-draft-lines">
             {lines.map((line, i) => (
-              <div key={i} className={`tareas-borrador-linea${i === active ? " activa" : ""}`} style={{ paddingLeft: line.level * 22 }}>
-                {line.level > 0 && <span className="tareas-borrador-flecha">↳</span>}
+              <div key={i} className={`tasks-draft-line${i === active ? " active" : ""}`} style={{ paddingLeft: line.level * 22 }}>
+                {line.level > 0 && <span className="tasks-draft-arrow">↳</span>}
                 <input
                   ref={(field) => {
                     fields.current[i] = field;
                   }}
-                  className={`tareas-campo tareas-borrador-campo${mode === "normal" && i === active ? " en-normal" : ""}`}
+                  className={`tasks-field tasks-draft-field${mode === "normal" && i === active ? " in-normal" : ""}`}
                   value={line.text}
                   spellCheck={false}
                   placeholder={i === 0 ? texts.draft.placeholder : texts.draft.subtaskPlaceholder}
@@ -342,9 +342,9 @@ export function TaskDraft(props: Props) {
                     changeText(i, event.target.value);
                     updateSuggestions(event.target.value, event.target.selectionStart ?? event.target.value.length);
                   }}
-                  onKeyDown={(event) => (mode === "insertar" ? onInsertKey(event) : onNormalKey(event))}
+                  onKeyDown={(event) => (mode === "insert" ? onInsertKey(event) : onNormalKey(event))}
                   onKeyUp={(event) => {
-                    if (mode === "insertar" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+                    if (mode === "insert" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
                       updateSuggestions(event.currentTarget.value, event.currentTarget.selectionStart ?? 0);
                     }
                   }}
@@ -353,14 +353,14 @@ export function TaskDraft(props: Props) {
             ))}
           </div>
           {suggestions && (
-            <div className="tareas-sugerencias">
-              <small>{suggestions.kind === "barra" ? texts.draft.insertData : texts.draft.navigateSuggestions}</small>
-              <ul className="tareas-opciones">
+            <div className="tasks-suggestions">
+              <small>{suggestions.kind === "slash" ? texts.draft.insertData : texts.draft.navigateSuggestions}</small>
+              <ul className="tasks-options">
                 {suggestions.options.map((option, i) => (
                   <li key={option.value}>
                     <button
                       type="button"
-                      className={`tareas-opcion${i === suggestions.checked ? " marcada" : ""}`}
+                      className={`tasks-option${i === suggestions.checked ? " checked" : ""}`}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => chooseSuggestion(i)}
                     >
@@ -372,13 +372,13 @@ export function TaskDraft(props: Props) {
             </div>
           )}
           {rewritten && (
-            <p className="tareas-vista-previa-del-borrador">
+            <p className="tasks-draft-preview">
               <small>{texts.draft.willBeSavedAs}</small>
               <code>{rewritten}</code>
             </p>
           )}
-          {message && <p className={message.esError ? "tareas-error" : "tareas-ayuda"}>{message.text}</p>}
-          <div className="tareas-herramientas" onMouseDown={(event) => event.preventDefault()}>
+          {message && <p className={message.esError ? "tasks-error" : "tasks-help"}>{message.text}</p>}
+          <div className="tasks-tools" onMouseDown={(event) => event.preventDefault()}>
             {([
               ["/due", texts.draft.tools.due],
               ["/rec", texts.draft.tools.recurrence],
@@ -388,19 +388,19 @@ export function TaskDraft(props: Props) {
               ["/ctx", texts.draft.tools.context],
               ["persona", texts.draft.tools.persona],
             ] as [DraftTool, string][]).map(([which, name]) => (
-              <button key={which} type="button" className="tareas-chip" onClick={() => setTool({ which, range: null })}>{name}</button>
+              <button key={which} type="button" className="tasks-chip" onClick={() => setTool({ which, range: null })}>{name}</button>
             ))}
-            <span className="tareas-herramientas-separador" />
-            <button type="button" className="tareas-chip" onClick={addSubtask}>{texts.draft.tools.subtask}</button>
-            <button type="button" className="tareas-chip" title={texts.draft.tools.indent} aria-label={texts.draft.tools.indent} disabled={active === 0} onClick={() => changeLevel(1)}>&gt;</button>
-            <button type="button" className="tareas-chip" title={texts.draft.tools.outdent} aria-label={texts.draft.tools.outdent} disabled={active === 0} onClick={() => changeLevel(-1)}>&lt;</button>
-            <button type="button" className="tareas-chip" onClick={removeLine}>{texts.draft.tools.removeLine}</button>
+            <span className="tasks-tools-separator" />
+            <button type="button" className="tasks-chip" onClick={addSubtask}>{texts.draft.tools.subtask}</button>
+            <button type="button" className="tasks-chip" title={texts.draft.tools.indent} aria-label={texts.draft.tools.indent} disabled={active === 0} onClick={() => changeLevel(1)}>&gt;</button>
+            <button type="button" className="tasks-chip" title={texts.draft.tools.outdent} aria-label={texts.draft.tools.outdent} disabled={active === 0} onClick={() => changeLevel(-1)}>&lt;</button>
+            <button type="button" className="tasks-chip" onClick={removeLine}>{texts.draft.tools.removeLine}</button>
           </div>
-          <footer className="tareas-borrador-pie">
-            <span className="tareas-ayuda">{texts.draft.footer}</span>
-            <div className="tareas-botones">
-              <button type="button" className="tareas-boton" onClick={props.onClose}>{texts.cancel}</button>
-              <button type="button" className="tareas-boton principal" disabled={isSaving} onClick={() => void save()}>{texts.draft.save}</button>
+          <footer className="tasks-draft-footer">
+            <span className="tasks-help">{texts.draft.footer}</span>
+            <div className="tasks-buttons">
+              <button type="button" className="tasks-button" onClick={props.onClose}>{texts.cancel}</button>
+              <button type="button" className="tasks-button main" disabled={isSaving} onClick={() => void save()}>{texts.draft.save}</button>
             </div>
           </footer>
         </div>

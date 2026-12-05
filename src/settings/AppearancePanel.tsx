@@ -165,37 +165,37 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
         : null;
 
   return (
-    <div className="apariencia">
-      <div className="apariencia-cabecera">
+    <div className="appearance">
+      <div className="appearance-header">
         <h1>{uiText.areas.apariencia}</h1>
-        <label className="apariencia-por-camara">
+        <label className="appearance-per-chamber">
           {uiText.appearancePerChamber}
           <Interruptor isActive={perChamber} name={uiText.appearancePerChamber} onChange={changePerChamber} />
         </label>
       </div>
 
-      <div className="apariencia-alcance">
-        <div className="apariencia-de-quien">
-          <DugHollow shape="camara" irregularity={3.4} className={`apariencia-hueco${menuPosition ? " abierto" : ""}`}>
+      <div className="appearance-scope">
+        <div className="appearance-owner">
+          <DugHollow shape="chamber" irregularity={3.4} className={`appearance-hollow${menuPosition ? " open" : ""}`}>
             {perChamber ? (
               <button
                 type="button"
-                className="apariencia-camara-boton"
+                className="appearance-chamber-button"
                 aria-haspopup="listbox"
                 aria-expanded={Boolean(menuPosition)}
                 aria-label={uiText.chooseAppearanceOwner}
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => toggleMenu(event.currentTarget)}
               >
-                <span className="apariencia-camara-nombre">
+                <span className="appearance-chamber-name">
                   <small>{chosenChamber === null ? uiText.appearanceOf : uiText.chamberAppearance}</small>
                   <b>{chosenChamberName}</b>
                 </span>
                 <Icon iconName="chevrons-up-down" sizeInPixels={14} />
               </button>
             ) : (
-              <div className="apariencia-camara-boton">
-                <span className="apariencia-camara-nombre">
+              <div className="appearance-chamber-button">
+                <span className="appearance-chamber-name">
                   <small>{uiText.appearanceOf}</small>
                   <b>{uiText.wholeAnthill}</b>
                 </span>
@@ -203,12 +203,12 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
             )}
           </DugHollow>
           {perChamber && chosenChamber !== null && (
-            <label className="apariencia-propia">
+            <label className="appearance-own">
               <Interruptor isActive={!chamberUsesAnthills} name={uiText.ownAppearance} onChange={changeOwnAppearance} small />
               {uiText.ownAppearance}
             </label>
           )}
-          {scopeHelp && <p className="ajuste-ayuda">{scopeHelp}</p>}
+          {scopeHelp && <p className="setting-help">{scopeHelp}</p>}
           {menuPosition && (
             <ContextMenu
               x={menuPosition.x}
@@ -230,14 +230,14 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
         <Preview appearance={appearance} chamberName={chosenChamber === null ? displayName(settings.camara_abierta ?? "") : chosenChamberName} />
       </div>
 
-      <div className="editor-pestanas" role="tablist" aria-label={uiText.areas.apariencia}>
+      <div className="editor-tabs" role="tablist" aria-label={uiText.areas.apariencia}>
         {(["colors", "typography"] as const).map((possibleTab) => (
           <button
             key={possibleTab}
             type="button"
             role="tab"
             aria-selected={possibleTab === tab}
-            className={`editor-pestana${possibleTab === tab ? " elegida" : ""}`}
+            className={`editor-tab${possibleTab === tab ? " chosen" : ""}`}
             onClick={() => setTab(possibleTab)}
           >
             {uiText.appearanceTabs[possibleTab]}
@@ -246,13 +246,13 @@ export function AppearancePanel({ settings, changeSettings, anthillChambers, enc
       </div>
 
       {chamberUsesAnthills && (
-        <div className="apariencia-heredada-aviso">
+        <div className="appearance-inherited-notice">
           <span>{uiText.usesTheAnthills(chosenChamberName)}</span>
           <button type="button" onClick={() => changeOwnAppearance(true)}>{uiText.giveItsOwnAppearance}</button>
         </div>
       )}
 
-      <div className={`apariencia-contenido${chamberUsesAnthills ? " heredada" : ""}`} inert={chamberUsesAnthills}>
+      <div className={`appearance-content${chamberUsesAnthills ? " inherited" : ""}`} inert={chamberUsesAnthills}>
         {tab === "colors" ? (
           <ColorsTab
             appearance={appearance}
@@ -286,32 +286,32 @@ function ColorsTab({
 
   return (
     <>
-      <div className="ajuste">
-        <div className="ajuste-titulo">{uiText.theme}</div>
-        <div className="ajuste-temas">
+      <div className="setting">
+        <div className="setting-title">{uiText.theme}</div>
+        <div className="setting-themes">
           {THEMES.map((theme) => (
             <button
               key={theme.id}
               type="button"
               aria-pressed={theme.id === chosenTheme}
-              className={`ajuste-tema${theme.id === chosenTheme ? " elegido" : ""}`}
+              className={`setting-theme${theme.id === chosenTheme ? " chosen" : ""}`}
               style={{ background: theme.colors.fondo, color: theme.colors.texto }}
               onClick={() => {
                 setChosenColorIndex(0);
                 changeAppearance(appearanceWithTheme(appearance, theme.id));
               }}
             >
-              <span className="ajuste-tema-punto" style={{ background: theme.colors.acento }} />
+              <span className="setting-theme-dot" style={{ background: theme.colors.acento }} />
               {uiText.themeNames[theme.id]}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="ajuste">
-        <div className="apariencia-fila-titulo">
-          <span className="ajuste-titulo">{uiText.backgroundTitle}</span>
-          <div className="apariencia-segmentos" role="radiogroup" aria-label={uiText.backgroundKind}>
+      <div className="setting">
+        <div className="appearance-row-title">
+          <span className="setting-title">{uiText.backgroundTitle}</span>
+          <div className="appearance-segments" role="radiogroup" aria-label={uiText.backgroundKind}>
             {(["solido", "degradado"] as const).map((type) => {
               const isChosen = (type === "degradado") === withGradient;
               return (
@@ -320,7 +320,7 @@ function ColorsTab({
                   type="button"
                   role="radio"
                   aria-checked={isChosen}
-                  className={isChosen ? "elegido" : ""}
+                  className={isChosen ? "chosen" : ""}
                   onClick={() => {
                     if (isChosen) return;
                     setChosenColorIndex(0);
@@ -349,19 +349,19 @@ function ColorsTab({
                 changeAppearance(appearanceWithTheme(appearance, THEMES[0].id));
               }}
             />
-            <p className="ajuste-ayuda apariencia-nota">{uiText.gradientBars}</p>
+            <p className="setting-help appearance-note">{uiText.gradientBars}</p>
           </>
         ) : (
-          <div className="apariencia-solidos">
+          <div className="appearance-solids">
             {(["fondo", "fondo-bajo"] as const).map((variableName) => (
-              <label key={variableName} className="apariencia-solido">
+              <label key={variableName} className="appearance-solid">
                 <input
                   type="color"
-                  className="apariencia-muestra grande"
+                  className="appearance-sample large"
                   value={appearanceColor(appearance, variableName)}
                   onChange={(event) => changeAppearance(appearanceWithSolidBackground(appearance, { [variableName]: event.target.value }), true)}
                 />
-                <span className="apariencia-solido-texto">
+                <span className="appearance-solid-text">
                   <span>{variableName === "fondo" ? uiText.window : uiText.bars}</span>
                   <small>{variableName === "fondo" ? uiText.windowHelp : uiText.barsHelp}</small>
                 </span>
@@ -372,20 +372,20 @@ function ColorsTab({
         )}
       </div>
 
-      <div className="ajuste">
-        <div className="apariencia-fila-titulo">
-          <span className="ajuste-titulo">{uiText.textColors}</span>
-          <small className="ajuste-ayuda apariencia-nota">{uiText.textColorsHelp}</small>
+      <div className="setting">
+        <div className="appearance-row-title">
+          <span className="setting-title">{uiText.textColors}</span>
+          <small className="setting-help appearance-note">{uiText.textColorsHelp}</small>
         </div>
-        <div className="apariencia-colores-del-texto">
+        <div className="appearance-text-colors">
           {TEXT_VARIABLES.map((variableName) => {
             const isAutomatic = !appearance.colores_fijos.includes(variableName);
             const color = appearanceColor(appearance, variableName);
             return (
-              <div key={variableName} className="apariencia-color-del-texto">
+              <div key={variableName} className="appearance-text-color">
                 <input
                   type="color"
-                  className="apariencia-muestra"
+                  className="appearance-sample"
                   aria-label={uiText.colorNames[variableName]}
                   value={color}
                   onChange={(event) => changeAppearance(appearanceWithFixedColor(appearance, variableName, event.target.value), true)}
@@ -393,7 +393,7 @@ function ColorsTab({
                 <span>{uiText.colorNames[variableName]}</span>
                 <button
                   type="button"
-                  className={`apariencia-auto${isAutomatic ? " activo" : ""}`}
+                  className={`appearance-auto${isAutomatic ? " active" : ""}`}
                   aria-pressed={isAutomatic}
                   title={isAutomatic ? uiText.followsBackground : uiText.chosenByHand}
                   onClick={() =>
@@ -418,8 +418,8 @@ function TypographyTab({ appearance, changeAppearance }: TabProps) {
   const uiText = useUiText();
   return (
     <>
-      <p className="ajuste-ayuda apariencia-nota">{uiText.appTypography}</p>
-      <div className="editor-lista">
+      <p className="setting-help appearance-note">{uiText.appTypography}</p>
+      <div className="editor-list">
         {TYPOGRAPHY_PARTS.map((part: TypographyPart) => {
           const { name, help } = uiText.typographyParts[part];
           const typography = appearance.tipografia[part] ?? { fuente: null, tamano: null };
@@ -432,16 +432,16 @@ function TypographyTab({ appearance, changeAppearance }: TabProps) {
             );
           const hasSomethingChosen = typography.fuente !== null || typography.tamano !== null;
           return (
-            <div key={part} className="editor-fila apariencia-parte">
-              <div className="editor-fila-texto">
+            <div key={part} className="editor-row appearance-part">
+              <div className="editor-row-text">
                 <span>{name}</span>
                 <small>{help}</small>
               </div>
-              <span className="apariencia-muestra-de-letra" aria-hidden="true" style={{ fontFamily: cssFont(typography.fuente) ?? "var(--fuente)" }}>
+              <span className="appearance-font-sample" aria-hidden="true" style={{ fontFamily: cssFont(typography.fuente) ?? "var(--font)" }}>
                 Aa
               </span>
               <select
-                className="ajuste-select apariencia-fuente"
+                className="setting-select appearance-font"
                 aria-label={uiText.fontOf(name)}
                 value={typography.fuente ?? ""}
                 onChange={(event) => changeAppearance(appearanceWithTypography(appearance, part, { fuente: event.target.value || null }))}
@@ -451,14 +451,14 @@ function TypographyTab({ appearance, changeAppearance }: TabProps) {
                   <option key={font.id} value={font.id}>{uiText.fontNames[font.id]}</option>
                 ))}
               </select>
-              <div className="apariencia-tamano" role="group" aria-label={uiText.sizeOf(name)}>
+              <div className="appearance-size" role="group" aria-label={uiText.sizeOf(name)}>
                 <button type="button" aria-label={uiText.smaller} onClick={() => changeSize(-1)}>−</button>
-                <span className={typography.tamano === null ? "por-defecto" : ""}>{size} px</span>
+                <span className={typography.tamano === null ? "default" : ""}>{size} px</span>
                 <button type="button" aria-label={uiText.larger} onClick={() => changeSize(1)}>+</button>
               </div>
               <button
                 type="button"
-                className="apariencia-restablecer"
+                className="appearance-reset"
                 title={uiText.backToDefaults}
                 aria-label={uiText.backToDefaults}
                 disabled={!hasSomethingChosen}
@@ -470,7 +470,7 @@ function TypographyTab({ appearance, changeAppearance }: TabProps) {
           );
         })}
       </div>
-      <p className="ajuste-ayuda apariencia-nota">{uiText.automaticEditorFont}</p>
+      <p className="setting-help appearance-note">{uiText.automaticEditorFont}</p>
     </>
   );
 }
@@ -486,21 +486,21 @@ function Preview({ appearance, chamberName }: { appearance: Appearance; chamberN
   const fontOf = (part: TypographyPart): CSSProperties => {
     const typography = appearance.tipografia[part];
     return {
-      fontFamily: cssFont(typography?.fuente) ?? "var(--fuente)",
+      fontFamily: cssFont(typography?.fuente) ?? "var(--font)",
       fontSize: `${Math.round((typography?.tamano ?? DEFAULT_SIZES[part]) * 0.72)}px`,
     };
   };
   return (
-    <div className="apariencia-vista-previa" role="img" aria-label={uiText.preview} style={{ background: windowBackground(appearance), color: color("texto") }}>
-      <div className="vista-previa-cuerpo">
-        <div className="vista-previa-barra" style={{ ...fontOf("barra"), color: color("tenue") }}>
-          <div className="vista-previa-camara" style={{ background: color("fondo-bajo"), color: color("titulo") }}>{chamberName || "Ant"}</div>
+    <div className="appearance-preview" role="img" aria-label={uiText.preview} style={{ background: windowBackground(appearance), color: color("texto") }}>
+      <div className="preview-body">
+        <div className="preview-sidebar" style={{ ...fontOf("barra"), color: color("tenue") }}>
+          <div className="preview-chamber" style={{ background: color("fondo-bajo"), color: color("titulo") }}>{chamberName || "Ant"}</div>
           <div>01 – El hormiguero</div>
           <div style={{ color: color("titulo"), fontWeight: 700 }}>02 – La lluvia</div>
           <div style={{ color: color("acento"), paddingLeft: 10 }}>La cueva</div>
           <div>03 – La mudanza</div>
         </div>
-        <div className="vista-previa-editor">
+        <div className="preview-editor">
           <div style={{ ...fontOf("titulos"), color: color("titulo"), fontWeight: 700, lineHeight: 1.3 }}>La lluvia</div>
           <p style={{ ...fontOf("editor"), lineHeight: 1.6 }}>
             Llovió toda la noche sobre el hormiguero. En la cámara más honda,{" "}
@@ -509,7 +509,7 @@ function Preview({ appearance, chamberName }: { appearance: Appearance; chamberN
           </p>
         </div>
       </div>
-      <div className="vista-previa-estado" style={{ ...fontOf("estado"), background: color("fondo-bajo"), color: color("tenue") }}>
+      <div className="preview-status-bar" style={{ ...fontOf("estado"), background: color("fondo-bajo"), color: color("tenue") }}>
         <span>02 – La lluvia.md</span>
         <span>214</span>
       </div>
@@ -525,10 +525,10 @@ function Interruptor({ isActive, name, onChange, small }: { isActive: boolean; n
       role="switch"
       aria-checked={isActive}
       aria-label={name}
-      className={`interruptor${isActive ? " activo" : ""}${small ? " pequeno" : ""}`}
+      className={`switch${isActive ? " active" : ""}${small ? " small" : ""}`}
       onClick={() => onChange(!isActive)}
     >
-      <span className="interruptor-perilla" />
+      <span className="switch-knob" />
     </button>
   );
 }

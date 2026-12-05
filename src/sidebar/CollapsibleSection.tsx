@@ -43,8 +43,8 @@ export function CollapsibleSection({ isVisible, children }: Props) {
 
   if (!isMounted) return null;
   return (
-    <div className={`seccion-plegable${isExpanded ? " desplegada" : ""}`} aria-hidden={!isVisible || undefined} inert={!isVisible}>
-      <div className="seccion-plegable-interior">{isVisible ? children : lastContent.current}</div>
+    <div className={`collapsible-section${isExpanded ? " expanded" : ""}`} aria-hidden={!isVisible || undefined} inert={!isVisible}>
+      <div className="collapsible-section-inner">{isVisible ? children : lastContent.current}</div>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function RenameChamber({ previousName, onRename, onClose }: Props) {
 
   return (
     <div
-      className="modal-fondo modal-encima"
+      className="modal-backdrop modal-on-top"
       onMouseDown={(event) => !isSaving && event.target === event.currentTarget && onClose()}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -53,11 +53,11 @@ export function RenameChamber({ previousName, onRename, onClose }: Props) {
         }
       }}
     >
-      <div className="modal nuevo-hormiguero" role="dialog" aria-modal="true" aria-label={title}>
-        <button className="modal-cerrar" aria-label={uiText.close} disabled={isSaving} onClick={onClose}>×</button>
+      <div className="modal new-anthill" role="dialog" aria-modal="true" aria-label={title}>
+        <button className="modal-close" aria-label={uiText.close} disabled={isSaving} onClick={onClose}>×</button>
         <h1>{title}</h1>
-        <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={saveName}>
-          <label className="elegir-hormiguero-campo">
+        <form className="choose-anthill choose-anthill-new" onSubmit={saveName}>
+          <label className="choose-anthill-field">
             <span>{uiText.noteName}</span>
             <input
               ref={nameField}
@@ -67,8 +67,8 @@ export function RenameChamber({ previousName, onRename, onClose }: Props) {
               onChange={(event) => setName(event.target.value)}
             />
           </label>
-          <button type="submit" className="elegir-hormiguero-cavar" disabled={!canSave}>{uiText.renameChamberSave}</button>
-          {errorMessage && <p className="elegir-hormiguero-error" role="alert">{errorMessage}</p>}
+          <button type="submit" className="choose-anthill-dig" disabled={!canSave}>{uiText.renameChamberSave}</button>
+          {errorMessage && <p className="choose-anthill-error" role="alert">{errorMessage}</p>}
         </form>
       </div>
     </div>

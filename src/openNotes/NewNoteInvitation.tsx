@@ -16,13 +16,13 @@ interface Props {
 export function NewNoteInvitation({ chamberName, newNoteShortcut, onCreateNewNote }: Props) {
   const uiText = useUiText();
   return (
-    <div className="invitacion">
-      <div className="invitacion-icono">
+    <div className="invitation">
+      <div className="invitation-icon">
         <Icon iconName="file-plus" sizeInPixels={26} />
       </div>
       <h1>{uiText.noOpenNoteTitle}</h1>
       <p>{uiText.noOpenNoteText(chamberName)}</p>
-      <button className="invitacion-boton" onClick={onCreateNewNote}>
+      <button className="invitation-button" onClick={onCreateNewNote}>
         {uiText.newNoteTitle}
         <kbd>{newNoteShortcut}</kbd>
       </button>

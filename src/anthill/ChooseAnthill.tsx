@@ -64,9 +64,9 @@ export function ChooseAnthill({ language, onChooseFolder }: Props) {
     );
 
   return (
-    <div className="elegir-hormiguero">
-      <form className="elegir-hormiguero-nuevo" onSubmit={digNewAnthill}>
-        <label className="elegir-hormiguero-campo">
+    <div className="choose-anthill">
+      <form className="choose-anthill-new" onSubmit={digNewAnthill}>
+        <label className="choose-anthill-field">
           <span>{uiText.folderName}</span>
           <input
             value={anthillName}
@@ -75,9 +75,9 @@ export function ChooseAnthill({ language, onChooseFolder }: Props) {
             onChange={(event) => setAnthillName(event.target.value)}
           />
         </label>
-        <div className="elegir-hormiguero-campo">
+        <div className="choose-anthill-field">
           <span>{uiText.inside}</span>
-          <div className="elegir-hormiguero-donde">
+          <div className="choose-anthill-where">
             <code title={anthillParentFolder ?? undefined}>
               {anthillParentFolder ? markAsLeftToRight(anthillParentFolder) : "…"}
             </code>
@@ -86,7 +86,7 @@ export function ChooseAnthill({ language, onChooseFolder }: Props) {
             </button>
           </div>
         </div>
-        <label className="elegir-hormiguero-ejemplo">
+        <label className="choose-anthill-example">
           <input type="checkbox" checked={shouldFillWithExample} onChange={(event) => setShouldFillWithExample(event.target.checked)} />
           <span>
             {uiText.fillWithExample}
@@ -95,21 +95,21 @@ export function ChooseAnthill({ language, onChooseFolder }: Props) {
         </label>
         <button
           type="submit"
-          className="elegir-hormiguero-cavar"
+          className="choose-anthill-dig"
           disabled={isWorking || !anthillParentFolder || !anthillName.trim()}
         >
           {uiText.digAnthill}
         </button>
       </form>
-      <div className="elegir-hormiguero-o"><span>{uiText.o}</span></div>
+      <div className="choose-anthill-or"><span>{uiText.o}</span></div>
       <button
-        className="elegir-hormiguero-existente"
+        className="choose-anthill-existing"
         disabled={isWorking}
         onClick={() => obtainAndDeliverFolder(() => chooseFolderWithDialog(anthillParentFolder))}
       >
         {uiText.useFolder}
       </button>
-      {errorMessage && <p className="elegir-hormiguero-error">{errorMessage}</p>}
+      {errorMessage && <p className="choose-anthill-error">{errorMessage}</p>}
     </div>
   );
 }

@@ -74,10 +74,10 @@ test("los temas dejan un fondo sólido sin colores fijos y se reconocen", () => 
 test("variables de la tipografía", () => {
   const withEditor = appearanceWithTypography(fullAppearance({}), "editor", { fuente: "serif", tamano: 18 });
   const variables = typographyVariables(withEditor.tipografia);
-  assert.match(variables["--fuente-del-editor"]!, /serif$/);
-  assert.equal(variables["--tamano-del-editor"], "18px");
-  assert.equal(variables["--tamano-del-editor-con-libro"], "1em", "el tamaño elegido manda sobre el de libro");
-  assert.equal(variables["--fuente-de-la-barra"], null, "lo que no se eligió se quita");
+  assert.match(variables["--editor-font"]!, /serif$/);
+  assert.equal(variables["--editor-size"], "18px");
+  assert.equal(variables["--editor-size-with-book-font"], "1em", "el tamaño elegido manda sobre el de libro");
+  assert.equal(variables["--sidebar-font"], null, "lo que no se eligió se quita");
   const withoutSize = typographyVariables(appearanceWithTypography(withEditor, "editor", { tamano: null }).tipografia);
-  assert.equal(withoutSize["--tamano-del-editor-con-libro"], null);
+  assert.equal(withoutSize["--editor-size-with-book-font"], null);
 });

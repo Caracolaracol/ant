@@ -4,7 +4,7 @@
    principal (App.css). */
 
 /* Del tamaño del diseño (920 × 680) como máximo; en una ventana más chica, lo que quepa. */
-.ajustes {
+.settings {
   display: flex;
   flex-direction: column;
   width: min(100%, 920px);
@@ -15,141 +15,141 @@
 }
 
 /* Cabecera: «Ajustes» a la izquierda y la × a la derecha, separadas del resto por una línea. */
-.ajustes-cabecera {
+.settings-header {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   height: 46px;
   padding: 0 10px 0 20px;
-  border-bottom: 1px solid var(--seleccion);
-  background: var(--fondo-bajo);
+  border-bottom: 1px solid var(--selection);
+  background: var(--bar-background);
   font-weight: 700;
-  color: var(--titulo);
+  color: var(--heading);
   user-select: none;
 }
 
-.ajustes-cerrar {
+.settings-close {
   width: 32px;
   height: 32px;
   padding: 0;
   border: none;
   border-radius: 6px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
 }
 
-.ajustes-cerrar:hover {
-  color: var(--texto);
-  background: var(--coincidencia);
+.settings-close:hover {
+  color: var(--text);
+  background: var(--match);
 }
 
 /* Debajo de la cabecera: áreas y panel, uno al lado del otro. */
-.ajustes-cuerpo {
+.settings-body {
   flex: 1;
   min-height: 0;
   display: flex;
 }
 
 /* Columna de áreas. */
-.ajustes-areas {
+.settings-areas {
   width: clamp(120px, 21vw, 172px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 16px 8px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
   user-select: none;
 }
 
-.ajustes-area {
+.settings-area {
   padding: 7px 10px;
   border-radius: 6px;
-  color: var(--tenue);
+  color: var(--dim);
   cursor: pointer;
 }
 
-.ajustes-area:hover {
-  color: var(--texto);
+.settings-area:hover {
+  color: var(--text);
 }
 
-.ajustes-area.activa {
-  color: var(--titulo);
-  background: var(--seleccion);
+.settings-area.active {
+  color: var(--heading);
+  background: var(--selection);
 }
 
-/* `--relleno-lateral-del-panel` también lo usa la tierra de Ajustes → Editor para llegar a los bordes. */
-.ajustes-panel {
-  --relleno-lateral-del-panel: clamp(14px, 3.5vw, 28px);
+/* `--panel-side-padding` también lo usa la tierra de Ajustes → Editor para llegar a los bordes. */
+.settings-panel {
+  --panel-side-padding: clamp(14px, 3.5vw, 28px);
   position: relative;
   flex: 1;
   min-width: 0;
-  padding: 20px var(--relleno-lateral-del-panel) 28px;
+  padding: 20px var(--panel-side-padding) 28px;
   overflow-y: auto;
 }
 
-.ajustes-panel h1 {
+.settings-panel h1 {
   margin: 0 0 20px;
   font-size: 19px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.ajuste-titulo {
+.setting-title {
   font-weight: 700;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.ajuste-ayuda {
+.setting-help {
   margin: 4px 0 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* El hormiguero y la lista de cámaras: nombre, ruta (cortada con «…» si es larga) y botones. La
    cámara abierta lleva el borde del color de acento. */
-.ajuste-camaras {
+.setting-chambers {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-bottom: 12px;
 }
 
-.ajuste-camara {
+.setting-chamber {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
 }
 
-.ajuste-camara.actual {
-  border-color: var(--acento);
+.setting-chamber.current {
+  border-color: var(--accent);
 }
 
-.ajuste-camara-nombre {
+.setting-chamber-name {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.ajuste-camara-nombre b {
-  color: var(--titulo);
+.setting-chamber-name b {
+  color: var(--heading);
   overflow-wrap: anywhere;
 }
 
 /* Debajo del nombre de la «Entrada»: qué es (las notas sueltas en la raíz del hormiguero). */
-.ajuste-camara-detalle {
+.setting-chamber-detail {
   font-size: 11px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.ajuste-camara-nombre code {
+.setting-chamber-name code {
   font-size: 11px;
   overflow: hidden;
   white-space: nowrap;
@@ -158,62 +158,62 @@
   text-align: left;
 }
 
-.ajuste-camara-abierta {
+.setting-chamber-open {
   padding: 7px 6px; /* del alto de los botones, así todas las filas miden lo mismo */
   font-size: 12px;
-  color: var(--acento);
+  color: var(--accent);
 }
 
-.ajuste-camara button,
-.ajuste-boton,
-.ajuste-select {
+.setting-chamber button,
+.setting-button,
+.setting-select {
   padding: 6px 12px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
+  background: var(--bar-background);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 
-.ajuste-camara button:hover,
-.ajuste-boton:hover,
-.ajuste-select:hover {
-  border-color: var(--acento);
+.setting-chamber button:hover,
+.setting-button:hover,
+.setting-select:hover {
+  border-color: var(--accent);
 }
 
 /* Cada ajuste separado del siguiente. */
-.ajuste + .ajuste {
+.setting + .setting {
   margin-top: 24px;
 }
 
-.ajuste code {
-  color: var(--codigo);
+.setting code {
+  color: var(--code);
 }
 
 /* Temas: botones pintados con el fondo, el texto y el acento de cada tema. */
-.ajuste-temas {
+.setting-themes {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.ajuste-tema {
+.setting-theme {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border: 2px solid var(--seleccion);
+  border: 2px solid var(--selection);
   border-radius: 8px;
   font: inherit;
   cursor: pointer;
 }
 
-.ajuste-tema.elegido {
-  border-color: var(--acento);
+.setting-theme.chosen {
+  border-color: var(--accent);
 }
 
-.ajuste-tema-punto {
+.setting-theme-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -222,14 +222,14 @@
 /* Área «Atajos» (ShortcutsPanel.tsx): una fila por acción, con su nombre a la izquierda y el atajo a
    la derecha como una tecla. Al hacer clic, la tecla espera las nuevas (con el borde de acento);
    si se cambió, aparece la flecha para volver al de por defecto. */
-.ajuste-atajos {
+.shortcuts-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin-bottom: 12px;
 }
 
-.ajuste-atajo {
+.shortcut {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -237,155 +237,155 @@
   padding: 4px 0;
 }
 
-.ajuste-atajo-nombre {
+.shortcut-name {
   flex: 1;
   min-width: 0;
 }
 
-.ajuste-atajo-teclas {
+.shortcut-keys {
   min-width: 74px;
   padding: 5px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 7px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
+  background: var(--bar-background);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   text-align: center;
   cursor: pointer;
 }
 
-.ajuste-atajo-teclas:hover,
-.ajuste-atajo-teclas.esperando {
-  border-color: var(--acento);
+.shortcut-keys:hover,
+.shortcut-keys.waiting {
+  border-color: var(--accent);
 }
 
-.ajuste-atajo-teclas.esperando {
-  color: var(--acento);
+.shortcut-keys.waiting {
+  color: var(--accent);
 }
 
-.ajuste-atajo-teclas.cambiado {
-  color: var(--titulo);
+.shortcut-keys.changed {
+  color: var(--heading);
   font-weight: 700;
 }
 
 /* Los del editor no se cambian: sin borde de botón. */
-.ajuste-atajo-teclas.fijo {
+.shortcut-keys.fixed {
   border-color: transparent;
-  color: var(--tenue);
+  color: var(--dim);
   cursor: default;
 }
 
-.ajuste-atajo-restablecer {
+.shortcut-reset {
   display: flex;
   padding: 4px;
   border: none;
   border-radius: 5px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   cursor: pointer;
 }
 
-.ajuste-atajo-restablecer:hover {
-  color: var(--texto);
-  background: var(--coincidencia);
+.shortcut-reset:hover {
+  color: var(--text);
+  background: var(--match);
 }
 
 /* Aviso bajo la fila cuando la combinación ya la usa otra acción o el sistema. */
-.ajuste-atajo-aviso {
+.shortcut-notice {
   flex-basis: 100%;
   text-align: right;
   font-size: 12px;
-  color: var(--acento);
+  color: var(--accent);
 }
 
 /* Cifrar o quitar el cifrado de una cámara: un botón más discreto que «Abrir», y la marca de
    «Cifrada» con su candado bajo el nombre. */
-.ajuste-camara button.ajuste-camara-secundario {
+.setting-chamber button.setting-chamber-secondary {
   border-color: transparent;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.ajuste-camara button.ajuste-camara-secundario:hover {
-  border-color: var(--seleccion);
-  color: var(--texto);
+.setting-chamber button.setting-chamber-secondary:hover {
+  border-color: var(--selection);
+  color: var(--text);
 }
 
 /* Botones de solo icono de una cámara: cambiar el nombre y ocultarla. */
-.ajuste-camara button.ajuste-camara-icono {
+.setting-chamber button.setting-chamber-icon {
   display: inline-flex;
   padding: 6px;
 }
 
 /* Una carpeta oculta: atenuada, con el botón para volver a mostrarla. */
-.ajuste-camara.ignorada b {
-  color: var(--tenue);
+.setting-chamber.hidden-folder b {
+  color: var(--dim);
 }
 
-.ajuste-camara.ignorada button {
+.setting-chamber.hidden-folder button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.ajuste-camara-cifrada {
+.setting-chamber-encrypted {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--acento);
+  color: var(--accent);
 }
 
 /* En ventanas angostas los colores conservan espacio para su nombre, y la vista previa va abajo. */
 @media (max-width: 680px) {
-  .apariencia-colores-del-texto,
-  .apariencia-solidos { grid-template-columns: minmax(0, 1fr); }
-  .apariencia-alcance { flex-direction: column; }
-  .apariencia-de-quien { width: auto; }
+  .appearance-text-colors,
+  .appearance-solids { grid-template-columns: minmax(0, 1fr); }
+  .appearance-scope { flex-direction: column; }
+  .appearance-owner { width: auto; }
 }
 
 /* En ventanas angostas se gana espacio al mover las áreas arriba; solo el panel se desplaza. */
 @media (max-width: 500px) {
-  .ajustes-fondo { padding: 32px 12px 12px; }
-  .ajustes-cuerpo { flex-direction: column; }
-  .ajustes-areas {
+  .settings-backdrop { padding: 32px 12px 12px; }
+  .settings-body { flex-direction: column; }
+  .settings-areas {
     width: 100%;
     flex-direction: row;
     flex-wrap: wrap;
     gap: 2px;
     padding: 4px 6px;
   }
-  .ajustes-panel { min-height: 0; }
-  .editor-alcances { grid-template-columns: minmax(0, 1fr); }
+  .settings-panel { min-height: 0; }
+  .editor-scopes { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Rueda de colores del fondo propio (ColorWheel.tsx): a la izquierda la rueda, la barra de
    luz y «1 de 3 colores» con Restablecer, − y +; a la derecha la dirección del degradado. */
-.rueda-de-colores {
+.color-wheel {
   display: flex;
   flex-wrap: wrap;
   gap: 20px 28px;
   margin-top: 10px;
   padding: 16px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 12px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
 }
 
-.rueda-columna {
+.wheel-column {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.rueda-opciones {
+.wheel-options {
   flex: 1;
   min-width: 160px;
 }
 
 /* La rueda: los matices alrededor (empezando arriba, en el sentido del reloj, como el ángulo que
    calcula la rueda) y del blanco del centro al color puro del borde. */
-.rueda {
+.wheel {
   position: relative;
   width: 168px;
   height: 168px;
@@ -397,14 +397,14 @@
   touch-action: none;
 }
 
-.rueda:focus-visible,
-.perilla:focus-visible {
-  outline: 2px solid var(--acento);
+.wheel:focus-visible,
+.knob:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
 /* El punto de cada color; el que se está cambiando, más grande y con borde blanco. */
-.rueda-punto {
+.wheel-dot {
   position: absolute;
   width: 14px;
   height: 14px;
@@ -415,7 +415,7 @@
   cursor: pointer;
 }
 
-.rueda-punto.elegido {
+.wheel-dot.chosen {
   width: 24px;
   height: 24px;
   border-width: 3px;
@@ -424,7 +424,7 @@
 }
 
 /* Barra de luz: del negro al blanco pasando por el color (el fondo lo pone el componente). */
-.rueda-luz {
+.wheel-lightness {
   width: 168px;
   height: 10px;
   margin: 0;
@@ -434,7 +434,7 @@
   cursor: pointer;
 }
 
-.rueda-luz::-webkit-slider-thumb {
+.wheel-lightness::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border: 3px solid #ffffff;
@@ -444,7 +444,7 @@
   -webkit-appearance: none;
 }
 
-.rueda-luz::-moz-range-thumb {
+.wheel-lightness::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border: 3px solid #ffffff;
@@ -452,71 +452,71 @@
   background: transparent;
 }
 
-.rueda-pie {
+.wheel-footer {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.rueda-pie > span {
+.wheel-footer > span {
   margin-right: auto;
 }
 
-.rueda-enlace {
+.wheel-link {
   padding: 2px 4px;
   border: none;
   background: none;
-  color: var(--acento);
+  color: var(--accent);
   font: inherit;
   cursor: pointer;
 }
 
-.rueda-cantidad {
+.wheel-count {
   width: 24px;
   height: 22px;
   padding: 0;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 5px;
-  background: var(--fondo);
-  color: var(--texto);
+  background: var(--background);
+  color: var(--text);
   font: inherit;
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
 }
 
-.rueda-cantidad:hover:not(:disabled) {
-  border-color: var(--acento);
+.wheel-count:hover:not(:disabled) {
+  border-color: var(--accent);
 }
 
-.rueda-cantidad:disabled {
+.wheel-count:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
 /* Dirección del degradado: una perilla redonda con su aguja y los grados al lado. */
-.direccion-fila {
+.direction-row {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-top: 8px;
 }
 
-.perilla {
+.knob {
   position: relative;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 50%;
-  background: var(--fondo);
+  background: var(--background);
   cursor: grab;
   touch-action: none;
 }
 
 /* La aguja sale del centro hacia arriba y gira con la dirección. */
-.perilla-aguja {
+.knob-needle {
   position: absolute;
   left: 50%;
   top: 6px;
@@ -524,11 +524,11 @@
   height: 16px;
   margin-left: -1px;
   border-radius: 1px;
-  background: var(--acento);
+  background: var(--accent);
   transform-origin: 50% 16px;
 }
 
-.perilla-aguja::after {
+.knob-needle::after {
   content: "";
   position: absolute;
   left: -3px;
@@ -536,23 +536,23 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--acento);
+  background: var(--accent);
 }
 
-.direccion-grados {
+.direction-degrees {
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* Área «Editor» (EditorPanel.tsx): arriba la cámara que se configura y el buscador, los presets
    como chips y las pestañas; debajo, filas con su interruptor. */
-.editor-ajustes {
+.editor-settings {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.editor-cabecera {
+.editor-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -560,37 +560,37 @@
   gap: 12px;
 }
 
-.editor-cabecera h1 {
+.editor-header h1 {
   margin: 0;
 }
 
-.editor-buscador {
+.editor-search {
   display: flex;
   align-items: center;
   gap: 8px;
   width: min(240px, 100%);
   padding: 5px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
-  background: var(--fondo-bajo);
-  color: var(--tenue);
+  background: var(--bar-background);
+  color: var(--dim);
 }
 
-.editor-buscador:focus-within {
-  border-color: var(--acento);
+.editor-search:focus-within {
+  border-color: var(--accent);
 }
 
-.editor-buscador input {
+.editor-search input {
   flex: 1;
   min-width: 0;
   border: none;
   outline: none;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
 }
 
-.editor-ayuda {
+.editor-help {
   margin: -4px 0 0;
 }
 
@@ -598,35 +598,35 @@
    algo de café, y los granos de `tierra.svg`) y la cámara cavada (HuecoCavado) con todo lo suyo.
    La tierra llega a los bordes del panel y la cámara ocupa casi todo el ancho, así lo de adentro
    queda alineado con el título «Editor», sin margen de más a los lados (como en Claude Design). */
-.editor-tierra {
-  margin: 0 calc(-1 * var(--relleno-lateral-del-panel));
+.editor-soil {
+  margin: 0 calc(-1 * var(--panel-side-padding));
   padding: 18px 10px;
-  background-color: color-mix(in srgb, var(--fondo-bajo) 74%, #7a5536);
+  background-color: color-mix(in srgb, var(--bar-background) 74%, #7a5536);
   background-size: 640px 560px;
 }
 
-.editor-sala {
-  --color-del-hueco: var(--fondo);
+.editor-room {
+  --hollow-color: var(--background);
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 22px calc(var(--relleno-lateral-del-panel) - 10px) 26px;
+  padding: 22px calc(var(--panel-side-padding) - 10px) 26px;
 }
 
-.editor-camara {
+.editor-chamber {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
 }
 
-.editor-camara .ajuste-ayuda {
+.editor-chamber .setting-help {
   flex-basis: 100%;
   margin: 0;
 }
 
 /* El nombre de la cámara, grande: es el título de todo lo que hay en la cámara. */
-.editor-camara-boton {
+.editor-chamber-button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -635,60 +635,60 @@
   border: none;
   border-radius: 10px;
   background: none;
-  color: var(--titulo);
+  color: var(--heading);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.editor-camara-nombre {
+.editor-chamber-name {
   display: flex;
   flex-direction: column;
   line-height: 1.25;
 }
 
-.editor-camara-nombre small {
+.editor-chamber-name small {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.editor-camara-nombre b {
+.editor-chamber-name b {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 22px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.editor-camara-nombre b .icono {
-  color: var(--acento);
+.editor-chamber-name b .icon {
+  color: var(--accent);
 }
 
 /* «Cambiar ⇅»: dice que el nombre es un botón para elegir otra cámara. */
-.editor-camara-cambiar {
+.editor-chamber-change {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 999px;
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.editor-camara-boton:hover .editor-camara-cambiar,
-.editor-camara-boton[aria-expanded="true"] .editor-camara-cambiar {
-  border-color: var(--acento);
-  color: var(--texto);
+.editor-chamber-button:hover .editor-chamber-change,
+.editor-chamber-button[aria-expanded="true"] .editor-chamber-change {
+  border-color: var(--accent);
+  color: var(--text);
 }
 
-.editor-etiqueta {
+.editor-label {
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--seleccion);
-  color: var(--acento);
+  background: var(--selection);
+  color: var(--accent);
   font-size: 11px;
 }
 
@@ -699,43 +699,43 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 .editor-chip {
   min-height: 30px;
   padding: 3px 12px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 999px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 
 .editor-chip:hover {
-  border-color: var(--tenue);
+  border-color: var(--dim);
 }
 
-.editor-chip.elegido {
-  border-color: var(--acento);
-  background: var(--coincidencia);
-  color: var(--titulo);
+.editor-chip.chosen {
+  border-color: var(--accent);
+  background: var(--match);
+  color: var(--heading);
 }
 
-.editor-personalizado {
-  color: var(--acento);
+.editor-custom {
+  color: var(--accent);
 }
 
 /* Pestañas: la elegida, subrayada con el acento; al lado de cada una, cuántas tiene activas. */
-.editor-pestanas {
+.editor-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-  border-bottom: 1px solid var(--seleccion);
+  border-bottom: 1px solid var(--selection);
 }
 
-.editor-pestana {
+.editor-tab {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -744,54 +744,54 @@
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   cursor: pointer;
 }
 
-.editor-pestana:hover {
-  color: var(--texto);
+.editor-tab:hover {
+  color: var(--text);
 }
 
-.editor-pestana.elegida {
-  border-bottom-color: var(--acento);
-  color: var(--titulo);
+.editor-tab.chosen {
+  border-bottom-color: var(--accent);
+  color: var(--heading);
 }
 
-.editor-cuenta {
+.editor-count {
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
   font-size: 11px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.editor-resumen-de-busqueda {
+.editor-search-summary {
   padding-bottom: 9px;
-  border-bottom: 1px solid var(--seleccion);
+  border-bottom: 1px solid var(--selection);
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.editor-contenido {
+.editor-content {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.editor-contenido > .ajuste-ayuda {
+.editor-content > .setting-help {
   margin: 0;
 }
 
 /* Lista de opciones: una tarjeta con una fila por opción, separadas por una línea fina. */
-.editor-lista {
+.editor-list {
   padding: 0 14px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 10px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
 }
 
-.editor-fila {
+.editor-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -799,46 +799,46 @@
   padding: 8px 0;
 }
 
-.editor-fila + .editor-fila {
-  border-top: 1px solid var(--seleccion);
+.editor-row + .editor-row {
+  border-top: 1px solid var(--selection);
 }
 
-.editor-fila-texto {
+.editor-row-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.editor-fila-texto small {
+.editor-row-text small {
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.editor-fila-texto code {
-  color: var(--codigo);
+.editor-row-text code {
+  color: var(--code);
 }
 
-.editor-fila-grupo {
+.editor-row-group {
   margin-left: 8px;
   font-size: 11px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.editor-ejemplo {
+.editor-example {
   flex-shrink: 0;
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--fondo);
-  color: var(--codigo);
+  background: var(--background);
+  color: var(--code);
   font-size: 12px;
   white-space: nowrap;
 }
 
-.editor-sin-resultados {
+.editor-no-results {
   margin: 24px 0;
   text-align: center;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* Fuera de la cámara: lo que es de este computador (el ancho del texto), con borde punteado. */
@@ -847,187 +847,187 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px 16px;
-  border: 1px dashed var(--seleccion);
+  border: 1px dashed var(--selection);
   border-radius: 10px;
 }
 
 /* «Notas en pestañas», bajo el ancho del texto, separada por una línea. */
-.editor-local .editor-notas-en-pestanas {
+.editor-local .editor-notes-in-tabs {
   min-height: 0;
   padding: 12px 0 0;
-  border-top: 1px solid var(--seleccion);
+  border-top: 1px solid var(--selection);
 }
 
-.editor-local-titulo {
+.editor-local-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 8px;
   font-weight: 700;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.editor-local-titulo small {
+.editor-local-title small {
   font-weight: 400;
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* Ancho del texto (TextWidth.tsx): nombre, el ancho en píxeles y «Automático»; debajo, la
    línea que se arrastra (el tramo recorrido con el acento) y sus dos extremos. */
-.editor-ancho {
+.editor-width {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.editor-ancho-cabecera {
+.editor-width-header {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.editor-ancho-cabecera label {
+.editor-width-header label {
   flex: 1;
 }
 
-.editor-ancho-valor {
+.editor-width-value {
   font-variant-numeric: tabular-nums;
-  color: var(--acento);
+  color: var(--accent);
 }
 
-.editor-ancho-automatico {
+.editor-width-auto {
   padding: 3px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
-.editor-ancho-automatico:hover:not(:disabled) {
-  border-color: var(--acento);
+.editor-width-auto:hover:not(:disabled) {
+  border-color: var(--accent);
 }
 
-.editor-ancho-automatico:disabled {
+.editor-width-auto:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-.editor-ancho-linea {
+.editor-width-line {
   width: 100%;
   height: 6px;
   margin: 8px 0 2px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--acento) var(--recorrido), var(--seleccion) var(--recorrido));
+  background: linear-gradient(90deg, var(--accent) var(--track), var(--selection) var(--track));
   appearance: none;
   -webkit-appearance: none;
   cursor: ew-resize;
 }
 
-.editor-ancho-linea::-webkit-slider-thumb {
+.editor-width-line::-webkit-slider-thumb {
   width: 6px;
   height: 22px;
   border-radius: 3px;
-  background: var(--titulo);
-  box-shadow: 0 0 0 3px var(--fondo), 0 1px 6px rgba(0, 0, 0, 0.45);
+  background: var(--heading);
+  box-shadow: 0 0 0 3px var(--background), 0 1px 6px rgba(0, 0, 0, 0.45);
   -webkit-appearance: none;
 }
 
-.editor-ancho-linea:focus-visible {
-  outline: 2px solid var(--acento);
+.editor-width-line:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 6px;
 }
 
-.editor-ancho-extremos {
+.editor-width-ends {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* Guías en los bordes de la columna del editor mientras se arrastra. */
-.editor-ancho-guia {
+.editor-width-guide {
   position: fixed;
   top: 0;
   bottom: 0;
   width: 0;
-  border-left: 1px dashed var(--acento);
+  border-left: 1px dashed var(--accent);
   pointer-events: none;
   z-index: 1;
 }
 
 /* Mientras se arrastra el ancho: el fondo oscuro desaparece y de los Ajustes solo queda la línea,
    para ver cómo queda el texto detrás. */
-.ajustes-fondo.mirando-el-texto {
+.settings-backdrop.looking-at-text {
   background: transparent;
 }
 
-.mirando-el-texto .ajustes,
-.mirando-el-texto .ajustes * {
+.looking-at-text .settings,
+.looking-at-text .settings * {
   visibility: hidden;
 }
 
-.mirando-el-texto .ajustes {
+.looking-at-text .settings {
   box-shadow: none;
 }
 
-.mirando-el-texto .editor-local,
-.mirando-el-texto .editor-local * {
+.looking-at-text .editor-local,
+.looking-at-text .editor-local * {
   visibility: visible;
 }
 
 /* Mientras se arrastra el ancho, solo la línea: «Notas en pestañas» se esconde. */
-.mirando-el-texto .editor-local .editor-notas-en-pestanas {
+.looking-at-text .editor-local .editor-notes-in-tabs {
   display: none;
 }
 
-.mirando-el-texto .editor-local {
-  background: var(--fondo);
+.looking-at-text .editor-local {
+  background: var(--background);
   border-style: solid;
-  border-color: var(--acento);
+  border-color: var(--accent);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 /* Diario: dos tarjetas para elegir, uno por cámara o uno para todo el hormiguero. */
-.editor-alcances {
+.editor-scopes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.editor-alcance {
+.editor-scope {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 10px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.editor-alcance b {
-  color: var(--titulo);
+.editor-scope b {
+  color: var(--heading);
 }
 
-.editor-alcance small {
+.editor-scope small {
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.editor-alcance.elegido {
-  border-color: var(--acento);
-  background: var(--coincidencia);
+.editor-scope.chosen {
+  border-color: var(--accent);
+  background: var(--match);
 }
 
 /* Interruptor: una pista redonda y su perilla, que pasa a la derecha y toma el acento al activarse. */
-.interruptor {
+.switch {
   position: relative;
   flex-shrink: 0;
   width: 38px;
@@ -1035,66 +1035,66 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: var(--seleccion);
+  background: var(--selection);
   cursor: pointer;
   transition: background 150ms ease;
 }
 
-.interruptor.activo {
-  background: var(--acento);
+.switch.active {
+  background: var(--accent);
 }
 
-.interruptor:focus-visible {
-  outline: 2px solid var(--acento);
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.interruptor-perilla {
+.switch-knob {
   position: absolute;
   top: 3px;
   left: 3px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--titulo);
+  background: var(--heading);
   transition: transform 150ms ease;
 }
 
-.interruptor.activo .interruptor-perilla {
+.switch.active .switch-knob {
   transform: translateX(16px);
-  background: var(--fondo);
+  background: var(--background);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .interruptor,
-  .interruptor-perilla {
+  .switch,
+  .switch-knob {
     transition: none;
   }
 }
 
-.interruptor.pequeno {
+.switch.small {
   width: 32px;
   height: 18px;
 }
 
-.interruptor.pequeno .interruptor-perilla {
+.switch.small .switch-knob {
   width: 12px;
   height: 12px;
 }
 
-.interruptor.pequeno.activo .interruptor-perilla {
+.switch.small.active .switch-knob {
   transform: translateX(14px);
 }
 
 /* Área «Apariencia» (AppearancePanel.tsx): arriba el título y «Cada cámara con su apariencia»;
    debajo, de quién es (una cámara cavada) junto a la vista previa; las pestañas y su contenido. */
-.apariencia {
+.appearance {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.apariencia-cabecera {
+.appearance-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1102,27 +1102,27 @@
   gap: 12px;
 }
 
-.apariencia-cabecera h1 {
+.appearance-header h1 {
   margin: 0;
 }
 
-.apariencia-por-camara,
-.apariencia-propia {
+.appearance-per-chamber,
+.appearance-own {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  color: var(--texto);
+  color: var(--text);
   cursor: pointer;
 }
 
-.apariencia-alcance {
+.appearance-scope {
   display: flex;
   gap: 18px;
   align-items: stretch;
 }
 
-.apariencia-de-quien {
+.appearance-owner {
   width: 236px;
   flex-shrink: 0;
   display: flex;
@@ -1131,21 +1131,21 @@
   gap: 10px;
 }
 
-.apariencia-de-quien .ajuste-ayuda {
+.appearance-owner .setting-help {
   margin: 0;
   font-size: 12px;
 }
 
-.apariencia-hueco {
+.appearance-hollow {
   margin: 4px 6px;
 }
 
-.apariencia-hueco:has(button:hover),
-.apariencia-hueco.abierto {
-  --color-del-hueco: var(--coincidencia);
+.appearance-hollow:has(button:hover),
+.appearance-hollow.open {
+  --hollow-color: var(--match);
 }
 
-.apariencia-camara-boton {
+.appearance-chamber-button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1153,16 +1153,16 @@
   padding: 16px 20px;
   border: none;
   background: none;
-  color: var(--titulo);
+  color: var(--heading);
   font: inherit;
   text-align: left;
 }
 
-button.apariencia-camara-boton {
+button.appearance-chamber-button {
   cursor: pointer;
 }
 
-.apariencia-camara-nombre {
+.appearance-chamber-name {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1170,43 +1170,43 @@ button.apariencia-camara-boton {
   line-height: 1.3;
 }
 
-.apariencia-camara-nombre small {
+.appearance-chamber-name small {
   font-size: 11px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.apariencia-camara-nombre b {
+.appearance-chamber-name b {
   font-size: 15px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.apariencia-camara-boton .icono {
+.appearance-chamber-button .icon {
   flex-shrink: 0;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* La vista previa: una Ant en miniatura con la apariencia que se cambia. */
-.apariencia-vista-previa {
+.appearance-preview {
   flex: 1;
   min-width: 0;
   height: 156px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 10px;
   user-select: none;
 }
 
-.vista-previa-cuerpo {
+.preview-body {
   flex: 1;
   min-height: 0;
   display: flex;
 }
 
-.vista-previa-barra {
+.preview-sidebar {
   width: 132px;
   flex-shrink: 0;
   padding: 10px 12px;
@@ -1215,25 +1215,25 @@ button.apariencia-camara-boton {
   overflow: hidden;
 }
 
-.vista-previa-camara {
+.preview-chamber {
   margin-bottom: 4px;
   padding: 2px 8px;
   border-radius: 46% 54% 44% 56% / 38% 46% 40% 48%;
   font-weight: 700;
 }
 
-.vista-previa-editor {
+.preview-editor {
   flex: 1;
   min-width: 0;
   padding: 12px 18px;
   overflow: hidden;
 }
 
-.vista-previa-editor p {
+.preview-editor p {
   margin: 6px 0 0;
 }
 
-.vista-previa-estado {
+.preview-status-bar {
   flex-shrink: 0;
   display: flex;
   justify-content: space-between;
@@ -1241,41 +1241,41 @@ button.apariencia-camara-boton {
 }
 
 /* Cámara sin apariencia propia: el aviso con el botón y lo de abajo atenuado. */
-.apariencia-heredada-aviso {
+.appearance-inherited-notice {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 12px 16px;
-  border: 1px dashed var(--seleccion);
+  border: 1px dashed var(--selection);
   border-radius: 10px;
   font-size: 12px;
 }
 
-.apariencia-heredada-aviso span {
+.appearance-inherited-notice span {
   flex: 1;
 }
 
-.apariencia-heredada-aviso button {
+.appearance-inherited-notice button {
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid var(--acento);
+  border: 1px solid var(--accent);
   border-radius: 6px;
-  background: var(--coincidencia);
-  color: var(--titulo);
+  background: var(--match);
+  color: var(--heading);
   font: inherit;
   cursor: pointer;
 }
 
-.apariencia-contenido.heredada {
+.appearance-content.inherited {
   opacity: 0.4;
 }
 
-.apariencia-nota {
+.appearance-note {
   margin: 8px 0 0;
   font-size: 12px;
 }
 
-.apariencia-fila-titulo {
+.appearance-row-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1284,81 +1284,81 @@ button.apariencia-camara-boton {
   margin-bottom: 10px;
 }
 
-.apariencia-fila-titulo .apariencia-nota {
+.appearance-row-title .appearance-note {
   margin: 0;
 }
 
 /* Color sólido o degradado: dos segmentos, el elegido resaltado. */
-.apariencia-segmentos {
+.appearance-segments {
   display: flex;
   padding: 3px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 9px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
 }
 
-.apariencia-segmentos button {
+.appearance-segments button {
   min-height: 30px;
   padding: 3px 14px;
   border: none;
   border-radius: 6px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   cursor: pointer;
 }
 
-.apariencia-segmentos button:hover {
-  color: var(--texto);
+.appearance-segments button:hover {
+  color: var(--text);
 }
 
-.apariencia-segmentos button.elegido {
-  background: var(--seleccion);
-  color: var(--titulo);
+.appearance-segments button.chosen {
+  background: var(--selection);
+  color: var(--heading);
 }
 
 /* Fondo de un color: Ventana y Barras, cada uno con su muestra. */
-.apariencia-solidos {
+.appearance-solids {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.apariencia-solido {
+.appearance-solid {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 10px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
   cursor: pointer;
 }
 
-.apariencia-solido-texto {
+.appearance-solid-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.apariencia-solido-texto small {
+.appearance-solid-text small {
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.apariencia-solido code {
+.appearance-solid code {
   font-size: 12px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* Muestra de color (un input de color sin su marco nativo). */
-.apariencia-muestra {
+.appearance-sample {
   flex-shrink: 0;
   width: 28px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
   background: none;
   cursor: pointer;
@@ -1366,130 +1366,130 @@ button.apariencia-camara-boton {
   appearance: none;
 }
 
-.apariencia-muestra.grande {
+.appearance-sample.large {
   width: 40px;
   height: 32px;
   border-radius: 8px;
 }
 
-.apariencia-muestra::-webkit-color-swatch-wrapper {
+.appearance-sample::-webkit-color-swatch-wrapper {
   padding: 0;
 }
 
-.apariencia-muestra::-webkit-color-swatch {
+.appearance-sample::-webkit-color-swatch {
   border: none;
   border-radius: 5px;
 }
 
 /* Colores del texto: dos columnas, cada uno con su muestra, su nombre y auto / fijo. */
-.apariencia-colores-del-texto {
+.appearance-text-colors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 10px;
 }
 
-.apariencia-color-del-texto {
+.appearance-text-color {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 40px;
   padding: 4px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
 }
 
-.apariencia-color-del-texto > span {
+.appearance-text-color > span {
   flex: 1;
   min-width: 0;
 }
 
-.apariencia-auto {
+.appearance-auto {
   min-height: 26px;
   padding: 1px 9px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 999px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   font-size: 11px;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.apariencia-auto.activo {
-  background: var(--coincidencia);
-  color: var(--acento);
+.appearance-auto.active {
+  background: var(--match);
+  color: var(--accent);
 }
 
-.apariencia-auto:hover {
-  border-color: var(--acento);
+.appearance-auto:hover {
+  border-color: var(--accent);
 }
 
 /* Tipografía: muestra «Aa», letra, tamaño y volver a lo de por defecto. */
-.apariencia-parte {
+.appearance-part {
   gap: 10px;
 }
 
-.apariencia-muestra-de-letra {
+.appearance-font-sample {
   width: 40px;
   text-align: center;
   font-size: 20px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.apariencia-fuente {
+.appearance-font {
   width: 168px;
   padding: 6px 8px;
 }
 
-.apariencia-tamano {
+.appearance-size {
   display: flex;
   align-items: center;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
-  background: var(--fondo);
+  background: var(--background);
 }
 
-.apariencia-tamano button {
+.appearance-size button {
   width: 30px;
   height: 30px;
   border: none;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 
-.apariencia-tamano button:hover {
-  color: var(--acento);
+.appearance-size button:hover {
+  color: var(--accent);
 }
 
-.apariencia-tamano span {
+.appearance-size span {
   width: 46px;
   text-align: center;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-.apariencia-tamano span.por-defecto {
-  color: var(--tenue);
+.appearance-size span.default {
+  color: var(--dim);
 }
 
-.apariencia-restablecer {
+.appearance-reset {
   display: inline-flex;
   padding: 6px;
   border: none;
   border-radius: 6px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   cursor: pointer;
 }
 
-.apariencia-restablecer:hover:not(:disabled) {
-  color: var(--texto);
-  background: var(--coincidencia);
+.appearance-reset:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--match);
 }
 
-.apariencia-restablecer:disabled {
+.appearance-reset:disabled {
   visibility: hidden;
 }

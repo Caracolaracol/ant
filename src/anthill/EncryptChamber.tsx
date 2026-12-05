@@ -62,45 +62,45 @@ export function EncryptChamber({ whatIsDone, chamberName, onConfirm, onClose }: 
   };
 
   return (
-    <div className="modal-fondo modal-encima" onMouseDown={(event) => event.target === event.currentTarget && !isWorking && onClose()}>
-      <div className="modal nuevo-hormiguero cifrar-camara" role="dialog" aria-label={isEncrypting ? uiText.encryptChamberTitle(chamberName) : uiText.removeEncryptionTitle(chamberName)}>
-        <button className="modal-cerrar" aria-label={uiText.close} onClick={onClose} disabled={isWorking}>×</button>
+    <div className="modal-backdrop modal-on-top" onMouseDown={(event) => event.target === event.currentTarget && !isWorking && onClose()}>
+      <div className="modal new-anthill encrypt-chamber" role="dialog" aria-label={isEncrypting ? uiText.encryptChamberTitle(chamberName) : uiText.removeEncryptionTitle(chamberName)}>
+        <button className="modal-close" aria-label={uiText.close} onClick={onClose} disabled={isWorking}>×</button>
         <h1>{isEncrypting ? uiText.encryptChamberTitle(chamberName) : uiText.removeEncryptionTitle(chamberName)}</h1>
-        <p className="nuevo-hormiguero-ayuda">{isEncrypting ? uiText.encryptChamberText : uiText.removeEncryptionText}</p>
+        <p className="new-anthill-help">{isEncrypting ? uiText.encryptChamberText : uiText.removeEncryptionText}</p>
         {isEncrypting && (
           <>
-            <div className="cifrar-camara-advertencia" role="alert">
+            <div className="encrypt-chamber-warning" role="alert">
               <Icon iconName="triangle-exclamation-point" sizeInPixels={18} />
               <span>{uiText.encryptWarning}</span>
             </div>
-            <p className="nuevo-hormiguero-ayuda">{uiText.encryptDetails}</p>
+            <p className="new-anthill-help">{uiText.encryptDetails}</p>
           </>
         )}
-        <form className="elegir-hormiguero elegir-hormiguero-nuevo" onSubmit={confirm}>
-          <label className="elegir-hormiguero-campo">
+        <form className="choose-anthill choose-anthill-new" onSubmit={confirm}>
+          <label className="choose-anthill-field">
             <span>{uiText.password}</span>
             <input type="password" value={password} autoFocus autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
-            {isEncrypting && isPasswordShort && <small className="cifrar-camara-pista">{uiText.passwordTooShort}</small>}
+            {isEncrypting && isPasswordShort && <small className="encrypt-chamber-hint">{uiText.passwordTooShort}</small>}
           </label>
           {isEncrypting && (
-            <label className="elegir-hormiguero-campo">
+            <label className="choose-anthill-field">
               <span>{uiText.repeatPassword}</span>
               <input type="password" value={repeatedPassword} autoComplete="new-password" onChange={(event) => setRepeatedPassword(event.target.value)} />
-              {passwordsDiffer && <small className="cifrar-camara-pista">{uiText.passwordsDiffer}</small>}
+              {passwordsDiffer && <small className="encrypt-chamber-hint">{uiText.passwordsDiffer}</small>}
             </label>
           )}
           {isEncrypting && (
-            <label className="cifrar-camara-entiendo">
+            <label className="encrypt-chamber-understand">
               <input type="checkbox" checked={understandsRisk} onChange={(event) => setUnderstandsRisk(event.target.checked)} />
               <span>{uiText.iUnderstandILoseEverything}</span>
             </label>
           )}
-          <button type="submit" className="elegir-hormiguero-cavar" disabled={!canConfirm || isWorking}>
+          <button type="submit" className="choose-anthill-dig" disabled={!canConfirm || isWorking}>
             {isWorking
               ? isEncrypting ? uiText.encrypting : uiText.removingEncryption
               : isEncrypting ? uiText.encryptTheChamber : uiText.removeTheEncryption}
           </button>
-          {errorMessage && <p className="elegir-hormiguero-error">{errorMessage}</p>}
+          {errorMessage && <p className="choose-anthill-error">{errorMessage}</p>}
         </form>
       </div>
     </div>

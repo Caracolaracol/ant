@@ -53,9 +53,9 @@ export function ChamberSelector(props: Props) {
 
   return (
     <>
-      <DugHollow shape="camara" irregularity={3.2} className={`selector-de-camara-hueco${listPosition ? " abierto" : ""}`}>
+      <DugHollow shape="chamber" irregularity={3.2} className={`chamber-selector-hollow${listPosition ? " open" : ""}`}>
       <button
-        className="selector-de-camara"
+        className="chamber-selector"
         title={isEntrance(openChamberName) ? uiText.entranceHelp : props.chamberFolder}
         aria-label={uiText.switchToChamber}
         aria-expanded={Boolean(listPosition)}
@@ -63,9 +63,9 @@ export function ChamberSelector(props: Props) {
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => toggleList(event.currentTarget)}
       >
-        <span className="selector-de-camara-nombre">{chamberDisplayName(openChamberName, uiText.entry)}</span>
+        <span className="chamber-selector-name">{chamberDisplayName(openChamberName, uiText.entry)}</span>
         {props.encryptedChambers.includes(openChamberName) && (
-          <span className="selector-de-camara-candado" title={uiText.encryptedChamberLock}>
+          <span className="chamber-selector-lock" title={uiText.encryptedChamberLock}>
             <Icon iconName={props.onLockChamber ? "lock-open" : "lock"} sizeInPixels={12} />
           </span>
         )}

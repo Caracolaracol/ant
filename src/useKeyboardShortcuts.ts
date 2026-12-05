@@ -41,7 +41,7 @@ export function useKeyboardShortcuts(
       const esCmdW = (ES_MAC ? event.metaKey : event.ctrlKey) && !event.shiftKey && !event.altKey && event.code === "KeyW";
       if (esCmdW) {
         event.preventDefault();
-        if (currentActions.closeVisibleNote && !document.querySelector(".modal-fondo")) currentActions.closeVisibleNote().then(succeed, fail);
+        if (currentActions.closeVisibleNote && !document.querySelector(".modal-backdrop")) currentActions.closeVisibleNote().then(succeed, fail);
         return;
       }
       // Qué hace cada atajo de la ventana.

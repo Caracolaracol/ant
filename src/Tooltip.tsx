@@ -57,7 +57,7 @@ function FloatingTooltip({ text, x, y }: VisibleTooltip) {
     setLeftOffset(Math.max(8, Math.min(window.innerWidth - tooltipWidth - 8, x - tooltipWidth / 2)));
   }, [x, text]);
   return (
-    <div ref={tooltipElement} className="globo" role="tooltip" style={{ left: leftOffset, top: y }}>
+    <div ref={tooltipElement} className="tooltip" role="tooltip" style={{ left: leftOffset, top: y }}>
       {text}
     </div>
   );

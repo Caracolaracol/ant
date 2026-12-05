@@ -50,6 +50,7 @@ import {
   type TagKind,
   type DraftLine,
   type Task,
+  TAG_CLASS,
 } from "./todoTxt";
 import { useTaskList, type TaskStore, type RejectionReason } from "./useTaskList";
 import { isCheckboxChangedError, checkboxNoteName, tasksFromCheckboxes, type NoteCheckbox, type NoteTask } from "./noteTasks";
@@ -98,17 +99,17 @@ interface Props {
 
 /** La ventanita abierta sobre la lista, si hay una. */
 type Dialog =
-  | { kind: "borrador"; isNew: boolean; index: number | null; lines: DraftLine[]; mode: "insertar" | "normal"; tool?: DraftTool }
-  | { kind: "fecha"; index: number; key: "due" | "t" }
-  | { kind: "recurrencia"; index: number }
-  | { kind: "prioridad"; index: number }
-  | { kind: "etiqueta"; index: number; which: TagKind }
+  | { kind: "draft"; isNew: boolean; index: number | null; lines: DraftLine[]; mode: "insert" | "normal"; tool?: DraftTool }
+  | { kind: "date"; index: number; key: "due" | "t" }
+  | { kind: "recurrence"; index: number }
+  | { kind: "priority"; index: number }
+  | { kind: "tag"; index: number; which: TagKind }
   | { kind: "selector"; which: TagKind | "busqueda"; before: string | null }
-  | { kind: "guardar_busqueda" }
-  | { kind: "confirmar"; title: string; text?: string; onConfirm(): void }
-  | { kind: "paleta" }
-  | { kind: "ayuda" }
-  | { kind: "opciones" };
+  | { kind: "saveSearch" }
+  | { kind: "confirm"; title: string; text?: string; onConfirm(): void }
+  | { kind: "palette" }
+  | { kind: "help" }
+  | { kind: "options" };
 
 /** Teclas guía de los atajos de dos teclas (gg, dd, yy, yb, fp, fc, fm, ff, fs). */
 type LeaderKey = "g" | "d" | "y" | "f";
@@ -277,7 +278,7 @@ export function TasksView(props: Props) {
 
   const askToArchiveDone = () =>
     setDialog({
-      kind: "confirmar",
+      kind: "confirm",
       title: texts.archiveTitle,
       text: texts.archiveText,
       async onConfirm() {
@@ -289,7 +290,7 @@ export function TasksView(props: Props) {
 
   const deleteFromArchive = (index: number) =>
     setDialog({
-      kind: "confirmar",
+      kind: "confirm",
       title: texts.deleteArchivedTitle,
       text: onlyText(archived[index]?.line ?? ""),
       async onConfirm() {
@@ -330,7 +331,7 @@ export function TasksView(props: Props) {
     }
   };
 
-  const saveDraft = async (draft: Extract<Dialog, { kind: "borrador" }>, lines: DraftLine[]) => {
+  const saveDraft = async (draft: Extract<Dialog, { kind: "draft" }>, lines: DraftLine[]) => {
     let newIndex: number | null = null;
     const seGuardo = await change((current) => {
       if (draft.index === null) {
@@ -351,9 +352,9 @@ export function TasksView(props: Props) {
 
   // ── Abrir ventanitas ──
 
-  const openNewDraft = () => view === "list" && setDialog({ kind: "borrador", isNew: true, index: null, lines: [{ level: 0, text: "" }], mode: "insertar" });
-  const openEditDraft = (index: number, mode: "insertar" | "normal", tool?: DraftTool) =>
-    view === "list" && tasks[index] && setDialog({ kind: "borrador", isNew: false, index, lines: familyLines(tasks, index), mode, tool });
+  const openNewDraft = () => view === "list" && setDialog({ kind: "draft", isNew: true, index: null, lines: [{ level: 0, text: "" }], mode: "insert" });
+  const openEditDraft = (index: number, mode: "insert" | "normal", tool?: DraftTool) =>
+    view === "list" && tasks[index] && setDialog({ kind: "draft", isNew: false, index, lines: familyLines(tasks, index), mode, tool });
 
   /** Elige (o quita) un filtro de etiqueta y lo recuerda. */
   const changeFilter = (which: TagKind, name: string | null) => {
@@ -396,7 +397,7 @@ export function TasksView(props: Props) {
     if ([...visualSelection].some((index) => fromANote(index))) return notifyItIsFromANote();
     if (!visualSelection.size) return;
     setDialog({
-      kind: "confirmar",
+      kind: "confirm",
       title: texts.deleteSelectedTitle(visualSelection.size),
       text: texts.deleteSelectedText,
       async onConfirm() {
@@ -415,13 +416,13 @@ export function TasksView(props: Props) {
       { name: texts.edit, key: "e", perform: withTask((index) => openEditDraft(index, "normal")) },
       { name: `${texts.complete} / ${texts.reopen}`, key: "x", perform: withTask((index) => void completeOrReopen(index)) },
       { name: texts.delete, key: "dd", perform: withTask((index) => void change((current) => deleteMany(current, [index]), texts.deleted)) },
-      { name: texts.reschedule, key: "r", perform: withTask((index) => setDialog({ kind: "fecha", index, key: "due" })) },
-      { name: texts.priorityButton, key: "p", perform: withTask((index) => setDialog({ kind: "prioridad", index })) },
-      { name: texts.recurrenceButton, key: "", perform: withTask((index) => setDialog({ kind: "recurrencia", index })) },
-      { name: texts.thresholdButton, key: "", perform: withTask((index) => setDialog({ kind: "fecha", index, key: "t" })) },
-      { name: texts.projectButton, key: "+", perform: withTask((index) => setDialog({ kind: "etiqueta", index, which: "proyecto" })) },
-      { name: texts.contextButton, key: "c", perform: withTask((index) => setDialog({ kind: "etiqueta", index, which: "contexto" })) },
-      { name: texts.personaButton, key: "m", perform: withTask((index) => setDialog({ kind: "etiqueta", index, which: "persona" })) },
+      { name: texts.reschedule, key: "r", perform: withTask((index) => setDialog({ kind: "date", index, key: "due" })) },
+      { name: texts.priorityButton, key: "p", perform: withTask((index) => setDialog({ kind: "priority", index })) },
+      { name: texts.recurrenceButton, key: "", perform: withTask((index) => setDialog({ kind: "recurrence", index })) },
+      { name: texts.thresholdButton, key: "", perform: withTask((index) => setDialog({ kind: "date", index, key: "t" })) },
+      { name: texts.projectButton, key: "+", perform: withTask((index) => setDialog({ kind: "tag", index, which: "proyecto" })) },
+      { name: texts.contextButton, key: "c", perform: withTask((index) => setDialog({ kind: "tag", index, which: "contexto" })) },
+      { name: texts.personaButton, key: "m", perform: withTask((index) => setDialog({ kind: "tag", index, which: "persona" })) },
       { name: texts.indent, key: ">", perform: withTask((index) => void change((current) => shiftIndent(current, index, 1))) },
       { name: texts.outdent, key: "<", perform: withTask((index) => void change((current) => shiftIndent(current, index, -1))) },
       { name: texts.undo, key: "u", perform: () => void undo() },
@@ -440,7 +441,7 @@ export function TasksView(props: Props) {
       { name: texts.selectors.contexto, key: "fc", perform: () => setDialog({ kind: "selector", which: "contexto", before: options.contexto }) },
       { name: texts.selectors.persona, key: "fm", perform: () => setDialog({ kind: "selector", which: "persona", before: options.persona }) },
       { name: texts.selectors.busqueda, key: "ff", perform: () => setDialog({ kind: "selector", which: "busqueda", before: search }) },
-      { name: texts.saveSearch, key: "fs", perform: () => search.trim() && setDialog({ kind: "guardar_busqueda" }) },
+      { name: texts.saveSearch, key: "fs", perform: () => search.trim() && setDialog({ kind: "saveSearch" }) },
       { name: view === "list" ? texts.views.archive : texts.views.list, key: "a", perform: () => changeView(view === "list" ? "archive" : "list") },
       { name: texts.showDone, key: "H", perform: () => changeOptions({ mostrar_hechas: !options.mostrar_hechas }) },
       { name: texts.showFuture, key: "F", perform: () => changeOptions({ mostrar_futuras: !options.mostrar_futuras }) },
@@ -448,8 +449,8 @@ export function TasksView(props: Props) {
       { name: texts.detailsPanel, key: "]", perform: () => changeOptions({ panel_de_detalles: !options.panel_de_detalles }) },
       { name: texts.density, key: "D", perform: () => changeOptions({ densidad: DENSITIES[(DENSITIES.indexOf(options.densidad) + 1) % DENSITIES.length] }) },
       { name: texts.lineNumbers, key: "L", perform: () => changeOptions({ numeros_de_linea: !options.numeros_de_linea }) },
-      { name: texts.optionsTitle, key: ",", perform: () => setDialog({ kind: "opciones" }) },
-      { name: texts.help, key: "?", perform: () => setDialog({ kind: "ayuda" }) },
+      { name: texts.optionsTitle, key: ",", perform: () => setDialog({ kind: "options" }) },
+      { name: texts.help, key: "?", perform: () => setDialog({ kind: "help" }) },
       { name: texts.backToNotes, key: "q", perform: props.onClose },
     ];
   };
@@ -486,14 +487,14 @@ export function TasksView(props: Props) {
         const which: TagKind = key === "p" ? "proyecto" : key === "c" ? "contexto" : "persona";
         setDialog({ kind: "selector", which, before: options[which] });
       } else if (key === "f") setDialog({ kind: "selector", which: "busqueda", before: search });
-      else if (key === "s" && search.trim()) setDialog({ kind: "guardar_busqueda" });
+      else if (key === "s" && search.trim()) setDialog({ kind: "saveSearch" });
       return true;
     }
 
     if (event.ctrlKey) {
       if (key === "d") choosePosition(chosenPosition + halfPage);
       else if (key === "u") choosePosition(chosenPosition - halfPage);
-      else if (key === "p") setDialog({ kind: "paleta" });
+      else if (key === "p") setDialog({ kind: "palette" });
       else return false;
       return true;
     }
@@ -510,9 +511,9 @@ export function TasksView(props: Props) {
       case "G": choosePosition(rows.length - 1); break;
       case "g": case "d": case "y": case "f": startLeader(key); break;
       case "/": searchField.current?.focus(); break;
-      case ":": setDialog({ kind: "paleta" }); break;
-      case "?": setDialog({ kind: "ayuda" }); break;
-      case ",": setDialog({ kind: "opciones" }); break;
+      case ":": setDialog({ kind: "palette" }); break;
+      case "?": setDialog({ kind: "help" }); break;
+      case ",": setDialog({ kind: "options" }); break;
       case "a": changeView(inList ? "archive" : "list"); break;
       case "l": changeView("list"); break;
       case "S": if (inList) nextSort(); break;
@@ -552,14 +553,14 @@ export function TasksView(props: Props) {
         const task = tasks[index];
         if (key === " " && visualMode) toggleVisualSelection(index);
         else if (key === "x") visualMode ? void completeTheSelected() : void completeOrReopen(index);
-        else if (key === "e" || key === "i") openEditDraft(index, key === "e" ? "normal" : "insertar");
-        else if (key === "r") setDialog({ kind: "fecha", index, key: "due" });
+        else if (key === "e" || key === "i") openEditDraft(index, key === "e" ? "normal" : "insert");
+        else if (key === "r") setDialog({ kind: "date", index, key: "due" });
         else if (key === "p") {
           const newItem = nextPriority(task.priority);
           void changeATask(index, (current) => setPriority(current, newItem), texts.priorityChanged(newItem));
-        } else if (key === "+") setDialog({ kind: "etiqueta", index, which: "proyecto" });
-        else if (key === "c") setDialog({ kind: "etiqueta", index, which: "contexto" });
-        else if (key === "m") setDialog({ kind: "etiqueta", index, which: "persona" });
+        } else if (key === "+") setDialog({ kind: "tag", index, which: "proyecto" });
+        else if (key === "c") setDialog({ kind: "tag", index, which: "contexto" });
+        else if (key === "m") setDialog({ kind: "tag", index, which: "persona" });
         else if (key === ">") void change((current) => shiftIndent(current, index, 1));
         else if (key === "<") void change((current) => shiftIndent(current, index, -1));
         else if (key === "o" || key === "O") void openNote(index, key === "O");
@@ -576,7 +577,7 @@ export function TasksView(props: Props) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.metaKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest("input, textarea, select, [contenteditable]") || document.querySelector(".modal-fondo")) return;
+      if (target?.closest("input, textarea, select, [contenteditable]") || document.querySelector(".modal-backdrop")) return;
       if (handleLatestKey.current(event)) event.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);
@@ -599,7 +600,7 @@ export function TasksView(props: Props) {
   const iconButton = (icon: string, name: string, onPress: () => void, buttonOptions: { active?: boolean; disabled?: boolean; key?: string } = {}) => (
     <button
       type="button"
-      className={`tareas-icono${buttonOptions.active ? " activo" : ""}`}
+      className={`tasks-icon${buttonOptions.active ? " active" : ""}`}
       title={buttonOptions.key ? `${name} (${buttonOptions.key})` : name}
       aria-label={name}
       aria-pressed={buttonOptions.active}
@@ -611,21 +612,21 @@ export function TasksView(props: Props) {
   );
 
   return (
-    <section className={`tareas densidad-${options.densidad}`} aria-label={texts.title}>
-      <header className="tareas-cabecera">
-        <div className="tareas-titulo">
+    <section className={`tasks density-${options.densidad}`} aria-label={texts.title}>
+      <header className="tasks-header">
+        <div className="tasks-title">
           <h1>{texts.title}</h1>
           <span title={list.tasksPath}>{props.placeName} · {props.tasksFolder.split(/[\\/]/).pop()}/todo.txt</span>
         </div>
-        <div className="tareas-vistas" role="tablist">
+        <div className="tasks-views" role="tablist">
           {(["list", "archive"] as const).map((which) => (
-            <button key={which} type="button" role="tab" aria-selected={view === which} className={`tareas-vista${view === which ? " elegida" : ""}`} onClick={() => changeView(which)}>
+            <button key={which} type="button" role="tab" aria-selected={view === which} className={`tasks-view${view === which ? " chosen" : ""}`} onClick={() => changeView(which)}>
               {texts.views[which]}
-              <span className="tareas-cuenta">{which === "list" ? openCount : archived.length}</span>
+              <span className="tasks-count">{which === "list" ? openCount : archived.length}</span>
             </button>
           ))}
         </div>
-        <label className="tareas-buscador">
+        <label className="tasks-search">
           <Icon iconName="search" sizeInPixels={14} />
           <input
             ref={searchField}
@@ -648,7 +649,7 @@ export function TasksView(props: Props) {
         {view === "list" && (
           <button
             type="button"
-            className="tareas-orden"
+            className="tasks-sort"
             title={`${texts.sort} (S)`}
             onMouseDown={(event) => event.stopPropagation()}
             onClick={(event) => {
@@ -661,19 +662,19 @@ export function TasksView(props: Props) {
             {texts.sorts[options.orden]}
           </button>
         )}
-        <div className="tareas-iconos">
+        <div className="tasks-icons">
           {view === "list" && iconButton("rotate-ccw", texts.undo, () => void undo(), { disabled: !list.canUndo, key: "u" })}
           {view === "list" && iconButton("list-checks", texts.selectMany, toggleVisualMode, { active: visualMode, key: "v" })}
           {view === "list" && iconButton("archive", texts.archiveDone, askToArchiveDone, { disabled: !tasks.some((task) => task.done), key: "A" })}
           {iconButton("eye", texts.showDone, () => changeOptions({ mostrar_hechas: !options.mostrar_hechas }), { active: options.mostrar_hechas, key: "H" })}
           {iconButton("panel-left", texts.filtersPanel, () => changeOptions({ panel_de_filtros: !options.panel_de_filtros }), { active: options.panel_de_filtros, key: "[" })}
           {iconButton("panel-right", texts.detailsPanel, () => changeOptions({ panel_de_detalles: !options.panel_de_detalles }), { active: options.panel_de_detalles, key: "]" })}
-          {iconButton("sliders-horizontal", texts.options, () => setDialog({ kind: "opciones" }), { key: "," })}
-          {iconButton("command", texts.palette, () => setDialog({ kind: "paleta" }), { key: ":" })}
-          {iconButton("circle-help", texts.help, () => setDialog({ kind: "ayuda" }), { key: "?" })}
+          {iconButton("sliders-horizontal", texts.options, () => setDialog({ kind: "options" }), { key: "," })}
+          {iconButton("command", texts.palette, () => setDialog({ kind: "palette" }), { key: ":" })}
+          {iconButton("circle-help", texts.help, () => setDialog({ kind: "help" }), { key: "?" })}
         </div>
         {view === "list" && (
-          <button type="button" className="tareas-nueva" title={`${texts.newTask} (n)`} onClick={openNewDraft}>
+          <button type="button" className="tasks-new" title={`${texts.newTask} (n)`} onClick={openNewDraft}>
             <Icon iconName="plus" sizeInPixels={14} />
             {texts.newTask}
           </button>
@@ -682,22 +683,22 @@ export function TasksView(props: Props) {
       </header>
 
       {visualMode && (
-        <div className="tareas-barra-visual" role="status">
+        <div className="tasks-visual-bar" role="status">
           <span>{visualSelection.size ? texts.selected(visualSelection.size) : texts.clickToChoose}</span>
-          <button type="button" className="tareas-chip" disabled={!visualSelection.size} onClick={() => void completeTheSelected()}>{texts.completeSelected}</button>
-          <button type="button" className="tareas-chip" disabled={!visualSelection.size} onClick={deleteTheSelected}>{texts.deleteSelected}</button>
-          <button type="button" className="tareas-chip" disabled={!visualSelection.size} onClick={() => setVisualSelection(new Set())}>{texts.clearSelection}</button>
+          <button type="button" className="tasks-chip" disabled={!visualSelection.size} onClick={() => void completeTheSelected()}>{texts.completeSelected}</button>
+          <button type="button" className="tasks-chip" disabled={!visualSelection.size} onClick={deleteTheSelected}>{texts.deleteSelected}</button>
+          <button type="button" className="tasks-chip" disabled={!visualSelection.size} onClick={() => setVisualSelection(new Set())}>{texts.clearSelection}</button>
         </div>
       )}
 
-      <div className={`tareas-cuerpo${options.panel_de_filtros ? "" : " sin-filtros"}${options.panel_de_detalles ? "" : " sin-detalles"}`}>
+      <div className={`tasks-body${options.panel_de_filtros ? "" : " no-filters"}${options.panel_de_detalles ? "" : " no-details"}`}>
         {options.panel_de_filtros && (
-          <DugHollow shape="sala" irregularity={0.45} className="tareas-panel tareas-filtros" aria-label={texts.filters}>
-            <div className="tareas-panel-cabecera">
+          <DugHollow shape="room" irregularity={0.45} className="tasks-panel tasks-filters" aria-label={texts.filters}>
+            <div className="tasks-panel-header">
               <h2>{texts.filters}</h2>
               <button
                 type="button"
-                className="tareas-enlace"
+                className="tasks-link"
                 disabled={!hasFilters}
                 onClick={() => {
                   changeOptions({ proyecto: null, contexto: null, persona: null });
@@ -708,13 +709,13 @@ export function TasksView(props: Props) {
                 {texts.clear}
               </button>
             </div>
-            <div className="tareas-panel-cuerpo">
+            <div className="tasks-panel-body">
               {(["proyecto", "contexto", "persona"] as TagKind[]).map((kind) => {
                 const sign = kind === "proyecto" ? "+" : kind === "contexto" ? "@" : "::";
                 const existing = existingTags[kind];
                 const selected = options[kind];
                 return (
-                  <section key={kind} className="tareas-filtro">
+                  <section key={kind} className="tasks-filter">
                     <h3>{texts.classes[kind]}</h3>
                     {existing.length ? (
                       <ul>
@@ -722,26 +723,26 @@ export function TasksView(props: Props) {
                           <li key={name}>
                             <button
                               type="button"
-                              className={`tareas-filtro-opcion${selected === name ? " elegida" : ""}`}
+                              className={`tasks-filter-option${selected === name ? " chosen" : ""}`}
                               aria-pressed={selected === name}
                               onClick={() => changeFilter(kind, selected === name ? null : name)}
                             >
-                              <span className={`etiqueta-${kind}`}>{sign}{name}</span>
-                              <span className="tareas-opcion-cuenta">{count}</span>
+                              <span className={TAG_CLASS[kind]}>{sign}{name}</span>
+                              <span className="tasks-option-count">{count}</span>
                             </button>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="tareas-ayuda">{texts.noTags[kind]}</p>
+                      <p className="tasks-help">{texts.noTags[kind]}</p>
                     )}
                     {selected && !existing.some(([name]) => name === selected) && (
-                      <button type="button" className="tareas-enlace" onClick={() => changeFilter(kind, null)}>{texts.removeFilter(`${sign}${selected}`)}</button>
+                      <button type="button" className="tasks-link" onClick={() => changeFilter(kind, null)}>{texts.removeFilter(`${sign}${selected}`)}</button>
                     )}
                   </section>
                 );
               })}
-              <section className="tareas-filtro">
+              <section className="tasks-filter">
                 <h3>{texts.savedSearches}</h3>
                 {options.busquedas_guardadas.length > 0 && (
                   <ul>
@@ -749,7 +750,7 @@ export function TasksView(props: Props) {
                       <li key={name}>
                         <button
                           type="button"
-                          className={`tareas-filtro-opcion${search.trim() === query ? " elegida" : ""}`}
+                          className={`tasks-filter-option${search.trim() === query ? " chosen" : ""}`}
                           onClick={() => {
                             setSearch(search.trim() === query ? "" : query);
                             setCursor(null);
@@ -760,30 +761,30 @@ export function TasksView(props: Props) {
                           }}
                         >
                           <span>{name}</span>
-                          <span className="tareas-opcion-cuenta">{searchCount(tasks, query)}</span>
+                          <span className="tasks-option-count">{searchCount(tasks, query)}</span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 )}
-                <button type="button" className="tareas-enlace" disabled={!search.trim()} onClick={() => setDialog({ kind: "guardar_busqueda" })}>{texts.saveSearch}</button>
+                <button type="button" className="tasks-link" disabled={!search.trim()} onClick={() => setDialog({ kind: "saveSearch" })}>{texts.saveSearch}</button>
               </section>
             </div>
           </DugHollow>
         )}
 
-        <DugHollow shape="sala" irregularity={0.45} className="tareas-panel tareas-lista">
-          <div className="tareas-panel-cabecera">
+        <DugHollow shape="room" irregularity={0.45} className="tasks-panel tareas-lista">
+          <div className="tasks-panel-header">
             <h2>{view === "archive" ? texts.views.archive : texts.views.list}</h2>
-            <span className="tareas-cuenta">{rows.length} / {viewTasks.length}</span>
+            <span className="tasks-count">{rows.length} / {viewTasks.length}</span>
           </div>
-          <div className="tareas-panel-cuerpo" ref={listBody}>
+          <div className="tasks-panel-body" ref={listBody}>
             {!rows.length && (
-              <p className="tareas-vacia">
+              <p className="tasks-empty">
                 {loading ? texts.loading : viewTasks.length ? texts.noMatches : view === "archive" ? texts.emptyFile : texts.emptyList}
               </p>
             )}
-            <ul className="tareas-filas">
+            <ul className="tasks-rows">
               {rows.map((row, position) => {
                 const task = viewTasks[row.index];
                 if (!task) return null;
@@ -810,7 +811,7 @@ export function TasksView(props: Props) {
                         setCursor({ index: row.index, position });
                         if (visualMode) toggleVisualSelection(row.index);
                       }}
-                      onEdit={() => (fromANote(row.index) ? void openNote(row.index, false) : openEditDraft(row.index, "insertar"))}
+                      onEdit={() => (fromANote(row.index) ? void openNote(row.index, false) : openEditDraft(row.index, "insert"))}
                       onComplete={() => void completeOrReopen(row.index)}
                     />
                   </RowWithGroup>
@@ -821,11 +822,11 @@ export function TasksView(props: Props) {
         </DugHollow>
 
         {options.panel_de_detalles && (
-          <DugHollow shape="sala" irregularity={0.45} className="tareas-panel tareas-detalles" aria-label={texts.details}>
-            <div className="tareas-panel-cabecera">
+          <DugHollow shape="room" irregularity={0.45} className="tasks-panel tasks-details" aria-label={texts.details}>
+            <div className="tasks-panel-header">
               <h2>{texts.details}</h2>
             </div>
-            <div className="tareas-panel-cuerpo">
+            <div className="tasks-panel-body">
               {selectedTask && chosenIndex !== null ? (
                 <TaskDetails
                   task={selectedTask}
@@ -834,14 +835,14 @@ export function TasksView(props: Props) {
                   fromANote={fromANote(chosenIndex) ? { name: checkboxNoteName(fromANote(chosenIndex)!.checkbox), linea: fromANote(chosenIndex)!.checkbox.lineNumber + 1 } : null}
                   canIndent={view === "list" && chosenIndex < tasks.length && canIndentInto(tasks, chosenIndex)}
                   actions={{
-                    edit: () => openEditDraft(chosenIndex, "insertar"),
+                    edit: () => openEditDraft(chosenIndex, "insert"),
                     note: () => void openNote(chosenIndex, !selectedTask.noteLink),
                     complete: () => void completeOrReopen(chosenIndex),
-                    reschedule: () => setDialog({ kind: "fecha", index: chosenIndex, key: "due" }),
-                    priority: () => setDialog({ kind: "prioridad", index: chosenIndex }),
-                    recurrence: () => setDialog({ kind: "recurrencia", index: chosenIndex }),
-                    threshold: () => setDialog({ kind: "fecha", index: chosenIndex, key: "t" }),
-                    label: (which) => setDialog({ kind: "etiqueta", index: chosenIndex, which }),
+                    reschedule: () => setDialog({ kind: "date", index: chosenIndex, key: "due" }),
+                    priority: () => setDialog({ kind: "priority", index: chosenIndex }),
+                    recurrence: () => setDialog({ kind: "recurrence", index: chosenIndex }),
+                    threshold: () => setDialog({ kind: "date", index: chosenIndex, key: "t" }),
+                    label: (which) => setDialog({ kind: "tag", index: chosenIndex, which }),
                     indent: () => void change((current) => shiftIndent(current, chosenIndex, 1)),
                     outdent: () => void change((current) => shiftIndent(current, chosenIndex, -1)),
                     deleteLabel: () => void change((current) => deleteMany(current, [chosenIndex]), texts.deleted),
@@ -852,21 +853,21 @@ export function TasksView(props: Props) {
                   }}
                 />
               ) : (
-                <p className="tareas-ayuda">{texts.noTask}</p>
+                <p className="tasks-help">{texts.noTask}</p>
               )}
             </div>
           </DugHollow>
         )}
       </div>
 
-      <footer className="tareas-pie">
-        <span className={`tareas-modo${visualMode ? " visual" : ""}${leaderKey ? " guia" : ""}`}>{visibleMode}</span>
-        <span className="tareas-pistas">
+      <footer className="tasks-footer">
+        <span className={`tasks-mode${visualMode ? " visual" : ""}${leaderKey ? " guide" : ""}`}>{visibleMode}</span>
+        <span className="tasks-hints">
           {hints.map(([key, whatItDoes]) => (
             <span key={key}><kbd>{key}</kbd> {whatItDoes}</span>
           ))}
         </span>
-        <span className={`tareas-mensaje${message?.esError ? " error" : ""}`} role="status">{message?.text}</span>
+        <span className={`tasks-message${message?.esError ? " error" : ""}`} role="status">{message?.text}</span>
         <span className="tareas-hoy">{today}</span>
       </footer>
 
@@ -879,7 +880,7 @@ export function TasksView(props: Props) {
         />
       )}
 
-      {dialog?.kind === "borrador" && (
+      {dialog?.kind === "draft" && (
         <TaskDraft
           isNew={dialog.isNew}
           initialLines={dialog.lines}
@@ -892,7 +893,7 @@ export function TasksView(props: Props) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === "fecha" && tasks[dialog.index] && (
+      {dialog?.kind === "date" && tasks[dialog.index] && (
         <ChooseDate
           title={texts.date.headings[dialog.key]}
           initialValue={dialog.key === "due" ? tasks[dialog.index].due : tasks[dialog.index].threshold}
@@ -906,7 +907,7 @@ export function TasksView(props: Props) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === "recurrencia" && tasks[dialog.index] && (
+      {dialog?.kind === "recurrence" && tasks[dialog.index] && (
         <ChooseRecurrence
           initialValue={tasks[dialog.index].recurrence}
           onChoose={(value) => {
@@ -916,7 +917,7 @@ export function TasksView(props: Props) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === "prioridad" && tasks[dialog.index] && (
+      {dialog?.kind === "priority" && tasks[dialog.index] && (
         <ChoosePriority
           initialValue={tasks[dialog.index].priority}
           onChoose={(priority) => {
@@ -926,7 +927,7 @@ export function TasksView(props: Props) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === "etiqueta" && tasks[dialog.index] && (
+      {dialog?.kind === "tag" && tasks[dialog.index] && (
         <AskTag
           kind={dialog.which}
           existing={existingTags[dialog.which]}
@@ -952,7 +953,7 @@ export function TasksView(props: Props) {
               value: name,
               text: `${dialog.which === "proyecto" ? "+" : dialog.which === "contexto" ? "@" : "::"}${name}`,
               count,
-              kind: `etiqueta-${dialog.which}`,
+              kind: TAG_CLASS[dialog.which as TagKind],
             }))}
           selected={dialog.which === "busqueda" ? search.trim() : options[dialog.which]}
           onMove={(value) => {
@@ -968,7 +969,7 @@ export function TasksView(props: Props) {
           }}
         />
       )}
-      {dialog?.kind === "guardar_busqueda" && (
+      {dialog?.kind === "saveSearch" && (
         <AskText
           title={texts.saveSearchTitle}
           label={texts.searchName}
@@ -979,7 +980,7 @@ export function TasksView(props: Props) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === "confirmar" && (
+      {dialog?.kind === "confirm" && (
         <Confirm
           title={dialog.title}
           text={dialog.text}
@@ -990,9 +991,9 @@ export function TasksView(props: Props) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === "paleta" && <CommandPalette commands={commands()} onClose={() => setDialog(null)} />}
-      {dialog?.kind === "ayuda" && <TasksHelp onClose={() => setDialog(null)} />}
-      {dialog?.kind === "opciones" && <ListOptions options={options} change={changeOptions} onClose={() => setDialog(null)} />}
+      {dialog?.kind === "palette" && <CommandPalette commands={commands()} onClose={() => setDialog(null)} />}
+      {dialog?.kind === "help" && <TasksHelp onClose={() => setDialog(null)} />}
+      {dialog?.kind === "options" && <ListOptions options={options} change={changeOptions} onClose={() => setDialog(null)} />}
     </section>
   );
 }
@@ -1001,7 +1002,7 @@ export function TasksView(props: Props) {
 function RowWithGroup({ group, children }: { group: string | null; children: ReactNode }) {
   return (
     <>
-      {group && <li className="tareas-grupo">{group}</li>}
+      {group && <li className="tasks-group">{group}</li>}
       {children}
     </>
   );
@@ -1038,11 +1039,11 @@ function TaskRow(props: {
   const { task } = props;
   const text = onlyText(task.line) || bodyWithoutPrefixes(task.line);
   const daysUntilDue = task.due ? daysBetween(props.today, task.due) : null;
-  const dueClass = daysUntilDue === null ? "" : daysUntilDue < 0 ? " vencida" : daysUntilDue === 0 ? " hoy" : daysUntilDue <= 2 ? " pronto" : "";
-  const classes = ["tareas-fila"];
-  if (task.done) classes.push("hecha");
-  if (props.isSelected) classes.push("activa");
-  if (props.isInSelection) classes.push("en-la-seleccion");
+  const dueClass = daysUntilDue === null ? "" : daysUntilDue < 0 ? " overdue" : daysUntilDue === 0 ? " today" : daysUntilDue <= 2 ? " soon" : "";
+  const classes = ["tasks-row"];
+  if (task.done) classes.push("done");
+  if (props.isSelected) classes.push("active");
+  if (props.isInSelection) classes.push("in-selection");
   return (
     <li className={classes.join(" ")} data-posicion={props.position}>
       {props.withCheckbox && (
@@ -1051,26 +1052,26 @@ function TaskRow(props: {
           role="checkbox"
           aria-checked={task.done}
           aria-label={`${task.done ? texts.reopen : texts.complete}: ${text}`}
-          className="tareas-casilla-de-hecha"
+          className="tasks-done-checkbox"
           onClick={props.onComplete}
         >
           {task.done && <Icon iconName="check" sizeInPixels={12} />}
         </button>
       )}
-      {props.lineNumber !== null && <span className="tareas-numero">{props.lineNumber}</span>}
-      <div className="tareas-fila-contenido" style={{ paddingLeft: Math.min(task.level, 8) * 20 }} onClick={props.onChoose} onDoubleClick={props.onEdit}>
-        {task.level > 0 && <span className="tareas-flecha">↳</span>}
-        {task.priority && <span className={`tareas-prioridad prioridad-${task.priority.toLowerCase()}`}>{task.priority}</span>}
-        <span className="tareas-fila-texto"><HighlightedText text={text} search={props.search} /></span>
-        {task.projects.map((name) => <span key={`+${name}`} className="tareas-marca etiqueta-proyecto">+{name}</span>)}
-        {task.contexts.map((name) => <span key={`@${name}`} className="tareas-marca etiqueta-contexto">@{name}</span>)}
-        {task.personas.map((name) => <span key={`::${name}`} className="tareas-marca etiqueta-persona">::{name}</span>)}
-        {task.due && <span className={`tareas-marca tareas-vence${dueClass}`} title={texts.data.due}>{task.due}</span>}
-        {task.recurrence && <span className="tareas-marca tareas-simbolo" title={`${texts.data.recurrence}: ${task.recurrence}`}><Icon iconName="repeat" sizeInPixels={12} /></span>}
-        {task.noteLink && <span className="tareas-marca tareas-simbolo" title={`${texts.data.linkedNote}: ${task.noteLink}`}><Icon iconName="file-text" sizeInPixels={12} /></span>}
-        {isFuture(task, props.today) && <span className="tareas-marca tareas-simbolo" title={`${texts.data.visibleFrom}: ${thresholdDay(task)}`}><Icon iconName="eye-off" sizeInPixels={12} /></span>}
+      {props.lineNumber !== null && <span className="tasks-number">{props.lineNumber}</span>}
+      <div className="tasks-row-content" style={{ paddingLeft: Math.min(task.level, 8) * 20 }} onClick={props.onChoose} onDoubleClick={props.onEdit}>
+        {task.level > 0 && <span className="tasks-arrow">↳</span>}
+        {task.priority && <span className={`tasks-priority priority-${task.priority.toLowerCase()}`}>{task.priority}</span>}
+        <span className="tasks-row-text"><HighlightedText text={text} search={props.search} /></span>
+        {task.projects.map((name) => <span key={`+${name}`} className="tasks-mark tag-project">+{name}</span>)}
+        {task.contexts.map((name) => <span key={`@${name}`} className="tasks-mark tag-context">@{name}</span>)}
+        {task.personas.map((name) => <span key={`::${name}`} className="tasks-mark tag-persona">::{name}</span>)}
+        {task.due && <span className={`tasks-mark tasks-due${dueClass}`} title={texts.data.due}>{task.due}</span>}
+        {task.recurrence && <span className="tasks-mark tasks-symbol" title={`${texts.data.recurrence}: ${task.recurrence}`}><Icon iconName="repeat" sizeInPixels={12} /></span>}
+        {task.noteLink && <span className="tasks-mark tasks-symbol" title={`${texts.data.linkedNote}: ${task.noteLink}`}><Icon iconName="file-text" sizeInPixels={12} /></span>}
+        {isFuture(task, props.today) && <span className="tasks-mark tasks-symbol" title={`${texts.data.visibleFrom}: ${thresholdDay(task)}`}><Icon iconName="eye-off" sizeInPixels={12} /></span>}
         {props.noteName && (
-          <span className="tareas-marca tareas-de-una-nota" title={texts.taskInTheNote(props.noteName)}>
+          <span className="tasks-mark tasks-from-a-note" title={texts.taskInTheNote(props.noteName)}>
             <Icon iconName="file-text" sizeInPixels={12} />
             {props.noteName}
           </span>
@@ -1113,14 +1114,14 @@ function TaskDetails(props: {
   const { task, actions } = props;
   const daysUntilDue = task.due ? daysBetween(props.today, task.due) : null;
   const rows: [string, ReactNode, string?][] = [
-    [texts.data.priority, task.priority ? <span className={`tareas-prioridad prioridad-${task.priority.toLowerCase()}`}>{task.priority}</span> : "—"],
+    [texts.data.priority, task.priority ? <span className={`tasks-priority priority-${task.priority.toLowerCase()}`}>{task.priority}</span> : "—"],
     [texts.data.created, task.creationDate ?? "—"],
   ];
   if (task.due) rows.push([texts.data.due, <>{task.due}{daysUntilDue !== null && <small> · {texts.dueRelative(daysUntilDue)}</small>}</>]);
-  rows.push([texts.data.projects, task.projects.map((name) => `+${name}`).join(" ") || "—", "etiqueta-proyecto"]);
-  rows.push([texts.data.contexts, task.contexts.map((name) => `@${name}`).join(" ") || "—", "etiqueta-contexto"]);
-  rows.push([texts.data.personas, task.personas.map((name) => `::${name}`).join(" ") || "—", "etiqueta-persona"]);
-  if (task.notesInLine.length) rows.push([texts.data.notes, <ul className="tareas-notas-en-la-linea">{task.notesInLine.map((note, i) => <li key={i}>{note}</li>)}</ul>]);
+  rows.push([texts.data.projects, task.projects.map((name) => `+${name}`).join(" ") || "—", "tag-project"]);
+  rows.push([texts.data.contexts, task.contexts.map((name) => `@${name}`).join(" ") || "—", "tag-context"]);
+  rows.push([texts.data.personas, task.personas.map((name) => `::${name}`).join(" ") || "—", "tag-persona"]);
+  if (task.notesInLine.length) rows.push([texts.data.notes, <ul className="tasks-notes-in-line">{task.notesInLine.map((note, i) => <li key={i}>{note}</li>)}</ul>]);
   if (task.done) rows.push([texts.data.done, task.completionDate ?? "✓"]);
   if (props.fromANote) rows.push([texts.data.inTheNote, `${props.fromANote.name} · ${texts.lineLabel(props.fromANote.linea)}`]);
   if (task.noteLink) rows.push([texts.data.linkedNote, task.noteLink]);
@@ -1128,13 +1129,13 @@ function TaskDetails(props: {
   if (task.threshold) rows.push([texts.data.visibleFrom, `${task.threshold}${thresholdDay(task) && thresholdDay(task) !== task.threshold ? ` · ${thresholdDay(task)}` : ""}`]);
 
   const button = (text: string, onPress: () => void, kind = "", disabled = false) => (
-    <button type="button" className={`tareas-chip ${kind}`} disabled={disabled} onClick={onPress}>{text}</button>
+    <button type="button" className={`tasks-chip ${kind}`} disabled={disabled} onClick={onPress}>{text}</button>
   );
 
   return (
-    <div className="tareas-detalle">
-      <h3 className={task.done ? "hecha" : ""}>{onlyText(task.line) || bodyWithoutPrefixes(task.line)}</h3>
-      <dl className="tareas-datos">
+    <div className="tasks-detail">
+      <h3 className={task.done ? "done" : ""}>{onlyText(task.line) || bodyWithoutPrefixes(task.line)}</h3>
+      <dl className="tasks-data">
         {rows.map(([name, value, kind]) => (
           <div key={name}>
             <dt>{name}</dt>
@@ -1143,36 +1144,36 @@ function TaskDetails(props: {
         ))}
       </dl>
       <h4>{texts.rawLine}</h4>
-      <pre className="tareas-linea-cruda">
+      <pre className="tasks-raw-line">
         {lineParts(task.line).map((part, i) =>
-          part.kind === "enlace"
+          part.kind === "link"
             ? <a key={i} href={part.text} target="_blank" rel="noopener noreferrer">{part.text}</a>
-            : <span key={i} className={`parte-${part.kind}`}>{part.text}</span>,
+            : <span key={i} className={`part-${part.kind}`}>{part.text}</span>,
         )}
       </pre>
       <h4>{texts.actions}</h4>
       {props.fromANote ? (
         <>
-          <p className="tareas-ayuda">{texts.taskFromANote}</p>
-          <div className="tareas-acciones">
-            {button(task.done ? texts.reopen : texts.complete, actions.complete, "principal")}
+          <p className="tasks-help">{texts.taskFromANote}</p>
+          <div className="tasks-actions">
+            {button(task.done ? texts.reopen : texts.complete, actions.complete, "main")}
             {button(texts.openNote, actions.note)}
           </div>
         </>
       ) : props.isFromArchive ? (
-        <div className="tareas-acciones">
-          {button(texts.restore, actions.restore, "principal")}
+        <div className="tasks-actions">
+          {button(texts.restore, actions.restore, "main")}
           {task.noteLink && button(texts.openNote, actions.note)}
-          {button(texts.deleteForever, actions.deleteForever, "peligroso")}
+          {button(texts.deleteForever, actions.deleteForever, "dangerous")}
         </div>
       ) : (
         <>
-          <div className="tareas-acciones">
+          <div className="tasks-actions">
             {button(texts.edit, actions.edit)}
             {button(task.noteLink ? texts.openNote : texts.createNote, actions.note)}
-            {button(task.done ? texts.reopen : texts.complete, actions.complete, "principal")}
+            {button(task.done ? texts.reopen : texts.complete, actions.complete, "main")}
           </div>
-          <div className="tareas-acciones">
+          <div className="tasks-actions">
             {button(texts.reschedule, actions.reschedule)}
             {button(texts.priorityButton, actions.priority)}
             {button(texts.recurrenceButton, actions.recurrence)}
@@ -1182,11 +1183,11 @@ function TaskDetails(props: {
             {button(texts.personaButton, () => actions.label("persona"))}
             {button(texts.indent, actions.indent, "", !props.canIndent)}
             {button(texts.outdent, actions.outdent, "", task.level === 0)}
-            {button(texts.delete, actions.deleteLabel, "peligroso")}
+            {button(texts.delete, actions.deleteLabel, "dangerous")}
           </div>
         </>
       )}
-      <div className="tareas-acciones">
+      <div className="tasks-actions">
         {button(texts.copyText, actions.copyText)}
         {button(texts.copyLine, actions.copyLine)}
       </div>

@@ -3,76 +3,76 @@
    Toma los colores de las variables que lo rodean: las de App.css en la ventana principal, y
    las de la tierra en la bienvenida (Welcome.css las redefine). */
 
-.elegir-hormiguero {
+.choose-anthill {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  font-family: var(--fuente);
+  font-family: var(--font);
   font-size: 13px;
 }
 
-.elegir-hormiguero-nuevo {
+.choose-anthill-new {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 /* Casilla para llenar el hormiguero nuevo con el ejemplo, con su explicación en tenue debajo. */
-.elegir-hormiguero-ejemplo {
+.choose-anthill-example {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   cursor: pointer;
   font-size: 13px;
-  color: var(--texto);
+  color: var(--text);
 }
 
-.elegir-hormiguero-ejemplo input {
+.choose-anthill-example input {
   margin: 2px 0 0;
-  accent-color: var(--acento);
+  accent-color: var(--accent);
 }
 
-.elegir-hormiguero-ejemplo small {
+.choose-anthill-example small {
   display: block;
   margin-top: 2px;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 12px;
   line-height: 1.4;
 }
 
-.elegir-hormiguero-campo {
+.choose-anthill-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.elegir-hormiguero-campo > span {
-  color: var(--tenue);
+.choose-anthill-field > span {
+  color: var(--dim);
   font-size: 12px;
 }
 
-.elegir-hormiguero-campo input,
-.elegir-hormiguero-donde code {
+.choose-anthill-field input,
+.choose-anthill-where code {
   padding: 8px 10px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 7px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
+  background: var(--bar-background);
+  color: var(--text);
   font: inherit;
 }
 
-.elegir-hormiguero-campo input:focus {
+.choose-anthill-field input:focus {
   outline: none;
-  border-color: var(--acento);
+  border-color: var(--accent);
 }
 
-.elegir-hormiguero-donde {
+.choose-anthill-where {
   display: flex;
   gap: 8px;
 }
 
 /* Ruta de la carpeta: si no cabe, se corta el principio y se ve el final. */
-.elegir-hormiguero-donde code {
+.choose-anthill-where code {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -80,142 +80,142 @@
   text-overflow: ellipsis;
   direction: rtl;
   text-align: left;
-  color: var(--codigo);
+  color: var(--code);
 }
 
-.elegir-hormiguero-donde button,
-.elegir-hormiguero-existente,
-.elegir-camara-existentes button {
+.choose-anthill-where button,
+.choose-anthill-existing,
+.choose-chamber-existing button {
   padding: 8px 12px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 7px;
   background: none;
-  color: var(--texto);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 
-.elegir-hormiguero-donde button:hover,
-.elegir-hormiguero-existente:hover:not(:disabled),
-.elegir-camara-existentes button:hover:not(:disabled) {
-  border-color: var(--acento);
+.choose-anthill-where button:hover,
+.choose-anthill-existing:hover:not(:disabled),
+.choose-chamber-existing button:hover:not(:disabled) {
+  border-color: var(--accent);
 }
 
-.elegir-hormiguero-cavar {
+.choose-anthill-dig {
   padding: 9px 14px;
   border: none;
   border-radius: 7px;
-  background: var(--acento);
-  color: var(--fondo);
+  background: var(--accent);
+  color: var(--background);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
-.elegir-hormiguero-cavar:disabled,
-.elegir-hormiguero-existente:disabled,
-.elegir-camara-existentes button:disabled {
+.choose-anthill-dig:disabled,
+.choose-anthill-existing:disabled,
+.choose-chamber-existing button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
 /* Ejemplos de nombres de cámaras: al tocar uno, pasa al campo del nombre. */
-.elegir-camara-ejemplos {
+.choose-chamber-examples {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: -4px;
 }
 
-.elegir-camara-ejemplos button {
+.choose-chamber-examples button {
   padding: 3px 10px;
-  border: 1px dashed var(--seleccion);
+  border: 1px dashed var(--selection);
   border-radius: 999px;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
-.elegir-camara-ejemplos button:hover {
-  border-color: var(--acento);
-  color: var(--texto);
+.choose-chamber-examples button:hover {
+  border-color: var(--accent);
+  color: var(--text);
 }
 
 /* Cámaras que ya tiene el hormiguero, para abrir una. */
-.elegir-camara-existentes {
+.choose-chamber-existing {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
 /* «o», entre dos líneas. */
-.elegir-hormiguero-o {
+.choose-anthill-or {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--tenue);
+  color: var(--dim);
   font-size: 12px;
 }
 
-.elegir-hormiguero-o::before,
-.elegir-hormiguero-o::after {
+.choose-anthill-or::before,
+.choose-anthill-or::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--seleccion);
+  background: var(--selection);
 }
 
-.elegir-hormiguero-error {
+.choose-anthill-error {
   margin: 0;
-  color: var(--acento);
+  color: var(--accent);
 }
 
 /* Ventanita «Cámara nueva». */
-.nuevo-hormiguero {
+.new-anthill {
   width: min(420px, 100%);
 }
 
-.nuevo-hormiguero-ayuda {
+.new-anthill-help {
   margin: 0 0 18px;
-  color: var(--tenue);
+  color: var(--dim);
   line-height: 1.5;
 }
 
 /* Ventanita «Cifrar la cámara» (EncryptChamber.tsx): el aviso de que olvidar la contraseña es
    perderlo todo va destacado, con el color de acento; la casilla de «Entiendo…», debajo. */
-.cifrar-camara {
+.encrypt-chamber {
   max-width: 480px;
 }
 
-.cifrar-camara-advertencia {
+.encrypt-chamber-warning {
   display: flex;
   gap: 10px;
   align-items: flex-start;
   margin: 4px 0 12px;
   padding: 10px 12px;
-  border: 1px solid var(--acento);
+  border: 1px solid var(--accent);
   border-radius: 8px;
-  color: var(--titulo);
-  font-family: var(--fuente);
+  color: var(--heading);
+  font-family: var(--font);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.5;
 }
 
-.cifrar-camara-advertencia .icono {
+.encrypt-chamber-warning .icon {
   flex-shrink: 0;
   margin-top: 1px;
-  color: var(--acento);
+  color: var(--accent);
 }
 
-.cifrar-camara-pista {
+.encrypt-chamber-hint {
   font-size: 12px;
-  color: var(--acento);
+  color: var(--accent);
 }
 
-.cifrar-camara-entiendo {
+.encrypt-chamber-understand {
   display: flex;
   gap: 8px;
   align-items: flex-start;
@@ -224,7 +224,7 @@
   cursor: pointer;
 }
 
-.cifrar-camara-entiendo input {
+.encrypt-chamber-understand input {
   margin-top: 3px;
-  accent-color: var(--acento);
+  accent-color: var(--accent);
 }

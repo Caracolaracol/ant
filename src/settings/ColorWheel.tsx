@@ -90,11 +90,11 @@ export function ColorWheel({ background, chosenIndex, onChooseColor, onChange, o
   const hasGradientNow = background.colores.length > 1;
 
   return (
-    <div className="rueda-de-colores">
-      <div className="rueda-columna">
+    <div className="color-wheel">
+      <div className="wheel-column">
         <div
           ref={wheelElement}
-          className="rueda"
+          className="wheel"
           role="slider"
           tabIndex={0}
           aria-label={uiText.colorWheel}
@@ -109,14 +109,14 @@ export function ColorWheel({ background, chosenIndex, onChooseColor, onChange, o
             <span
               key={i}
               data-indice={i}
-              className={`rueda-punto${i === chosenIndex ? " elegido" : ""}`}
+              className={`wheel-dot${i === chosenIndex ? " chosen" : ""}`}
               style={{ ...wheelPosition(color), background: wheelHex(color) }}
             />
           ))}
         </div>
         <input
           type="range"
-          className="rueda-luz"
+          className="wheel-lightness"
           min={0}
           max={1}
           step={0.01}
@@ -125,12 +125,12 @@ export function ColorWheel({ background, chosenIndex, onChooseColor, onChange, o
           style={{ background: `linear-gradient(90deg, #000000, ${colorWithoutLightness}, #ffffff)` }}
           onChange={(event) => changeColor({ luz: Number(event.target.value) })}
         />
-        <div className="rueda-pie">
+        <div className="wheel-footer">
           <span>{uiText.colorOfMany(chosenIndex + 1, background.colores.length)}</span>
-          <button className="rueda-enlace" onClick={onReset}>{uiText.reset}</button>
-          <button className="rueda-cantidad" aria-label={uiText.removeColor} disabled={!hasGradientNow} onClick={removeColor}>−</button>
+          <button className="wheel-link" onClick={onReset}>{uiText.reset}</button>
+          <button className="wheel-count" aria-label={uiText.removeColor} disabled={!hasGradientNow} onClick={removeColor}>−</button>
           <button
-            className="rueda-cantidad"
+            className="wheel-count"
             aria-label={uiText.addColor}
             disabled={background.colores.length >= MAX_BACKGROUND_COLORS}
             onClick={addColor}
@@ -139,11 +139,11 @@ export function ColorWheel({ background, chosenIndex, onChooseColor, onChange, o
           </button>
         </div>
       </div>
-      <div className="rueda-columna rueda-opciones">
+      <div className="wheel-column wheel-options">
         {hasGradientNow ? (
           <DirectionKnob direction={background.direccion} onChange={(direction) => onChange({ ...background, direccion: direction })} />
         ) : (
-          <p className="ajuste-ayuda">{uiText.customBackgroundHelp}</p>
+          <p className="setting-help">{uiText.customBackgroundHelp}</p>
         )}
       </div>
     </div>
@@ -160,10 +160,10 @@ function DirectionKnob({ direction, onChange }: { direction: number; onChange(ne
   };
   return (
     <div className="ajuste-direccion">
-      <div className="ajuste-titulo">{uiText.direction}</div>
-      <div className="direccion-fila">
+      <div className="setting-title">{uiText.direction}</div>
+      <div className="direction-row">
         <div
-          className="perilla"
+          className="knob"
           role="slider"
           tabIndex={0}
           aria-label={uiText.direction}
@@ -182,9 +182,9 @@ function DirectionKnob({ direction, onChange }: { direction: number; onChange(ne
             onChange((Math.round(direction) + step + 360) % 360);
           }}
         >
-          <span className="perilla-aguja" style={{ transform: `rotate(${direction}deg)` }} />
+          <span className="knob-needle" style={{ transform: `rotate(${direction}deg)` }} />
         </div>
-        <span className="direccion-grados">{Math.round(direction)}°</span>
+        <span className="direction-degrees">{Math.round(direction)}°</span>
       </div>
     </div>
   );

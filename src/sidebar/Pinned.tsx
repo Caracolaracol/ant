@@ -80,10 +80,10 @@ export function Pinned({
       ? isVisibleNote && bar.visibleNoteHeadings[bar.cursorHeadingIndex]?.text === pinnedItem.chapterTitle
       : type === "note" && isVisibleNote;
     const classes = [
-      "fijado",
-      isActive && "activo",
-      !treeEntry && "perdido",
-      type === "folder" && expandedPinnedFolder === pinnedItem.path && "desplegado",
+      "pinned",
+      isActive && "active",
+      !treeEntry && "lost",
+      type === "folder" && expandedPinnedFolder === pinnedItem.path && "expanded",
     ].filter(Boolean).join(" ");
 
     /** Abre la nota o el capítulo, o despliega la carpeta. */
@@ -124,12 +124,12 @@ export function Pinned({
       ? findEntryByPath(chamberTree, expandedPinnedFolder)
       : undefined;
   return (
-    <section className="barra-seccion barra-fijados" aria-label={uiText.pinned}>
-      <div className="fijados-grilla">
+    <section className="sidebar-section sidebar-pinned" aria-label={uiText.pinned}>
+      <div className="pinned-grid">
         {visiblePinned.map(drawPinButton)}
       </div>
       {visibleNotePath && bar.visiblePinnedKeys.has(visibleNotePath) && (
-        <div className="fijados-carpeta">
+        <div className="pinned-folder">
           <NoteRow
             displayName={nameWithoutExtension(fileName(visibleNotePath))}
             depthLevel={0}
@@ -140,8 +140,8 @@ export function Pinned({
         </div>
       )}
       {expandedFolder && (
-        <div className="fijados-carpeta">
-          <div className="barra-encabezado">{expandedFolder.name}</div>
+        <div className="pinned-folder">
+          <div className="sidebar-heading">{expandedFolder.name}</div>
           <TreeEntries entries={expandedFolder.children} depthLevel={0} />
         </div>
       )}

@@ -9,15 +9,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEven
 import { Calendar } from "../sidebar/Calendar";
 import { useUiText } from "../language";
 import { parseNaturalLanguage } from "./naturalLanguage";
-import { matchesInOrder, isValidNameFor, todayDate, parseDate, parseRecurrence, TAG_SIGN, type TagKind } from "./todoTxt";
+import { matchesInOrder, isValidNameFor, todayDate, parseDate, parseRecurrence, TAG_SIGN, TAG_CLASS, type TagKind } from "./todoTxt";
 import { DENSITIES, type TaskOptions } from "./taskOptions";
 
 /** El marco de una ventanita: fondo oscurecido (un clic ahí la cierra) y la caja con su título. */
 export function TaskDialog({ title, children, onClose, kind = "" }: { title: string; children: ReactNode; onClose(): void; kind?: string }) {
   return (
-    <div className="modal-fondo tareas-ventanita-fondo" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="modal-backdrop tasks-dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div
-        className={`modal tareas-ventanita ${kind}`}
+        className={`modal tasks-dialog ${kind}`}
         role="dialog"
         aria-label={title}
         onKeyDown={(event) => {
@@ -85,9 +85,9 @@ export function ChooseDate(props: {
   };
 
   return (
-    <TaskDialog title={props.title} onClose={props.onClose} kind="tareas-elegir-fecha">
+    <TaskDialog title={props.title} onClose={props.onClose} kind="tasks-choose-date">
       <input
-        className="tareas-campo"
+        className="tasks-field"
         autoFocus
         value={text}
         placeholder={texts.date.typeADate}
@@ -102,19 +102,19 @@ export function ChooseDate(props: {
           }
         }}
       />
-      {props.acceptsRelative && <p className="tareas-ayuda">{texts.date.thresholdHelp}</p>}
-      {error && <p className="tareas-error">{texts.date.invalidDate}</p>}
-      <div className="tareas-chips">
+      {props.acceptsRelative && <p className="tasks-help">{texts.date.thresholdHelp}</p>}
+      {error && <p className="tasks-error">{texts.date.invalidDate}</p>}
+      <div className="tasks-chips">
         {quick.map(([name, value]) => (
-          <button key={name} type="button" className="tareas-chip" onClick={() => props.onChoose(value)}>{name}</button>
+          <button key={name} type="button" className="tasks-chip" onClick={() => props.onChoose(value)}>{name}</button>
         ))}
       </div>
-      <div className="tareas-calendario">
+      <div className="tasks-calendar">
         <Calendar daysWithNote={props.daysWithTasks} visibleNoteDay={parse(text)} onChooseDay={(day) => props.onChoose(todayDate(day))} />
       </div>
-      <div className="tareas-botones">
-        <button type="button" className="tareas-boton" onClick={() => props.onChoose(null)}>{texts.date.noDate}</button>
-        <button type="button" className="tareas-boton principal" onClick={apply}>{texts.date.apply}</button>
+      <div className="tasks-buttons">
+        <button type="button" className="tasks-button" onClick={() => props.onChoose(null)}>{texts.date.noDate}</button>
+        <button type="button" className="tasks-button main" onClick={apply}>{texts.date.apply}</button>
       </div>
     </TaskDialog>
   );
@@ -133,7 +133,7 @@ export function ChooseRecurrence(props: { initialValue: string | null; onChoose(
   return (
     <TaskDialog title={texts.recurrence.title} onClose={props.onClose}>
       <div
-        className="tareas-fila-de-campos"
+        className="tasks-fields-row"
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
@@ -142,22 +142,22 @@ export function ChooseRecurrence(props: { initialValue: string | null; onChoose(
         }}
       >
         <span>{texts.recurrence.every}</span>
-        <input className="tareas-campo tareas-campo-numero" type="number" min={1} autoFocus value={amount} onChange={(event) => setAmount(event.target.value)} />
-        <select className="tareas-campo" value={unit} onChange={(event) => setUnit(event.target.value)}>
+        <input className="tasks-field tasks-number-field" type="number" min={1} autoFocus value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <select className="tasks-field" value={unit} onChange={(event) => setUnit(event.target.value)}>
           {Object.entries(texts.recurrence.units).map(([letter, name]) => <option key={letter} value={letter}>{name}</option>)}
         </select>
       </div>
-      <label className="tareas-casilla">
+      <label className="tasks-checkbox">
         <input type="checkbox" checked={strict} onChange={(event) => setStrict(event.target.checked)} />
         <span>
           {texts.recurrence.strict}
           <small>{texts.recurrence.strictHelp}</small>
         </span>
       </label>
-      <code className="tareas-vista-previa">rec:{isValid ? `${strict ? "+" : ""}${value}${unit}` : "…"}</code>
-      <div className="tareas-botones">
-        <button type="button" className="tareas-boton" onClick={() => props.onChoose(null)}>{texts.recurrence.remove}</button>
-        <button type="button" className="tareas-boton principal" disabled={!isValid} onClick={apply}>{texts.recurrence.apply}</button>
+      <code className="tasks-preview">rec:{isValid ? `${strict ? "+" : ""}${value}${unit}` : "…"}</code>
+      <div className="tasks-buttons">
+        <button type="button" className="tasks-button" onClick={() => props.onChoose(null)}>{texts.recurrence.remove}</button>
+        <button type="button" className="tasks-button main" disabled={!isValid} onClick={apply}>{texts.recurrence.apply}</button>
       </div>
     </TaskDialog>
   );
@@ -175,7 +175,7 @@ export function ChoosePriority(props: { initialValue: string | null; onChoose(pr
       <div
         ref={container}
         tabIndex={-1}
-        className="tareas-prioridades"
+        className="tasks-priorities"
         onKeyDown={(event) => {
           const letter = event.key.toUpperCase();
           if (event.key.length === 1 && LETTERS.includes(letter)) props.onChoose(letter);
@@ -184,16 +184,16 @@ export function ChoosePriority(props: { initialValue: string | null; onChoose(pr
           event.preventDefault();
         }}
       >
-        <button type="button" className={`tareas-prioridad-opcion ninguna${props.initialValue === null ? " elegida" : ""}`} onClick={() => props.onChoose(null)}>
+        <button type="button" className={`tasks-priority-option none${props.initialValue === null ? " chosen" : ""}`} onClick={() => props.onChoose(null)}>
           {texts.priority.none}
         </button>
         {LETTERS.map((letter) => (
-          <button key={letter} type="button" className={`tareas-prioridad-opcion prioridad-${letter.toLowerCase()}${props.initialValue === letter ? " elegida" : ""}`} onClick={() => props.onChoose(letter)}>
+          <button key={letter} type="button" className={`tasks-priority-option priority-${letter.toLowerCase()}${props.initialValue === letter ? " chosen" : ""}`} onClick={() => props.onChoose(letter)}>
             {letter}
           </button>
         ))}
       </div>
-      <p className="tareas-ayuda">{texts.priority.help}</p>
+      <p className="tasks-help">{texts.priority.help}</p>
     </TaskDialog>
   );
 }
@@ -230,7 +230,7 @@ export function AskTag(props: {
   return (
     <TaskDialog title={texts.label.headings[props.kind]} onClose={props.onClose}>
       <input
-        className="tareas-campo"
+        className="tasks-field"
         autoFocus
         value={text}
         placeholder={`${sign}…`}
@@ -250,17 +250,17 @@ export function AskTag(props: {
           }
         }}
       />
-      <p className="tareas-ayuda">{texts.label.helpers[props.kind]}</p>
-      {error && <p className="tareas-error">{texts.invalidName}</p>}
-      <ul className="tareas-opciones">
+      <p className="tasks-help">{texts.label.helpers[props.kind]}</p>
+      {error && <p className="tasks-error">{texts.invalidName}</p>}
+      <ul className="tasks-options">
         {options.map((name, i) => {
           const count = matching.find(([existing]) => existing === name)?.[1];
           return (
             <li key={name}>
-              <button type="button" className={`tareas-opcion${i === checked ? " marcada" : ""}`} onMouseEnter={() => setChecked(i)} onClick={() => choose(name)}>
-                <span className={`etiqueta-${props.kind}`}>{count === undefined ? texts.label.new(`${sign}${name}`) : `${sign}${name}`}</span>
-                {props.onTask.includes(name) && <span className="tareas-opcion-marca">✓</span>}
-                {count !== undefined && <span className="tareas-opcion-cuenta">{count}</span>}
+              <button type="button" className={`tasks-option${i === checked ? " checked" : ""}`} onMouseEnter={() => setChecked(i)} onClick={() => choose(name)}>
+                <span className={TAG_CLASS[props.kind]}>{count === undefined ? texts.label.new(`${sign}${name}`) : `${sign}${name}`}</span>
+                {props.onTask.includes(name) && <span className="tasks-option-mark">✓</span>}
+                {count !== undefined && <span className="tasks-option-count">{count}</span>}
               </button>
             </li>
           );
@@ -282,13 +282,13 @@ export function AskText(props: { title: string; label: string; onAccept(text: st
           if (text.trim()) props.onAccept(text.trim());
         }}
       >
-        <label className="tareas-etiqueta-del-campo">
+        <label className="tasks-field-label">
           {props.label}
-          <input className="tareas-campo" autoFocus value={text} onChange={(event) => setText(event.target.value)} />
+          <input className="tasks-field" autoFocus value={text} onChange={(event) => setText(event.target.value)} />
         </label>
-        <div className="tareas-botones">
-          <button type="button" className="tareas-boton" onClick={props.onClose}>{texts.cancel}</button>
-          <button type="submit" className="tareas-boton principal" disabled={!text.trim()}>{texts.confirm}</button>
+        <div className="tasks-buttons">
+          <button type="button" className="tasks-button" onClick={props.onClose}>{texts.cancel}</button>
+          <button type="submit" className="tasks-button main" disabled={!text.trim()}>{texts.confirm}</button>
         </div>
       </form>
     </TaskDialog>
@@ -300,10 +300,10 @@ export function Confirm(props: { title: string; text?: string; dangerous?: boole
   const texts = useUiText().tasks;
   return (
     <TaskDialog title={props.title} onClose={props.onClose}>
-      {props.text && <p className="tareas-ayuda">{props.text}</p>}
-      <div className="tareas-botones">
-        <button type="button" className="tareas-boton" onClick={props.onClose}>{texts.cancel}</button>
-        <button type="button" autoFocus className={`tareas-boton principal${props.dangerous ? " peligroso" : ""}`} onClick={props.onConfirm}>{texts.confirm}</button>
+      {props.text && <p className="tasks-help">{props.text}</p>}
+      <div className="tasks-buttons">
+        <button type="button" className="tasks-button" onClick={props.onClose}>{texts.cancel}</button>
+        <button type="button" autoFocus className={`tasks-button main${props.dangerous ? " dangerous" : ""}`} onClick={props.onConfirm}>{texts.confirm}</button>
       </div>
     </TaskDialog>
   );
@@ -327,7 +327,7 @@ export function FilterSelector(props: {
   const [checked, setChecked] = useState(initial);
   const container = useRef<HTMLUListElement>(null);
   useEffect(() => container.current?.focus(), []);
-  useEffect(() => container.current?.querySelector(".marcada")?.scrollIntoView({ block: "nearest" }), [checked]);
+  useEffect(() => container.current?.querySelector(".checked")?.scrollIntoView({ block: "nearest" }), [checked]);
 
   const move = (index: number) => {
     const option = props.options[index];
@@ -342,7 +342,7 @@ export function FilterSelector(props: {
         <ul
           ref={container}
           tabIndex={-1}
-          className="tareas-opciones tareas-selector"
+          className="tasks-options tareas-selector"
           onKeyDown={(event) => {
             const step = arrowStep(event, true);
             if (step) move(Math.max(0, Math.min(props.options.length - 1, checked + step)));
@@ -355,22 +355,22 @@ export function FilterSelector(props: {
             <li key={option.value}>
               <button
                 type="button"
-                className={`tareas-opcion${i === checked ? " marcada" : ""}`}
+                className={`tasks-option${i === checked ? " checked" : ""}`}
                 onClick={() => {
                   props.onMove(option.value);
                   props.onLeave();
                 }}
               >
                 <span className={option.kind}>{option.text}</span>
-                {option.count !== undefined && <span className="tareas-opcion-cuenta">{option.count}</span>}
+                {option.count !== undefined && <span className="tasks-option-count">{option.count}</span>}
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="tareas-ayuda">{props.empty}</p>
+        <p className="tasks-help">{props.empty}</p>
       )}
-      <p className="tareas-ayuda">{props.help}</p>
+      <p className="tasks-help">{props.help}</p>
     </TaskDialog>
   );
 }
@@ -389,16 +389,16 @@ export function CommandPalette({ commands, onClose }: { commands: PaletteCommand
   const [checked, setChecked] = useState(0);
   const list = useRef<HTMLUListElement>(null);
   const visible = commands.filter((command) => !text || matchesInOrder(command.name, text) !== null);
-  useEffect(() => list.current?.querySelector(".marcada")?.scrollIntoView({ block: "nearest" }), [checked]);
+  useEffect(() => list.current?.querySelector(".checked")?.scrollIntoView({ block: "nearest" }), [checked]);
   const run = (command: PaletteCommand | undefined) => {
     if (!command) return;
     onClose();
     command.perform();
   };
   return (
-    <TaskDialog title={texts.palette} onClose={onClose} kind="tareas-paleta">
+    <TaskDialog title={texts.palette} onClose={onClose} kind="tasks-palette">
       <input
-        className="tareas-campo"
+        className="tasks-field"
         autoFocus
         value={text}
         placeholder={texts.searchCommand}
@@ -414,10 +414,10 @@ export function CommandPalette({ commands, onClose }: { commands: PaletteCommand
           event.preventDefault();
         }}
       />
-      <ul ref={list} className="tareas-opciones tareas-selector">
+      <ul ref={list} className="tasks-options tareas-selector">
         {visible.map((command, i) => (
           <li key={command.name}>
-            <button type="button" className={`tareas-opcion${i === checked ? " marcada" : ""}`} onMouseEnter={() => setChecked(i)} onClick={() => run(command)}>
+            <button type="button" className={`tasks-option${i === checked ? " checked" : ""}`} onMouseEnter={() => setChecked(i)} onClick={() => run(command)}>
               <span>{command.name}</span>
               {command.key && <kbd>{command.key}</kbd>}
             </button>
@@ -432,9 +432,9 @@ export function CommandPalette({ commands, onClose }: { commands: PaletteCommand
 export function TasksHelp({ onClose }: { onClose(): void }) {
   const texts = useUiText().tasks;
   return (
-    <TaskDialog title={texts.help} onClose={onClose} kind="tareas-ayuda-ventanita">
-      <p className="tareas-ayuda">{texts.helpIntro}</p>
-      <div className="tareas-ayuda-grupos">
+    <TaskDialog title={texts.help} onClose={onClose} kind="tasks-help-dialog">
+      <p className="tasks-help">{texts.helpIntro}</p>
+      <div className="tasks-help-groups">
         {texts.helpGroups.map(([group, shortcuts]) => (
           <section key={group}>
             <h2>{group}</h2>
@@ -449,8 +449,8 @@ export function TasksHelp({ onClose }: { onClose(): void }) {
           </section>
         ))}
       </div>
-      <div className="tareas-botones">
-        <button type="button" autoFocus className="tareas-boton principal" onClick={onClose}>{texts.close}</button>
+      <div className="tasks-buttons">
+        <button type="button" autoFocus className="tasks-button main" onClick={onClose}>{texts.close}</button>
       </div>
     </TaskDialog>
   );
@@ -461,7 +461,7 @@ export function ListOptions(props: { options: TaskOptions; change(changes: Parti
   const texts = useUiText().tasks;
   const { options, change } = props;
   const checkbox = (name: string, active: boolean, onChange: (isNowActive: boolean) => void) => (
-    <label className="tareas-casilla">
+    <label className="tasks-checkbox">
       <input type="checkbox" checked={active} onChange={(event) => onChange(event.target.checked)} />
       <span>{name}</span>
     </label>
@@ -474,21 +474,21 @@ export function ListOptions(props: { options: TaskOptions; change(changes: Parti
       {checkbox(texts.lineNumbers, options.numeros_de_linea, (active) => change({ numeros_de_linea: active }))}
       {checkbox(texts.filtersPanel, options.panel_de_filtros, (active) => change({ panel_de_filtros: active }))}
       {checkbox(texts.detailsPanel, options.panel_de_detalles, (active) => change({ panel_de_detalles: active }))}
-      <label className="tareas-etiqueta-del-campo">
+      <label className="tasks-field-label">
         {texts.density}
-        <select className="tareas-campo" value={options.densidad} onChange={(event) => change({ densidad: event.target.value as TaskOptions["densidad"] })}>
+        <select className="tasks-field" value={options.densidad} onChange={(event) => change({ densidad: event.target.value as TaskOptions["densidad"] })}>
           {DENSITIES.map((density) => <option key={density} value={density}>{texts.densities[density]}</option>)}
         </select>
       </label>
-      <label className="tareas-etiqueta-del-campo">
+      <label className="tasks-field-label">
         {texts.weekStarts}
-        <select className="tareas-campo" value={options.semana_empieza_el_lunes ? "lunes" : "domingo"} onChange={(event) => change({ semana_empieza_el_lunes: event.target.value === "lunes" })}>
+        <select className="tasks-field" value={options.semana_empieza_el_lunes ? "lunes" : "domingo"} onChange={(event) => change({ semana_empieza_el_lunes: event.target.value === "lunes" })}>
           <option value="lunes">{texts.monday}</option>
           <option value="domingo">{texts.sunday}</option>
         </select>
       </label>
-      <div className="tareas-botones">
-        <button type="button" autoFocus className="tareas-boton principal" onClick={props.onClose}>{texts.close}</button>
+      <div className="tasks-buttons">
+        <button type="button" autoFocus className="tasks-button main" onClick={props.onClose}>{texts.close}</button>
       </div>
     </TaskDialog>
   );

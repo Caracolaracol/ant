@@ -49,27 +49,27 @@ export function Calendar({ daysWithNote, visibleNoteDay, onChooseDay }: Props) {
     .replace(" de ", " ");
 
   return (
-    <section className="calendario">
-      <div className="calendario-cabecera">
-        <button className="calendario-flecha" title={uiText.previousMonth} onClick={() => changeMonth(-1)}>‹</button>
+    <section className="calendar">
+      <div className="calendar-header">
+        <button className="calendar-arrow" title={uiText.previousMonth} onClick={() => changeMonth(-1)}>‹</button>
         {/* Clic en el mes: vuelve al mes de hoy. */}
-        <span className="calendario-mes" title={uiText.goToToday} onClick={() => setVisibleMonth(firstDayOfMonth(new Date()))}>
+        <span className="calendar-month" title={uiText.goToToday} onClick={() => setVisibleMonth(firstDayOfMonth(new Date()))}>
           {monthName}
         </span>
-        <button className="calendario-flecha" title={uiText.nextMonth} onClick={() => changeMonth(1)}>›</button>
+        <button className="calendar-arrow" title={uiText.nextMonth} onClick={() => changeMonth(1)}>›</button>
       </div>
-      <div className="calendario-grilla">
+      <div className="calendar-grid">
         {/* Iniciales de los días, de lunes a domingo. */}
         {uiText.weekDays.map((dayInitial, i) => (
-          <span key={`inicial-${i}`} className="calendario-semana">{dayInitial}</span>
+          <span key={`initial-${i}`} className="calendar-week">{dayInitial}</span>
         ))}
         {monthCells(visibleMonth).map((day, i) => {
           if (!day) return <span key={i} />;
           const thisDayKey = dayKey(day);
-          const classes = ["calendario-dia"];
-          if (thisDayKey === todayKey) classes.push("hoy");
-          if (thisDayKey === visibleNoteDay) classes.push("activo");
-          if (daysWithNote.has(thisDayKey)) classes.push("con-nota");
+          const classes = ["calendar-day"];
+          if (thisDayKey === todayKey) classes.push("today");
+          if (thisDayKey === visibleNoteDay) classes.push("active");
+          if (daysWithNote.has(thisDayKey)) classes.push("with-note");
           return (
             <button key={i} className={classes.join(" ")} title={thisDayKey} onClick={() => onChooseDay(day)}>
               {day.getDate()}

@@ -4,113 +4,113 @@
    colores del sitio y no los del tema de la app: la tierra, los huecos oscuros y el amarillo de
    la hormiga del icono. */
 
-.bienvenida {
-  --tierra: #2b2521;
-  --tierra-clara: #3a322c;
-  --hueco: #1d1d20;
-  --hueco-hondo: #161618;
-  --amarillo: #e5ea15;
-  --linea: #3b3631;
+.welcome {
+  --soil: #2b2521;
+  --soil-light: #3a322c;
+  --hollow: #1d1d20;
+  --hollow-deep: #161618;
+  --yellow: #e5ea15;
+  --line: #3b3631;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Las variables de la app que usa el formulario del hormiguero, con los colores del sitio. */
-  --fondo: var(--hueco);
-  --fondo-bajo: var(--hueco-hondo);
-  --texto: #e8e6e1;
-  --tenue: #9b948b;
-  --titulo: #ffffff;
-  --acento: var(--amarillo);
-  --seleccion: var(--linea);
-  --codigo: #e8e6e1;
-  --fuente: var(--mono);
+  --background: var(--hollow);
+  --bar-background: var(--hollow-deep);
+  --text: #e8e6e1;
+  --dim: #9b948b;
+  --heading: #ffffff;
+  --accent: var(--yellow);
+  --selection: var(--line);
+  --code: #e8e6e1;
+  --font: var(--mono);
 
   position: fixed;
   inset: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
-  background: var(--tierra);
-  color: var(--texto);
+  background: var(--soil);
+  color: var(--text);
   font: 15px/1.6 var(--sans);
   user-select: none;
 }
 
 /* ── Superficie: franja de arriba, con el borde de la tierra como línea de suelo. A la
    izquierda deja lugar a los botones de la ventana de macOS. ── */
-.bienvenida-superficie {
+.welcome-surface {
   flex: none;
   height: 52px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 20px 0 84px;
-  background: var(--hueco);
-  border-bottom: 2px solid var(--tierra-clara);
+  background: var(--hollow);
+  border-bottom: 2px solid var(--soil-light);
 }
 
-.bienvenida-marca {
+.welcome-brand {
   display: flex;
   align-items: center;
   gap: 8px;
   font: 700 17px var(--mono);
 }
 
-.bienvenida-marca img {
+.welcome-brand img {
   border-radius: 7px;
 }
 
-.bienvenida-navegacion {
+.welcome-navigation {
   display: flex;
   align-items: center;
   gap: 18px;
   font: 13px var(--mono);
-  color: var(--linea);
+  color: var(--line);
 }
 
-.bienvenida-navegacion button {
+.welcome-navigation button {
   padding: 0;
   border: none;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   cursor: pointer;
 }
 
-.bienvenida-navegacion button:hover,
-.bienvenida-navegacion button[aria-current] {
-  color: var(--amarillo);
+.welcome-navigation button:hover,
+.welcome-navigation button[aria-current] {
+  color: var(--yellow);
 }
 
-.bienvenida-cerrar {
+.welcome-close {
   padding-left: 18px !important;
-  border-left: 1px solid var(--linea) !important;
+  border-left: 1px solid var(--line) !important;
 }
 
 /* ── Nido: la fila de cámaras, que se recorre en horizontal y se ajusta a cada cámara. La
    tierra se desplaza con el contenido (`local`), como en el sitio. ── */
-.bienvenida-nido {
+.welcome-nest {
   flex: 1;
   min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  background-color: var(--tierra);
+  background-color: var(--soil);
   background-attachment: local;
 }
 
-.bienvenida-nido::-webkit-scrollbar {
+.welcome-nest::-webkit-scrollbar {
   display: none;
 }
 
-.bienvenida-fila {
+.welcome-row {
   position: relative;
   display: flex;
   width: max-content;
   height: 100%;
 }
 
-.bienvenida-camara {
+.welcome-chamber {
   flex: none;
   width: 100vw;
   height: 100%;
@@ -123,23 +123,23 @@
 
 /* El hueco de la cámara. Sin JavaScript sería una forma redondeada; `cavarHuecos` le pone el borde
    irregular (un SVG detrás) y le agrega la clase `cavado`. */
-.bienvenida .hueco {
+.welcome .hueco {
   position: relative;
   max-width: 560px;
   max-height: 100%;
   padding: clamp(28px, 5vh, 52px) clamp(28px, 4vw, 56px);
-  background: var(--hueco);
+  background: var(--hollow);
   border-radius: 46% 54% 44% 56% / 12% 16% 14% 18%;
   user-select: text;
 }
 
-.bienvenida .hueco.cavado {
+.welcome .hueco.cavado {
   background: none;
   border-radius: 0;
   isolation: isolate;
 }
 
-.bienvenida .hueco-forma {
+.welcome .hueco-forma {
   position: absolute;
   left: -14px;
   top: -14px;
@@ -148,12 +148,12 @@
   pointer-events: none;
 }
 
-.bienvenida .hueco-forma path,
-.bienvenida .tunel path {
-  fill: var(--hueco);
+.welcome .hueco-forma path,
+.welcome .tunel path {
+  fill: var(--hollow);
 }
 
-.bienvenida .tunel {
+.welcome .tunel {
   position: absolute;
   left: 0;
   top: 50%;
@@ -163,86 +163,86 @@
 }
 
 /* Textos de las cámaras. */
-.bienvenida h1,
-.bienvenida h2 {
+.welcome h1,
+.welcome h2 {
   margin: 0 0 14px;
   font-family: var(--mono);
   line-height: 1.2;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.bienvenida h1 {
+.welcome h1 {
   font-size: clamp(54px, 9vw, 96px);
   letter-spacing: -0.03em;
 }
 
-.bienvenida h1 span {
-  color: var(--amarillo);
+.welcome h1 span {
+  color: var(--yellow);
 }
 
-.bienvenida h2 {
+.welcome h2 {
   font-size: clamp(24px, 3.2vw, 34px);
 }
 
-.bienvenida p {
+.welcome p {
   margin: 0 0 12px;
 }
 
-.bienvenida-etiqueta {
+.welcome-label {
   font: 12px var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.bienvenida-tenue {
-  color: var(--tenue);
+.welcome-dim {
+  color: var(--dim);
 }
 
 /* La nota final de la página de las cámaras, separada del formulario o del botón de arriba. */
-.bienvenida-cavar > .bienvenida-tenue:last-child {
+.welcome-dig > .welcome-dim:last-child {
   margin: 20px 0 0;
   font-size: 13px;
 }
 
-.bienvenida-portada {
+.welcome-cover {
   display: flex;
   align-items: center;
   gap: clamp(24px, 4vw, 48px);
   max-width: 760px !important;
 }
 
-.bienvenida-icono {
+.welcome-icon {
   flex: none;
   width: clamp(96px, 14vw, 150px);
   height: auto;
 }
 
-.bienvenida-lema {
+.welcome-tagline {
   font: 600 clamp(18px, 2.2vw, 24px) / 1.3 var(--mono);
 }
 
-.bienvenida-boton {
+.welcome-button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-top: 14px;
   padding: 9px 18px;
-  border: 1px solid var(--amarillo);
+  border: 1px solid var(--yellow);
   border-radius: 999px;
   background: none;
-  color: var(--amarillo);
+  color: var(--yellow);
   font: 600 13px var(--mono);
   cursor: pointer;
 }
 
-.bienvenida-boton:hover {
-  background: var(--amarillo);
-  color: var(--hueco);
+.welcome-button:hover {
+  background: var(--yellow);
+  color: var(--hollow);
 }
 
 /* «Tu hormiguero es …», cuando ya hay uno elegido. */
-.bienvenida-elegido {
+.welcome-chosen {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -251,80 +251,80 @@
 }
 
 /* «Usar otra carpeta», junto a «Sigue el túnel»: un enlace, sin borde. */
-.bienvenida-enlace {
+.welcome-link {
   margin: 14px 0 0 14px;
   padding: 0;
   border: none;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: 13px var(--mono);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.bienvenida-enlace:hover {
-  color: var(--amarillo);
+.welcome-link:hover {
+  color: var(--yellow);
 }
 
-.bienvenida-elegido code {
+.welcome-chosen code {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   direction: rtl;
-  color: var(--amarillo);
+  color: var(--yellow);
 }
 
-.bienvenida-cavar {
+.welcome-dig {
   width: min(460px, 84vw);
 }
 
 /* ── Recorrido: la pista con la hormiga y un hoyo por cámara. ── */
-.bienvenida-recorrido {
+.welcome-track {
   flex: none;
   height: 56px;
   display: flex;
   align-items: center;
   gap: 24px;
   padding: 0 24px;
-  background: var(--hueco);
-  border-top: 2px solid var(--tierra-clara);
+  background: var(--hollow);
+  border-top: 2px solid var(--soil-light);
 }
 
-.bienvenida-pista {
+.welcome-hint {
   position: relative;
   flex: 1;
   min-width: 0;
   height: 28px;
-  background: linear-gradient(var(--linea), var(--linea)) center / 100% 2px no-repeat;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat;
 }
 
-.bienvenida-hormiga {
+.welcome-ant {
   position: absolute;
   left: 0;
   top: 0;
   width: 46px;
   height: 28px;
-  color: var(--amarillo);
+  color: var(--yellow);
   transform: translateX(var(--x, 0px));
 }
 
-.bienvenida-hormiga.atras {
+.welcome-ant.back {
   transform: translateX(var(--x, 0px)) scaleX(-1);
 }
 
-.hormiga .pata-a,
-.hormiga .pata-b {
+.ant .leg-a,
+.ant .leg-b {
   transform-origin: 34px 20px;
   transform-box: view-box;
 }
 
-.caminando .pata-a {
+.walking .leg-a {
   animation: bienvenida-paso 0.22s ease-in-out infinite alternate;
 }
 
-.caminando .pata-b {
+.walking .leg-b {
   animation: bienvenida-paso 0.22s ease-in-out infinite alternate-reverse;
 }
 
@@ -337,7 +337,7 @@
   }
 }
 
-.bienvenida-hoyos {
+.welcome-holes {
   flex: none;
   display: flex;
   gap: 10px;
@@ -346,36 +346,36 @@
   list-style: none;
 }
 
-.bienvenida-hoyos button {
+.welcome-holes button {
   display: block;
   width: 14px;
   height: 14px;
   padding: 0;
-  border: 2px solid var(--tenue);
+  border: 2px solid var(--dim);
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
 }
 
-.bienvenida-hoyos button:hover {
-  border-color: var(--amarillo);
+.welcome-holes button:hover {
+  border-color: var(--yellow);
 }
 
-.bienvenida-hoyos button[aria-current] {
-  background: var(--amarillo);
-  border-color: var(--amarillo);
+.welcome-holes button[aria-current] {
+  background: var(--yellow);
+  border-color: var(--yellow);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .caminando .pata-a,
-  .caminando .pata-b {
+  .walking .leg-a,
+  .walking .leg-b {
     animation: none;
   }
 }
 
 /* Ventanas angostas: el icono de la portada va sobre el texto. */
 @media (max-width: 700px) {
-  .bienvenida-portada {
+  .welcome-cover {
     flex-direction: column;
     align-items: flex-start;
   }

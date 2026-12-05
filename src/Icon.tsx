@@ -15,7 +15,7 @@ export function Icon({ iconName, sizeInPixels = 16 }: Props) {
   const drawingElements = ICONS[iconName] ?? ICONS["file-text"];
   return (
     <svg
-      className="icono"
+      className="icon"
       width={sizeInPixels}
       height={sizeInPixels}
       viewBox="0 0 24 24"

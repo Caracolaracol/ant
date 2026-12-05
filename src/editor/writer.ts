@@ -202,10 +202,10 @@ const bookFontOn = Prec.highest(
   EditorView.theme({
     ".cm-content": {
       // La letra y el tamaño elegidos en Apariencia → Tipografía mandan sobre los de libro.
-      fontFamily: 'var(--fuente-del-editor, ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif)',
-      fontSize: "var(--tamano-del-editor-con-libro, 1.2em)",
+      fontFamily: 'var(--editor-font, ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif)',
+      fontSize: "var(--editor-size-with-book-font, 1.2em)",
       lineHeight: "1.75",
-      maxWidth: "min(100%, var(--ancho-del-texto, 34em))",
+      maxWidth: "min(100%, var(--text-width, 34em))",
     },
   }),
 );

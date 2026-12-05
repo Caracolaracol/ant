@@ -58,7 +58,7 @@ interface ListChapter {
 
 /** Estado del diálogo mientras exporta. */
 interface ExportState {
-  stage: "listo" | "trabajando" | "hecho" | "error";
+  stage: "ready" | "working" | "done" | "error";
   message?: string;
   exportedFilePath?: string;
 }
@@ -142,8 +142,8 @@ export function Compile({
   const [titleSource, setTitleSource] = useState<CompileOptions["origenTitulo"]>("titulo");
   const [fixTypography, setFixTypography] = useState(true);
   const [textByPath, setTextByPath] = useState<Map<string, string>>(new Map());
-  const [exportState, setExportState] = useState<ExportState>({ stage: "listo" });
-  const isExporting = exportState.stage === "trabajando";
+  const [exportState, setExportState] = useState<ExportState>({ stage: "ready" });
+  const isExporting = exportState.stage === "working";
 
   // Al cambiar de carpeta: arma la lista de capítulos (con el orden guardado, y las notas nuevas
   // al final) y recupera las demás opciones que se usaron con esa carpeta.
@@ -170,7 +170,7 @@ export function Compile({
       setTitleSource(savedOptions.origenTitulo);
       setFixTypography(savedOptions.tipografia);
     }
-    setExportState({ stage: "listo" });
+    setExportState({ stage: "ready" });
   }, [chosenFolderPath, chosenFolder?.notes]);
 
   // Lee el texto de cada nota (o el del editor, si está abierta) para contar palabras y compilar.
@@ -222,7 +222,7 @@ export function Compile({
       filters: [{ name: uiText.formats[extension], extensions: [extension] }],
     });
     if (!destinationPath) return;
-    setExportState({ stage: "trabajando" });
+    setExportState({ stage: "working" });
     try {
       const notesToCompile = chaptersInBook.map((chapter) => ({
         fileName: fileName(chapter.path),
@@ -257,7 +257,7 @@ export function Compile({
       changeSettings({ nombre_del_autor: authorName });
       onRememberOptions(chosenFolderPath, optionsToRemember);
       setExportState({
-        stage: "hecho",
+        stage: "done",
         message: uiText.exported(fileName(destinationPath)),
         exportedFilePath: destinationPath,
       });
@@ -274,9 +274,9 @@ export function Compile({
     onChoose: (value: Value) => void,
   ) {
     return (
-      <div className="segmentos">
+      <div className="segments">
         {possibleValues.map((value) => (
-          <button key={value} className={value === chosenValue ? "elegido" : ""} onClick={() => onChoose(value)}>
+          <button key={value} className={value === chosenValue ? "chosen" : ""} onClick={() => onChoose(value)}>
             {displayNames[value]}
           </button>
         ))}
@@ -285,15 +285,15 @@ export function Compile({
   }
 
   return (
-    <div className="compilar-fondo" onMouseDown={(event) => event.target === event.currentTarget && !isExporting && onClose()}>
-      <div className="compilar" role="dialog" aria-label={uiText.compileTitle}>
+    <div className="compile-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !isExporting && onClose()}>
+      <div className="compile" role="dialog" aria-label={uiText.compileTitle}>
         <h1>{uiText.compileTitle}</h1>
         {!chamberFolder ? (
-          <p className="compilar-ayuda">{uiText.compileWithoutFolder}</p>
+          <p className="compile-help">{uiText.compileWithoutFolder}</p>
         ) : (
-          <div className="compilar-columnas">
-            <section className="compilar-capitulos">
-              <label className="compilar-campo">
+          <div className="compile-columns">
+            <section className="compile-chapters">
+              <label className="compile-field">
                 <span>{uiText.bookFolder}</span>
                 <select value={chosenFolderPath} onChange={(event) => setChosenFolderPath(event.target.value)}>
                   {folders.map((folder) => (
@@ -303,12 +303,12 @@ export function Compile({
                   ))}
                 </select>
               </label>
-              <div className="compilar-subtitulo">{uiText.chapters}</div>
-              <p className="compilar-ayuda">{uiText.chaptersHelp}</p>
-              <div className="compilar-lista">
-                {chapters.length === 0 && <p className="compilar-ayuda">{uiText.noNotes}</p>}
+              <div className="compile-subtitle">{uiText.chapters}</div>
+              <p className="compile-help">{uiText.chaptersHelp}</p>
+              <div className="compile-list">
+                {chapters.length === 0 && <p className="compile-help">{uiText.noNotes}</p>}
                 {chapters.map((chapter, position) => (
-                  <div key={chapter.path} className={`compilar-item${chapter.isInBook ? "" : " fuera"}`}>
+                  <div key={chapter.path} className={`compile-item${chapter.isInBook ? "" : " outside"}`}>
                     <input
                       type="checkbox"
                       checked={chapter.isInBook}
@@ -318,38 +318,38 @@ export function Compile({
                         )
                       }
                     />
-                    <span className="compilar-nombre" title={chapter.path}>{chapter.displayName.replace(/\.(md|markdown|txt)$/i, "")}</span>
-                    <span className="compilar-palabras">{(wordsByPath.get(chapter.path) ?? 0).toLocaleString(uiText.locale)}</span>
+                    <span className="compile-name" title={chapter.path}>{chapter.displayName.replace(/\.(md|markdown|txt)$/i, "")}</span>
+                    <span className="compile-words">{(wordsByPath.get(chapter.path) ?? 0).toLocaleString(uiText.locale)}</span>
                     <button title={uiText.moveUp} disabled={position === 0} onClick={() => moveChapter(position, -1)}>↑</button>
                     <button title={uiText.moveDown} disabled={position === chapters.length - 1} onClick={() => moveChapter(position, 1)}>↓</button>
                   </div>
                 ))}
               </div>
-              <div className="compilar-total">
+              <div className="compile-total">
                 {uiText.chaptersCount(chaptersInBook.length, chapters.length)} · {uiText.wordsCount(bookWords)}
               </div>
             </section>
 
-            <section className="compilar-opciones">
-              <label className="compilar-campo">
+            <section className="compile-options">
+              <label className="compile-field">
                 <span>{uiText.bookTitle}</span>
                 <input value={bookTitle} onChange={(event) => setBookTitle(event.target.value)} />
               </label>
-              <label className="compilar-campo">
+              <label className="compile-field">
                 <span>{uiText.author}</span>
                 <input value={authorName} onChange={(event) => setAuthorName(event.target.value)} />
               </label>
-              <div className="compilar-campo">
+              <div className="compile-field">
                 <span>{uiText.format}</span>
                 {optionButtons(format, ["docx", "pdf"] as const, uiText.formats, setFormat)}
               </div>
-              <div className="compilar-campo">
+              <div className="compile-field">
                 <span>{uiText.bookStyle}</span>
                 {optionButtons(style, ["manuscrito", "libro"] as const, uiText.styles, setStyle)}
                 <small>{uiText.stylesHelp[style]}</small>
               </div>
               {style === "manuscrito" && (
-                <label className="compilar-campo">
+                <label className="compile-field">
                   <span>{uiText.bookPage}</span>
                   <select
                     value={pageSize}
@@ -361,7 +361,7 @@ export function Compile({
                   </select>
                 </label>
               )}
-              <label className="compilar-campo">
+              <label className="compile-field">
                 <span>{uiText.chaptersTitle}</span>
                 <select
                   value={titleSource}
@@ -372,21 +372,21 @@ export function Compile({
                   ))}
                 </select>
               </label>
-              <label className="compilar-casilla">
+              <label className="compile-checkbox">
                 <input type="checkbox" checked={fixTypography} onChange={(event) => setFixTypography(event.target.checked)} />
                 <span>{uiText.fixTypography}</span>
               </label>
-              <p className="compilar-ayuda">{uiText.ownNotesHelp}</p>
+              <p className="compile-help">{uiText.ownNotesHelp}</p>
             </section>
           </div>
         )}
 
-        <footer className="compilar-pie">
-          <span className={`compilar-estado ${exportState.stage}`}>
+        <footer className="compile-footer">
+          <span className={`compile-status ${exportState.stage}`}>
             {isExporting ? uiText.exporting : exportState.message}
-            {exportState.stage === "hecho" && exportState.exportedFilePath && (
+            {exportState.stage === "done" && exportState.exportedFilePath && (
               <button
-                className="compilar-enlace"
+                className="compile-link"
                 onClick={() => showFileInFolder(exportState.exportedFilePath!)}
               >
                 {uiText.showInFinder}
@@ -395,7 +395,7 @@ export function Compile({
           </span>
           <button onClick={onClose} disabled={isExporting}>{uiText.close}</button>
           <button
-            className="principal"
+            className="main"
             onClick={exportBook}
             disabled={!chamberFolder || !chaptersInBook.length || isExporting || textByPath.size === 0}
           >

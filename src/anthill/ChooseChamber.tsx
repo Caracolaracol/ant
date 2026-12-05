@@ -48,9 +48,9 @@ export function ChooseChamber(props: Props) {
   };
 
   return (
-    <div className="elegir-hormiguero">
-      <form className="elegir-hormiguero-nuevo" onSubmit={digNewChamber}>
-        <label className="elegir-hormiguero-campo">
+    <div className="choose-anthill">
+      <form className="choose-anthill-new" onSubmit={digNewChamber}>
+        <label className="choose-anthill-field">
           <span>{uiText.folderName}</span>
           <input
             value={chamberName}
@@ -60,19 +60,19 @@ export function ChooseChamber(props: Props) {
             onChange={(event) => setChamberName(event.target.value)}
           />
         </label>
-        <div className="elegir-camara-ejemplos" aria-label={uiText.examples}>
+        <div className="choose-chamber-examples" aria-label={uiText.examples}>
           {nonExistingExamples.map((example) => (
             <button key={example} type="button" onClick={() => setChamberName(example)}>{example}</button>
           ))}
         </div>
-        <button type="submit" className="elegir-hormiguero-cavar" disabled={isWorking || !trimmedName}>
+        <button type="submit" className="choose-anthill-dig" disabled={isWorking || !trimmedName}>
           {uiText.digChamber}
         </button>
       </form>
       {offerToOpenExisting && existingChambers.length > 0 && (
         <>
-          <div className="elegir-hormiguero-o"><span>{uiText.existingChambers}</span></div>
-          <div className="elegir-camara-existentes">
+          <div className="choose-anthill-or"><span>{uiText.existingChambers}</span></div>
+          <div className="choose-chamber-existing">
             {existingChambers.map((existingChamber) => (
               <button key={existingChamber} disabled={isWorking} onClick={() => onChooseChamber(existingChamber)}>
                 {chamberDisplayName(existingChamber, uiText.entry)}
@@ -81,7 +81,7 @@ export function ChooseChamber(props: Props) {
           </div>
         </>
       )}
-      {errorMessage && <p className="elegir-hormiguero-error">{errorMessage}</p>}
+      {errorMessage && <p className="choose-anthill-error">{errorMessage}</p>}
     </div>
   );
 }

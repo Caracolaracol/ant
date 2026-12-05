@@ -25,11 +25,11 @@ export function Tabs({ openNotes, visibleNoteId, onShowNote, onCloseNote }: Prop
 
   // La pestaña visible siempre a la vista (si hay más de las que caben, la fila se desplaza).
   useEffect(() => {
-    tabsContainer.current?.querySelector(".pestana.visible")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    tabsContainer.current?.querySelector(".tab.visible")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [visibleNoteId, openNotes.length]);
 
   return (
-    <div className="pestanas" ref={tabsContainer} role="tablist" data-tauri-drag-region>
+    <div className="tabs" ref={tabsContainer} role="tablist" data-tauri-drag-region>
       {openNotes.map((note) => {
         const esLaVisible = note.id === visibleNoteId;
         const noteName = note.filePath ? nameWithoutExtension(fileName(note.filePath)) : uiText.untitled;
@@ -38,7 +38,7 @@ export function Tabs({ openNotes, visibleNoteId, onShowNote, onCloseNote }: Prop
             key={note.id}
             role="tab"
             aria-selected={esLaVisible}
-            className={`pestana${esLaVisible ? " visible" : ""}`}
+            className={`tab${esLaVisible ? " visible" : ""}`}
             title={note.filePath ?? noteName}
             onMouseDown={(event) => {
               // Rueda del mouse: cerrar; botón principal: mostrarla.
@@ -48,13 +48,13 @@ export function Tabs({ openNotes, visibleNoteId, onShowNote, onCloseNote }: Prop
               } else if (event.button === 0) onShowNote(note.id);
             }}
           >
-            <span className="pestana-nombre">
+            <span className="tab-name">
               {noteName}
               {waitsToBeSaved(note) && " *"}
             </span>
             <button
               type="button"
-              className="pestana-cerrar"
+              className="tab-close"
               aria-label={uiText.closeTab(noteName)}
               // Sin mousedown: así tocar la × no muestra antes la nota que se cierra.
               onMouseDown={(event) => event.stopPropagation()}

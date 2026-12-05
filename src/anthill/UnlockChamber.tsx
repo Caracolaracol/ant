@@ -35,13 +35,13 @@ export function UnlockChamber({ chamberName, onUnlock }: Props) {
   };
 
   return (
-    <div className="invitacion">
-      <div className="invitacion-icono">
+    <div className="invitation">
+      <div className="invitation-icon">
         <Icon iconName="lock" sizeInPixels={26} />
       </div>
       <h1>{uiText.unlockTitle(chamberName)}</h1>
       <p>{uiText.unlockText}</p>
-      <form className="desbloquear" onSubmit={unlock}>
+      <form className="unlock" onSubmit={unlock}>
         <input
           type="password"
           value={password}
@@ -50,11 +50,11 @@ export function UnlockChamber({ chamberName, onUnlock }: Props) {
           aria-label={uiText.password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <button type="submit" className="invitacion-boton" disabled={!password || isWorking}>
+        <button type="submit" className="invitation-button" disabled={!password || isWorking}>
           {isWorking ? uiText.unlocking : uiText.unlock}
         </button>
       </form>
-      {errorMessage && <p className="desbloquear-error">{errorMessage}</p>}
+      {errorMessage && <p className="unlock-error">{errorMessage}</p>}
     </div>
   );
 }

@@ -309,6 +309,8 @@ export function nextPriority(priority: string | null): string | null {
 /** Qué clase de etiqueta: proyecto `+`, contexto `@` o persona `::`. */
 export type TagKind = "proyecto" | "contexto" | "persona";
 export const TAG_SIGN: Record<TagKind, string> = { proyecto: "+", contexto: "@", persona: "::" };
+/** La clase CSS que da color a las etiquetas de cada clase (los valores de `TagKind` son claves guardadas en las opciones). */
+export const TAG_CLASS: Record<TagKind, string> = { proyecto: "tag-project", contexto: "tag-context", persona: "tag-persona" };
 
 /** Las etiquetas de esa clase que tiene la tarea. */
 export function taskTags(task: Task, kind: TagKind): string[] {
@@ -650,7 +652,7 @@ export function matchesInOrder(text: string, search: string): number[] | null {
 
 // ── Partes de la línea para mostrarla con colores (en Detalles) ──
 
-export type PartKind = "texto" | "prioridad" | "fecha" | "proyecto" | "contexto" | "persona" | "valor" | "enlace" | "hecha";
+export type PartKind = "text" | "priority" | "date" | "project" | "context" | "persona" | "value" | "link" | "done";
 
 /** La línea en partes: cada una con su clase, para dibujarla resaltada. */
 export function lineParts(line: string): { text: string; kind: PartKind }[] {
@@ -658,15 +660,15 @@ export function lineParts(line: string): { text: string; kind: PartKind }[] {
   const done = /^x[ \t]/.test(line);
   for (const coincidencia of line.matchAll(/(\s+)|(\S+)/g)) {
     const word = coincidencia[0];
-    let kind: PartKind = done ? "hecha" : "texto";
-    if (/^\s+$/.test(word)) kind = "texto";
-    else if (/^\([A-Z]\)$/.test(word)) kind = "prioridad";
-    else if (parseDate(word)) kind = "fecha";
-    else if (/^https?:\/\/\S+$/.test(word)) kind = "enlace";
+    let kind: PartKind = done ? "done" : "text";
+    if (/^\s+$/.test(word)) kind = "text";
+    else if (/^\([A-Z]\)$/.test(word)) kind = "priority";
+    else if (parseDate(word)) kind = "date";
+    else if (/^https?:\/\/\S+$/.test(word)) kind = "link";
     else if (personaName(word)) kind = "persona";
-    else if (/^\+\S/.test(word)) kind = "proyecto";
-    else if (/^@\S/.test(word)) kind = "contexto";
-    else if (isMetadataWord(word)) kind = "valor";
+    else if (/^\+\S/.test(word)) kind = "project";
+    else if (/^@\S/.test(word)) kind = "context";
+    else if (isMetadataWord(word)) kind = "value";
     parts.push({ text: word, kind });
   }
   return parts;

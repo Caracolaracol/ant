@@ -26,6 +26,22 @@ export const COLOR_VARIABLES = [
 export type ColorsByVariable = Record<string, string>;
 
 /**
+ * La variable CSS de cada color. Los colores se guardan con su nombre de siempre (en español, en
+ * `colores_elegidos` y en los temas) y en la ventana van en variables con nombre en inglés.
+ */
+export const CSS_VARIABLE_OF_COLOR: Record<(typeof COLOR_VARIABLES)[number], string> = {
+  fondo: "--background",
+  "fondo-bajo": "--bar-background",
+  texto: "--text",
+  tenue: "--dim",
+  titulo: "--heading",
+  acento: "--accent",
+  codigo: "--code",
+  seleccion: "--selection",
+  coincidencia: "--match",
+};
+
+/**
  * Temas listos: cada uno define todas las variables. El primero, «Ant» (amarillo de la hormiga
  * sobre oscuro, como el icono), es el de por defecto: el de `App.css`. Sus nombres visibles están en `language.tsx` (`nombresTemas`).
  */
@@ -58,19 +74,19 @@ export const DEFAULT_COLORS: ColorsByVariable = THEMES[0].colors;
 /**
  * Pone los colores guardados en las variables CSS de la ventana. Las variables que no vienen en
  * `colores` vuelven a su valor de `App.css`. Con un fondo propio de varios colores, el fondo de la
- * ventana (`--fondo-de-la-ventana`) es su degradado. También avisa al sistema si el fondo es claro
+ * ventana (`--window-background`) es su degradado. También avisa al sistema si el fondo es claro
  * u oscuro (`color-scheme`), para que las barras de scroll y los controles nativos combinen.
  */
 export function applyColors(chosenColors: ColorsByVariable, customBackground: CustomBackground | null = null) {
   const documentStyle = document.documentElement.style;
   for (const variableName of COLOR_VARIABLES) {
     const chosenColor = chosenColors[variableName];
-    if (chosenColor) documentStyle.setProperty(`--${variableName}`, chosenColor);
-    else documentStyle.removeProperty(`--${variableName}`);
+    if (chosenColor) documentStyle.setProperty(CSS_VARIABLE_OF_COLOR[variableName], chosenColor);
+    else documentStyle.removeProperty(CSS_VARIABLE_OF_COLOR[variableName]);
   }
   const gradient = customBackground && customBackground.colores.length > 1 ? backgroundGradient(customBackground) : null;
-  if (gradient) documentStyle.setProperty("--fondo-de-la-ventana", gradient);
-  else documentStyle.removeProperty("--fondo-de-la-ventana");
+  if (gradient) documentStyle.setProperty("--window-background", gradient);
+  else documentStyle.removeProperty("--window-background");
   documentStyle.colorScheme = isLightColor(chosenColors.fondo ?? DEFAULT_COLORS.fondo) ? "light" : "dark";
 }
 

@@ -26,10 +26,10 @@ export function StatusBar({ noteName, waitsToBeSaved, textToCount, errorMessage 
     [textToCount],
   );
   return (
-    <footer className="estado">
+    <footer className="status-bar">
       <span>{noteName && (waitsToBeSaved ? `${noteName} *` : noteName)}</span>
       {errorMessage ? (
-        <span className="estado-error">{errorMessage}</span>
+        <span className="status-bar-error">{errorMessage}</span>
       ) : (
         textToCount !== null && <span>{uiText.count(wordCount, lineCount, characterCount)}</span>
       )}

@@ -1,7 +1,7 @@
 /* Diálogo «Compilar y exportar»: una ventana flotante sobre la principal, con la lista de
    capítulos a la izquierda y las opciones a la derecha. Usa las variables de color de App.css. */
 
-.compilar-fondo {
+.compile-backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -12,28 +12,28 @@
   background: rgba(0, 0, 0, 0.45);
 }
 
-.compilar {
+.compile {
   display: flex;
   flex-direction: column;
   width: min(820px, 100%);
   max-height: min(620px, 100%);
   padding: 20px 22px 16px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 12px;
-  background: var(--fondo);
+  background: var(--background);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  font-family: var(--fuente);
+  font-family: var(--font);
   font-size: 12px;
-  color: var(--texto);
+  color: var(--text);
 }
 
-.compilar h1 {
+.compile h1 {
   margin: 0 0 14px;
   font-size: 16px;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.compilar-columnas {
+.compile-columns {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -41,43 +41,43 @@
 }
 
 /* Columna de capítulos: la lista ocupa el alto que quede y tiene su propio scroll. */
-.compilar-capitulos {
+.compile-chapters {
   flex: 1.2;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.compilar-opciones {
+.compile-options {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
 }
 
-.compilar-subtitulo {
+.compile-subtitle {
   margin-top: 10px;
   font-weight: 700;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.compilar-ayuda {
+.compile-help {
   margin: 4px 0 8px;
-  color: var(--tenue);
+  color: var(--dim);
   line-height: 1.5;
 }
 
-.compilar-lista {
+.compile-list {
   flex: 1;
   min-height: 120px;
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 8px;
-  background: var(--fondo-bajo);
+  background: var(--bar-background);
 }
 
 /* Fila de un capítulo: casilla, nombre, palabras y flechas para moverlo. */
-.compilar-item {
+.compile-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -85,20 +85,20 @@
   border-radius: 5px;
 }
 
-.compilar-item:hover {
-  background: var(--coincidencia);
+.compile-item:hover {
+  background: var(--match);
 }
 
-.compilar-item.fuera .compilar-nombre {
-  color: var(--tenue);
+.compile-item.outside .compile-name {
+  color: var(--dim);
   text-decoration: line-through;
 }
 
-.compilar-item input {
-  accent-color: var(--acento);
+.compile-item input {
+  accent-color: var(--accent);
 }
 
-.compilar-nombre {
+.compile-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -106,164 +106,164 @@
   text-overflow: ellipsis;
 }
 
-.compilar-palabras {
-  color: var(--tenue);
+.compile-words {
+  color: var(--dim);
   font-size: 11px;
 }
 
-.compilar-item button {
+.compile-item button {
   padding: 0 4px;
   border: none;
   background: none;
-  color: var(--tenue);
+  color: var(--dim);
   font: inherit;
   cursor: pointer;
 }
 
-.compilar-item button:hover:not(:disabled) {
-  color: var(--acento);
+.compile-item button:hover:not(:disabled) {
+  color: var(--accent);
 }
 
-.compilar-item button:disabled {
+.compile-item button:disabled {
   opacity: 0.3;
   cursor: default;
 }
 
-.compilar-total {
+.compile-total {
   margin-top: 6px;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
 /* Cada opción: su nombre arriba y el control abajo. */
-.compilar-campo {
+.compile-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin-bottom: 12px;
 }
 
-.compilar-campo > span {
+.compile-field > span {
   font-weight: 700;
-  color: var(--titulo);
+  color: var(--heading);
 }
 
-.compilar-campo small {
-  color: var(--tenue);
+.compile-field small {
+  color: var(--dim);
   line-height: 1.5;
 }
 
-.compilar input:not([type="checkbox"]),
-.compilar select {
+.compile input:not([type="checkbox"]),
+.compile select {
   padding: 6px 8px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
+  background: var(--bar-background);
+  color: var(--text);
   font: inherit;
 }
 
-.compilar input:not([type="checkbox"]):focus,
-.compilar select:focus {
+.compile input:not([type="checkbox"]):focus,
+.compile select:focus {
   outline: none;
-  border-color: var(--acento);
+  border-color: var(--accent);
 }
 
 /* Botones de una opción con pocas alternativas (Word / PDF, Manuscrito / Libro). */
-.segmentos {
+.segments {
   display: flex;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 7px;
   overflow: hidden;
 }
 
-.segmentos button {
+.segments button {
   flex: 1;
   padding: 6px 8px;
   border: none;
-  background: var(--fondo-bajo);
-  color: var(--tenue);
+  background: var(--bar-background);
+  color: var(--dim);
   font: inherit;
   cursor: pointer;
 }
 
-.segmentos button + button {
-  border-left: 1px solid var(--seleccion);
+.segments button + button {
+  border-left: 1px solid var(--selection);
 }
 
-.segmentos button.elegido {
-  background: var(--seleccion);
-  color: var(--titulo);
+.segments button.chosen {
+  background: var(--selection);
+  color: var(--heading);
   font-weight: 700;
 }
 
-.compilar-casilla {
+.compile-checkbox {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   cursor: pointer;
 }
 
-.compilar-casilla input {
+.compile-checkbox input {
   margin-top: 2px;
-  accent-color: var(--acento);
+  accent-color: var(--accent);
 }
 
 /* Pie: el estado de la exportación a la izquierda y los botones a la derecha. */
-.compilar-pie {
+.compile-footer {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid var(--seleccion);
+  border-top: 1px solid var(--selection);
 }
 
-.compilar-estado {
+.compile-status {
   flex: 1;
   min-width: 0;
-  color: var(--tenue);
+  color: var(--dim);
 }
 
-.compilar-estado.hecho {
-  color: var(--texto);
+.compile-status.done {
+  color: var(--text);
 }
 
-.compilar-estado.error {
-  color: var(--acento);
+.compile-status.error {
+  color: var(--accent);
 }
 
-.compilar-pie > button {
+.compile-footer > button {
   padding: 6px 14px;
-  border: 1px solid var(--seleccion);
+  border: 1px solid var(--selection);
   border-radius: 6px;
-  background: var(--fondo-bajo);
-  color: var(--texto);
+  background: var(--bar-background);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 
-.compilar-pie > button:hover:not(:disabled) {
-  border-color: var(--acento);
+.compile-footer > button:hover:not(:disabled) {
+  border-color: var(--accent);
 }
 
-.compilar-pie > button.principal {
-  border-color: var(--acento);
-  background: var(--acento);
-  color: var(--fondo);
+.compile-footer > button.main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--background);
   font-weight: 700;
 }
 
-.compilar-pie > button:disabled {
+.compile-footer > button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.compilar-enlace {
+.compile-link {
   margin-left: 8px;
   padding: 0;
   border: none;
   background: none;
-  color: var(--acento);
+  color: var(--accent);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

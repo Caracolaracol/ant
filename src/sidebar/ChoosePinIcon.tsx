@@ -57,16 +57,16 @@ export function ChoosePinIcon({ x, y, currentIcon, onChooseIcon, onClose }: Prop
   };
 
   return createPortal(
-    <div ref={selectorBox} className="elegir-icono" style={screenPosition} role="dialog" aria-label={uiText.changeIcon}>
-      <div className="elegir-icono-lista">
+    <div ref={selectorBox} className="choose-icon" style={screenPosition} role="dialog" aria-label={uiText.changeIcon}>
+      <div className="choose-icon-list">
         {(Object.keys(ICON_GROUPS) as IconGroup[]).map((iconGroup) => (
           <section key={iconGroup}>
-            <div className="elegir-icono-grupo">{uiText.iconGroups[iconGroup]}</div>
-            <div className="elegir-icono-grilla">
+            <div className="choose-icon-group">{uiText.iconGroups[iconGroup]}</div>
+            <div className="choose-icon-grid">
               {ICON_GROUPS[iconGroup].map((iconName) => (
                 <button
                   key={iconName}
-                  className={`elegir-icono-opcion${iconName === currentIcon ? " elegido" : ""}`}
+                  className={`choose-icon-option${iconName === currentIcon ? " chosen" : ""}`}
                   aria-label={iconName}
                   onClick={() => chooseAndClose(iconName)}
                   onMouseEnter={(event) => nameTooltip.showTooltip(event.currentTarget, iconName.replace(/-/g, " "))}
@@ -79,7 +79,7 @@ export function ChoosePinIcon({ x, y, currentIcon, onChooseIcon, onClose }: Prop
           </section>
         ))}
       </div>
-      <button className="elegir-icono-defecto" onClick={() => chooseAndClose(null)}>{uiText.defaultIcon}</button>
+      <button className="choose-icon-default" onClick={() => chooseAndClose(null)}>{uiText.defaultIcon}</button>
       {nameTooltip.tooltipToRender}
     </div>,
     document.body,

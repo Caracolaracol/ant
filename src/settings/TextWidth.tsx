@@ -24,8 +24,8 @@ interface Props {
 /** Pone el ancho en las columnas del editor ya, sin esperar a que se guarde (`Editor.tsx` lo pone igual después). */
 function applyWidthInEditor(textWidth: number | null) {
   for (const editor of document.querySelectorAll<HTMLElement>(".editor")) {
-    if (textWidth === null) editor.style.removeProperty("--ancho-del-texto");
-    else editor.style.setProperty("--ancho-del-texto", textWidth === 0 ? "100%" : `${textWidth}px`);
+    if (textWidth === null) editor.style.removeProperty("--text-width");
+    else editor.style.setProperty("--text-width", textWidth === 0 ? "100%" : `${textWidth}px`);
   }
 }
 
@@ -51,9 +51,9 @@ export function TextWidth({ textWidth, changeTextWidth }: Props) {
 
   // Mientras se arrastra, los Ajustes se vuelven transparentes (ver `.mirando-el-texto` en el CSS).
   useEffect(() => {
-    const settingsBackdrop = document.querySelector(".ajustes-fondo");
-    settingsBackdrop?.classList.toggle("mirando-el-texto", isDragging);
-    return () => settingsBackdrop?.classList.remove("mirando-el-texto");
+    const settingsBackdrop = document.querySelector(".settings-backdrop");
+    settingsBackdrop?.classList.toggle("looking-at-text", isDragging);
+    return () => settingsBackdrop?.classList.remove("looking-at-text");
   }, [isDragging]);
 
   // Las guías siguen a la columna del editor, medida en el cuadro siguiente al cambio.
@@ -86,13 +86,13 @@ export function TextWidth({ textWidth, changeTextWidth }: Props) {
   useEffect(() => () => saveOnUnmount.current(), []);
 
   return (
-    <div className="editor-ancho">
-      <div className="editor-ancho-cabecera">
+    <div className="editor-width">
+      <div className="editor-width-header">
         <label htmlFor="ancho-del-texto">{uiText.textWidth}</label>
-        <output htmlFor="ancho-del-texto" className="editor-ancho-valor">{widthText}</output>
+        <output htmlFor="ancho-del-texto" className="editor-width-value">{widthText}</output>
         <button
           type="button"
-          className="editor-ancho-automatico"
+          className="editor-width-auto"
           disabled={textWidth === null && !isDragging}
           onClick={() => {
             applyWidthInEditor(null);
@@ -105,26 +105,26 @@ export function TextWidth({ textWidth, changeTextWidth }: Props) {
       <input
         id="ancho-del-texto"
         type="range"
-        className="editor-ancho-linea"
+        className="editor-width-line"
         min={MIN_TEXT_WIDTH}
         max={FULL_WIDTH_VALUE}
         step={WIDTH_STEP}
         value={lineValue}
         aria-valuetext={widthText}
-        style={{ "--recorrido": `${traveledPercent}%` } as CSSProperties}
+        style={{ "--track": `${traveledPercent}%` } as CSSProperties}
         onChange={(event) => tryWidth(Number(event.target.value))}
         onPointerUp={saveTrial}
         onKeyUp={saveTrial}
         onBlur={saveTrial}
       />
-      <div className="editor-ancho-extremos" aria-hidden="true">
+      <div className="editor-width-ends" aria-hidden="true">
         <span>{MIN_TEXT_WIDTH} px</span>
         <span>{uiText.textWidthFull}</span>
       </div>
       {columnEdges && (
         <>
-          <div className="editor-ancho-guia" style={{ left: columnEdges.left }} />
-          <div className="editor-ancho-guia" style={{ left: columnEdges.right }} />
+          <div className="editor-width-guide" style={{ left: columnEdges.left }} />
+          <div className="editor-width-guide" style={{ left: columnEdges.right }} />
         </>
       )}
     </div>

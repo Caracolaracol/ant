@@ -120,7 +120,7 @@ const TASK_TEXTS_EN = {
   draft: {
     new: "New task",
     edit: "Edit task",
-    modes: { insertar: "INSERT", normal: "NORMAL" },
+    modes: { insert: "INSERT", normal: "NORMAL" },
     tools: {
       due: "Due", recurrence: "Recurrence", threshold: "Threshold", priority: "Priority", project: "+ Project", context: "@ Context",
       persona: ":: Persona", subtask: "+ Subtask", indent: "Indent line", outdent: "Outdent line", removeLine: "Remove line",
@@ -305,7 +305,7 @@ const TASK_TEXTS_ES: typeof TASK_TEXTS_EN = {
   draft: {
     new: "Tarea nueva",
     edit: "Editar tarea",
-    modes: { insertar: "INSERTAR", normal: "NORMAL" },
+    modes: { insert: "INSERTAR", normal: "NORMAL" },
     tools: {
       due: "Vence", recurrence: "Recurrencia", threshold: "Visible desde", priority: "Prioridad", project: "+ Proyecto", context: "@ Contexto",
       persona: ":: Persona", subtask: "+ Subtarea", indent: "Meter la línea", outdent: "Sacar la línea", removeLine: "Quitar la línea",

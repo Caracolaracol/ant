@@ -25,11 +25,11 @@ export function NewChamber({ anthillFolder, anthillChambers, onDigChamber, onClo
   }, [onClose]);
 
   return (
-    <div className="modal-fondo modal-encima" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="modal nuevo-hormiguero" role="dialog" aria-label={uiText.newChamber}>
-        <button className="modal-cerrar" aria-label={uiText.close} onClick={onClose}>×</button>
+    <div className="modal-backdrop modal-on-top" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="modal new-anthill" role="dialog" aria-label={uiText.newChamber}>
+        <button className="modal-close" aria-label={uiText.close} onClick={onClose}>×</button>
         <h1>{uiText.newChamber}</h1>
-        <p className="nuevo-hormiguero-ayuda">{uiText.newChamberHelp}</p>
+        <p className="new-anthill-help">{uiText.newChamberHelp}</p>
         <ChooseChamber
           anthillFolder={anthillFolder}
           existingChambers={anthillChambers}

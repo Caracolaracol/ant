@@ -303,7 +303,7 @@ export const Editor = forwardRef<EditorControl, Props>(function Editor(
 
   // Cambiar el ancho solo afecta a CSS: no reconfigura CodeMirror ni los estados de las notas.
   const widthStyle = textWidth == null ? undefined : {
-    "--ancho-del-texto": textWidth === 0 ? "100%" : `${textWidth}px`,
+    "--text-width": textWidth === 0 ? "100%" : `${textWidth}px`,
   } as CSSProperties;
-  return <div className={`editor${isHidden ? " oculto" : ""}`} ref={editorContainer} style={widthStyle} />;
+  return <div className={`editor${isHidden ? " hidden" : ""}`} ref={editorContainer} style={widthStyle} />;
 });
