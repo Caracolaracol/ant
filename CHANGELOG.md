@@ -15,6 +15,10 @@ for the "What's new" page of the website (`website/src/lib/novedades.ts`).
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Editor → Tasks now has an Off option that hides task lists in every chamber without removing their files or settings.
+
 ### Changed
 
 - Ant's current source is now licensed under GPLv3 only. Releases through v0.5.5 remain under MIT.

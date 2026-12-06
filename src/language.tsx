@@ -635,6 +635,8 @@ const en = {
     </>
   ),
   entranceWithoutTasks: "The Entrance has no task list of its own: its todo.txt would be one more loose note.",
+  tasksOff: "Off",
+  tasksOffHelp: "Hide task lists in every chamber without deleting any files.",
   tasksPerChamber: "One list per chamber",
   tasksPerChamberHelp: "Each chamber decides whether it has tasks, in its own Tasks folder.",
   tasksForAll: "One list for the whole anthill",
@@ -1011,6 +1013,8 @@ const es: UiTexts = {
     </>
   ),
   entranceWithoutTasks: "La Entrada no tiene lista de tareas propia: su todo.txt sería una nota suelta más.",
+  tasksOff: "Desactivadas",
+  tasksOffHelp: "Oculta las listas de todas las cámaras sin borrar archivos.",
   tasksPerChamber: "Una lista por cámara",
   tasksPerChamberHelp: "Cada cámara decide si tiene tareas, en su propia carpeta Tasks.",
   tasksForAll: "Una lista para todo el hormiguero",

@@ -33,9 +33,22 @@ import { tagsWithCount, listRows, dueGroup, type ListFilters } from "../../src/t
 import { parseNaturalLanguage, looksLikeNaturalLanguage, rewriteAsTodoTxt } from "../../src/tasks/naturalLanguage.ts";
 import { checkboxesInText, checkboxNoteName, tasksFromCheckboxes } from "../../src/tasks/noteTasks.ts";
 import { queensChamberName } from "../../src/tasks/todoTxt.ts";
+import { getTaskListScope, getTaskListScopeChanges } from "../../src/tasks/taskOptions.ts";
 
 const TODAY = "2026-05-11"; // A Monday.
 const NO_FILTERS: ListFilters = { project: null, context: null, persona: null, search: "", showDone: false, showFuture: false };
+
+test("turning tasks off hides either scope without changing its saved setting", () => {
+  for (const forWholeAnthill of [false, true]) {
+    const original = { tareas_desactivadas: false, tareas_para_todo_el_hormiguero: forWholeAnthill };
+    const scope = forWholeAnthill ? "anthill" : "chamber";
+    assert.equal(getTaskListScope(original), scope);
+    const disabled = { ...original, ...getTaskListScopeChanges("off") };
+    assert.equal(getTaskListScope(disabled), "off");
+    assert.equal(disabled.tareas_para_todo_el_hormiguero, forWholeAnthill);
+    assert.deepEqual({ ...disabled, ...getTaskListScopeChanges(scope) }, original);
+  }
+});
 
 test("parses a line with everything", () => {
   const task = parseLine("  (A) 2026-04-28 Llamar al dentista @teléfono +salud ::ana due:2026-05-08 rec:+1m t:-3d note:Tasks/dentista.md")!;

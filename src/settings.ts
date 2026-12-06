@@ -61,6 +61,8 @@ export interface Settings {
    * per chamber that each turns on (`modo_tareas` in its `.ant/` data).
    */
   tareas_para_todo_el_hormiguero: boolean;
+  /** Turns off task lists without changing their scope, options, or files. */
+  tareas_desactivadas: boolean;
   /** Colors the user chose, by saved color name (see `colors.ts`). */
   colores_elegidos: Record<string, string>;
   /**
@@ -284,6 +286,7 @@ export const DEFAULT_SETTINGS: Settings = {
   modo_diario: false,
   diario_para_todo_el_hormiguero: false,
   tareas_para_todo_el_hormiguero: false,
+  tareas_desactivadas: false,
   colores_elegidos: {},
   fondo_propio: null,
   colores_fijos: [],

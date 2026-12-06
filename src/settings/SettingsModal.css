@@ -990,11 +990,15 @@
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
-/* Diary: two cards to choose from, one per chamber or one for the whole anthill. */
+/* Scope choices: two for Diary and three for Tasks, which can also be turned off. */
 .editor-scopes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.editor-task-scopes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
 }
 
 .editor-scope {

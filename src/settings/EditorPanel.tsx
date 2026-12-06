@@ -21,7 +21,7 @@ import { ContextMenu } from "../ContextMenu";
 import { TextWidth } from "./TextWidth";
 import { IS_MAC, shortcutText } from "../shortcuts";
 import { useChosenChamberOptions, type ChamberOptions } from "./useChosenChamberOptions";
-import type { TaskOptions } from "../tasks/taskOptions";
+import { getTaskListScope, getTaskListScopeChanges, type TaskListScope, type TaskOptions } from "../tasks/taskOptions";
 
 const PRESETS: EditorPreset[] = ["writer", "programmer", "simple"];
 const TABS = ["diary", "tasks", "writing", "page", "markdown", "code"] as const;
@@ -64,6 +64,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
 
   const hasChamber = chosenChamber !== null && Boolean(settings.hormiguero);
+  const taskListScope = getTaskListScope(settings);
   const { editorOptions, changeEditorOptions, diaryMode, changeDiaryMode, tasksMode, changeTasksMode, taskOptions, changeTaskOptions } = useChosenChamberOptions({
     settings,
     changeSettings,
@@ -126,7 +127,7 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
   /** How many options of a tab are on, like «3/5» (the diary: yes or no). */
   const tabCount = (tab: Tab) => {
     if (tab === "diary") return isDiaryOn ? uiText.si : uiText.no;
-    if (tab === "tasks") return settings.tareas_para_todo_el_hormiguero || tasksMode ? uiText.si : uiText.no;
+    if (tab === "tasks") return taskListScope === "anthill" || (taskListScope === "chamber" && tasksMode) ? uiText.si : uiText.no;
     const ofTab = rows.filter((row) => row.tab === tab);
     return `${ofTab.filter((row) => editorOptions[row.option]).length}/${ofTab.length}`;
   };
@@ -260,13 +261,13 @@ export function PanelEditor({ settings, changeSettings, anthillChambers, encrypt
 
             {!hasSearch && chosenTab === "tasks" && (
               <TasksTab
-                settings={settings}
-                changeSettings={changeSettings}
+                scope={taskListScope}
+                changeScope={(scope) => changeSettings(getTaskListScopeChanges(scope))}
                 chamberName={displayName(chosenChamber)}
                 tasksMode={tasksMode}
                 changeTasksMode={changeTasksMode}
-                listOptions={settings.tareas_para_todo_el_hormiguero ? anthillTasks.options : taskOptions}
-                changeListOptions={settings.tareas_para_todo_el_hormiguero ? anthillTasks.change : changeTaskOptions}
+                listOptions={taskListScope === "anthill" ? anthillTasks.options : taskOptions}
+                changeListOptions={taskListScope === "anthill" ? anthillTasks.change : changeTaskOptions}
               />
             )}
 
@@ -402,13 +403,12 @@ function DiaryTab({ settings, changeSettings, chamberName, diaryMode, changeDiar
 }
 
 /**
- * «Tasks» tab: one list per chamber or one for the whole anthill (two cards to choose from, as in
- * the diary); with one per chamber, the chosen chamber's switch (the «Entrance» can't have one);
- * and, if there's a list, whether it adds the notes' checkboxes (`- [ ]`).
+ * «Tasks» tab: off, one list per chamber, or one for the whole anthill. With one per chamber, the
+ * chosen chamber has its own switch (except the Entrance). Active lists can include the notes' checkboxes.
  */
 function TasksTab(props: {
-  settings: Settings;
-  changeSettings(changes: Partial<Settings>): void;
+  scope: TaskListScope;
+  changeScope(scope: TaskListScope): void;
   chamberName: string;
   tasksMode: boolean | null;
   changeTasksMode(isActive: boolean): void;
@@ -416,14 +416,16 @@ function TasksTab(props: {
   changeListOptions(changes: Partial<TaskOptions>): void;
 }) {
   const uiText = useUiText();
-  const areForWholeAnthill = props.settings.tareas_para_todo_el_hormiguero;
-  const scopes: { forWholeAnthill: boolean; name: string; help: string }[] = [
-    { forWholeAnthill: false, name: uiText.tasksPerChamber, help: uiText.tasksPerChamberHelp },
-    { forWholeAnthill: true, name: uiText.tasksForAll, help: uiText.tasksForAllShort },
+  const scopes: { value: TaskListScope; name: string; help: string }[] = [
+    { value: "off", name: uiText.tasksOff, help: uiText.tasksOffHelp },
+    { value: "chamber", name: uiText.tasksPerChamber, help: uiText.tasksPerChamberHelp },
+    { value: "anthill", name: uiText.tasksForAll, help: uiText.tasksForAllShort },
   ];
-  const hasList = areForWholeAnthill || props.tasksMode === true;
+  const hasList = props.scope === "anthill" || (props.scope === "chamber" && props.tasksMode === true);
   let scopeRow: ReactNode;
-  if (areForWholeAnthill) {
+  if (props.scope === "off") {
+    scopeRow = null;
+  } else if (props.scope === "anthill") {
     scopeRow = (
       <div className="editor-row">
         <Icon iconName="list-todo" sizeInPixels={18} />
@@ -445,38 +447,40 @@ function TasksTab(props: {
   }
   return (
     <>
-      <div className="editor-scopes" role="radiogroup" aria-label={uiText.tasks.title}>
+      <div className="editor-scopes editor-task-scopes" role="radiogroup" aria-label={uiText.tasks.title}>
         {scopes.map((scope) => (
           <button
-            key={String(scope.forWholeAnthill)}
+            key={scope.value}
             type="button"
             role="radio"
-            aria-checked={scope.forWholeAnthill === areForWholeAnthill}
-            className={`editor-scope${scope.forWholeAnthill === areForWholeAnthill ? " chosen" : ""}`}
-            onClick={() => props.changeSettings({ tareas_para_todo_el_hormiguero: scope.forWholeAnthill })}
+            aria-checked={scope.value === props.scope}
+            className={`editor-scope${scope.value === props.scope ? " chosen" : ""}`}
+            onClick={() => props.changeScope(scope.value)}
           >
             <b>{scope.name}</b>
             <small>{scope.help}</small>
           </button>
         ))}
       </div>
-      <div className="editor-list">
-        {scopeRow}
-        {hasList && (
-          <div className="editor-row">
-            <div className="editor-row-text">
-              <span>{uiText.tasks.noteTasks}</span>
-              <small>{uiText.tasks.noteTasksHelp}</small>
+      {props.scope !== "off" && (
+        <div className="editor-list">
+          {scopeRow}
+          {hasList && (
+            <div className="editor-row">
+              <div className="editor-row-text">
+                <span>{uiText.tasks.noteTasks}</span>
+                <small>{uiText.tasks.noteTasksHelp}</small>
+              </div>
+              <code className="editor-example">- [ ] {uiText.exampleTask}</code>
+              <Interruptor
+                isActive={props.listOptions.tareas_de_las_notas}
+                name={uiText.tasks.noteTasks}
+                onChange={(isActive) => props.changeListOptions({ tareas_de_las_notas: isActive })}
+              />
             </div>
-            <code className="editor-example">- [ ] {uiText.exampleTask}</code>
-            <Interruptor
-              isActive={props.listOptions.tareas_de_las_notas}
-              name={uiText.tasks.noteTasks}
-              onChange={(isActive) => props.changeListOptions({ tareas_de_las_notas: isActive })}
-            />
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </>
   );
 }

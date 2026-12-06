@@ -40,7 +40,7 @@ import { TASK_NOTES_FOLDER, queensChamberName } from "./tasks/todoTxt";
 import { TasksView } from "./tasks/TasksView";
 import { DISK_STORE, prepareTasksFolder } from "./tasks/useTaskList";
 import { useOpenTaskCount } from "./tasks/useOpenTaskCount";
-import { completeOptions, type TaskOptions } from "./tasks/taskOptions";
+import { completeOptions, getTaskListScope, type TaskOptions } from "./tasks/taskOptions";
 import { DIARY_FOLDER_NAME, anthillDiaryFolderName } from "./diary";
 import { useChamberEncryption } from "./anthill/useChamberEncryption";
 import { isChamberLockedError, errorText } from "./anthill/encryptedChambers";
@@ -104,7 +104,8 @@ function App({ initialSettings }: { initialSettings: Settings }) {
     : null;
   // Tasks for the whole anthill: its `todo.txt` goes in the `Tasks` folder of the «Queen's chamber»
   // (one more chamber, created if missing); the Tasks button is in every chamber.
-  const areTasksShared = settings.tareas_para_todo_el_hormiguero && anthillFolder !== null;
+  const taskListScope = getTaskListScope(settings);
+  const areTasksShared = taskListScope === "anthill" && anthillFolder !== null;
   const { chamberTree: sharedDiaryEntries, rereadChamberTree: rereadSharedDiary } = useChamberTree(
     anthillDiaryName ? sharedDiaryFolder : null,
     false,
@@ -381,7 +382,7 @@ function App({ initialSettings }: { initialSettings: Settings }) {
   if (areFromOpenChamber) shownTasksMode.current = !isChamberEntrance && chamberTasksMode(chamberData);
   const tasksBaseFolder = areTasksShared && anthillFolder
     ? chamberPath(anthillFolder, queensChamberName(anthillChambers ?? []))
-    : shownTasksMode.current && chamberFolder !== null && isChamberVisible ? chamberFolder : null;
+    : taskListScope === "chamber" && shownTasksMode.current && isChamberVisible ? chamberFolder : null;
   // The `Tasks` folder once created (Rust returns its path, which may be an existing «tasks»).
   const [preparedFolder, setPreparedFolder] = useState<{ base: string; tasks: string } | null>(null);
   useEffect(() => {
@@ -427,9 +428,9 @@ function App({ initialSettings }: { initialSettings: Settings }) {
     setAreTasksRequested(false);
     rereadCount();
   };
-  // Moving to another note (from the sidebar, Cmd+O, next note…) goes back to the notes.
+  // Moving to another note or changing task scope closes the previous list.
   const visibleNoteId = visibleNote?.id ?? null;
-  useEffect(() => setAreTasksRequested(false), [visibleNoteId]);
+  useEffect(() => setAreTasksRequested(false), [visibleNoteId, taskListScope]);
 
   /** Changes editor options of the open chamber (saved in its `.ant/` data, in the new shape). */
   const changeEditorOptions = (changes: Partial<EditorOptions>) =>
