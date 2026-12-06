@@ -286,7 +286,7 @@ export const DEFAULT_SETTINGS: Settings = {
   modo_diario: false,
   diario_para_todo_el_hormiguero: false,
   tareas_para_todo_el_hormiguero: false,
-  tareas_desactivadas: false,
+  tareas_desactivadas: true,
   colores_elegidos: {},
   fondo_propio: null,
   colores_fijos: [],

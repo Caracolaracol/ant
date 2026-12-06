@@ -232,7 +232,8 @@ Left is built with Electron 7 and weighs ~150 MB; this app must be much lighter 
   when the list is turned on (`prepare_tasks_folder`: it uses an existing `Tasks`, never
   overwrites its files, moves the `todo.txt` from where it used to go) and it doesn't show in the
   tree. The Tasks tab's Off option (`Settings.tareas_desactivadas`) hides all lists without
-  changing their scope, options, folders or files. The sidebar's Tasks button or Cmd+T
+  changing their scope, options, folders or files. New installations start Off; older settings
+  without the field retain their existing scope. The sidebar's Tasks button or Cmd+T
   (`mostrar_tareas`) put it in place of the editor, at its full width; opening a note (changes
   `visibleNote.id`) or `q` go back to the notes. With `tareas_de_las_notas`, the list adds the
   notes' `- [ ]` checkboxes (of the chamber or the anthill): `noteTasks.ts` turns them into tasks

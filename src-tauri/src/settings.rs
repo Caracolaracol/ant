@@ -62,7 +62,8 @@ pub struct Settings {
     /// Otherwise each chamber decides whether it has its own (`modo_tareas` in `.ant/`).
     #[serde(rename = "tareas_para_todo_el_hormiguero", default)]
     pub tasks_for_whole_anthill: bool,
-    /// Turns off task lists without changing their scope, options, or files.
+    /// Turns off task lists without changing their scope, options, or files. A missing field in an
+    /// older settings file preserves the old scope; a fresh installation starts with tasks off.
     #[serde(rename = "tareas_desactivadas", default)]
     pub tasks_disabled: bool,
     /// Theme colors the user chose, by saved color name (for example `"acento": "#e5ea15"`). The
@@ -183,7 +184,7 @@ impl Default for Settings {
             diary_mode: false,
             diary_for_whole_anthill: false,
             tasks_for_whole_anthill: false,
-            tasks_disabled: false,
+            tasks_disabled: true,
             chosen_colors: BTreeMap::new(),
             custom_background: None,
             fixed_colors: Vec::new(),
@@ -289,18 +290,27 @@ mod tests {
         assert!(saved_settings.contains("\"hormiguero\"") && !saved_settings.contains("\"carpeta\""));
     }
 
-    /// Old settings keep their task scope; turning tasks off preserves that scope on disk.
+    /// Fresh installations start with tasks off, even before a scope is configured.
+    #[test]
+    fn new_installations_start_with_tasks_off() {
+        assert!(Settings::default().tasks_disabled);
+    }
+
+    /// Old settings keep their task scope; explicit choices survive a round trip.
     #[test]
     fn reads_and_saves_disabled_tasks() {
         let mut settings: Settings =
             serde_json::from_str(r#"{"tareas_para_todo_el_hormiguero": true}"#).unwrap();
         assert!(settings.tasks_for_whole_anthill);
         assert!(!settings.tasks_disabled);
-        settings.tasks_disabled = true;
-        let saved_settings = serde_json::to_value(&settings).unwrap();
-        assert_eq!(saved_settings["tareas_desactivadas"].as_bool(), Some(true));
-        let loaded_settings: Settings = serde_json::from_value(saved_settings).unwrap();
-        assert!(loaded_settings.tasks_disabled && loaded_settings.tasks_for_whole_anthill);
+        for tasks_disabled in [false, true] {
+            settings.tasks_disabled = tasks_disabled;
+            let saved_settings = serde_json::to_value(&settings).unwrap();
+            assert_eq!(saved_settings["tareas_desactivadas"].as_bool(), Some(tasks_disabled));
+            let loaded_settings: Settings = serde_json::from_value(saved_settings).unwrap();
+            assert_eq!(loaded_settings.tasks_disabled, tasks_disabled);
+            assert!(loaded_settings.tasks_for_whole_anthill);
+        }
     }
 
     /// Old settings keep the automatic width; chosen widths are saved as they are.

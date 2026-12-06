@@ -33,10 +33,15 @@ import { tagsWithCount, listRows, dueGroup, type ListFilters } from "../../src/t
 import { parseNaturalLanguage, looksLikeNaturalLanguage, rewriteAsTodoTxt } from "../../src/tasks/naturalLanguage.ts";
 import { checkboxesInText, checkboxNoteName, tasksFromCheckboxes } from "../../src/tasks/noteTasks.ts";
 import { queensChamberName } from "../../src/tasks/todoTxt.ts";
+import { DEFAULT_SETTINGS } from "../../src/settings.ts";
 import { getTaskListScope, getTaskListScopeChanges } from "../../src/tasks/taskOptions.ts";
 
 const TODAY = "2026-05-11"; // A Monday.
 const NO_FILTERS: ListFilters = { project: null, context: null, persona: null, search: "", showDone: false, showFuture: false };
+
+test("tasks start off for new installations", () => {
+  assert.equal(getTaskListScope(DEFAULT_SETTINGS), "off");
+});
 
 test("turning tasks off hides either scope without changing its saved setting", () => {
   for (const forWholeAnthill of [false, true]) {

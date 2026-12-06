@@ -17,7 +17,7 @@ for the "What's new" page of the website (`website/src/lib/novedades.ts`).
 
 ### Added
 
-- Settings → Editor → Tasks now has an Off option that hides task lists in every chamber without removing their files or settings.
+- Settings → Editor → Tasks now has an Off option that hides task lists in every chamber without removing their files or settings. New installations start with tasks off.
 
 ### Changed
 
