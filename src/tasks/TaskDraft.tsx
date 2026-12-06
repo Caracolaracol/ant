@@ -4,9 +4,9 @@
 //     the line; ↑ ↓ change line. Typing `+`, `@` or `::` shows the existing tags, and typing `/` at
 //     the start of a word, the data that can be inserted (due, recurrence, threshold, priority,
 //     project, context), each with its dialog.
-//   · Normal: h l w b e 0 $ move the cursor, x dw cw delete, i a A I go back to Insert, o adds a
-//     subtask, j k change line, > < indent or outdent, dd removes the line, Enter saves and
-//     Escape cancels.
+//   · Normal: the fields are read-only to native input. h l w b e 0 $ move the cursor, x dw cw
+//     delete, i a A I go back to Insert, o adds a subtask, j k change line, > < indent or outdent,
+//     dd removes the line, Enter saves and Escape cancels.
 // A new single-line task can be written as you speak («Pagar la luz cada mes el 5»): below shows
 // how it'll end up and the first Enter rewrites it in todo.txt to review it; the second saves it
 // (as in Tuxedo). The toolbar does the same with the mouse.
@@ -335,14 +335,21 @@ export function TaskDraft(props: Props) {
                   }}
                   className={`tasks-field tasks-draft-field${mode === "normal" && i === active ? " in-normal" : ""}`}
                   value={line.text}
+                  // Block native edits such as paste and Backspace without disabling focus or shortcuts.
+                  readOnly={mode === "normal"}
                   spellCheck={false}
                   placeholder={i === 0 ? texts.draft.placeholder : texts.draft.subtaskPlaceholder}
                   onFocus={() => setActive(i)}
                   onChange={(event) => {
+                    if (mode !== "insert") return;
                     changeText(i, event.target.value);
                     updateSuggestions(event.target.value, event.target.selectionStart ?? event.target.value.length);
                   }}
-                  onKeyDown={(event) => (mode === "insert" ? onInsertKey(event) : onNormalKey(event))}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (mode === "insert") onInsertKey(event);
+                    else onNormalKey(event);
+                  }}
                   onKeyUp={(event) => {
                     if (mode === "insert" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
                       updateSuggestions(event.currentTarget.value, event.currentTarget.selectionStart ?? 0);
@@ -397,7 +404,7 @@ export function TaskDraft(props: Props) {
             <button type="button" className="tasks-chip" onClick={removeLine}>{texts.draft.tools.removeLine}</button>
           </div>
           <footer className="tasks-draft-footer">
-            <span className="tasks-help">{texts.draft.footer}</span>
+            <span className="tasks-help">{texts.draft.footer[mode]}</span>
             <div className="tasks-buttons">
               <button type="button" className="tasks-button" onClick={props.onClose}>{texts.cancel}</button>
               <button type="button" className="tasks-button main" disabled={isSaving} onClick={() => void save()}>{texts.draft.save}</button>

@@ -353,7 +353,7 @@ export function TasksView(props: Props) {
   // ── Opening dialogs ──
 
   const openNewDraft = () => view === "list" && setDialog({ kind: "draft", isNew: true, index: null, lines: [{ level: 0, text: "" }], mode: "insert" });
-  const openEditDraft = (index: number, mode: "insert" | "normal", tool?: DraftTool) =>
+  const openEditDraft = (index: number, mode: "insert" | "normal" = "normal", tool?: DraftTool) =>
     view === "list" && tasks[index] && setDialog({ kind: "draft", isNew: false, index, lines: familyLines(tasks, index), mode, tool });
 
   /** Chooses (or removes) a tag filter and remembers it. */
@@ -413,7 +413,7 @@ export function TasksView(props: Props) {
     const withTask = (perform: (index: number) => void) => () => chosenIndex !== null && perform(chosenIndex);
     const fromList: PaletteCommand[] = view === "list" ? [
       { name: texts.newTask, key: "n", perform: openNewDraft },
-      { name: texts.edit, key: "e", perform: withTask((index) => openEditDraft(index, "normal")) },
+      { name: texts.edit, key: "e", perform: withTask((index) => openEditDraft(index)) },
       { name: `${texts.complete} / ${texts.reopen}`, key: "x", perform: withTask((index) => void completeOrReopen(index)) },
       { name: texts.delete, key: "dd", perform: withTask((index) => void change((current) => deleteMany(current, [index]), texts.deleted)) },
       { name: texts.reschedule, key: "r", perform: withTask((index) => setDialog({ kind: "date", index, key: "due" })) },
@@ -811,7 +811,7 @@ export function TasksView(props: Props) {
                         setCursor({ index: row.index, position });
                         if (visualMode) toggleVisualSelection(row.index);
                       }}
-                      onEdit={() => (fromANote(row.index) ? void openNote(row.index, false) : openEditDraft(row.index, "insert"))}
+                      onEdit={() => (fromANote(row.index) ? void openNote(row.index, false) : openEditDraft(row.index))}
                       onComplete={() => void completeOrReopen(row.index)}
                     />
                   </RowWithGroup>
@@ -835,7 +835,7 @@ export function TasksView(props: Props) {
                   fromANote={fromANote(chosenIndex) ? { name: checkboxNoteName(fromANote(chosenIndex)!.checkbox), linea: fromANote(chosenIndex)!.checkbox.lineNumber + 1 } : null}
                   canIndent={view === "list" && chosenIndex < tasks.length && canIndentInto(tasks, chosenIndex)}
                   actions={{
-                    edit: () => openEditDraft(chosenIndex, "insert"),
+                    edit: () => openEditDraft(chosenIndex),
                     note: () => void openNote(chosenIndex, !selectedTask.noteLink),
                     complete: () => void completeOrReopen(chosenIndex),
                     reschedule: () => setDialog({ kind: "date", index: chosenIndex, key: "due" }),

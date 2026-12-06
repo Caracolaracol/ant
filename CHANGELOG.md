@@ -19,6 +19,10 @@ for the "What's new" page of the website (`website/src/lib/novedades.ts`).
 
 - Ant's current source is now licensed under GPLv3 only. Releases through v0.5.5 remain under MIT.
 
+### Fixed
+
+- Existing tasks open in Normal mode when edited with the mouse or `e`. Normal mode blocks typing, pasting and native deletion; press `i` to write, including the letter `o` without adding a subtask.
+
 ## [0.5.5] - 2026-12-04
 
 <!-- web
