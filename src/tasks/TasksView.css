@@ -9,6 +9,10 @@
   --tasks-context: color-mix(in srgb, var(--accent) 55%, var(--text));
   --tasks-persona: color-mix(in srgb, var(--heading) 70%, var(--dim));
   --tasks-overdue: color-mix(in srgb, #ff6f5e 75%, var(--text));
+  /* Priority hues indicate urgency independently of the theme's accent. */
+  --tasks-priority-a: color-mix(in srgb, #d9384e 65%, var(--text));
+  --tasks-priority-b: color-mix(in srgb, #bc641c 65%, var(--text));
+  --tasks-priority-c: color-mix(in srgb, #3c79c5 65%, var(--text));
   --tasks-row-spacing: 4px;
   flex: 1;
   min-width: 0;
@@ -19,6 +23,15 @@
   font-family: var(--font);
   font-size: 13px;
   color: var(--text);
+}
+
+/* Use the window's color scheme so the same hues stay legible on light and dark themes. */
+@supports (color: light-dark(black, white)) {
+  .tasks {
+    --tasks-priority-a: light-dark(#8f182b, #ff8189);
+    --tasks-priority-b: light-dark(#6e3900, #ffb454);
+    --tasks-priority-c: light-dark(#1c4d8f, #83b7ff);
+  }
 }
 
 .tasks.density-compacta { --tasks-row-spacing: 1px; }
@@ -484,13 +497,14 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  color: var(--dim);
-  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: var(--tasks-priority-color, var(--dim));
+  /* Keep the letter readable even when the selected row uses a strong tint. */
+  background: color-mix(in srgb, currentColor 16%, var(--bar-background));
 }
 
-.priority-a { color: var(--accent); }
-.priority-b { color: var(--code); }
-.priority-c { color: var(--text); }
+.priority-a { --tasks-priority-color: var(--tasks-priority-a); }
+.priority-b { --tasks-priority-color: var(--tasks-priority-b); }
+.priority-c { --tasks-priority-color: var(--tasks-priority-c); }
 
 /* ── Details ── */
 
@@ -557,7 +571,7 @@
 }
 
 .tasks-raw-line a { color: var(--accent); }
-.part-priority { color: var(--accent); font-weight: 700; }
+.part-priority { color: var(--tasks-priority-color, var(--dim)); font-weight: 700; }
 .part-date { color: var(--dim); }
 .part-project { color: var(--tasks-project); }
 .part-context { color: var(--tasks-context); }
@@ -817,14 +831,11 @@ select.tasks-field {
   border: 1px solid var(--selection);
   border-radius: 7px;
   background: none;
-  color: var(--dim);
+  color: var(--tasks-priority-color, var(--dim));
   font-weight: 700;
   cursor: pointer;
 }
 
-.tasks-priority-option.priority-a { color: var(--accent); }
-.tasks-priority-option.priority-b { color: var(--code); }
-.tasks-priority-option.priority-c { color: var(--text); }
 .tasks-priority-option.none { grid-column: span 2; font-weight: 400; }
 
 .tasks-priority-option:hover,

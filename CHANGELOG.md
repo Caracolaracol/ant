@@ -18,6 +18,7 @@ for the "What's new" page of the website (`website/src/lib/novedades.ts`).
 ### Changed
 
 - Ant's current source is now licensed under GPLv3 only. Releases through v0.5.5 remain under MIT.
+- Task priorities A, B, and C are now red, amber, and blue across light and dark themes.
 
 ### Fixed
 

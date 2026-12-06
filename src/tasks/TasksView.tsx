@@ -1145,11 +1145,12 @@ function TaskDetails(props: {
       </dl>
       <h4>{texts.rawLine}</h4>
       <pre className="tasks-raw-line">
-        {lineParts(task.line).map((part, i) =>
-          part.kind === "link"
-            ? <a key={i} href={part.text} target="_blank" rel="noopener noreferrer">{part.text}</a>
-            : <span key={i} className={`part-${part.kind}`}>{part.text}</span>,
-        )}
+        {lineParts(task.line).map((part, i) => {
+          if (part.kind === "link") return <a key={i} href={part.text} target="_blank" rel="noopener noreferrer">{part.text}</a>;
+          // A priority token is `(A)` through `(Z)`; use the same color as its badge.
+          const priorityClass = part.kind === "priority" ? ` priority-${part.text[1].toLowerCase()}` : "";
+          return <span key={i} className={`part-${part.kind}${priorityClass}`}>{part.text}</span>;
+        })}
       </pre>
       <h4>{texts.actions}</h4>
       {props.fromANote ? (
